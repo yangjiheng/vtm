@@ -633,14 +633,42 @@ void DecLib::executeLoopFilters()
             const uint32_t height = (yPos + pcv.maxCUHeight > pcv.lumaHeight) ? (pcv.lumaHeight - yPos) : pcv.maxCUHeight;
             const UnitArea area(cs.area.chromaFormat, Area(xPos, yPos, width, height));
             cs.getRecoBuf(area).get(COMPONENT_Y).rspSignal(m_cReshaper.getInvLUT());
+#if NNVC_USE_CU_AVERAGE
+            m_pcPic->getCuAverageBuf(area).get(COMPONENT_Y).rspSignal(m_cReshaper.getInvLUT());
+#endif
           }
         }
       }
+#if NNVC_USE_PRED
+      uint64_t culength=cs.cus.size();
+      for(uint64_t n=0;n<culength;n++)
+      {
+        CodingUnit* cu=cs.cus.at(n);
+        if (cu->slice->getLmcsEnabledFlag())
+        {
+          if (((cu->predMode == MODE_INTRA || cu->predMode == MODE_IBC) && cu->chType != CHANNEL_TYPE_CHROMA) || (cu->predMode == MODE_INTER && m_cReshaper.getCTUFlag() && cu->firstPU->ciipFlag))
+          {
+            m_pcPic->getPredBufCustom(cu->block(COMPONENT_Y)).rspSignal(m_cReshaper.getInvLUT());
+          }
+        }
+      }
+#endif
+
       m_cReshaper.setRecReshaped(false);
       m_cSAO.setReshaper(&m_cReshaper);
   }
+#if NNVC_USE_BS
+  m_pcPic->getBsMapBuf().fill(0);
+#endif
+#if NNVC_USE_REC_BEFORE_DBF
+  m_pcPic->getRecBeforeDbfBuf().copyFrom(m_pcPic->getRecoBuf());
+#endif
+
   // deblocking filter
   m_cLoopFilter.loopFilterPic( cs );
+#if NNVC_USE_REC_AFTER_DBF
+  m_pcPic->getRecAfterDbfBuf().copyFrom(m_pcPic->getRecoBuf());
+#endif
   CS::setRefinedMotionField(cs);
   if( cs.sps->getSAOEnabledFlag() )
   {

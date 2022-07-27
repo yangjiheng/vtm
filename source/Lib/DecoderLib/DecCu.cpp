@@ -183,6 +183,10 @@ void DecCu::xIntraRecBlk( TransformUnit& tu, const ComponentID compID )
 
         PelBuf piPred       = cs.getPredBuf( area );
 
+#if NNVC_USE_PRED
+        PelBuf piPredCustom = cs.getPredBufCustom(area);
+#endif
+  
   const PredictionUnit &pu  = *tu.cs->getPU( area.pos(), chType );
   const uint32_t uiChFinalMode  = PU::getFinalIntraMode( pu, chType );
   PelBuf pReco              = cs.getRecoBuf(area);
@@ -312,10 +316,17 @@ void DecCu::xIntraRecBlk( TransformUnit& tu, const ComponentID compID )
 #if KEEP_PRED_AND_RESI_SIGNALS
   pReco.reconstruct( piPred, piResi, tu.cu->cs->slice->clpRng( compID ) );
 #else
+#if NNVC_USE_PRED
+  piPredCustom.copyFrom( piPred );
+  pReco.reconstruct( piPred, piResi, tu.cu->cs->slice->clpRng( compID ) );
+#else
   piPred.reconstruct( piPred, piResi, tu.cu->cs->slice->clpRng( compID ) );
 #endif
+#endif
 #if !KEEP_PRED_AND_RESI_SIGNALS
+#if !NNVC_USE_PRED
   pReco.copyFrom( piPred );
+#endif
 #endif
   if (slice.getLmcsEnabledFlag() && (m_pcReshape->getCTUFlag() || slice.isIntra()) && compID == COMPONENT_Y)
   {
@@ -697,6 +708,9 @@ void DecCu::xReconInter(CodingUnit &cu)
     CompArea    tmpArea(COMPONENT_Y, area.chromaFormat, Position(0, 0), area.size());
     PelBuf tmpPred;
 #endif
+#if NNVC_USE_PRED
+    cs.getPredBufCustom(cu).copyFrom(cs.getPredBuf(cu));
+#endif
     if (cs.slice->getLmcsEnabledFlag() && m_pcReshape->getCTUFlag())
     {
 #if REUSE_CU_RESULTS
@@ -727,6 +741,9 @@ void DecCu::xReconInter(CodingUnit &cu)
   }
   else
   {
+#if NNVC_USE_PRED
+    cs.getPredBufCustom(cu).copyClip(cs.getPredBuf(cu), cs.slice->clpRngs());
+#endif
     cs.getRecoBuf(cu).copyClip(cs.getPredBuf(cu), cs.slice->clpRngs());
     if (cs.slice->getLmcsEnabledFlag() && m_pcReshape->getCTUFlag() && !cu.firstPU->ciipFlag && !CU::isIBC(cu))
     {

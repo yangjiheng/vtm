@@ -3811,6 +3811,10 @@ void EncAppCfg::xPrintParameter()
   //msg( DETAILS, "\n" );
   msg( DETAILS, "Input          File                    : %s\n", m_inputFileName.c_str() );
   msg( DETAILS, "Bitstream      File                    : %s\n", m_bitstreamFileName.c_str() );
+#if NNVC_INFO_ENCODER
+  msg( DETAILS, "TemporalSubsampleRatio                 : %d\n", m_temporalSubsampleRatio );
+  msg( DETAILS, "FrameSkip                              : %d\n", m_FrameSkip);
+#endif
   msg( DETAILS, "Reconstruction File                    : %s\n", m_reconFileName.c_str() );
   msg( DETAILS, "Real     Format                        : %dx%d %gHz\n", m_iSourceWidth - m_confWinLeft - m_confWinRight, m_iSourceHeight - m_confWinTop - m_confWinBottom, (double)m_iFrameRate / m_temporalSubsampleRatio );
   msg( DETAILS, "Internal Format                        : %dx%d %gHz\n", m_iSourceWidth, m_iSourceHeight, (double)m_iFrameRate / m_temporalSubsampleRatio );

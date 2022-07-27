@@ -51,6 +51,17 @@
 #include <cassert>
 
 // clang-format off
+#define NNVC_INFO_ENCODER                                 1 // add some info in encoder logs necessary to extract data
+#define NNVC_DUMP_DATA                                    1
+
+// which data are used for inference/dump
+#define NNVC_USE_REC_BEFORE_DBF                           1 // reconstruction before DBF
+#define NNVC_USE_REC_AFTER_DBF                            1 // reconstruction after DBF
+#define NNVC_USE_PRED                                     1 // prediction
+#define NNVC_USE_BS                                       1 // BS of DBF
+#define NNVC_USE_CU_AVERAGE                               1 // average on the CU
+#define NNVC_USE_QP                                       1 // QP slice
+#define NNVC_USE_SLICETYPE                                1 // slice type
 
 //########### place macros to be removed in next cycle below this line ###############
 

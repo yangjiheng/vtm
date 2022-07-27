@@ -394,6 +394,48 @@ void LoopFilter::xDeblockCU( CodingUnit& cu, const DeblockEdgeDir edgeDir )
   }
 
   const unsigned uiPelsInPart = pcv.minCUWidth;
+#if NNVC_USE_BS
+  auto storeBS = [this, cu, uiPelsInPart, edgeDir]( char bs, Position pos, ComponentID comp) -> void
+  {
+    Size sz;
+    Position pos_pq;
+
+    int edge_longside = uiPelsInPart;
+    int edge_shortside = 2;
+
+    int scale_x = getComponentScaleX( comp, cu.chromaFormat );
+    int scale_y = getComponentScaleY( comp, cu.chromaFormat );
+
+    if(edgeDir == EDGE_HOR)
+    {
+      sz.width = edge_longside;
+      sz.height= edge_shortside << scale_y;
+      pos_pq = Position( pos.x, pos.y- ( 1<< scale_y) );
+    }
+    else
+    {
+      sz.height= edge_longside;
+      sz.width = edge_shortside << scale_x;
+      pos_pq = Position( pos.x - ( 1<< scale_x) , pos.y);
+    }
+
+    CompArea edge_area(comp, cu.chromaFormat, pos_pq, sz, true);
+    auto bs_comp = BsGet(bs, comp);
+    Pel to_fill = bs_comp == 2 ? 1023 : ( bs_comp == 1 ? 512 : 0);
+    auto target_buff = cu.slice->getPic()->getBsMapBuf(edge_area);
+    for( auto i = 0; i < target_buff.height; ++i)
+    {
+      for( auto j = 0; j < target_buff.width; ++j)
+      {
+        target_buff.at( j, i ) = std::max(target_buff.at( j, i ), to_fill );
+        
+      }
+      
+    }
+    
+
+  };
+#endif
 
   for( int y = 0; y < area.height; y += uiPelsInPart )
   {
@@ -409,10 +451,21 @@ void LoopFilter::xDeblockCU( CodingUnit& cu, const DeblockEdgeDir edgeDir )
         if(cu.treeType != TREE_C)
         {
           bS |= xGetBoundaryStrengthSingle( cu, edgeDir, localPos, CHANNEL_TYPE_LUMA );
+#if NNVC_USE_BS
+          if(cu.blocks[COMPONENT_Y].valid())
+            storeBS(bS, Position(area.x + x, area.y + y), COMPONENT_Y);
+#endif
         }
         if(cu.treeType != TREE_L && cu.chromaFormat != CHROMA_400 && cu.blocks[COMPONENT_Cb].valid())
         {
           bS |= xGetBoundaryStrengthSingle( cu, edgeDir, localPos, CHANNEL_TYPE_CHROMA );
+#if NNVC_USE_BS
+          if ( pcv.chrFormat != CHROMA_400 && cu.blocks[COMPONENT_Cb].valid() )
+          {
+            storeBS(bS, Position(area.x + x, area.y + y), COMPONENT_Cb);
+            storeBS(bS, Position(area.x + x, area.y + y), COMPONENT_Cr);
+          }
+#endif
         }
         m_aapucBS[edgeDir][rasterIdx] = bS;
       }

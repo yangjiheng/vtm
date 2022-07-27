@@ -133,6 +133,48 @@ struct Picture : public UnitArea
          PelUnitBuf getResiBuf(const UnitArea &unit);
   const CPelUnitBuf getResiBuf(const UnitArea &unit) const;
 
+#if NNVC_USE_CU_AVERAGE
+         PelBuf     getCuAverageBuf(const ComponentID compID, bool wrap=false);
+         PelUnitBuf getCuAverageBuf(bool wrap=false);
+         PelUnitBuf getCuAverageBuf(const UnitArea &unit);
+  const CPelUnitBuf getCuAverageBuf(const UnitArea &unit) const;
+  void              dumpCUAverage(CodingUnit* cu, int stride, Pel* p, ComponentID compID);
+  void              dumpPicCuAverage();
+#endif
+#if NNVC_USE_BS
+         PelBuf     getBsMapBuf(const ComponentID compID, bool wrap=false);
+         PelUnitBuf getBsMapBuf(bool wrap=false);
+         PelUnitBuf getBsMapBuf(const UnitArea &unit);
+const   CPelUnitBuf getBsMapBuf(const UnitArea &unit) const;
+         PelBuf     getBsMapBuf(const CompArea &blk);
+const   CPelBuf     getBsMapBuf(const CompArea &blk) const;
+#endif
+#if NNVC_USE_PRED
+     //    PelUnitBuf getPredBuf(bool wrap=false);
+         PelBuf     getPredBufCustom(const ComponentID compID, bool wrap=false);
+         PelUnitBuf getPredBufCustom(bool wrap=false);
+         PelBuf     getPredBufCustom(const CompArea &blk);
+  const CPelBuf     getPredBufCustom(const CompArea &blk)  const;
+         PelUnitBuf getPredBufCustom(const UnitArea &unit);
+  const CPelUnitBuf getPredBufCustom(const UnitArea &unit) const;
+#endif
+#if NNVC_USE_REC_BEFORE_DBF
+  PelBuf     getRecBeforeDbfBuf(const ComponentID compID, bool wrap=false);
+  PelUnitBuf getRecBeforeDbfBuf(bool wrap=false);
+  PelBuf     getRecBeforeDbfBuf(const CompArea &blk);
+  const CPelBuf     getRecBeforeDbfBuf(const CompArea &blk)  const;
+  PelUnitBuf getRecBeforeDbfBuf(const UnitArea &unit);
+  const CPelUnitBuf getRecBeforeDbfBuf(const UnitArea &unit) const;
+#endif
+#if NNVC_USE_REC_AFTER_DBF
+         PelBuf     getRecAfterDbfBuf(const ComponentID compID, bool wrap=false);
+         PelUnitBuf getRecAfterDbfBuf(bool wrap=false);
+         PelBuf     getRecAfterDbfBuf(const CompArea &blk);
+  const CPelBuf     getRecAfterDbfBuf(const CompArea &blk)  const;
+         PelUnitBuf getRecAfterDbfBuf(const UnitArea &unit);
+  const CPelUnitBuf getRecAfterDbfBuf(const UnitArea &unit) const;
+#endif
+  
          PelBuf     getRecoBuf(const ComponentID compID, bool wrap=false);
   const CPelBuf     getRecoBuf(const ComponentID compID, bool wrap=false) const;
          PelBuf     getRecoBuf(const CompArea &blk, bool wrap=false);

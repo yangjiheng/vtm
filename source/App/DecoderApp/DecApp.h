@@ -62,6 +62,32 @@ private:
   DecLib          m_cDecLib;                     ///< decoder class
   std::unordered_map<int, VideoIOYuv>      m_cVideoIOYuvReconFile;        ///< reconstruction YUV class
 
+#if NNVC_DUMP_DATA
+  std::ofstream                            m_jsonFile;
+  int                                      m_dumpDataCnt=-1; // counter for data dump
+#if NNVC_USE_REC_BEFORE_DBF
+  std::unordered_map<int, VideoIOYuv>     m_cVideoIOYuvReconBeforeDbfFile;        ///< reconstruction YUV
+#endif
+#if NNVC_USE_REC_AFTER_DBF
+   std::unordered_map<int, VideoIOYuv>     m_cVideoIOYuvReconAfterDbfFile;        ///< reconstruction YUV
+#endif
+#if NNVC_USE_PRED
+  std::unordered_map<int, VideoIOYuv>      m_cVideoIOYuvPredFile;         ///< prediction
+#endif
+#if NNVC_USE_CU_AVERAGE
+  std::unordered_map<int, VideoIOYuv>      m_cVideoIOYuvCUAverageFile;    ///< partition
+#endif
+#if NNVC_USE_BS
+  std::unordered_map<int, VideoIOYuv>      m_cVideoIOYuvBsMapFile;        ///< bs map
+#endif
+#if NNVC_USE_QP
+  std::ofstream                            m_qpFile;    ///< qp slice
+#endif
+#if NNVC_USE_SLICETYPE
+  std::ofstream                            m_sliceTypeFile;    ///< slice type
+#endif
+#endif
+
   // for output control
   int             m_iPOCLastDisplay;              ///< last POC in display order
   std::ofstream   m_seiMessageFileStream;         ///< Used for outputing SEI messages.
