@@ -74,7 +74,7 @@ private:
 #if NNVC_USE_PRED
   std::unordered_map<int, VideoIOYuv>      m_cVideoIOYuvPredFile;         ///< prediction
 #endif
-#if NNVC_USE_CU_AVERAGE
+#if NNVC_USE_PARTITION_AS_CU_AVERAGE
   std::unordered_map<int, VideoIOYuv>      m_cVideoIOYuvCUAverageFile;    ///< partition
 #endif
 #if NNVC_USE_BS

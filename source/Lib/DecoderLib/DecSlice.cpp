@@ -286,7 +286,7 @@ void DecSlice::decompressSlice( Slice* slice, InputBitstream* bitstream, int deb
       }
     }
   }
-#if NNVC_USE_CU_AVERAGE
+#if NNVC_USE_PARTITION_AS_CU_AVERAGE
   pic->dumpPicCuAverage();
 #endif
   // deallocate all created substreams, including internal buffers.

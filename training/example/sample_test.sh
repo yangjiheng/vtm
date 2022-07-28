@@ -34,13 +34,13 @@ python3 ${CREATE_DB} --input_dir_encoder ${LISTDIR_BS} --input_json pre_db.json 
 
 
 echo "Generate a binary dataset using luma info"
-python3 $EXAMPLE --input_json db.json --output_file patches_luma.bin --nb_patches 4  --components "org_Y,pred_Y,rec_before_dbf_Y,rec_after_dbf_Y,bs_Y,cu_average_Y,qp_slice,qp_base" --border_size 8
+python3 $EXAMPLE --input_json db.json --output_file patches_luma.bin --nb_patches 4  --components "org_Y,pred_Y,rec_before_dbf_Y,rec_after_dbf_Y,bs_Y,partition_cu_average_Y,qp_slice,qp_base" --border_size 8
 
 echo "Display the result"
 python3 $DISPLAYPATCH patches_luma.bin.json 
 
 echo "Generate a binary dataset using chroma info"
-python3 $EXAMPLE --input_json db.json --output_file patches_chroma.bin --nb_patches 4  --components "org_U,org_V,pred_U,pred_V,rec_after_dbf_U,rec_after_dbf_V,bs_U,bs_V,cu_average_U" --border_size 8
+python3 $EXAMPLE --input_json db.json --output_file patches_chroma.bin --nb_patches 4  --components "org_U,org_V,pred_U,pred_V,rec_after_dbf_U,rec_after_dbf_V,bs_U,bs_V,partition_cu_average_U" --border_size 8
 
 echo "Display the result"
 python3 $DISPLAYPATCH patches_chroma.bin.json 

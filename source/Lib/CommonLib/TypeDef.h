@@ -56,10 +56,10 @@
 
 // which data are used for inference/dump
 #define NNVC_USE_REC_BEFORE_DBF                           1 // reconstruction before DBF
-#define NNVC_USE_REC_AFTER_DBF                            1 // reconstruction after DBF
+#define NNVC_USE_REC_AFTER_DBF                            0 // reconstruction after DBF
 #define NNVC_USE_PRED                                     1 // prediction
 #define NNVC_USE_BS                                       1 // BS of DBF
-#define NNVC_USE_CU_AVERAGE                               1 // average on the CU
+#define NNVC_USE_PARTITION_AS_CU_AVERAGE                  1 // average on the CU
 #define NNVC_USE_QP                                       1 // QP slice
 #define NNVC_USE_SLICETYPE                                1 // slice type
 

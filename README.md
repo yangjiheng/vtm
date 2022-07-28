@@ -157,6 +157,7 @@ The dumping of a dataset for a particular bitstream is obtained using:
 ```bash
 DecoderAppStatic -b D_BlowingBubbles_416x240_50Hz_8bit_P420_37.bin --DumpBasename D_BlowingBubbles_416x240_50Hz_8bit_P420_37
 ```
+The data to be dumped are controlled by macros in the file TypeDef.h (see below).
 It will produce several data files and a json description of the dump.
 We assume an encoder log file is also associated with each produced bitstream. The encoder log files should have necessary information (using the --Verbosity=6). The link between the decoder dump and the encoder configuration is done using the bitstream name. 
 The provided scripts will automatically create a json file containing all information (dumped data, original YUV, etc.) providing the correct directories.
@@ -170,7 +171,7 @@ Note: a set of macros allows to enable/disable the data to be dumped/used.
 - basename\_rec\_after\_dbf.yuv:  reconstruction after deblocking filter (macro NNVC\_USE\_REC\_AFTER\_DBF): YUV format, 10bits
 - basename\_pred.yuv: prediction (macro NNVC\_USE\_PRED): YUV format, 10bits
 - basename\_bs.yuv: boundaries strength (macro NNVC\_USE\_BS): YUV format, 10bits. Boundaries strength of the deblocking filter, normalize on 10 bits
-- basename\_cu\_average.yuv: cu average (macro NNVC\_USE\_CU\_AVERAGE): YUV format, 10 bits. Contains the average of each CU.
+- basename\_partition\_cu\_average.yuv: partition information as cu average (macro NNVC\_USE\_PARTITION\_AS\_CU\_AVERAGE): YUV format, 10 bits. Contains the average of each CU.
 - basename\_qp.yuv: QP slice (macro NNVC\_USE\_QP): int32, binary format 
 - basename\_slicetype.yuv: slice type (macro NNVC\_USE\_SLICETYPE): int32, binary format 
 
@@ -181,9 +182,9 @@ During data dump, a json file is produced for each bitstream, with the name base
 The format of the json file is as follows:
 ```json
 {
- "suffix_rec_after_dbf": "_rec_after_dbf.yuv", 
+ "suffix_rec_before_dbf": "_rec_before_dbf.yuv", 
  "suffix_pred": "_pred.yuv",
- "suffix_cu_average": "_cu_average.yuv",
+ "suffix_partition_cu_average": "_partition_cu_average.yuv",
  "suffix_bs": "_bs.yuv",
  "suffix_qp": "_qp.dat",
  "suffix_slicetype": "_slicetype.dat",
@@ -219,9 +220,9 @@ training/tools/concatenate_dataset.py --input_dir_json dir1 --input_dir_json dir
 It will give a file with all individual json files concatenated:
 ```json
 {
- "suffix_rec_after_dbf": "_rec_after_dbf.yuv",
+ "suffix_rec_before_dbf": "_rec_before_dbf.yuv",
  "suffix_pred": "_pred.yuv",
- "suffix_cu_average": "_cu_average.yuv",
+ "suffix_partition_cu_average": "_partition_cu_average.yuv",
  "suffix_bs": "_bs.yuv",
  "suffix_qp": "_qp.dat",
  "suffix_slicetype": "_slicetype.dat",
@@ -260,9 +261,9 @@ Note: To use the encoder configuration files, use the the correction extension (
 It results in a file with all information needed by the data loader.
 ```json
 {
- "suffix_rec_after_dbf": "_rec_after_dbf.yuv",
+ "suffix_rec_before_dbf": "_rec_before_dbf.yuv",
  "suffix_pred": "_pred.yuv",
- "suffix_cu_average": "_cu_average.yuv",
+ "suffix_partition_cu_average": "_partition_cu_average.yuv",
  "suffix_bs": "_bs.yuv",
  "suffix_qp": "_qp.dat",
  "suffix_slicetype": "_slicetype.dat",

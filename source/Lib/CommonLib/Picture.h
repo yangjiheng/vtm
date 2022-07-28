@@ -133,7 +133,7 @@ struct Picture : public UnitArea
          PelUnitBuf getResiBuf(const UnitArea &unit);
   const CPelUnitBuf getResiBuf(const UnitArea &unit) const;
 
-#if NNVC_USE_CU_AVERAGE
+#if NNVC_USE_PARTITION_AS_CU_AVERAGE
          PelBuf     getCuAverageBuf(const ComponentID compID, bool wrap=false);
          PelUnitBuf getCuAverageBuf(bool wrap=false);
          PelUnitBuf getCuAverageBuf(const UnitArea &unit);

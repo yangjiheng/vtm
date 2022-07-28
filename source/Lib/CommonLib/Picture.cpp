@@ -207,8 +207,8 @@ void Picture::create( const ChromaFormat &_chromaFormat, const Size &size, const
   const Area a      = Area( Position(), size );
   M_BUFS( 0, PIC_RECONSTRUCTION ).create( _chromaFormat, a, _maxCUSize, margin, MEMORY_ALIGN_DEF_SIZE );
   M_BUFS( 0, PIC_RECON_WRAP ).create( _chromaFormat, a, _maxCUSize, margin, MEMORY_ALIGN_DEF_SIZE );
-#if NNVC_USE_CU_AVERAGE
-  M_BUFS( 0, PIC_CU_AVERAGE ).create( _chromaFormat, a, _maxCUSize, margin, MEMORY_ALIGN_DEF_SIZE );
+#if NNVC_USE_PARTITION_AS_CU_AVERAGE
+  M_BUFS( 0, PIC_PARTITION_CU_AVERAGE ).create( _chromaFormat, a, _maxCUSize, margin, MEMORY_ALIGN_DEF_SIZE );
 #endif
 #if NNVC_USE_BS
   M_BUFS( 0, PIC_BS_MAP ).create( _chromaFormat, a, _maxCUSize, margin, MEMORY_ALIGN_DEF_SIZE );
@@ -372,11 +372,11 @@ const CPelBuf     Picture::getResiBuf(const CompArea &blk)  const { return getBu
        PelUnitBuf Picture::getResiBuf(const UnitArea &unit)       { return getBuf(unit, PIC_RESIDUAL); }
 const CPelUnitBuf Picture::getResiBuf(const UnitArea &unit) const { return getBuf(unit, PIC_RESIDUAL); }
 
-#if NNVC_USE_CU_AVERAGE
-       PelBuf     Picture::getCuAverageBuf(const ComponentID compID, bool /*wrap*/)   { return getBuf(compID,               PIC_CU_AVERAGE); }
-       PelUnitBuf Picture::getCuAverageBuf(bool /*wrap*/)                             { return M_BUFS(scheduler.getSplitPicId(), PIC_CU_AVERAGE); }
-       PelUnitBuf Picture::getCuAverageBuf(const UnitArea &unit)                  { return getBuf(unit, PIC_CU_AVERAGE); }
-const CPelUnitBuf Picture::getCuAverageBuf(const UnitArea &unit) const            { return getBuf(unit, PIC_CU_AVERAGE); }
+#if NNVC_USE_PARTITION_AS_CU_AVERAGE
+       PelBuf     Picture::getCuAverageBuf(const ComponentID compID, bool /*wrap*/)   { return getBuf(compID,               PIC_PARTITION_CU_AVERAGE); }
+       PelUnitBuf Picture::getCuAverageBuf(bool /*wrap*/)                             { return M_BUFS(scheduler.getSplitPicId(), PIC_PARTITION_CU_AVERAGE); }
+       PelUnitBuf Picture::getCuAverageBuf(const UnitArea &unit)                  { return getBuf(unit, PIC_PARTITION_CU_AVERAGE); }
+const CPelUnitBuf Picture::getCuAverageBuf(const UnitArea &unit) const            { return getBuf(unit, PIC_PARTITION_CU_AVERAGE); }
 #endif
 #if NNVC_USE_BS
        PelBuf     Picture::getBsMapBuf(const ComponentID compID, bool /*wrap*/)       { return getBuf(compID,               PIC_BS_MAP); }
@@ -471,7 +471,7 @@ void Picture::finalInit( const VPS* vps, const SPS& sps, const PPS& pps, PicHead
     memset(m_spliceIdx, 0, m_ctuNums * sizeof(int));
   }
 }
-#if NNVC_USE_CU_AVERAGE
+#if NNVC_USE_PARTITION_AS_CU_AVERAGE
 void Picture::dumpCUAverage(CodingUnit* cu, int stride, Pel* p, ComponentID compID)
 {
   const CompArea&  a = cu->block(compID);

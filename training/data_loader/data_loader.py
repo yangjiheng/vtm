@@ -84,10 +84,10 @@ class DataLoader:
              self.components.append("bs_U")
              self.components.append("bs_V")
          if  'suffix_cu_average' in dcontent: 
-             self.suffix['cu_average']=dcontent['suffix_cu_average']    
-             self.components.append("cu_average_Y")
-             self.components.append("cu_average_U")
-             self.components.append("cu_average_V")
+             self.suffix['partition_cu_average']=dcontent['suffix_partition_cu_average']    
+             self.components.append("partition_cu_average_Y")
+             self.components.append("partition_cu_average_U")
+             self.components.append("partition_cu_average_V")
          if  'suffix_qp' in dcontent: 
              self.components.append("qp_slice")
              self.suffix['qp_slice']=dcontent['suffix_qp']    

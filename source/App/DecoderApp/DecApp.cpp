@@ -357,11 +357,11 @@ uint32_t DecApp::decode()
                                                         m_outputBitDepth, bitDepths.recon);   // write mode
           m_jsonFile << " \"suffix_pred\": \"_pred.yuv\",\n";
 #endif
-#if NNVC_USE_CU_AVERAGE
-          m_cVideoIOYuvCUAverageFile[nalu.m_nuhLayerId].open(m_dumpBasename + "_cu_average.yuv", true, m_outputBitDepth,
+#if NNVC_USE_PARTITION_AS_CU_AVERAGE
+          m_cVideoIOYuvCUAverageFile[nalu.m_nuhLayerId].open(m_dumpBasename + "_partition_cu_average.yuv", true, m_outputBitDepth,
                                                              m_outputBitDepth,
                                                              bitDepths.recon);   // write mode
-          m_jsonFile << " \"suffix_cu_average\": \"_cu_average.yuv\",\n";
+          m_jsonFile << " \"suffix_partition_cu_average\": \"_partition_cu_average.yuv\",\n";
 #endif
 #if NNVC_USE_BS
           m_cVideoIOYuvBsMapFile[nalu.m_nuhLayerId].open(m_dumpBasename + "_bs.yuv", true, m_outputBitDepth,
@@ -623,7 +623,7 @@ void DecApp::xDestroyDecLib()
       predFile.second.close();
     }
 #endif
-#if NNVC_USE_CU_AVERAGE
+#if NNVC_USE_PARTITION_AS_CU_AVERAGE
     for (auto &cuAverageFile: m_cVideoIOYuvCUAverageFile)
     {
       cuAverageFile.second.close();
@@ -843,7 +843,7 @@ void DecApp::xWriteOutput( PicList* pcListPic, uint32_t tId )
             conf.getWindowBottomOffset() * SPS::getWinUnitY(chromaFormatIDC), NUM_CHROMA_FORMAT,
             m_bClipOutputVideoToRec709Range);
 #endif
-#if NNVC_USE_CU_AVERAGE
+#if NNVC_USE_PARTITION_AS_CU_AVERAGE
           m_cVideoIOYuvCUAverageFile[pcPic->layerId].write(
             pcPic->getCuAverageBuf().get(COMPONENT_Y).width, pcPic->getCuAverageBuf().get(COMPONENT_Y).height,
             pcPic->getCuAverageBuf(), m_outputColourSpaceConvert, m_packedYUVMode,
@@ -1058,7 +1058,7 @@ void DecApp::xFlushOutput( PicList* pcListPic, const int layerId )
               conf.getWindowBottomOffset() * SPS::getWinUnitY(chromaFormatIDC), NUM_CHROMA_FORMAT,
               m_bClipOutputVideoToRec709Range);
 #endif
-#if NNVC_USE_CU_AVERAGE
+#if NNVC_USE_PARTITION_AS_CU_AVERAGE
             m_cVideoIOYuvCUAverageFile[pcPic->layerId].write(
               pcPic->getCuAverageBuf().get(COMPONENT_Y).width, pcPic->getCuAverageBuf().get(COMPONENT_Y).height,
               pcPic->getCuAverageBuf(), m_outputColourSpaceConvert, m_packedYUVMode,
