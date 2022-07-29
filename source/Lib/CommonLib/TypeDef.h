@@ -51,6 +51,8 @@
 #include <cassert>
 
 // clang-format off
+#define NN_COMMON_API                                     1
+
 #define NNVC_INFO_ENCODER                                 1 // add some info in encoder logs necessary to extract data
 #define NNVC_DUMP_DATA                                    1
 
@@ -432,6 +434,20 @@ enum ComponentID
   JOINT_CbCr          = MAX_NUM_COMPONENT,
   MAX_NUM_TBLOCKS     = MAX_NUM_COMPONENT
 };
+
+#if NN_COMMON_API
+enum NNInputType
+{
+  NN_INPUT_REC  = 0,
+  NN_INPUT_PRED  = 1,
+  NN_INPUT_PARTITION = 2,
+  NN_INPUT_BS = 3,
+  NN_INPUT_GLOBAL_QP = 4,
+  NN_INPUT_LOCAL_QP = 5,
+  NN_INPUT_SLICE_TYPE = 6,
+  MAX_NUM_NN_INPUT  = 7
+};
+#endif
 
 #define MAP_CHROMA(c) (ComponentID(c))
 
