@@ -2916,9 +2916,28 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
               const uint32_t height = (yPos + pcv.maxCUHeight > pcv.lumaHeight) ? (pcv.lumaHeight - yPos) : pcv.maxCUHeight;
               const UnitArea area(cs.area.chromaFormat, Area(xPos, yPos, width, height));
               cs.getRecoBuf(area).get(COMPONENT_Y).rspSignal(m_pcReshaper->getInvLUT());
+#if NNVC_USE_PARTITION_AS_CU_AVERAGE
+              pcPic->getCuAverageBuf(area).get(COMPONENT_Y).rspSignal(m_pcReshaper->getInvLUT());
+#endif
             }
           }
         }
+        
+#if NNVC_USE_PRED
+        uint64_t culength=cs.cus.size();
+        for(uint64_t n=0;n<culength;n++)
+        {
+          CodingUnit* cu=cs.cus.at(n);
+          if (cu->slice->getLmcsEnabledFlag())
+          {
+            if (((cu->predMode == MODE_INTRA || cu->predMode == MODE_IBC) && cu->chType != CHANNEL_TYPE_CHROMA) || (cu->predMode == MODE_INTER && m_pcReshaper->getCTUFlag() && cu->firstPU->ciipFlag))
+            {
+              pcPic->getPredBufCustom(cu->block(COMPONENT_Y)).rspSignal(m_pcReshaper->getInvLUT());
+            }
+          }
+        }
+#endif
+        
         m_pcReshaper->setRecReshaped(false);
 
         if(m_pcCfg->getGopBasedTemporalFilterEnabled())
@@ -2986,7 +3005,20 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
           }
         }
       }
+      
+#if NNVC_USE_BS
+      pcPic->getBsMapBuf().fill(0);
+#endif
+      
+#if NNVC_USE_REC_BEFORE_DBF
+      pcPic->getRecBeforeDbfBuf().copyFrom(pcPic->getRecoBuf());
+#endif
+      
       m_pcLoopFilter->loopFilterPic( cs );
+      
+#if NNVC_USE_REC_AFTER_DBF
+      pcPic->getRecAfterDbfBuf().copyFrom(pcPic->getRecoBuf());
+#endif
 
       CS::setRefinedMotionField(cs);
 
