@@ -159,11 +159,11 @@ const   CPelBuf     getBsMapBuf(const CompArea &blk) const;
   const CPelUnitBuf getPredBufCustom(const UnitArea &unit) const;
 #endif
 #if NNVC_USE_REC_BEFORE_DBF
-  PelBuf     getRecBeforeDbfBuf(const ComponentID compID, bool wrap=false);
-  PelUnitBuf getRecBeforeDbfBuf(bool wrap=false);
-  PelBuf     getRecBeforeDbfBuf(const CompArea &blk);
+  PelBuf            getRecBeforeDbfBuf(const ComponentID compID, bool wrap=false);
+  PelUnitBuf        getRecBeforeDbfBuf(bool wrap=false);
+  PelBuf            getRecBeforeDbfBuf(const CompArea &blk);
   const CPelBuf     getRecBeforeDbfBuf(const CompArea &blk)  const;
-  PelUnitBuf getRecBeforeDbfBuf(const UnitArea &unit);
+  PelUnitBuf        getRecBeforeDbfBuf(const UnitArea &unit);
   const CPelUnitBuf getRecBeforeDbfBuf(const UnitArea &unit) const;
 #endif
 #if NNVC_USE_REC_AFTER_DBF
