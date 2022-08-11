@@ -17,9 +17,12 @@ sb=s+2*b
 
 for c in range(c):
  t=np.fromfile(file,dtype='float32',count=sb*sb*d).reshape((sb,sb,d))
- for i in range(d):
-   plt.title(dcontent['components'][i])
-   plt.imshow(t[:,:,i],cmap='gray',vmin=0.,vmax=1.)
-   plt.show()
+ fig, ax = plt.subplots(nrows=1, ncols=d)
+ i = 0
+ for col in ax:
+   col.set_title(dcontent['components'][i])
+   col.imshow(t[:,:,i],cmap='gray',vmin=0.,vmax=1.)
+   i+=1
+ plt.show()
    
 

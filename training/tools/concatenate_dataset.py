@@ -25,7 +25,7 @@ if args.input_dir_json is not None:
     db=[]
     flat=[d for d1 in args.input_dir_json for d in d1]
     for d in flat:
-        files = glob.glob(d+'/*.json')
+        files = sorted(glob.glob(d+'/*.json'))
         print("Processing directory {}: {} files".format(d,len(files)))
         for f in files:
            with open(f, "r") as file:
