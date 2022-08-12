@@ -322,9 +322,76 @@ uint32_t DecApp::decode()
         }
         if( ( m_cDecLib.getVPS() != nullptr && ( m_cDecLib.getVPS()->getMaxLayers() == 1 || xIsNaluWithinTargetOutputLayerIdSet( &nalu ) ) ) || m_cDecLib.getVPS() == nullptr )
         {
-          m_cVideoIOYuvReconFile[nalu.m_nuhLayerId].open( reconFileName, true, m_outputBitDepth, m_outputBitDepth, bitDepths.recon ); // write mode
+          m_cVideoIOYuvReconFile[nalu.m_nuhLayerId].open( reconFileName, true, m_outputBitDepth, m_outputBitDepth, bitDepths.recon ); // write mode          
         }
       }
+#if NNVC_DUMP_DATA
+      if( !m_dumpBasename.empty() && m_dumpDataCnt<0 ) {
+        if( ( m_cDecLib.getVPS() != nullptr && ( m_cDecLib.getVPS()->getMaxLayers() == 1 || xIsNaluWithinTargetOutputLayerIdSet( &nalu ) ) ) || m_cDecLib.getVPS() == nullptr )
+        {
+          const BitDepths &bitDepths=pcListPic->front()->cs->sps->getBitDepths(); // use bit depths of first reconstructed picture.
+          for( uint32_t channelType = 0; channelType < MAX_NUM_CHANNEL_TYPE; channelType++ )
+          {
+            if( m_outputBitDepth[channelType] == 0 )
+            {
+              m_outputBitDepth[channelType] = bitDepths.recon[channelType];
+            }
+          }
+#if NNVC_DUMP_DATA
+          m_jsonFile.open(m_dumpBasename + ".json");
+          m_jsonFile << "{\n";
+#if NNVC_USE_REC_BEFORE_DBF
+          m_cVideoIOYuvReconBeforeDbfFile[nalu.m_nuhLayerId].open(m_dumpBasename + "_rec_before_dbf.yuv", true,
+                                                                 m_outputBitDepth, m_outputBitDepth,
+                                                                 bitDepths.recon);   // write mode
+          m_jsonFile << " \"suffix_rec_before_dbf\": \"_rec_before_dbf.yuv\",\n";
+#endif
+#if NNVC_USE_REC_AFTER_DBF
+          m_cVideoIOYuvReconAfterDbfFile[nalu.m_nuhLayerId].open(m_dumpBasename + "_rec_after_dbf.yuv", true,
+                                                                 m_outputBitDepth, m_outputBitDepth,
+                                                                 bitDepths.recon);   // write mode
+          m_jsonFile << " \"suffix_rec_after_dbf\": \"_rec_after_dbf.yuv\",\n";
+#endif
+#if NNVC_USE_PRED
+          m_cVideoIOYuvPredFile[nalu.m_nuhLayerId].open(m_dumpBasename + "_pred.yuv", true, m_outputBitDepth,
+                                                        m_outputBitDepth, bitDepths.recon);   // write mode
+          m_jsonFile << " \"suffix_pred\": \"_pred.yuv\",\n";
+#endif
+#if NNVC_USE_PARTITION_AS_CU_AVERAGE
+          m_cVideoIOYuvCUAverageFile[nalu.m_nuhLayerId].open(m_dumpBasename + "_partition_cu_average.yuv", true, m_outputBitDepth,
+                                                             m_outputBitDepth,
+                                                             bitDepths.recon);   // write mode
+          m_jsonFile << " \"suffix_partition_cu_average\": \"_partition_cu_average.yuv\",\n";
+#endif
+#if NNVC_USE_BS
+          m_cVideoIOYuvBsMapFile[nalu.m_nuhLayerId].open(m_dumpBasename + "_bs.yuv", true, m_outputBitDepth,
+                                                         m_outputBitDepth, bitDepths.recon);   // write mode
+          m_jsonFile << " \"suffix_bs\": \"_bs.yuv\",\n";
+#endif
+#if NNVC_USE_QP
+          m_qpFile.open(m_dumpBasename + "_qp.dat", std::ios::binary);   // write mode
+          m_jsonFile << " \"suffix_qp\": \"_qp.dat\",\n";
+#endif
+#if NNVC_USE_SLICETYPE
+          m_sliceTypeFile.open(m_dumpBasename + "_slicetype.dat", std::ios::binary);   // write mode
+          m_jsonFile << " \"suffix_slicetype\": \"_slicetype.dat\",\n";
+#endif
+          const SPS *       activeSPS = (pcListPic->front()->cs->sps);
+          const PPS *       activePPS = (pcListPic->front()->cs->pps);
+          const std::string basename  = m_dumpBasename.substr(m_dumpBasename.find_last_of("/\\") + 1);
+          const std::string bsname  = m_bitstreamFileName.substr(m_bitstreamFileName.find_last_of("/\\") + 1);
+          m_jsonFile << " \"data\": [\n"
+                        "  {\n"
+                     << "    \"bsname\": \""<<bsname<<"\",\n"
+                     << "    \"qp_base\": "<<activePPS->getPicInitQPMinus26()+26<<",\n"
+                     << "    \"basename\": \"" << basename << "\",\n"
+                     << "    \"width\": " << activeSPS->getMaxPicWidthInLumaSamples() << ",\n"
+                     << "    \"height\": " << activeSPS->getMaxPicHeightInLumaSamples() << ",\n";
+          m_dumpDataCnt = 0;
+#endif
+        }
+      }
+#endif
       // update file bitdepth shift if recon bitdepth changed between sequences
       for( uint32_t channelType = 0; channelType < MAX_NUM_CHANNEL_TYPE; channelType++ )
       {
@@ -535,6 +602,53 @@ void DecApp::xDestroyDecLib()
     }
   }
 
+#if NNVC_DUMP_DATA
+  if (!m_dumpBasename.empty())
+  {
+#if NNVC_USE_REC_AFTER_DBF
+    for (auto &recAfterDbfFile: m_cVideoIOYuvReconAfterDbfFile)
+    {
+      recAfterDbfFile.second.close();
+    }
+#endif
+#if NNVC_USE_REC_BEFORE_DBF
+    for (auto &recBeforeDbfFile: m_cVideoIOYuvReconBeforeDbfFile)
+    {
+      recBeforeDbfFile.second.close();
+    }
+#endif
+#if NNVC_USE_PRED
+    for (auto &predFile: m_cVideoIOYuvPredFile)
+    {
+      predFile.second.close();
+    }
+#endif
+#if NNVC_USE_PARTITION_AS_CU_AVERAGE
+    for (auto &cuAverageFile: m_cVideoIOYuvCUAverageFile)
+    {
+      cuAverageFile.second.close();
+    }
+#endif
+#if NNVC_USE_BS
+    for (auto &bsMapFile: m_cVideoIOYuvBsMapFile)
+    {
+      bsMapFile.second.close();
+    }
+#endif
+#if NNVC_USE_QP
+    m_qpFile.close();
+#endif
+#if NNVC_USE_SLICETYPE
+    m_sliceTypeFile.close();
+#endif
+    m_jsonFile << "    \"data_count\": " << m_dumpDataCnt << "\n"
+               << "  }\n"
+               << " ]\n"
+               << "}";
+    m_jsonFile.close();
+  }
+#endif
+
   // destroy decoder class
   m_cDecLib.destroy();
 }
@@ -683,15 +797,82 @@ void DecApp::xWriteOutput( PicList* pcListPic, uint32_t tId )
           else
           {
             m_cVideoIOYuvReconFile[pcPic->layerId].write( pcPic->getRecoBuf().get( COMPONENT_Y ).width, pcPic->getRecoBuf().get( COMPONENT_Y ).height, pcPic->getRecoBuf(),
-                                        m_outputColourSpaceConvert,
-                                        m_packedYUVMode,
-                                        conf.getWindowLeftOffset() * SPS::getWinUnitX( chromaFormatIDC ),
-                                        conf.getWindowRightOffset() * SPS::getWinUnitX( chromaFormatIDC ),
-                                        conf.getWindowTopOffset() * SPS::getWinUnitY( chromaFormatIDC ),
-                                        conf.getWindowBottomOffset() * SPS::getWinUnitY( chromaFormatIDC ),
-                                        NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
-            }
+                                                         m_outputColourSpaceConvert,
+                                                         m_packedYUVMode,
+                                                         conf.getWindowLeftOffset() * SPS::getWinUnitX( chromaFormatIDC ),
+                                                         conf.getWindowRightOffset() * SPS::getWinUnitX( chromaFormatIDC ),
+                                                         conf.getWindowTopOffset() * SPS::getWinUnitY( chromaFormatIDC ),
+                                                         conf.getWindowBottomOffset() * SPS::getWinUnitY( chromaFormatIDC ),
+                                                         NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
+          }
         }
+#if  NNVC_DUMP_DATA
+        if (!m_dumpBasename.empty())
+        {
+          const Window &conf = pcPic->getConformanceWindow();
+          const SPS* sps = pcPic->cs->sps;
+          ChromaFormat chromaFormatIDC = sps->getChromaFormatIdc();
+          m_dumpDataCnt++;
+#if NNVC_USE_REC_AFTER_DBF
+          m_cVideoIOYuvReconAfterDbfFile[pcPic->layerId].write(
+            pcPic->getRecAfterDbfBuf().get(COMPONENT_Y).width, pcPic->getRecAfterDbfBuf().get(COMPONENT_Y).height,
+            pcPic->getRecAfterDbfBuf(), m_outputColourSpaceConvert, m_packedYUVMode,
+            conf.getWindowLeftOffset() * SPS::getWinUnitX(chromaFormatIDC),
+            conf.getWindowRightOffset() * SPS::getWinUnitX(chromaFormatIDC),
+            conf.getWindowTopOffset() * SPS::getWinUnitY(chromaFormatIDC),
+            conf.getWindowBottomOffset() * SPS::getWinUnitY(chromaFormatIDC), NUM_CHROMA_FORMAT,
+            m_bClipOutputVideoToRec709Range);
+#endif
+#if NNVC_USE_REC_BEFORE_DBF
+          m_cVideoIOYuvReconBeforeDbfFile[pcPic->layerId].write(
+            pcPic->getRecBeforeDbfBuf().get(COMPONENT_Y).width, pcPic->getRecBeforeDbfBuf().get(COMPONENT_Y).height,
+            pcPic->getRecBeforeDbfBuf(), m_outputColourSpaceConvert, m_packedYUVMode,
+            conf.getWindowLeftOffset() * SPS::getWinUnitX(chromaFormatIDC),
+            conf.getWindowRightOffset() * SPS::getWinUnitX(chromaFormatIDC),
+            conf.getWindowTopOffset() * SPS::getWinUnitY(chromaFormatIDC),
+            conf.getWindowBottomOffset() * SPS::getWinUnitY(chromaFormatIDC), NUM_CHROMA_FORMAT,
+            m_bClipOutputVideoToRec709Range);
+#endif
+#if NNVC_USE_PRED
+          m_cVideoIOYuvPredFile[pcPic->layerId].write(
+            pcPic->getPredBufCustom().get(COMPONENT_Y).width, pcPic->getPredBufCustom().get(COMPONENT_Y).height,
+            pcPic->getPredBufCustom(), m_outputColourSpaceConvert, m_packedYUVMode,
+            conf.getWindowLeftOffset() * SPS::getWinUnitX(chromaFormatIDC),
+            conf.getWindowRightOffset() * SPS::getWinUnitX(chromaFormatIDC),
+            conf.getWindowTopOffset() * SPS::getWinUnitY(chromaFormatIDC),
+            conf.getWindowBottomOffset() * SPS::getWinUnitY(chromaFormatIDC), NUM_CHROMA_FORMAT,
+            m_bClipOutputVideoToRec709Range);
+#endif
+#if NNVC_USE_PARTITION_AS_CU_AVERAGE
+          m_cVideoIOYuvCUAverageFile[pcPic->layerId].write(
+            pcPic->getCuAverageBuf().get(COMPONENT_Y).width, pcPic->getCuAverageBuf().get(COMPONENT_Y).height,
+            pcPic->getCuAverageBuf(), m_outputColourSpaceConvert, m_packedYUVMode,
+            conf.getWindowLeftOffset() * SPS::getWinUnitX(chromaFormatIDC),
+            conf.getWindowRightOffset() * SPS::getWinUnitX(chromaFormatIDC),
+            conf.getWindowTopOffset() * SPS::getWinUnitY(chromaFormatIDC),
+            conf.getWindowBottomOffset() * SPS::getWinUnitY(chromaFormatIDC), NUM_CHROMA_FORMAT,
+            m_bClipOutputVideoToRec709Range);
+#endif
+#if NNVC_USE_BS
+          m_cVideoIOYuvBsMapFile[pcPic->layerId].write(
+            pcPic->getBsMapBuf().get(COMPONENT_Y).width, pcPic->getBsMapBuf().get(COMPONENT_Y).height,
+            pcPic->getBsMapBuf(), m_outputColourSpaceConvert, m_packedYUVMode,
+            conf.getWindowLeftOffset() * SPS::getWinUnitX(chromaFormatIDC),
+            conf.getWindowRightOffset() * SPS::getWinUnitX(chromaFormatIDC),
+            conf.getWindowTopOffset() * SPS::getWinUnitY(chromaFormatIDC),
+            conf.getWindowBottomOffset() * SPS::getWinUnitY(chromaFormatIDC), NUM_CHROMA_FORMAT,
+            m_bClipOutputVideoToRec709Range);
+#endif
+#if NNVC_USE_QP
+          int qp = pcPic->cs->slice->getSliceQp();
+          m_qpFile.write((const char *) &qp, sizeof(qp));
+#endif
+#if NNVC_USE_SLICETYPE
+          int st = pcPic->cs->slice->getSliceType();
+          m_sliceTypeFile.write((const char *) &st, sizeof(st));
+#endif
+        }
+#endif
         writeLineToOutputLog(pcPic);
 
         // update POC of display order
@@ -830,15 +1011,84 @@ void DecApp::xFlushOutput( PicList* pcListPic, const int layerId )
             else
             {
               m_cVideoIOYuvReconFile[pcPic->layerId].write( pcPic->getRecoBuf().get( COMPONENT_Y ).width, pcPic->getRecoBuf().get( COMPONENT_Y ).height, pcPic->getRecoBuf(),
-                                        m_outputColourSpaceConvert,
-                                        m_packedYUVMode,
-                                        conf.getWindowLeftOffset() * SPS::getWinUnitX( chromaFormatIDC ),
-                                        conf.getWindowRightOffset() * SPS::getWinUnitX( chromaFormatIDC ),
-                                        conf.getWindowTopOffset() * SPS::getWinUnitY( chromaFormatIDC ),
-                                        conf.getWindowBottomOffset() * SPS::getWinUnitY( chromaFormatIDC ),
-                                        NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
+                                                           m_outputColourSpaceConvert,
+                                                           m_packedYUVMode,
+                                                           conf.getWindowLeftOffset() * SPS::getWinUnitX( chromaFormatIDC ),
+                                                           conf.getWindowRightOffset() * SPS::getWinUnitX( chromaFormatIDC ),
+                                                           conf.getWindowTopOffset() * SPS::getWinUnitY( chromaFormatIDC ),
+                                                           conf.getWindowBottomOffset() * SPS::getWinUnitY( chromaFormatIDC ),
+                                                           NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
               }
           }
+          // write to file
+#if NNVC_DUMP_DATA
+          if (!m_dumpBasename.empty())
+          {
+            const Window &conf = pcPic->getConformanceWindow();
+            const SPS* sps = pcPic->cs->sps;
+            ChromaFormat chromaFormatIDC = sps->getChromaFormatIdc();
+            ++m_dumpDataCnt;
+#if NNVC_USE_REC_BEFORE_DBF
+            m_cVideoIOYuvReconBeforeDbfFile[pcPic->layerId].write(
+              pcPic->getRecBeforeDbfBuf().get(COMPONENT_Y).width, pcPic->getRecBeforeDbfBuf().get(COMPONENT_Y).height,
+              pcPic->getRecBeforeDbfBuf(), m_outputColourSpaceConvert, m_packedYUVMode,
+              conf.getWindowLeftOffset() * SPS::getWinUnitX(chromaFormatIDC),
+              conf.getWindowRightOffset() * SPS::getWinUnitX(chromaFormatIDC),
+              conf.getWindowTopOffset() * SPS::getWinUnitY(chromaFormatIDC),
+              conf.getWindowBottomOffset() * SPS::getWinUnitY(chromaFormatIDC), NUM_CHROMA_FORMAT,
+              m_bClipOutputVideoToRec709Range);
+#endif
+#if NNVC_USE_REC_AFTER_DBF
+            m_cVideoIOYuvReconAfterDbfFile[pcPic->layerId].write(
+              pcPic->getRecAfterDbfBuf().get(COMPONENT_Y).width, pcPic->getRecAfterDbfBuf().get(COMPONENT_Y).height,
+              pcPic->getRecAfterDbfBuf(), m_outputColourSpaceConvert, m_packedYUVMode,
+              conf.getWindowLeftOffset() * SPS::getWinUnitX(chromaFormatIDC),
+              conf.getWindowRightOffset() * SPS::getWinUnitX(chromaFormatIDC),
+              conf.getWindowTopOffset() * SPS::getWinUnitY(chromaFormatIDC),
+              conf.getWindowBottomOffset() * SPS::getWinUnitY(chromaFormatIDC), NUM_CHROMA_FORMAT,
+              m_bClipOutputVideoToRec709Range);
+#endif
+#if NNVC_USE_PRED
+            m_cVideoIOYuvPredFile[pcPic->layerId].write(
+              pcPic->getPredBufCustom().get(COMPONENT_Y).width, pcPic->getPredBufCustom().get(COMPONENT_Y).height,
+              pcPic->getPredBufCustom(), m_outputColourSpaceConvert, m_packedYUVMode,
+              conf.getWindowLeftOffset() * SPS::getWinUnitX(chromaFormatIDC),
+              conf.getWindowRightOffset() * SPS::getWinUnitX(chromaFormatIDC),
+              conf.getWindowTopOffset() * SPS::getWinUnitY(chromaFormatIDC),
+              conf.getWindowBottomOffset() * SPS::getWinUnitY(chromaFormatIDC), NUM_CHROMA_FORMAT,
+              m_bClipOutputVideoToRec709Range);
+#endif
+#if NNVC_USE_PARTITION_AS_CU_AVERAGE
+            m_cVideoIOYuvCUAverageFile[pcPic->layerId].write(
+              pcPic->getCuAverageBuf().get(COMPONENT_Y).width, pcPic->getCuAverageBuf().get(COMPONENT_Y).height,
+              pcPic->getCuAverageBuf(), m_outputColourSpaceConvert, m_packedYUVMode,
+              conf.getWindowLeftOffset() * SPS::getWinUnitX(chromaFormatIDC),
+              conf.getWindowRightOffset() * SPS::getWinUnitX(chromaFormatIDC),
+              conf.getWindowTopOffset() * SPS::getWinUnitY(chromaFormatIDC),
+              conf.getWindowBottomOffset() * SPS::getWinUnitY(chromaFormatIDC), NUM_CHROMA_FORMAT,
+              m_bClipOutputVideoToRec709Range);
+#endif
+#if NNVC_USE_BS
+            m_cVideoIOYuvBsMapFile[pcPic->layerId].write(
+              pcPic->getBsMapBuf().get(COMPONENT_Y).width, pcPic->getBsMapBuf().get(COMPONENT_Y).height,
+              pcPic->getBsMapBuf(), m_outputColourSpaceConvert, m_packedYUVMode,
+              conf.getWindowLeftOffset() * SPS::getWinUnitX(chromaFormatIDC),
+              conf.getWindowRightOffset() * SPS::getWinUnitX(chromaFormatIDC),
+              conf.getWindowTopOffset() * SPS::getWinUnitY(chromaFormatIDC),
+              conf.getWindowBottomOffset() * SPS::getWinUnitY(chromaFormatIDC), NUM_CHROMA_FORMAT,
+              m_bClipOutputVideoToRec709Range);
+#endif
+#if NNVC_USE_QP
+            int qp = pcPic->cs->slice->getSliceQp();
+            m_qpFile.write((const char *) &qp, sizeof(qp));
+#endif
+#if NNVC_USE_SLICETYPE
+            int st = pcPic->cs->slice->getSliceType();
+            m_sliceTypeFile.write((const char *) &st, sizeof(st));
+#endif
+          }
+#endif
+
           writeLineToOutputLog(pcPic);
 #if JVET_S0078_NOOUTPUTPRIORPICFLAG
         }

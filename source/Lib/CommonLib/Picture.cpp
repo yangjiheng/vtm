@@ -207,6 +207,18 @@ void Picture::create( const ChromaFormat &_chromaFormat, const Size &size, const
   const Area a      = Area( Position(), size );
   M_BUFS( 0, PIC_RECONSTRUCTION ).create( _chromaFormat, a, _maxCUSize, margin, MEMORY_ALIGN_DEF_SIZE );
   M_BUFS( 0, PIC_RECON_WRAP ).create( _chromaFormat, a, _maxCUSize, margin, MEMORY_ALIGN_DEF_SIZE );
+#if NNVC_USE_PARTITION_AS_CU_AVERAGE
+  M_BUFS( 0, PIC_PARTITION_CU_AVERAGE ).create( _chromaFormat, a, _maxCUSize, margin, MEMORY_ALIGN_DEF_SIZE );
+#endif
+#if NNVC_USE_BS
+  M_BUFS( 0, PIC_BS_MAP ).create( _chromaFormat, a, _maxCUSize, margin, MEMORY_ALIGN_DEF_SIZE );
+#endif
+#if NNVC_USE_REC_BEFORE_DBF
+  M_BUFS( 0, PIC_REC_BEFORE_DBF ).create( _chromaFormat, a, _maxCUSize, margin, MEMORY_ALIGN_DEF_SIZE );
+#endif
+#if NNVC_USE_REC_AFTER_DBF
+  M_BUFS( 0, PIC_REC_AFTER_DBF ).create( _chromaFormat, a, _maxCUSize, margin, MEMORY_ALIGN_DEF_SIZE );
+#endif
 
   if( !_decoder )
   {
@@ -277,6 +289,11 @@ void Picture::createTempBuffers( const unsigned _maxCUSize )
   {
     M_BUFS( jId, PIC_PREDICTION                   ).create( chromaFormat, a,   _maxCUSize );
     M_BUFS( jId, PIC_RESIDUAL                     ).create( chromaFormat, a,   _maxCUSize );
+#if NNVC_USE_PRED
+    const Area aTemp( Position{ 0, 0 }, lumaSize() );
+    if (getPredBufCustom().bufs.empty())
+      M_BUFS( jId, PIC_PREDICTION_CUSTOM          ).create( chromaFormat, aTemp,   _maxCUSize );
+#endif
 #if ENABLE_SPLIT_PARALLELISM
     if (jId > 0)
     {
@@ -305,6 +322,12 @@ void Picture::destroyTempBuffers()
       {
         M_BUFS(jId, t).destroy();
       }
+#if NNVC_USE_PRED && !NNVC_DUMP_DATA
+      if (t == PIC_PREDICTION_CUSTOM )
+      {
+        M_BUFS( jId, t ).destroy();
+      }
+#endif
 #if ENABLE_SPLIT_PARALLELISM
       if (t == PIC_RECONSTRUCTION && jId > 0)
       {
@@ -348,6 +371,51 @@ const CPelUnitBuf Picture::getPredBuf(const UnitArea &unit) const { return getBu
 const CPelBuf     Picture::getResiBuf(const CompArea &blk)  const { return getBuf(blk,  PIC_RESIDUAL); }
        PelUnitBuf Picture::getResiBuf(const UnitArea &unit)       { return getBuf(unit, PIC_RESIDUAL); }
 const CPelUnitBuf Picture::getResiBuf(const UnitArea &unit) const { return getBuf(unit, PIC_RESIDUAL); }
+
+#if NNVC_USE_PARTITION_AS_CU_AVERAGE
+       PelBuf     Picture::getCuAverageBuf(const ComponentID compID, bool /*wrap*/)   { return getBuf(compID,               PIC_PARTITION_CU_AVERAGE); }
+       PelUnitBuf Picture::getCuAverageBuf(bool /*wrap*/)                             { return M_BUFS(scheduler.getSplitPicId(), PIC_PARTITION_CU_AVERAGE); }
+       PelUnitBuf Picture::getCuAverageBuf(const UnitArea &unit)                  { return getBuf(unit, PIC_PARTITION_CU_AVERAGE); }
+const CPelUnitBuf Picture::getCuAverageBuf(const UnitArea &unit) const            { return getBuf(unit, PIC_PARTITION_CU_AVERAGE); }
+#endif
+#if NNVC_USE_BS
+       PelBuf     Picture::getBsMapBuf(const ComponentID compID, bool /*wrap*/)       { return getBuf(compID,               PIC_BS_MAP); }
+       PelUnitBuf Picture::getBsMapBuf(bool /*wrap*/)                                 { return M_BUFS(scheduler.getSplitPicId(), PIC_BS_MAP); }
+       PelUnitBuf Picture::getBsMapBuf(const UnitArea &unit)                      { return getBuf(unit, PIC_BS_MAP); }
+const CPelUnitBuf Picture::getBsMapBuf(const UnitArea &unit) const                { return getBuf(unit, PIC_BS_MAP); }
+       PelBuf     Picture::getBsMapBuf(const CompArea &blk)                       { return getBuf(blk, PIC_BS_MAP); }
+const CPelBuf     Picture::getBsMapBuf(const CompArea &blk) const                 { return getBuf(blk, PIC_BS_MAP); }
+#endif
+
+#if NNVC_USE_REC_BEFORE_DBF
+       PelBuf     Picture::getRecBeforeDbfBuf(const ComponentID compID, bool /*wrap*/)       { return getBuf(compID,               PIC_REC_BEFORE_DBF); }
+       PelUnitBuf Picture::getRecBeforeDbfBuf(bool /*wrap*/)                                 { return M_BUFS(scheduler.getSplitPicId(), PIC_REC_BEFORE_DBF); }
+       PelBuf     Picture::getRecBeforeDbfBuf(const CompArea &blk)        { return getBuf(blk,  PIC_REC_BEFORE_DBF); }
+const CPelBuf     Picture::getRecBeforeDbfBuf(const CompArea &blk)  const { return getBuf(blk,  PIC_REC_BEFORE_DBF); }
+       PelUnitBuf Picture::getRecBeforeDbfBuf(const UnitArea &unit)       { return getBuf(unit, PIC_REC_BEFORE_DBF); }
+const CPelUnitBuf Picture::getRecBeforeDbfBuf(const UnitArea &unit) const { return getBuf(unit, PIC_REC_BEFORE_DBF);}
+#endif
+
+
+#if NNVC_USE_REC_AFTER_DBF
+       PelBuf     Picture::getRecAfterDbfBuf(const ComponentID compID, bool /*wrap*/)       { return getBuf(compID,               PIC_REC_AFTER_DBF); }
+       PelUnitBuf Picture::getRecAfterDbfBuf(bool /*wrap*/)                                 { return M_BUFS(scheduler.getSplitPicId(), PIC_REC_AFTER_DBF); }
+       PelBuf     Picture::getRecAfterDbfBuf(const CompArea &blk)        { return getBuf(blk,  PIC_REC_AFTER_DBF); }
+const CPelBuf     Picture::getRecAfterDbfBuf(const CompArea &blk)  const { return getBuf(blk,  PIC_REC_AFTER_DBF); }
+       PelUnitBuf Picture::getRecAfterDbfBuf(const UnitArea &unit)       { return getBuf(unit, PIC_REC_AFTER_DBF); }
+const CPelUnitBuf Picture::getRecAfterDbfBuf(const UnitArea &unit) const { return getBuf(unit, PIC_REC_AFTER_DBF);}
+#endif
+
+
+#if NNVC_USE_PRED
+    //   PelUnitBuf Picture::getPredBuf(bool /*wrap*/)                                  { return M_BUFS(scheduler.getSplitPicId(), PIC_PREDICTION); }
+       PelBuf     Picture::getPredBufCustom(const ComponentID compID, bool /*wrap*/)       { return getBuf(compID,               PIC_PREDICTION_CUSTOM); }
+       PelUnitBuf Picture::getPredBufCustom(bool /*wrap*/)                                 { return M_BUFS(scheduler.getSplitPicId(), PIC_PREDICTION_CUSTOM); }
+       PelBuf     Picture::getPredBufCustom(const CompArea &blk)        { return getBuf(blk,  PIC_PREDICTION_CUSTOM); }
+const CPelBuf     Picture::getPredBufCustom(const CompArea &blk)  const { return getBuf(blk,  PIC_PREDICTION_CUSTOM); }
+       PelUnitBuf Picture::getPredBufCustom(const UnitArea &unit)       { return getBuf(unit, PIC_PREDICTION_CUSTOM); }
+const CPelUnitBuf Picture::getPredBufCustom(const UnitArea &unit) const { return getBuf(unit, PIC_PREDICTION_CUSTOM);}
+#endif
 
        PelBuf     Picture::getRecoBuf(const ComponentID compID, bool wrap)       { return getBuf(compID,                    wrap ? PIC_RECON_WRAP : PIC_RECONSTRUCTION); }
 const CPelBuf     Picture::getRecoBuf(const ComponentID compID, bool wrap) const { return getBuf(compID,                    wrap ? PIC_RECON_WRAP : PIC_RECONSTRUCTION); }
@@ -403,7 +471,60 @@ void Picture::finalInit( const VPS* vps, const SPS& sps, const PPS& pps, PicHead
     memset(m_spliceIdx, 0, m_ctuNums * sizeof(int));
   }
 }
+#if NNVC_USE_PARTITION_AS_CU_AVERAGE
+void Picture::dumpCUAverage(CodingUnit* cu, int stride, Pel* p, ComponentID compID)
+{
+  const CompArea&  a = cu->block(compID);
+  int cuX = a.x;
+  int cuY = a.y;
+  int cuH = a.height;
+  int cuW = a.width;
+  int idx;
 
+  double avg = 0;
+  for (int i = 0; i < cuH; i++)
+  {
+    for (int j = 0; j < cuW; j++)
+    {
+      idx = (i + cuY) * stride + cuX + j;
+      avg += p[idx];
+    }
+  }
+  avg /= cuH * cuW;
+  for (int i = 0; i < cuH; i++)
+  {
+    for (int j = 0; j < cuW; j++)
+    {
+      idx = (i + cuY) * stride + cuX + j;
+      p[idx] = Pel(avg);
+    }
+  }
+
+
+}
+void Picture::dumpPicCuAverage()
+{
+  CodingStructure&  cs            = *(this->cs);
+  PelBuf bufY = getCuAverageBuf(COMPONENT_Y);
+  PelBuf bufCb = getCuAverageBuf(COMPONENT_Cb);
+  PelBuf bufCr = getCuAverageBuf(COMPONENT_Cr);
+  getCuAverageBuf().copyFrom(getRecoBuf());
+  uint64_t culength=cs.cus.size();
+  for(uint64_t n=0;n<culength;n++)
+  {
+    CodingUnit* cu=cs.cus.at(n);
+    if (cu->chType == CHANNEL_TYPE_LUMA)
+    {
+      dumpCUAverage(cu, bufY.stride, bufY.buf, COMPONENT_Y);
+    }
+    if ((cu->chType == CHANNEL_TYPE_CHROMA) || (cs.slice->getSliceType() != I_SLICE))
+    {
+      dumpCUAverage(cu, bufCb.stride, bufCb.buf, COMPONENT_Cb);
+      dumpCUAverage(cu, bufCr.stride, bufCr.buf, COMPONENT_Cr);
+    }
+  }
+}
+#endif
 void Picture::allocateNewSlice()
 {
   slices.push_back(new Slice);

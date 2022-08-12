@@ -1,7 +1,7 @@
-VTM reference software for VVC
+AhG 11 reference software for NNVC
 ==============================
 
-This software package is the reference software for Versatile Video Coding (VVC). The reference software includes both encoder and decoder functionality.
+This software package is the reference software for AhG11. The reference software includes both encoder and decoder functionality.
 
 Reference software is useful in aiding users of a video coding standard to establish and test conformance and interoperability, and to educate users and demonstrate the capabilities of the standard. For these purposes, this software is provided as an aid for the study and implementation of Versatile Video Coding.
 
@@ -9,8 +9,25 @@ The software has been jointly developed by the ITU-T Video Coding Experts Group 
 
 A software manual, which contains usage instructions, can be found in the "doc" subdirectory of this software package.
 
+Content
+==================
+The package contains the following components:
+- a base codec based on VTM-11.0_nnvc (VTM-11.0 + JVET-V0056 patch)
+- a data dumping feature at the decoder, activated with the macro NNVC\_DUMP\_DATA in TypeDef.h. Encoder log is also slightly changed in order to log some useful information.
+- a data loading feature in python, compatible with the data dumped by the decoder
+- training scripts xxxx
+- an inference feature based on SADL supporting both float and int16 model
+
 Build instructions
 ==================
+
+Submodule 
+----------------------------------------------
+The SADL sub module first need to be initialized the first time using, using the following commands:
+```bash
+git submodule init
+git submodule update
+```
 
 The CMake tool is used to create platform-specific build files. 
 
@@ -131,4 +148,206 @@ Install the needed toolchains:
 ```bash
 pacman -S --needed base-devel mingw-w64-i686-toolchain mingw-w64-x86_64-toolchain git subversion mingw-w64-i686-cmake mingw-w64-x86_64-cmake
 ```
+
+
+Data dumping
+==================
+
+The dumping of a dataset for a particular bitstream is obtained using:
+```bash
+DecoderAppStatic -b D_BlowingBubbles_416x240_50Hz_8bit_P420_37.bin --DumpBasename D_BlowingBubbles_416x240_50Hz_8bit_P420_37
+```
+The data to be dumped are controlled by macros in the file TypeDef.h (see below).
+It will produce several data files and a json description of the dump.
+We assume an encoder log file is also associated with each produced bitstream. The encoder log files should have necessary information (using the --Verbosity=6). The link between the decoder dump and the encoder configuration is done using the bitstream name. 
+The provided scripts will automatically create a json file containing all information (dumped data, original YUV, etc.) providing the correct directories.
+
+Data format
+----------------------------------------------
+The data dumper use the following format for each component. 
+Note: a set of macros allows to enable/disable the data to be dumped/used.
+
+- basename\_rec\_before\_dbf.yuv:  reconstruction before deblocking filter (macro NNVC\_USE\_REC\_BEFORE\_DBF): YUV format, 10bits
+- basename\_rec\_after\_dbf.yuv:  reconstruction after deblocking filter (macro NNVC\_USE\_REC\_AFTER\_DBF): YUV format, 10bits
+- basename\_pred.yuv: prediction (macro NNVC\_USE\_PRED): YUV format, 10bits
+- basename\_bs.yuv: boundaries strength (macro NNVC\_USE\_BS): YUV format, 10bits. Boundaries strength of the deblocking filter, normalize on 10 bits
+- basename\_partition\_cu\_average.yuv: partition information as cu average (macro NNVC\_USE\_PARTITION\_AS\_CU\_AVERAGE): YUV format, 10 bits. Contains the average of each CU.
+- basename\_qp.yuv: QP slice (macro NNVC\_USE\_QP): int32, binary format 
+- basename\_slicetype.yuv: slice type (macro NNVC\_USE\_SLICETYPE): int32, binary format 
+
+
+Json file 
+----------------------------------------------
+During data dump, a json file is produced for each bitstream, with the name basename.json.
+The format of the json file is as follows:
+```json
+{
+ "suffix_rec_before_dbf": "_rec_before_dbf.yuv", 
+ "suffix_pred": "_pred.yuv",
+ "suffix_partition_cu_average": "_partition_cu_average.yuv",
+ "suffix_bs": "_bs.yuv",
+ "suffix_qp": "_qp.dat",
+ "suffix_slicetype": "_slicetype.dat",
+ [
+  {
+    "qp_base" : 32,
+    "bsname": "D_BlowingBubbles_416x240_50Hz_8bit_P420_37.bin",
+    "basename": "D_BlowingBubbles_416x240_50Hz_8bit_P420_37",
+    "width": 416,
+    "height": 240,
+    "data_count": 65
+  }
+ ]
+}
+```
+If a particular data is present, the corresponding suffix variable is defined.
+An array of one element is described:
+- the widht and height of the frames
+- the number of frames dumped (data\_count)
+- the concatenation of a suffix and basename gives the full filename for this data
+- bsname: help to find the correspondance between the dataset and the original encoded sequence
+- qp\_base: QP base to encode the sequence
+
+
+Build the database 
+----------------------------------------------
+The database building is done in 2 passes.
+
+First all individual dataset files are concatenated into one dataset file:
+```bash
+training/tools/concatenate_dataset.py --input_dir_json dir1 --input_dir_json dir2 --output_json pre_dataset.json
+```
+It will give a file with all individual json files concatenated:
+```json
+{
+ "suffix_rec_before_dbf": "_rec_before_dbf.yuv",
+ "suffix_pred": "_pred.yuv",
+ "suffix_partition_cu_average": "_partition_cu_average.yuv",
+ "suffix_bs": "_bs.yuv",
+ "suffix_qp": "_qp.dat",
+ "suffix_slicetype": "_slicetype.dat",
+ "data": [
+  {
+   "bsname": "D_RaceHorses_416x240_30Hz_8bit_P420_37_P2.bin",
+   "qp_base": 37,
+   "basename": "D_RaceHorses_416x240_30Hz_8bit_P420_37_P2",
+   "width": 416,
+   "height": 240,
+   "data_count": 33,
+   "dirname": "db"
+  },
+  {
+   "bsname": "D_BlowingBubbles_416x240_50Hz_8bit_P420_32_P1.bin",
+   "qp_base": 32,
+   "basename": "D_BlowingBubbles_416x240_50Hz_8bit_P420_32_P1",
+   "width": 416,
+   "height": 240,
+   "data_count": 65,
+   "dirname": "db"
+  },
+...]
+}
+```
+For each dataset, the directory _dirname_ is added to the data field.
+
+
+
+The file is then consolidated with information from the encoder log or the encoder configuration file used to encode the sequence in order to extract the YUV original file and other information:
+```bash
+training/tools/concatenate_dataset.py --input_json pre_dataset.json --input_dir_encoder direnc1 --input_dir_encoder direnc2 --output_json dataset.json --log_extension log
+```
+Note: To use the encoder configuration files, use the the correction extension (for example --log_extension cfg).
+
+It results in a file with all information needed by the data loader.
+```json
+{
+ "suffix_rec_before_dbf": "_rec_before_dbf.yuv",
+ "suffix_pred": "_pred.yuv",
+ "suffix_partition_cu_average": "_partition_cu_average.yuv",
+ "suffix_bs": "_bs.yuv",
+ "suffix_qp": "_qp.dat",
+ "suffix_slicetype": "_slicetype.dat",
+ "data": [
+  {
+   "bsname": "D_RaceHorses_416x240_30Hz_8bit_P420_37_P2.bin",
+   "qp_base": 37,
+   "basename": "D_RaceHorses_416x240_30Hz_8bit_P420_37_P2",
+   "width": 416,
+   "height": 240,
+   "data_count": 33,
+   "dirname": "db",
+   "original_yuv": "/home/library01/VCL_VIDEO/JVET/Linux/ClassD/D_RaceHorses_416x240_30Hz_8bit_P420.yuv",
+   "original_temporal_subsample": 1,
+   "original_frame_skip": 32,
+   "original_bitdepth": 8
+  },
+  {
+   "bsname": "D_BlowingBubbles_416x240_50Hz_8bit_P420_32_P1.bin",
+   "qp_base": 32,
+   "basename": "D_BlowingBubbles_416x240_50Hz_8bit_P420_32_P1",
+   "width": 416,
+   "height": 240,
+   "data_count": 65,
+   "dirname": "db",
+   "original_yuv": "/home/library01/VCL_VIDEO/JVET/Linux/ClassD/D_BlowingBubbles_416x240_50Hz_8bit_P420.yuv",
+   "original_temporal_subsample": 1,
+   "original_frame_skip": 0,
+   "original_bitdepth": 8
+  },
+  ...
+  ]
+}
+```
+The following fields are added to each data:
+- original\_yuv: location of the original yuv file
+- original\_bitdepth: bitdepth of the original yuv file
+- original\_frame\_skip: frame to skip in original yuv file (offset from the beginning to find the data)
+- original\_temporal\_subsample: correspond to TemporalSubsampleRatio in VTM (used for AI configuration)
+
+Note: the last 2 fields are present in the encoder logs only if the NNVC encoder has been used to generate the sequence. If not present, it is assume frame\_skip=0 and temporal\_subsample=1.
+
+
+Data loading
+==================
+The module data_loader shows an example of data loading. The basic usage is as follows (see also the example program create\_unified\_dataset.py for an example of usage): 
+```python
+import data_loader
+patch_size=128
+border_size=8
+
+dl=data_loader.DataLoader(input_json,patch_size)
+print("Nb samples available: {}".format(dl.nb_patches()))
+print("Available components: {}".format(dl.components))
+
+# list of components to extract
+comps=["org_Y", "pred_Y", "qp_base"]
+p = dl.getPatchData(42,comps,border_size)
+# p now contains the 42th patches in the database
+```
+
+On the fly loading
+----------------------------------------------
+Call getPatchData on random index to create a batch of data. 
+
+Pro: do not use more disk space because data is created on the fly from original dataset.
+
+Cons: slower to generate a batch. The loading function should be put in an async funciton to avoid I/O latency.
+
+
+Offline loading
+----------------------------------------------
+One can use the create\_unified\_dataset.py program to create a large dataset of already prepared patches.
+
+Pro: faster: only open one file and perform random reading inside.
+
+Cons: consume more disk space (float patches, duplication of the data).
+
+
+Full example of data dumping and data loading
+==================
+The script training/example/sample_test.sh shows a full example of data dumping, dataset creation and data loading. 
+The loaded data are put into one binary file with all the patches inside. This file can be used to fast I/O during training.
+Finally, a sample program allows to visualize the resulting dumped patches.
+
+
 

@@ -62,6 +62,21 @@ enum PictureType
   PIC_ORIGINAL_INPUT,
   PIC_TRUE_ORIGINAL_INPUT,
   PIC_FILTERED_ORIGINAL_INPUT,
+#if NNVC_USE_PARTITION_AS_CU_AVERAGE
+  PIC_PARTITION_CU_AVERAGE,
+#endif
+#if NNVC_USE_BS
+  PIC_BS_MAP,
+#endif
+#if NNVC_USE_PRED
+  PIC_PREDICTION_CUSTOM,
+#endif
+#if NNVC_USE_REC_BEFORE_DBF
+  PIC_REC_BEFORE_DBF,
+#endif
+#if NNVC_USE_REC_AFTER_DBF
+  PIC_REC_AFTER_DBF,
+#endif
   NUM_PIC_TYPES
 };
 extern XUCache g_globalUnitCache;
@@ -228,6 +243,9 @@ private:
   std::vector<SAOBlkParam> m_sao;
 
   PelStorage m_pred;
+#if NNVC_USE_PRED
+  PelStorage m_predCustom;
+#endif
   PelStorage m_resi;
   PelStorage m_reco;
   PelStorage m_orgr;
@@ -267,6 +285,13 @@ public:
   const CPelBuf       getPredBuf(const CompArea &blk) const;
          PelUnitBuf   getPredBuf(const UnitArea &unit);
   const CPelUnitBuf   getPredBuf(const UnitArea &unit) const;
+
+#if NNVC_USE_PRED
+         PelBuf       getPredBufCustom(const CompArea &blk);
+  const CPelBuf       getPredBufCustom(const CompArea &blk) const;
+         PelUnitBuf   getPredBufCustom(const UnitArea &unit);
+  const CPelUnitBuf   getPredBufCustom(const UnitArea &unit) const;
+#endif
 
          PelBuf       getResiBuf(const CompArea &blk);
   const CPelBuf       getResiBuf(const CompArea &blk) const;

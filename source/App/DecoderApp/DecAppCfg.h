@@ -59,6 +59,9 @@ protected:
   std::string   m_bitstreamFileName;                    ///< input bitstream file name
   std::string   m_reconFileName;                        ///< output reconstruction file name
 
+#if NNVC_DUMP_DATA
+  std::string   m_dumpBasename;                         ///< output basename for data
+#endif  
   std::string   m_oplFilename;                        ///< filename to output conformance log.
 
   int           m_iSkipFrame;                           ///< counter for frames prior to the random access point to skip

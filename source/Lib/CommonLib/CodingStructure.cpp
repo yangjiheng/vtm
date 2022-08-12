@@ -107,6 +107,9 @@ void CodingStructure::destroy()
   parent    = nullptr;
 
   m_pred.destroy();
+#if NNVC_USE_PRED
+  m_predCustom.destroy();
+#endif
   m_resi.destroy();
   m_reco.destroy();
   m_orgr.destroy();
@@ -895,6 +898,9 @@ void CodingStructure::create(const ChromaFormat &_chromaFormat, const Area& _are
 
   m_reco.create( area );
   m_pred.create( area );
+#if NNVC_USE_PRED
+  m_predCustom.create( area );
+#endif
   m_resi.create( area );
   m_orgr.create( area );
 }
@@ -910,6 +916,9 @@ void CodingStructure::create(const UnitArea& _unit, const bool isTopLayer, const
 
   m_reco.create( area );
   m_pred.create( area );
+#if NNVC_USE_PRED
+  m_predCustom.create( area );
+#endif
   m_resi.create( area );
   m_orgr.create( area );
 }
@@ -1082,6 +1091,16 @@ void CodingStructure::rebindPicBufs()
   {
     m_pred.destroy();
   }
+#if NNVC_USE_PRED
+  if( !picture->M_BUFS( 0, PIC_PREDICTION_CUSTOM ).bufs.empty() )
+  {
+    m_predCustom.createFromBuf( picture->M_BUFS( 0, PIC_PREDICTION_CUSTOM ) );
+  }
+  else
+  {
+    m_predCustom.destroy();
+  }
+#endif
   if (!picture->M_BUFS(0, PIC_RESIDUAL).bufs.empty())
   {
     m_resi.createFromBuf(picture->M_BUFS(0, PIC_RESIDUAL));
@@ -1240,12 +1259,19 @@ void CodingStructure::useSubStructure( const CodingStructure& subStruct, const C
   if( parent )
   {
     // copy data to picture
+#if NNVC_USE_PRED
+    getPredBufCustom              ( clippedArea ).copyFrom( subStruct.getPredBuf( clippedArea ) );
+    getPredBuf                    ( clippedArea ).copyFrom( subStruct.getPredBuf( clippedArea ) );
+#endif
     if( cpyPred )    getPredBuf   ( clippedArea ).copyFrom( subPredBuf );
     if( cpyResi )    getResiBuf   ( clippedArea ).copyFrom( subResiBuf );
     if( cpyReco )    getRecoBuf   ( clippedArea ).copyFrom( subRecoBuf );
     if( cpyOrgResi ) getOrgResiBuf( clippedArea ).copyFrom( subStruct.getOrgResiBuf( clippedArea ) );
   }
-
+#if NNVC_USE_PRED
+  getPredBufCustom                 ( clippedArea ).copyFrom( subStruct.getPredBuf( clippedArea ) );
+  getPredBuf                       ( clippedArea ).copyFrom( subStruct.getPredBuf( clippedArea ) );
+#endif
   if( cpyPred ) picture->getPredBuf( clippedArea ).copyFrom( subPredBuf );
   if( cpyResi ) picture->getResiBuf( clippedArea ).copyFrom( subResiBuf );
   if( cpyReco ) picture->getRecoBuf( clippedArea ).copyFrom( subRecoBuf );
@@ -1562,6 +1588,13 @@ const CPelBuf     CodingStructure::getPredBuf(const CompArea &blk)     const { r
        PelUnitBuf CodingStructure::getPredBuf(const UnitArea &unit)          { return getBuf(unit, PIC_PREDICTION); }
 const CPelUnitBuf CodingStructure::getPredBuf(const UnitArea &unit)    const { return getBuf(unit, PIC_PREDICTION); }
 
+#if NNVC_USE_PRED
+       PelBuf     CodingStructure::getPredBufCustom(const CompArea &blk)           { return getBuf(blk,  PIC_PREDICTION_CUSTOM); }
+const CPelBuf     CodingStructure::getPredBufCustom(const CompArea &blk)     const { return getBuf(blk,  PIC_PREDICTION_CUSTOM); }
+       PelUnitBuf CodingStructure::getPredBufCustom(const UnitArea &unit)          { return getBuf(unit, PIC_PREDICTION_CUSTOM); }
+const CPelUnitBuf CodingStructure::getPredBufCustom(const UnitArea &unit)    const { return getBuf(unit, PIC_PREDICTION_CUSTOM); }
+#endif
+
        PelBuf     CodingStructure::getResiBuf(const CompArea &blk)           { return getBuf(blk,  PIC_RESIDUAL); }
 const CPelBuf     CodingStructure::getResiBuf(const CompArea &blk)     const { return getBuf(blk,  PIC_RESIDUAL); }
        PelUnitBuf CodingStructure::getResiBuf(const UnitArea &unit)          { return getBuf(unit, PIC_RESIDUAL); }
@@ -1602,6 +1635,12 @@ PelBuf CodingStructure::getBuf( const CompArea &blk, const PictureType &type )
   const ComponentID compID = blk.compID;
 
   PelStorage* buf = type == PIC_PREDICTION ? &m_pred : ( type == PIC_RESIDUAL ? &m_resi : ( type == PIC_RECONSTRUCTION ? &m_reco : ( type == PIC_ORG_RESI ? &m_orgr : nullptr ) ) );
+#if NNVC_USE_PRED
+  if (type == PIC_PREDICTION_CUSTOM)
+  {
+    buf = &m_predCustom;
+  }
+#endif
 
   CHECK( !buf, "Unknown buffer requested" );
 
@@ -1636,6 +1675,12 @@ const CPelBuf CodingStructure::getBuf( const CompArea &blk, const PictureType &t
   const ComponentID compID = blk.compID;
 
   const PelStorage* buf = type == PIC_PREDICTION ? &m_pred : ( type == PIC_RESIDUAL ? &m_resi : ( type == PIC_RECONSTRUCTION ? &m_reco : ( type == PIC_ORG_RESI ? &m_orgr : nullptr ) ) );
+#if NNVC_USE_PRED
+  if (type == PIC_PREDICTION_CUSTOM)
+  {
+    buf = &m_predCustom;
+  }
+#endif
 
   CHECK( !buf, "Unknown buffer requested" );
 
