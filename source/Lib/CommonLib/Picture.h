@@ -343,6 +343,35 @@ public:
 
   std::vector<SAOBlkParam> m_sao[2];
 
+#if CNN_FILTERING
+  std::vector<uint8_t> m_cnnlfParamIdx[MAX_NUM_CNNLF_INFER_GRANULARITY][MAX_NUM_CHANNEL_TYPE];
+  uint8_t* getCnnlfParamIdx( int gra, int chal ) { return m_cnnlfParamIdx[gra][chal].data(); }
+  std::vector<uint8_t>* getCnnlfParamIdx(int gra) { return m_cnnlfParamIdx[gra]; }
+#if SCALE_NN_RESIDUE
+  std::vector<uint8_t> m_cnnlfBackupParamIdx[MAX_NUM_CNNLF_INFER_GRANULARITY][MAX_NUM_CHANNEL_TYPE];
+  uint8_t *            getCnnlfBackupParamIdx(int gra, int chal) { return m_cnnlfBackupParamIdx[gra][chal].data();  }
+  std::vector<uint8_t> *getCnnlfBackupParamIdx(int gra)
+  {
+    return m_cnnlfBackupParamIdx[gra];
+  }
+#endif
+  void resizeCnnlfParamIdx(const unsigned int *numEntries)
+  {
+    for (int gra = 0; gra < MAX_NUM_CNNLF_INFER_GRANULARITY; gra ++)
+    {
+      for( int chal = 0; chal < MAX_NUM_CHANNEL_TYPE; chal++ )
+      {
+        m_cnnlfParamIdx[gra][chal].resize( numEntries[gra] );
+        std::fill( m_cnnlfParamIdx[gra][chal].begin(), m_cnnlfParamIdx[gra][chal].end(), 0 );
+#if SCALE_NN_RESIDUE
+        m_cnnlfBackupParamIdx[gra][chal].resize(numEntries[gra]);
+        std::fill(m_cnnlfBackupParamIdx[gra][chal].begin(), m_cnnlfBackupParamIdx[gra][chal].end(), 0);
+#endif
+      }
+    }
+  }
+#endif
+  
   std::vector<uint8_t> m_alfCtuEnableFlag[MAX_NUM_COMPONENT];
   uint8_t* getAlfCtuEnableFlag( int compIdx ) { return m_alfCtuEnableFlag[compIdx].data(); }
   std::vector<uint8_t>* getAlfCtuEnableFlag() { return m_alfCtuEnableFlag; }

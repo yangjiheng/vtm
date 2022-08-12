@@ -1293,7 +1293,7 @@ void EncLib::xInitSPS( SPS& sps )
   sps.setMaxCUHeight            ( m_maxCUHeight       );
   sps.setLog2MinCodingBlockSize ( m_log2MinCUSize );
   sps.setChromaFormatIdc        ( m_chromaFormatIDC   );
-
+  
   sps.setCTUSize                             ( m_CTUSize );
   sps.setSplitConsOverrideEnabledFlag        ( m_useSplitConsOverride );
   sps.setMinQTSizes                          ( m_uiMinQT );
@@ -1412,6 +1412,24 @@ void EncLib::xInitSPS( SPS& sps )
   sps.setCCALFEnabledFlag( m_ccalf );
   sps.setFieldSeqFlag(false);
   sps.setVuiParametersPresentFlag(getVuiParametersPresentFlag());
+  
+#if CNN_FILTERING
+  sps.setCnnlfEnabledFlag(m_cnnlf);
+  if (sps.getCnnlfEnabledFlag())
+  {
+    unsigned cnnlfInferSize[] = {m_cnnlfInferSizeBase >> 1, m_cnnlfInferSizeBase, m_cnnlfInferSizeBase << 1};
+    sps.setCnnlfInferSize(cnnlfInferSize);
+    sps.setCnnlfInferSizeExtension(m_cnnlfInferSizeExtension);
+    if (m_intraPeriod == 1)
+    {
+      sps.setCnnlfMaxNumParams(1); // to be removed
+    }
+    else
+    {
+      sps.setCnnlfMaxNumParams(m_cnnlfMaxNumParams);
+    }
+  }
+#endif
 
   if (sps.getVuiParametersPresentFlag())
   {

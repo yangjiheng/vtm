@@ -1728,6 +1728,20 @@ void HLSyntaxReader::parseSPS(SPS* pcSPS)
   {
     pcSPS->setCCALFEnabledFlag(false);
   }
+  
+#if CNN_FILTERING
+  READ_FLAG( uiCode, "sps_cnnlf_enabled_flag" );                    pcSPS->setCnnlfEnabledFlag ( uiCode ? true : false );
+  if (pcSPS->getCnnlfEnabledFlag())
+  {
+    READ_UVLC( uiCode, "sps_cnnlf_infer_size_base" );
+    unsigned cnnlfInferSize[] = {uiCode >> 1, uiCode, uiCode << 1};
+    pcSPS->setCnnlfInferSize (cnnlfInferSize );
+    READ_UVLC( uiCode, "sps_cnnlf_infer_size_extension" );
+    pcSPS->setCnnlfInferSizeExtension ( uiCode );
+    READ_UVLC( uiCode, "sps_cnnlf_max_num_params" );
+    pcSPS->setCnnlfMaxNumParams (uiCode );
+  }
+#endif
 
   READ_FLAG(uiCode, "sps_lmcs_enable_flag");                   pcSPS->setUseLmcs(uiCode == 1);
 
@@ -4162,6 +4176,73 @@ void HLSyntaxReader::parseSliceHeader (Slice* pcSlice, PicHeader* picHeader, Par
       pcSlice->setUseChromaQpAdj(false);
     }
 
+#if CNN_FILTERING
+    if (sps->getCnnlfEnabledFlag())
+    {
+      READ_UVLC(uiCode, "slice_luma_cnnlf_mode");  pcSlice->setCnnlfMode(CHANNEL_TYPE_LUMA, uiCode);
+      READ_UVLC(uiCode, "slice_chroma_cnnlf_mode");  pcSlice->setCnnlfMode(CHANNEL_TYPE_CHROMA, uiCode);
+
+#if SCALE_NN_RESIDUE
+      for (int chal = 0; chal < MAX_NUM_CHANNEL_TYPE; chal++)
+      {
+        ChannelType chType = ChannelType(chal);
+        if (pcSlice->getCnnlfMode(chType))
+        {
+          int numParams = sps->getCnnlfMaxNumParams();
+          if (pcSlice->getCnnlfMode(chType) == numParams + 1)
+          {
+            for (int paramIdx = 0; paramIdx < numParams; paramIdx++)
+            {
+              READ_FLAG(uiCode, "slice_cnnlf_scale_flag");
+              pcSlice->setNnScaleFlag(uiCode != 0, paramIdx, chType);
+              if (uiCode)
+              {
+                READ_SCODE(NN_RESIDUE_SCALE_SHIFT + 1, iCode, "nnScale");
+                pcSlice->setNnScale(iCode + (1 << NN_RESIDUE_SCALE_SHIFT), paramIdx, chType);
+              }
+            }
+          }
+          else
+          {
+            READ_FLAG(uiCode, "slice_cnnlf_scale_flag");
+            pcSlice->setNnScaleFlag(uiCode != 0, pcSlice->getCnnlfMode(chType) - 1, chType);
+            if (uiCode)
+            {
+              READ_SCODE(NN_RESIDUE_SCALE_SHIFT + 1, iCode, "nnScale");
+              pcSlice->setNnScale(iCode + (1 << NN_RESIDUE_SCALE_SHIFT), pcSlice->getCnnlfMode(chType) - 1, chType);
+            }
+          }
+        }
+      }
+#endif
+      
+      CnnlfInferGranularity cnnlfInferGranularityLuma = CNNLF_INFER_GRANULARITY_BASE;
+      CnnlfInferGranularity cnnlfInferGranularityChroma = CNNLF_INFER_GRANULARITY_BASE;
+      if (pcSlice ->getSliceType() == I_SLICE)
+      {
+        cnnlfInferGranularityLuma = CNNLF_INFER_GRANULARITY_LARGE;
+        cnnlfInferGranularityChroma = CNNLF_INFER_GRANULARITY_LARGE;
+      }
+      else if (pcSlice->getSliceQp() < 23)
+      {
+        cnnlfInferGranularityLuma = CNNLF_INFER_GRANULARITY_BASE;
+        cnnlfInferGranularityChroma = CNNLF_INFER_GRANULARITY_BASE;
+      }
+      else if (pcSlice->getSliceQp() < 29)
+      {
+        cnnlfInferGranularityLuma = CNNLF_INFER_GRANULARITY_BASE;
+        cnnlfInferGranularityChroma = CNNLF_INFER_GRANULARITY_LARGE;
+      }
+      else
+      {
+        cnnlfInferGranularityLuma = pps->getPicWidthInLumaSamples() <=832 ? CNNLF_INFER_GRANULARITY_BASE : CNNLF_INFER_GRANULARITY_LARGE;
+        cnnlfInferGranularityChroma = CNNLF_INFER_GRANULARITY_LARGE;
+      }
+      pcSlice->setCnnlfInferGranularity(CHANNEL_TYPE_LUMA, cnnlfInferGranularityLuma);
+      pcSlice->setCnnlfInferGranularity(CHANNEL_TYPE_CHROMA, cnnlfInferGranularityChroma);
+    }
+#endif
+  
     if (sps->getSAOEnabledFlag() && !pps->getSaoInfoInPhFlag())
     {
       READ_FLAG(uiCode, "sh_sao_luma_used_flag");  pcSlice->setSaoEnabledFlag(CHANNEL_TYPE_LUMA, (bool)uiCode);

@@ -164,6 +164,11 @@ public:
   void codeCcAlfFilterControlIdc(uint8_t idcVal, CodingStructure &cs, const ComponentID compID, const int curIdx,
                                  const uint8_t *filterControlIdc, Position lumaPos, const int filterCount);
 
+#if CNN_FILTERING
+  void        codeCnnlfParamIdx         ( CodingStructure& cs, ChannelType chType);
+  void        codeCnnlfParamIdx         ( CodingStructure& cs, uint32_t ctuRsAddr, const int chal );
+#endif
+  
 private:
   void        unary_max_symbol          ( unsigned symbol, unsigned ctxId0, unsigned ctxIdN, unsigned maxSymbol );
   void        unary_max_eqprob          ( unsigned symbol,                                   unsigned maxSymbol );

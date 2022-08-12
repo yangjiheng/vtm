@@ -1006,6 +1006,15 @@ void HLSWriter::codeSPS( const SPS* pcSPS )
   {
     WRITE_FLAG( pcSPS->getCCALFEnabledFlag(),                                            "sps_ccalf_enabled_flag" );
   }
+#if CNN_FILTERING
+  WRITE_FLAG( pcSPS->getCnnlfEnabledFlag(),                                          "sps_cnnlf_enabled_flag" );
+  if (pcSPS->getCnnlfEnabledFlag())
+  {
+    WRITE_UVLC( pcSPS->getCnnlfInferSize(CNNLF_INFER_GRANULARITY_BASE),              "sps_cnnlf_infer_size_base" );
+    WRITE_UVLC( pcSPS->getCnnlfInferSizeExtension(),                                 "sps_cnnlf_infer_size_extension" );
+    WRITE_UVLC( pcSPS->getCnnlfMaxNumParams(),                                       "sps_cnnlf_max_num_params" );
+  }
+#endif
   WRITE_FLAG(pcSPS->getUseLmcs() ? 1 : 0, "sps_lmcs_enable_flag");
   WRITE_FLAG(pcSPS->getUseWP() ? 1 : 0, "sps_weighted_pred_flag");           // Use of Weighting Prediction (P_SLICE)
   WRITE_FLAG(pcSPS->getUseWPBiPred() ? 1 : 0, "sps_weighted_bipred_flag");   // Use of Weighting Bi-Prediction (B_SLICE)
@@ -2473,6 +2482,44 @@ void HLSWriter::codeSliceHeader         ( Slice* pcSlice, PicHeader *picHeader )
       WRITE_FLAG(pcSlice->getUseChromaQpAdj(), "sh_cu_chroma_qp_offset_enabled_flag");
     }
 
+#if CNN_FILTERING
+    if (pcSlice->getSPS()->getCnnlfEnabledFlag())
+    {
+      WRITE_UVLC( pcSlice->getCnnlfMode( CHANNEL_TYPE_LUMA ), "slice_luma_cnnlf_mode" );
+      WRITE_UVLC( pcSlice->getCnnlfMode( CHANNEL_TYPE_CHROMA ), "slice_chroma_cnnlf_mode" );
+
+#if SCALE_NN_RESIDUE
+      for (int chal = 0; chal < MAX_NUM_CHANNEL_TYPE; chal++)
+      {
+        ChannelType chType = ChannelType(chal);
+        if (pcSlice->getCnnlfMode(chType))
+        {
+          int numParams = pcSlice->getSPS()->getCnnlfMaxNumParams();
+          if (pcSlice->getCnnlfMode(chType) == numParams + 1)
+          {
+            for (int paramIdx = 0; paramIdx < numParams; paramIdx++)
+            {
+              WRITE_FLAG(pcSlice->getNnScaleFlag( paramIdx, chType) , "slice_cnnlf_scale_flag");
+              if (pcSlice->getNnScaleFlag(paramIdx, chType))
+              {
+                WRITE_SCODE(pcSlice->getNnScale(paramIdx, chType) - (1 << NN_RESIDUE_SCALE_SHIFT), NN_RESIDUE_SCALE_SHIFT + 1, "nnScale");
+              }
+            }
+          }
+          else
+          {
+            WRITE_FLAG(pcSlice->getNnScaleFlag( pcSlice->getCnnlfMode(chType) - 1, chType) , "slice_cnnlf_scale_flag");
+            if (pcSlice->getNnScaleFlag(pcSlice->getCnnlfMode(chType) - 1, chType))
+            {
+              WRITE_SCODE(pcSlice->getNnScale( pcSlice->getCnnlfMode(chType) - 1, chType) - (1 << NN_RESIDUE_SCALE_SHIFT), NN_RESIDUE_SCALE_SHIFT + 1, "nnScale");
+            }
+          }
+        }
+      }
+#endif
+    }
+#endif
+  
     if (pcSlice->getSPS()->getSAOEnabledFlag() && !pcSlice->getPPS()->getSaoInfoInPhFlag())
     {
       WRITE_FLAG( pcSlice->getSaoEnabledFlag( CHANNEL_TYPE_LUMA ), "sh_sao_luma_used_flag" );

@@ -576,7 +576,13 @@ void DecApp::xCreateDecLib()
   );
   m_cDecLib.setDecodedPictureHashSEIEnabled(m_decodedPictureHashSEIEnabled);
 
-
+#if CNN_FILTERING
+  m_cDecLib.setCnnlfInterLumaModelName                           (m_cnnlfInterLumaModelName);
+  m_cDecLib.setCnnlfInterChromaModelName                         (m_cnnlfInterChromaModelName);
+  m_cDecLib.setCnnlfIntraLumaModelName                           (m_cnnlfIntraLumaModelName);
+  m_cDecLib.setCnnlfIntraChromaModelName                         (m_cnnlfIntraChromaModelName);
+#endif
+  
   if (!m_outputDecodedSEIMessagesFilename.empty())
   {
     std::ostream &os=m_seiMessageFileStream.is_open() ? m_seiMessageFileStream : std::cout;

@@ -144,6 +144,55 @@ void CABACReader::coding_tree_unit( CodingStructure& cs, const UnitArea& area, i
 
 
   sao( cs, ctuRsAddr );
+#if CNN_FILTERING
+  if ( cs.sps->getCnnlfEnabledFlag() && ctuRsAddr == 0)
+  {
+    for( int chal = 0; chal < MAX_NUM_CHANNEL_TYPE; chal++ )
+    {
+      CnnlfInferGranularity cnnlfInferGranularity = cs.slice->getCnnlfInferGranularity(ChannelType(chal));
+      uint8_t* cnnlfParamIdx = cs.slice->getPic()->getCnnlfParamIdx( cnnlfInferGranularity, chal );
+      uint8_t sliceCnnlfMode = cs.slice->getCnnlfMode(ChannelType(chal));
+      int numParams = cs.sps->getCnnlfMaxNumParams();
+      for( int unitIdx = 0; unitIdx < cs.pcv->sizeInCnnlfInferSize[cnnlfInferGranularity]; unitIdx++ )
+      {
+        if (sliceCnnlfMode < numParams + 1)
+        {
+          cnnlfParamIdx[unitIdx] = sliceCnnlfMode;
+          continue;
+        }
+        bool useCnnlf, useFirstParam = false;
+        useCnnlf = m_BinDecoder.decodeBin( Ctx::cnnlfParamIdx( chal * 2 + 0 ) );
+        if (numParams == 1)
+        {
+          cnnlfParamIdx[unitIdx] = useCnnlf ? 1 : 0;
+        }
+        else if (!useCnnlf)
+        {
+          cnnlfParamIdx[unitIdx] = 0;
+        }
+        else
+        {
+          useFirstParam = m_BinDecoder.decodeBin( Ctx::cnnlfParamIdx( chal * 2 + 1 ) );
+          if (numParams == 2)
+          {
+            cnnlfParamIdx[unitIdx] = useFirstParam ? 1 : 2;
+          }
+          else if (useFirstParam)
+          {
+            cnnlfParamIdx[unitIdx] = 1;
+          }
+          else
+          {
+            uint32_t cnnlfParamIdxMinus2 = 0;
+            xReadTruncBinCode(cnnlfParamIdxMinus2, numParams - 1);
+            cnnlfParamIdx[unitIdx] = cnnlfParamIdxMinus2 + 2;
+          }
+        }
+
+      }
+    }
+  }
+#endif
   if (cs.sps->getALFEnabledFlag() && (cs.slice->getTileGroupAlfEnabledFlag(COMPONENT_Y)))
   {
     const PreCalcValues& pcv = *cs.pcv;

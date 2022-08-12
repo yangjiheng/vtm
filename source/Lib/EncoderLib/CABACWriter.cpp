@@ -166,7 +166,18 @@ void CABACWriter::coding_tree_unit( CodingStructure& cs, const UnitArea& area, i
   {
     sao( *cs.slice, ctuRsAddr );
   }
-
+#if CNN_FILTERING
+  if (cs.sps->getCnnlfEnabledFlag() && !skipSao && ctuRsAddr == 0)
+  {
+    int numParams = cs.sps->getCnnlfMaxNumParams();
+    for (int chal = 0; chal < MAX_NUM_CHANNEL_TYPE; chal++)
+    {
+      if (cs.slice->getCnnlfMode(ChannelType(chal)) < (numParams + 1))
+        continue;
+      codeCnnlfParamIdx(cs, ChannelType(chal));
+    }
+  }
+#endif
   if (!skipAlf)
   {
     for (int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++)
@@ -3234,7 +3245,36 @@ void CABACWriter::exp_golomb_eqprob( unsigned symbol, unsigned count )
   m_BinEncoder.encodeBinsEP(bins, numBins);
   m_BinEncoder.encodeBinsEP(symbol, count);
 }
+#if CNN_FILTERING
+void CABACWriter::codeCnnlfParamIdx( CodingStructure& cs, ChannelType chType)
+{
+  CnnlfInferGranularity cnnlfInferGranularity = cs.slice->getCnnlfInferGranularity(chType);
+  for( int unitIdx = 0; unitIdx < cs.pcv->sizeInCnnlfInferSize[cnnlfInferGranularity]; unitIdx++ )
+  {
+    codeCnnlfParamIdx( cs, unitIdx, chType );
+  }
+}
 
+void CABACWriter::codeCnnlfParamIdx( CodingStructure& cs, uint32_t unitRsAddr, const int chal)
+{
+  CnnlfInferGranularity cnnlfInferGranularity = cs.slice->getCnnlfInferGranularity(ChannelType(chal));
+  uint8_t* cnnlfParamIdx = cs.slice->getPic()->getCnnlfParamIdx( cnnlfInferGranularity, chal );
+  uint8_t uiCode = cnnlfParamIdx[unitRsAddr];
+  uint8_t cnnlfMaxNumParams = cs.sps->getCnnlfMaxNumParams();
+
+  m_BinEncoder.encodeBin( uiCode > 0, Ctx::cnnlfParamIdx( chal * 2 + 0 ) );
+  
+  if (cnnlfMaxNumParams > 1 && uiCode > 0)
+  {
+    m_BinEncoder.encodeBin( uiCode == 1, Ctx::cnnlfParamIdx( chal * 2 + 1 ) );
+  }
+  if (cnnlfMaxNumParams > 2 && uiCode > 1)
+  {
+    xWriteTruncBinCode(uiCode - 2, cnnlfMaxNumParams - 1);
+  }
+
+}
+#endif
 void CABACWriter::codeAlfCtuEnableFlags( CodingStructure& cs, ChannelType channel, AlfParam* alfParam)
 {
   if( isLuma( channel ) )

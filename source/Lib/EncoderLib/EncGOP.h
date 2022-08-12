@@ -71,6 +71,10 @@
 #include <chrono>
 #endif
 
+#if CNN_FILTERING
+#include "EncoderLib/EncCNNFilter.h"
+#endif
+
 //! \ingroup EncoderLib
 //! \{
 
@@ -136,6 +140,10 @@ private:
   EncSlice*               m_pcSliceEncoder;
   PicList*                m_pcListPic;
 
+#if CNN_FILTERING
+  EncCNNFilter*           m_pcCNNFilter;
+#endif
+  
   HLSWriter*              m_HLSWriter;
   LoopFilter*             m_pcLoopFilter;
 

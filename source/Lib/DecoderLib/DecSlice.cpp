@@ -41,6 +41,10 @@
 
 #include <vector>
 
+#if CNN_FILTERING
+#include <chrono>
+#endif
+
 //! \ingroup DecoderLib
 //! \{
 
@@ -75,6 +79,10 @@ void DecSlice::decompressSlice( Slice* slice, InputBitstream* bitstream, int deb
   //-- For time output for each slice
   slice->startProcessingTimer();
 
+#if CNN_FILTERING
+  auto startTime = std::chrono::steady_clock::now();
+#endif
+  
   const SPS*     sps          = slice->getSPS();
   Picture*       pic          = slice->getPic();
   CABACReader&   cabacReader  = *m_CABACDecoder->getCABACReader( 0 );
@@ -102,7 +110,9 @@ void DecSlice::decompressSlice( Slice* slice, InputBitstream* bitstream, int deb
     cs.picture->resizeAlfCtbFilterIndex(cs.pcv->sizeInCtus);
     cs.picture->resizeAlfCtuAlternative( cs.pcv->sizeInCtus );
   }
-
+#if CNN_FILTERING
+  cs.picture->resizeCnnlfParamIdx( cs.pcv->sizeInCnnlfInferSize );
+#endif
   const unsigned numSubstreams = slice->getNumberOfSubstreamSizes() + 1;
 
   // init each couple {EntropyDecoder, Substream}
@@ -294,7 +304,13 @@ void DecSlice::decompressSlice( Slice* slice, InputBitstream* bitstream, int deb
   {
     delete substr;
   }
+#if CNN_FILTERING
+  auto endTime = std::chrono::steady_clock::now();
+  auto encTime = std::chrono::duration_cast<std::chrono::milliseconds>( endTime - startTime).count();
+  slice->stopProcessingTimer(encTime/1000.0);
+#else
   slice->stopProcessingTimer();
+#endif
 }
 
 //! \}

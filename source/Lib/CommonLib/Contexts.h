@@ -261,6 +261,9 @@ public:
   static const CtxSet   ctbAlfAlternative;
   static const CtxSet   AlfUseTemporalFilt;
   static const CtxSet   CcAlfFilterControlFlag;
+#if CNN_FILTERING
+  static const CtxSet   cnnlfParamIdx;
+#endif
   static const CtxSet   CiipFlag;
   static const CtxSet   SmvdFlag;
   static const CtxSet   IBCFlag;

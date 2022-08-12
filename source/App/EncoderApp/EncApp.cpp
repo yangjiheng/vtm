@@ -243,6 +243,12 @@ void EncApp::xInitLibCfg()
   }
   vps.setProfileTierLevel(ptls);
   vps.setVPSExtensionFlag                                        ( false );
+#if CNN_FILTERING
+  m_cEncLib.setCnnlfInterLumaModelName                           (m_cnnlfInterLumaModelName);
+  m_cEncLib.setCnnlfInterChromaModelName                         (m_cnnlfInterChromaModelName);
+  m_cEncLib.setCnnlfIntraLumaModelName                           (m_cnnlfIntraLumaModelName);
+  m_cEncLib.setCnnlfIntraChromaModelName                         (m_cnnlfIntraChromaModelName);
+#endif
   m_cEncLib.setProfile                                           ( m_profile);
   m_cEncLib.setLevel                                             ( m_levelTier, m_level);
   m_cEncLib.setFrameOnlyConstraintFlag                           ( m_frameOnlyConstraintFlag);
@@ -1055,6 +1061,12 @@ void EncApp::xInitLibCfg()
 #endif
   m_cEncLib.setUseCCALF                                          ( m_ccalf );
   m_cEncLib.setCCALFQpThreshold                                  ( m_ccalfQpThreshold );
+#if CNN_FILTERING
+  m_cEncLib.setUseCnnlf                                          (m_cnnlf);
+  m_cEncLib.setCnnlfInferSizeBase                                (m_cnnlfInferSizeBase);
+  m_cEncLib.setCnnlfInferSizeExtension                           (m_cnnlfInferSizeExtension);
+  m_cEncLib.setCnnlfMaxNumParams                                 (m_cnnlfMaxNumParams);
+#endif
   m_cEncLib.setLmcs                                              ( m_lmcsEnabled );
   m_cEncLib.setReshapeSignalType                                 ( m_reshapeSignalType );
   m_cEncLib.setReshapeIntraCMD                                   ( m_intraCMD );

@@ -158,6 +158,12 @@ class EncCfg
 {
 protected:
   //==== File I/O ========
+#if CNN_FILTERING
+  std::string m_cnnlfInterLumaModelName;                      ///<inter luma cnnlf model
+  std::string m_cnnlfInterChromaModelName;                    ///<inter chroma cnnlf model
+  std::string m_cnnlfIntraLumaModelName;                      ///<intra luma cnnlf model
+  std::string m_cnnlfIntraChromaModelName;                    ///<inra chroma cnnlf model
+#endif
   int       m_iFrameRate;
   int       m_FrameSkip;
   uint32_t      m_temporalSubsampleRatio;
@@ -745,6 +751,12 @@ protected:
 #endif
   bool        m_ccalf;
   int         m_ccalfQpThreshold;
+#if CNN_FILTERING
+  bool        m_cnnlf;
+  unsigned    m_cnnlfInferSizeBase;
+  unsigned    m_cnnlfInferSizeExtension;
+  unsigned    m_cnnlfMaxNumParams;
+#endif
 #if JVET_O0756_CALCULATE_HDRMETRICS
   double                       m_whitePointDeltaE[hdrtoolslib::NB_REF_WHITE];
   double                       m_maxSampleValue;
@@ -776,6 +788,16 @@ public:
   virtual ~EncCfg()
   {}
 
+#if CNN_FILTERING
+  std::string      getCnnlfInterLumaModelName()                { return m_cnnlfInterLumaModelName;   }
+  std::string      getCnnlfInterChromaModelName()              { return m_cnnlfInterChromaModelName; }
+  std::string      getCnnlfIntraLumaModelName()                { return m_cnnlfIntraLumaModelName;   }
+  std::string      getCnnlfIntraChromaModelName()              { return m_cnnlfIntraChromaModelName; }
+  void             setCnnlfInterLumaModelName(std::string s)   { m_cnnlfInterLumaModelName = s;      }
+  void             setCnnlfInterChromaModelName(std::string s) { m_cnnlfInterChromaModelName = s;    }
+  void             setCnnlfIntraLumaModelName(std::string s)   { m_cnnlfIntraLumaModelName = s;      }
+  void             setCnnlfIntraChromaModelName(std::string s) { m_cnnlfIntraChromaModelName = s;    }
+#endif
   void setProfile(Profile::Name profile) { m_profile = profile; }
   void setLevel(Level::Tier tier, Level::Name level) { m_levelTier = tier; m_level = level; }
   bool      getFrameOnlyConstraintFlag() const { return m_frameOnlyConstraintFlag; }
@@ -1940,6 +1962,16 @@ public:
   bool         getUseCCALF()                                    const { return m_ccalf; }
   void         setCCALFQpThreshold( int b )                           { m_ccalfQpThreshold = b; }
   int          getCCALFQpThreshold()                            const { return m_ccalfQpThreshold; }
+#if CNN_FILTERING
+  void         setUseCnnlf( bool b )                                  { m_cnnlf = b; }
+  bool         getUseCnnlf()                                    const { return m_cnnlf; }
+  void         setCnnlfInferSizeBase( unsigned s )                    { m_cnnlfInferSizeBase = s; }
+  unsigned     getCnnlfInferSizeBase()                          const { return m_cnnlfInferSizeBase; }
+  void         setCnnlfInferSizeExtension( unsigned s )               { m_cnnlfInferSizeExtension = s; }
+  unsigned     getCnnlfInferSizeExtension()                     const { return m_cnnlfInferSizeExtension; }
+  void         setCnnlfMaxNumParams( unsigned s )                     { m_cnnlfMaxNumParams = s; }
+  unsigned     getCnnlfMaxNumParams()                           const { return m_cnnlfMaxNumParams; }
+#endif
 #if JVET_O0756_CALCULATE_HDRMETRICS
   void        setWhitePointDeltaE( uint32_t index, double value )     { m_whitePointDeltaE[ index ] = value; }
   double      getWhitePointDeltaE( uint32_t index )             const { return m_whitePointDeltaE[ index ]; }

@@ -977,7 +977,11 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   ("NumHorVirtualBoundaries",                         m_numHorVirtualBoundaries,                           0u, "Number of horizontal virtual boundaries (0-3, inclusive)")
   ("VirtualBoundariesPosX",                           cfg_virtualBoundariesPosX,    cfg_virtualBoundariesPosX, "Locations of the vertical virtual boundaries in units of luma samples")
   ("VirtualBoundariesPosY",                           cfg_virtualBoundariesPosY,    cfg_virtualBoundariesPosY, "Locations of the horizontal virtual boundaries in units of luma samples")
+#if ENC_DB_OPT
+  ("EncDbOpt",                                        m_encDbOpt,                                       true, "Encoder optimization with deblocking filter")
+#else
   ("EncDbOpt",                                        m_encDbOpt,                                       false, "Encoder optimization with deblocking filter")
+#endif
   ("LMCSEnable",                                      m_lmcsEnabled,                                    false, "Enable LMCS (luma mapping with chroma scaling")
   ("LMCSSignalType",                                  m_reshapeSignalType,                                 0u, "Input signal type: 0:SDR, 1:HDR-PQ, 2:HDR-HLG")
   ("LMCSUpdateCtrl",                                  m_updateCtrl,                                         0, "LMCS model update control: 0:RA, 1:AI, 2:LDB/LDP")
@@ -1410,6 +1414,16 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 #endif
   ( "CCALF",                                           m_ccalf,                                  true, "Cross-component Adaptive Loop Filter" )
   ( "CCALFQpTh",                                       m_ccalfQpThreshold,                         37, "QP threshold above which encoder reduces CCALF usage")
+#if CNN_FILTERING
+  ( "Cnnlf",                                           m_cnnlf,                                  true, "CNN-based loop filter" )
+  ( "CnnlfInferSizeBase",                              m_cnnlfInferSizeBase,                     128u, "Base inference size of CNN-based loop filter" )
+  ( "CnnlfInferSizeExtension",                         m_cnnlfInferSizeExtension,                8u,   "Extension of inference size of CNN-based loop filter" )
+  ( "CnnlfMaxNumParams",                               m_cnnlfMaxNumParams,                      3u,   "Number of conditional parameters of CNN-based loop filter" )
+  ( "CnnlfInterLumaModel",                             m_cnnlfInterLumaModelName,                string("models/JVET_Z_EE_1.6_LumaCNNFilter_InterSlice_int16.sadl"), "Cnnlf inter luma model name")
+  ( "CnnlfInterChromaModel",                           m_cnnlfInterChromaModelName,              string("models/JVET_Z_EE_1.6_ChromaCNNFilter_InterSlice_int16.sadl"), "Cnnlf inter chroma model name")
+  ( "CnnlfIntraLumaModel",                             m_cnnlfIntraLumaModelName,                string("models/JVET_Z_EE_1.6_LumaCNNFilter_IntraSlice_int16.sadl"), "Cnnlf intra luma model name")
+  ( "CnnlfIntraChromaModel",                           m_cnnlfIntraChromaModelName,              string("models/JVET_Z_EE_1.6_ChromaCNNFilter_IntraSlice_int16.sadl"), "Cnnlf intra chroma model name")
+#endif
   ( "RPR",                                            m_rprEnabledFlag,                          true, "Reference Sample Resolution" )
   ( "ScalingRatioHor",                                m_scalingRatioHor,                          1.0, "Scaling ratio in hor direction" )
   ( "ScalingRatioVer",                                m_scalingRatioVer,                          1.0, "Scaling ratio in ver direction" )

@@ -54,6 +54,9 @@
 #include "CommonLib/SEI.h"
 #include "CommonLib/Unit.h"
 #include "CommonLib/Reshape.h"
+#if CNN_FILTERING
+#include "CommonLib/CNNFilter.h"
+#endif
 
 class InputNALUnit;
 
@@ -68,6 +71,12 @@ bool tryDecodePicture( Picture* pcPic, const int expectedPoc, const std::string&
 class DecLib
 {
 private:
+#if CNN_FILTERING
+  std::string             m_cnnlfInterLumaModelName;                      ///<inter luma cnnlf model
+  std::string             m_cnnlfInterChromaModelName;                    ///<inter chroma cnnlf model
+  std::string             m_cnnlfIntraLumaModelName;                      ///<intra luma cnnlf model
+  std::string             m_cnnlfIntraChromaModelName;                    ///<inra chroma cnnlf model
+#endif
   int                     m_iMaxRefPicNum;
   bool m_isFirstGeneralHrd;
   GeneralHrdParams        m_prevGeneralHrdParams;
@@ -114,6 +123,9 @@ private:
   AdaptiveLoopFilter      m_cALF;
   Reshape                 m_cReshaper;                        ///< reshaper class
   HRD                     m_HRD;
+#if CNN_FILTERING
+  CNNFilter*              m_pcCNNFilter;
+#endif
   // decoder side RD cost computation
   RdCost                  m_cRdCost;                      ///< RD cost computation class
 #if JVET_J0090_MEMORY_BANDWITH_MEASURE
@@ -209,6 +221,17 @@ public:
 
   void  create  ();
   void  destroy ();
+  
+#if CNN_FILTERING
+  std::string      getCnnlfInterLumaModelName()                { return m_cnnlfInterLumaModelName;   }
+  std::string      getCnnlfInterChromaModelName()              { return m_cnnlfInterChromaModelName; }
+  std::string      getCnnlfIntraLumaModelName()                { return m_cnnlfIntraLumaModelName;   }
+  std::string      getCnnlfIntraChromaModelName()              { return m_cnnlfIntraChromaModelName; }
+  void             setCnnlfInterLumaModelName(std::string s)   { m_cnnlfInterLumaModelName = s;      }
+  void             setCnnlfInterChromaModelName(std::string s) { m_cnnlfInterChromaModelName = s;    }
+  void             setCnnlfIntraLumaModelName(std::string s)   { m_cnnlfIntraLumaModelName = s;      }
+  void             setCnnlfIntraChromaModelName(std::string s) { m_cnnlfIntraChromaModelName = s;    }
+#endif
 
   void  setDecodedPictureHashSEIEnabled(int enabled) { m_decodedPictureHashSEIEnabled=enabled; }
 

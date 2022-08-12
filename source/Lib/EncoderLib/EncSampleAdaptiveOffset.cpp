@@ -213,6 +213,14 @@ void EncSampleAdaptiveOffset::SAOProcess( CodingStructure& cs, bool* sliceEnable
 #endif
                                           const bool bTestSAODisableAtPictureLevel, const double saoEncodingRate, const double saoEncodingRateChroma, const bool isPreDBFSamplesUsed, bool isGreedyMergeEncoding )
 {
+#if CNN_FILTERING
+  if (cs.sps->getCnnlfEnabledFlag())
+  {
+    sliceEnabled[0] = sliceEnabled[1] = sliceEnabled[2] = false;
+    return;
+  }
+#endif
+  
   PelUnitBuf org = cs.getOrgBuf();
   PelUnitBuf res = cs.getRecoBuf();
   PelUnitBuf src = m_tempBuf;

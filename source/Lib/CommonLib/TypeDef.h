@@ -50,7 +50,9 @@
 #include <assert.h>
 #include <cassert>
 
+
 // clang-format off
+
 #define NN_COMMON_API                                     1
 
 #define NNVC_INFO_ENCODER                                 1 // add some info in encoder logs necessary to extract data
@@ -65,7 +67,33 @@
 #define NNVC_USE_QP                                       1 // QP slice
 #define NNVC_USE_SLICETYPE                                1 // slice type
 
+#define CNN_FILTERING                                     1
+
+#if CNN_FILTERING
+#define SCALE_NN_RESIDUE                                  1
+#define COMBINE_NN_WITH_LF                                1
+#define NN_FIXED_POINT_IMPLEMENTATION                     1
+#endif
+
+#if SCALE_NN_RESIDUE
+#define NN_RESIDUE_SCALE_SHIFT      8
+#define NN_RESIDUE_ADDITIONAL_SHIFT 4 // maximum 4
+#define NN_RESIDUE_SCALE_DEVIATION_UP_BOUND 1.25
+#define NN_RESIDUE_SCALE_DEVIATION_BOT_BOUND 0.0625
+#endif
+
+#if COMBINE_NN_WITH_LF
+#define ENC_DB_OPT                                        1
+#define FUSE_NN_AND_LF                                    1
+#endif
+
+#if NN_FIXED_POINT_IMPLEMENTATION
+#define NN_INPUT_PRECISION                                13
+#define NN_OUPUTPUT_PRECISION                             13
+#endif
+
 //########### place macros to be removed in next cycle below this line ###############
+
 
 #define JVET_V0056                                        1 // MCTF changes as presented in JVET-V0056
 
@@ -434,7 +462,15 @@ enum ComponentID
   JOINT_CbCr          = MAX_NUM_COMPONENT,
   MAX_NUM_TBLOCKS     = MAX_NUM_COMPONENT
 };
-
+#if CNN_FILTERING
+enum CnnlfInferGranularity
+{
+  CNNLF_INFER_GRANULARITY_SMALL  = 0, // half base size
+  CNNLF_INFER_GRANULARITY_BASE  = 1, // specified in SPS
+  CNNLF_INFER_GRANULARITY_LARGE  = 2, // double base size
+  MAX_NUM_CNNLF_INFER_GRANULARITY  = 3
+};
+#endif
 #if NN_COMMON_API
 enum NNInputType
 {
@@ -448,7 +484,6 @@ enum NNInputType
   MAX_NUM_NN_INPUT  = 7
 };
 #endif
-
 #define MAP_CHROMA(c) (ComponentID(c))
 
 enum InputColourSpaceConversion // defined in terms of conversion prior to input of encoder.

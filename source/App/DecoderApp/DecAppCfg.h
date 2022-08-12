@@ -61,8 +61,15 @@ protected:
 
 #if NNVC_DUMP_DATA
   std::string   m_dumpBasename;                         ///< output basename for data
-#endif  
+#endif
   std::string   m_oplFilename;                        ///< filename to output conformance log.
+
+#if CNN_FILTERING
+  std::string   m_cnnlfInterLumaModelName;              ///<inter luma cnnlf model
+  std::string   m_cnnlfInterChromaModelName;            ///<inter chroma cnnlf model
+  std::string   m_cnnlfIntraLumaModelName;              ///<intra luma cnnlf model
+  std::string   m_cnnlfIntraChromaModelName;            ///<inra chroma cnnlf model
+#endif
 
   int           m_iSkipFrame;                           ///< counter for frames prior to the random access point to skip
   int           m_outputBitDepth[MAX_NUM_CHANNEL_TYPE]; ///< bit depth used for writing output

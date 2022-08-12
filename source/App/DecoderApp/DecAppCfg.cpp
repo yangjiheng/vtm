@@ -80,7 +80,14 @@ bool DecAppCfg::parseCfg( int argc, char* argv[] )
 #if NNVC_DUMP_DATA
   ("DumpBasename",                  m_dumpBasename,                        string(""), "basename for data dumping\n")
 #endif
-    
+  
+#if CNN_FILTERING
+  ( "CnnlfInterLumaModel",                             m_cnnlfInterLumaModelName,                string("models/JVET_Z_EE_1.6_LumaCNNFilter_InterSlice_int16.sadl"), "Cnnlf inter luma model name")
+  ( "CnnlfInterChromaModel",                           m_cnnlfInterChromaModelName,              string("models/JVET_Z_EE_1.6_ChromaCNNFilter_InterSlice_int16.sadl"), "Cnnlf inter chroma model name")
+  ( "CnnlfIntraLumaModel",                             m_cnnlfIntraLumaModelName,                string("models/JVET_Z_EE_1.6_LumaCNNFilter_IntraSlice_int16.sadl"), "Cnnlf intra luma model name")
+  ( "CnnlfIntraChromaModel",                           m_cnnlfIntraChromaModelName,              string("models/JVET_Z_EE_1.6_ChromaCNNFilter_IntraSlice_int16.sadl"), "Cnnlf intra chroma model name")
+#endif
+  
   ("OplFile,-opl",              m_oplFilename ,                        string(""), "opl-file name without extension for conformance testing\n")
 
 #if ENABLE_SIMD_OPT
@@ -254,6 +261,7 @@ DecAppCfg::DecAppCfg()
 : m_bitstreamFileName()
 , m_reconFileName()
 , m_oplFilename()
+
 , m_iSkipFrame(0)
 // m_outputBitDepth array initialised below
 , m_outputColourSpaceConvert(IPCOLOURSPACE_UNCHANGED)

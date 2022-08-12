@@ -86,6 +86,13 @@ protected:
   std::string m_bitstreamFileName;                            ///< output bitstream file
   std::string m_reconFileName;                                ///< output reconstruction file
 
+#if CNN_FILTERING
+  std::string m_cnnlfInterLumaModelName;                      ///<inter luma cnnlf model
+  std::string m_cnnlfInterChromaModelName;                    ///<inter chroma cnnlf model
+  std::string m_cnnlfIntraLumaModelName;                      ///<intra luma cnnlf model
+  std::string m_cnnlfIntraChromaModelName;                    ///<inra chroma cnnlf model
+#endif
+
   // Lambda modifiers
   double    m_adLambdaModifier[ MAX_TLAYER ];                 ///< Lambda modifier array for each temporal layer
   std::vector<double> m_adIntraLambdaModifier;                ///< Lambda modifier for Intra pictures, one for each temporal layer. If size>temporalLayer, then use [temporalLayer], else if size>0, use [size()-1], else use m_adLambdaModifier.
@@ -701,6 +708,13 @@ protected:
 #endif
   bool        m_ccalf;
   int         m_ccalfQpThreshold;
+  
+#if CNN_FILTERING
+  bool        m_cnnlf;
+  unsigned    m_cnnlfInferSizeBase;
+  unsigned    m_cnnlfInferSizeExtension;
+  unsigned    m_cnnlfMaxNumParams;
+#endif
 
   bool        m_rprEnabledFlag;
   double      m_scalingRatioHor;

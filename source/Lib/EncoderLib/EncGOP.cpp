@@ -178,6 +178,9 @@ void  EncGOP::create()
 {
   m_bLongtermTestPictureHasBeenCoded = 0;
   m_bLongtermTestPictureHasBeenCoded2 = 0;
+#if CNN_FILTERING
+  m_pcCNNFilter =  new EncCNNFilter;
+#endif
 }
 
 void  EncGOP::destroy()
@@ -202,6 +205,14 @@ void  EncGOP::destroy()
     delete m_picOrig;
     m_picOrig = NULL;
   }
+#if CNN_FILTERING
+  if (m_pcCNNFilter)
+  {
+    m_pcCNNFilter->destroy();
+    delete m_pcCNNFilter;
+    m_pcCNNFilter = NULL;
+  }
+#endif
 }
 
 void EncGOP::init ( EncLib* pcEncLib )
@@ -222,6 +233,10 @@ void EncGOP::init ( EncLib* pcEncLib )
 
   m_AUWriterIf = pcEncLib->getAUWriterIf();
 
+#if CNN_FILTERING
+  m_pcCNNFilter->create(m_pcCfg->getSourceWidth(), m_pcCfg->getSourceHeight(), m_pcCfg->getChromaFormatIdc(), m_pcCfg->getCnnlfMaxNumParams());
+#endif
+  
 #if WCG_EXT
   if (m_pcCfg->getLmcs())
   {
@@ -2744,6 +2759,10 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
       pcPic->resizeAlfCtbFilterIndex(numberOfCtusInFrame);
     }
 
+#if CNN_FILTERING
+    pcPic->resizeCnnlfParamIdx( pcPic->cs->pcv->sizeInCnnlfInferSize );
+#endif
+    
     bool decPic = false;
     bool encPic = false;
     // test if we can skip the picture entirely or decode instead of encoding
@@ -3021,7 +3040,7 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
 #endif
 
       CS::setRefinedMotionField(cs);
-
+      
       if( pcSlice->getSPS()->getSAOEnabledFlag() )
       {
         bool sliceEnabled[MAX_NUM_COMPONENT];
@@ -3051,6 +3070,22 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
 
         }
       }
+      
+#if COMBINE_NN_WITH_LF && !FUSE_NN_AND_LF
+      if ( cs.sps->getCnnlfEnabledFlag() )
+      {
+        pcPic->getRecoBuf().copyFrom(pcPic->getUnfilteredRecBuf());
+      }
+#endif
+      
+#if CNN_FILTERING
+      if ( cs.sps->getCnnlfEnabledFlag() )
+      {
+        m_pcCNNFilter->init(m_pcEncLib->getCnnlfInterLumaModelName(), m_pcEncLib->getCnnlfInterChromaModelName(), m_pcEncLib->getCnnlfIntraLumaModelName(), m_pcEncLib->getCnnlfIntraChromaModelName());
+        m_pcCNNFilter->initCABACEstimator( m_pcEncLib->getCABACEncoder(), m_pcEncLib->getCtxCache(), pcSlice );
+        m_pcCNNFilter->cnnFilterEncoder(pcPic, pcSlice->getLambdas());
+      }
+#endif
 
       if( pcSlice->getSPS()->getALFEnabledFlag() )
       {
