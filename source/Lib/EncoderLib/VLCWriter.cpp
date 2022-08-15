@@ -1000,21 +1000,22 @@ void HLSWriter::codeSPS( const SPS* pcSPS )
     }
   }
 
+#if NN_FILTERING_SET_1
+  WRITE_FLAG( pcSPS->getNnlfSet1EnabledFlag(),                                          "sps_nnlf_set1_enabled_flag" );
+  if (pcSPS->getNnlfSet1EnabledFlag())
+  {
+    WRITE_UVLC( pcSPS->getNnlfSet1InferSize(CNNLF_INFER_GRANULARITY_BASE),              "sps_nnlf_set1_infer_size_base" );
+    WRITE_UVLC( pcSPS->getNnlfSet1InferSizeExtension(),                                 "sps_nnlf_set1_infer_size_extension" );
+    WRITE_UVLC( pcSPS->getNnlfSet1MaxNumParams(),                                       "sps_nnlf_set1_max_num_params" );
+  }
+#endif
+  
   WRITE_FLAG( pcSPS->getSAOEnabledFlag(),                                            "sps_sao_enabled_flag");
   WRITE_FLAG( pcSPS->getALFEnabledFlag(),                                            "sps_alf_enabled_flag" );
   if (pcSPS->getALFEnabledFlag() && pcSPS->getChromaFormatIdc() != CHROMA_400)
   {
     WRITE_FLAG( pcSPS->getCCALFEnabledFlag(),                                            "sps_ccalf_enabled_flag" );
   }
-#if CNN_FILTERING
-  WRITE_FLAG( pcSPS->getCnnlfEnabledFlag(),                                          "sps_cnnlf_enabled_flag" );
-  if (pcSPS->getCnnlfEnabledFlag())
-  {
-    WRITE_UVLC( pcSPS->getCnnlfInferSize(CNNLF_INFER_GRANULARITY_BASE),              "sps_cnnlf_infer_size_base" );
-    WRITE_UVLC( pcSPS->getCnnlfInferSizeExtension(),                                 "sps_cnnlf_infer_size_extension" );
-    WRITE_UVLC( pcSPS->getCnnlfMaxNumParams(),                                       "sps_cnnlf_max_num_params" );
-  }
-#endif
   WRITE_FLAG(pcSPS->getUseLmcs() ? 1 : 0, "sps_lmcs_enable_flag");
   WRITE_FLAG(pcSPS->getUseWP() ? 1 : 0, "sps_weighted_pred_flag");           // Use of Weighting Prediction (P_SLICE)
   WRITE_FLAG(pcSPS->getUseWPBiPred() ? 1 : 0, "sps_weighted_bipred_flag");   // Use of Weighting Bi-Prediction (B_SLICE)
@@ -2482,24 +2483,24 @@ void HLSWriter::codeSliceHeader         ( Slice* pcSlice, PicHeader *picHeader )
       WRITE_FLAG(pcSlice->getUseChromaQpAdj(), "sh_cu_chroma_qp_offset_enabled_flag");
     }
 
-#if CNN_FILTERING
-    if (pcSlice->getSPS()->getCnnlfEnabledFlag())
+#if NN_FILTERING_SET_1
+    if (pcSlice->getSPS()->getNnlfSet1EnabledFlag())
     {
-      WRITE_UVLC( pcSlice->getCnnlfMode( CHANNEL_TYPE_LUMA ), "slice_luma_cnnlf_mode" );
-      WRITE_UVLC( pcSlice->getCnnlfMode( CHANNEL_TYPE_CHROMA ), "slice_chroma_cnnlf_mode" );
+      WRITE_UVLC( pcSlice->getNnlfSet1Mode( CHANNEL_TYPE_LUMA ), "slice_luma_nnlf_set1_mode" );
+      WRITE_UVLC( pcSlice->getNnlfSet1Mode( CHANNEL_TYPE_CHROMA ), "slice_chroma_nnlf_set1_mode" );
 
 #if SCALE_NN_RESIDUE
       for (int chal = 0; chal < MAX_NUM_CHANNEL_TYPE; chal++)
       {
         ChannelType chType = ChannelType(chal);
-        if (pcSlice->getCnnlfMode(chType))
+        if (pcSlice->getNnlfSet1Mode(chType))
         {
-          int numParams = pcSlice->getSPS()->getCnnlfMaxNumParams();
-          if (pcSlice->getCnnlfMode(chType) == numParams + 1)
+          int numParams = pcSlice->getSPS()->getNnlfSet1MaxNumParams();
+          if (pcSlice->getNnlfSet1Mode(chType) == numParams + 1)
           {
             for (int paramIdx = 0; paramIdx < numParams; paramIdx++)
             {
-              WRITE_FLAG(pcSlice->getNnScaleFlag( paramIdx, chType) , "slice_cnnlf_scale_flag");
+              WRITE_FLAG(pcSlice->getNnScaleFlag( paramIdx, chType) , "slice_nnlf_set1_scale_flag");
               if (pcSlice->getNnScaleFlag(paramIdx, chType))
               {
                 WRITE_SCODE(pcSlice->getNnScale(paramIdx, chType) - (1 << NN_RESIDUE_SCALE_SHIFT), NN_RESIDUE_SCALE_SHIFT + 1, "nnScale");
@@ -2508,10 +2509,10 @@ void HLSWriter::codeSliceHeader         ( Slice* pcSlice, PicHeader *picHeader )
           }
           else
           {
-            WRITE_FLAG(pcSlice->getNnScaleFlag( pcSlice->getCnnlfMode(chType) - 1, chType) , "slice_cnnlf_scale_flag");
-            if (pcSlice->getNnScaleFlag(pcSlice->getCnnlfMode(chType) - 1, chType))
+            WRITE_FLAG(pcSlice->getNnScaleFlag( pcSlice->getNnlfSet1Mode(chType) - 1, chType) , "slice_nnlf_set1_scale_flag");
+            if (pcSlice->getNnScaleFlag(pcSlice->getNnlfSet1Mode(chType) - 1, chType))
             {
-              WRITE_SCODE(pcSlice->getNnScale( pcSlice->getCnnlfMode(chType) - 1, chType) - (1 << NN_RESIDUE_SCALE_SHIFT), NN_RESIDUE_SCALE_SHIFT + 1, "nnScale");
+              WRITE_SCODE(pcSlice->getNnScale( pcSlice->getNnlfSet1Mode(chType) - 1, chType) - (1 << NN_RESIDUE_SCALE_SHIFT), NN_RESIDUE_SCALE_SHIFT + 1, "nnScale");
             }
           }
         }

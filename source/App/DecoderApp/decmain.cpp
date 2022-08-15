@@ -40,9 +40,6 @@
 #include <time.h>
 #include "DecApp.h"
 #include "program_options_lite.h"
-#if CNN_FILTERING
-#include <chrono>
-#endif
 
 //! \ingroup DecoderApp
 //! \{
@@ -84,11 +81,7 @@ int main(int argc, char* argv[])
 
   // starting time
   double dResult;
-#if CNN_FILTERING
-  auto startTime  = std::chrono::steady_clock::now();
-#else
   clock_t lBefore = clock();
-#endif
 
   // call decoding function
 #ifndef _DEBUG
@@ -115,13 +108,7 @@ int main(int argc, char* argv[])
 #endif
 
   // ending time
-#if CNN_FILTERING
-  auto endTime = std::chrono::steady_clock::now();
-  dResult = std::chrono::duration_cast<std::chrono::milliseconds>( endTime - startTime).count();
-  dResult = dResult / 1000.0;
-#else
   dResult = (double)(clock()-lBefore) / CLOCKS_PER_SEC;
-#endif
   printf("\n Total Time: %12.3f sec.\n", dResult);
 
   delete pcDecApp;

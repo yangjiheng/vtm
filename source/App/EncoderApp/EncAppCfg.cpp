@@ -1414,15 +1414,15 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 #endif
   ( "CCALF",                                           m_ccalf,                                  true, "Cross-component Adaptive Loop Filter" )
   ( "CCALFQpTh",                                       m_ccalfQpThreshold,                         37, "QP threshold above which encoder reduces CCALF usage")
-#if CNN_FILTERING
-  ( "Cnnlf",                                           m_cnnlf,                                  true, "CNN-based loop filter" )
-  ( "CnnlfInferSizeBase",                              m_cnnlfInferSizeBase,                     128u, "Base inference size of CNN-based loop filter" )
-  ( "CnnlfInferSizeExtension",                         m_cnnlfInferSizeExtension,                8u,   "Extension of inference size of CNN-based loop filter" )
-  ( "CnnlfMaxNumParams",                               m_cnnlfMaxNumParams,                      3u,   "Number of conditional parameters of CNN-based loop filter" )
-  ( "CnnlfInterLumaModel",                             m_cnnlfInterLumaModelName,                string("models/JVET_Z_EE_1.6_LumaCNNFilter_InterSlice_int16.sadl"), "Cnnlf inter luma model name")
-  ( "CnnlfInterChromaModel",                           m_cnnlfInterChromaModelName,              string("models/JVET_Z_EE_1.6_ChromaCNNFilter_InterSlice_int16.sadl"), "Cnnlf inter chroma model name")
-  ( "CnnlfIntraLumaModel",                             m_cnnlfIntraLumaModelName,                string("models/JVET_Z_EE_1.6_LumaCNNFilter_IntraSlice_int16.sadl"), "Cnnlf intra luma model name")
-  ( "CnnlfIntraChromaModel",                           m_cnnlfIntraChromaModelName,              string("models/JVET_Z_EE_1.6_ChromaCNNFilter_IntraSlice_int16.sadl"), "Cnnlf intra chroma model name")
+#if NN_FILTERING_SET_1
+  ( "NnlfSet1",                                       m_nnlfSet1,                                true, "NN-based loop filter set 1" )
+  ( "NnlfSet1InferSizeBase",                          m_nnlfSet1InferSizeBase,                   128u, "Base inference size of NN-based loop filter set 1" )
+  ( "NnlfSet1InferSizeExtension",                     m_nnlfSet1InferSizeExtension,                8u,   "Extension of inference size of NN-based loop filter set 1" )
+  ( "NnlfSet1MaxNumParams",                           m_nnlfSet1MaxNumParams,                      3u,   "Number of conditional parameters of NN-based loop filter set 1" )
+  ( "NnlfSet1InterLumaModel",                         m_nnlfSet1InterLumaModelName,              string("models/NnlfSet1_LumaCNNFilter_InterSlice_int16.sadl"), "NnlfSet1 inter luma model name")
+  ( "NnlfSet1InterChromaModel",                       m_nnlfSet1InterChromaModelName,            string("models/NnlfSet1_ChromaCNNFilter_InterSlice_int16.sadl"), "NnlfSet1 inter chroma model name")
+  ( "NnlfSet1IntraLumaModel",                         m_nnlfSet1IntraLumaModelName,              string("models/NnlfSet1_LumaCNNFilter_IntraSlice_int16.sadl"), "NnlfSet1 intra luma model name")
+  ( "NnlfSet1IntraChromaModel",                       m_nnlfSet1IntraChromaModelName,            string("models/NnlfSet1_ChromaCNNFilter_IntraSlice_int16.sadl"), "NnlfSet1 intra chroma model name")
 #endif
   ( "RPR",                                            m_rprEnabledFlag,                          true, "Reference Sample Resolution" )
   ( "ScalingRatioHor",                                m_scalingRatioHor,                          1.0, "Scaling ratio in hor direction" )
@@ -3986,6 +3986,7 @@ void EncAppCfg::xPrintParameter()
   msg( VERBOSE, "Tiles: %dx%d ", m_numTileCols, m_numTileRows );
   msg( VERBOSE, "Slices: %d ", m_numSlicesInPic);
   msg( VERBOSE, "MCTS:%d ", m_MCTSEncConstraint );
+  msg( VERBOSE, "NNLFSET1:%d ", (m_nnlfSet1)?(1):(0));
   msg( VERBOSE, "SAO:%d ", (m_bUseSAO)?(1):(0));
   msg( VERBOSE, "ALF:%d ", m_alf ? 1 : 0 );
   msg( VERBOSE, "CCALF:%d ", m_ccalf ? 1 : 0 );

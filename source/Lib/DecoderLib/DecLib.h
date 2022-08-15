@@ -54,8 +54,8 @@
 #include "CommonLib/SEI.h"
 #include "CommonLib/Unit.h"
 #include "CommonLib/Reshape.h"
-#if CNN_FILTERING
-#include "CommonLib/CNNFilter.h"
+#if NN_FILTERING_SET_1
+#include "CommonLib/NNFilterSet1.h"
 #endif
 
 class InputNALUnit;
@@ -71,11 +71,11 @@ bool tryDecodePicture( Picture* pcPic, const int expectedPoc, const std::string&
 class DecLib
 {
 private:
-#if CNN_FILTERING
-  std::string             m_cnnlfInterLumaModelName;                      ///<inter luma cnnlf model
-  std::string             m_cnnlfInterChromaModelName;                    ///<inter chroma cnnlf model
-  std::string             m_cnnlfIntraLumaModelName;                      ///<intra luma cnnlf model
-  std::string             m_cnnlfIntraChromaModelName;                    ///<inra chroma cnnlf model
+#if NN_FILTERING_SET_1
+  std::string             m_nnlfSet1InterLumaModelName;                      ///<inter luma nnlfSet1 model
+  std::string             m_nnlfSet1InterChromaModelName;                    ///<inter chroma nnlfSet1 model
+  std::string             m_nnlfSet1IntraLumaModelName;                      ///<intra luma nnlfSet1 model
+  std::string             m_nnlfSet1IntraChromaModelName;                    ///<inra chroma nnlfSet1 model
 #endif
   int                     m_iMaxRefPicNum;
   bool m_isFirstGeneralHrd;
@@ -123,8 +123,8 @@ private:
   AdaptiveLoopFilter      m_cALF;
   Reshape                 m_cReshaper;                        ///< reshaper class
   HRD                     m_HRD;
-#if CNN_FILTERING
-  CNNFilter*              m_pcCNNFilter;
+#if NN_FILTERING_SET_1
+  NNFilterSet1*           m_pcNNFilterSet1;
 #endif
   // decoder side RD cost computation
   RdCost                  m_cRdCost;                      ///< RD cost computation class
@@ -222,15 +222,15 @@ public:
   void  create  ();
   void  destroy ();
   
-#if CNN_FILTERING
-  std::string      getCnnlfInterLumaModelName()                { return m_cnnlfInterLumaModelName;   }
-  std::string      getCnnlfInterChromaModelName()              { return m_cnnlfInterChromaModelName; }
-  std::string      getCnnlfIntraLumaModelName()                { return m_cnnlfIntraLumaModelName;   }
-  std::string      getCnnlfIntraChromaModelName()              { return m_cnnlfIntraChromaModelName; }
-  void             setCnnlfInterLumaModelName(std::string s)   { m_cnnlfInterLumaModelName = s;      }
-  void             setCnnlfInterChromaModelName(std::string s) { m_cnnlfInterChromaModelName = s;    }
-  void             setCnnlfIntraLumaModelName(std::string s)   { m_cnnlfIntraLumaModelName = s;      }
-  void             setCnnlfIntraChromaModelName(std::string s) { m_cnnlfIntraChromaModelName = s;    }
+#if NN_FILTERING_SET_1
+  std::string      getNnlfSet1InterLumaModelName()                { return m_nnlfSet1InterLumaModelName;   }
+  std::string      getNnlfSet1InterChromaModelName()              { return m_nnlfSet1InterChromaModelName; }
+  std::string      getNnlfSet1IntraLumaModelName()                { return m_nnlfSet1IntraLumaModelName;   }
+  std::string      getNnlfSet1IntraChromaModelName()              { return m_nnlfSet1IntraChromaModelName; }
+  void             setNnlfSet1InterLumaModelName(std::string s)   { m_nnlfSet1InterLumaModelName = s;      }
+  void             setNnlfSet1InterChromaModelName(std::string s) { m_nnlfSet1InterChromaModelName = s;    }
+  void             setNnlfSet1IntraLumaModelName(std::string s)   { m_nnlfSet1IntraLumaModelName = s;      }
+  void             setNnlfSet1IntraChromaModelName(std::string s) { m_nnlfSet1IntraChromaModelName = s;    }
 #endif
 
   void  setDecodedPictureHashSEIEnabled(int enabled) { m_decodedPictureHashSEIEnabled=enabled; }

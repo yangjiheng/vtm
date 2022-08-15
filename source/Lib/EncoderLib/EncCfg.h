@@ -158,11 +158,11 @@ class EncCfg
 {
 protected:
   //==== File I/O ========
-#if CNN_FILTERING
-  std::string m_cnnlfInterLumaModelName;                      ///<inter luma cnnlf model
-  std::string m_cnnlfInterChromaModelName;                    ///<inter chroma cnnlf model
-  std::string m_cnnlfIntraLumaModelName;                      ///<intra luma cnnlf model
-  std::string m_cnnlfIntraChromaModelName;                    ///<inra chroma cnnlf model
+#if NN_FILTERING_SET_1
+  std::string m_nnlfSet1InterLumaModelName;                      ///<inter luma nnlf set1 model
+  std::string m_nnlfSet1InterChromaModelName;                    ///<inter chroma nnlf set1 model
+  std::string m_nnlfSet1IntraLumaModelName;                      ///<intra luma nnlf set1 model
+  std::string m_nnlfSet1IntraChromaModelName;                    ///<inra chroma nnlf set1 model
 #endif
   int       m_iFrameRate;
   int       m_FrameSkip;
@@ -751,11 +751,11 @@ protected:
 #endif
   bool        m_ccalf;
   int         m_ccalfQpThreshold;
-#if CNN_FILTERING
-  bool        m_cnnlf;
-  unsigned    m_cnnlfInferSizeBase;
-  unsigned    m_cnnlfInferSizeExtension;
-  unsigned    m_cnnlfMaxNumParams;
+#if NN_FILTERING_SET_1
+  bool        m_nnlfSet1;
+  unsigned    m_nnlfSet1InferSizeBase;
+  unsigned    m_nnlfSet1InferSizeExtension;
+  unsigned    m_nnlfSet1MaxNumParams;
 #endif
 #if JVET_O0756_CALCULATE_HDRMETRICS
   double                       m_whitePointDeltaE[hdrtoolslib::NB_REF_WHITE];
@@ -788,16 +788,17 @@ public:
   virtual ~EncCfg()
   {}
 
-#if CNN_FILTERING
-  std::string      getCnnlfInterLumaModelName()                { return m_cnnlfInterLumaModelName;   }
-  std::string      getCnnlfInterChromaModelName()              { return m_cnnlfInterChromaModelName; }
-  std::string      getCnnlfIntraLumaModelName()                { return m_cnnlfIntraLumaModelName;   }
-  std::string      getCnnlfIntraChromaModelName()              { return m_cnnlfIntraChromaModelName; }
-  void             setCnnlfInterLumaModelName(std::string s)   { m_cnnlfInterLumaModelName = s;      }
-  void             setCnnlfInterChromaModelName(std::string s) { m_cnnlfInterChromaModelName = s;    }
-  void             setCnnlfIntraLumaModelName(std::string s)   { m_cnnlfIntraLumaModelName = s;      }
-  void             setCnnlfIntraChromaModelName(std::string s) { m_cnnlfIntraChromaModelName = s;    }
+#if NN_FILTERING_SET_1
+  std::string      getNnlfSet1InterLumaModelName()                { return m_nnlfSet1InterLumaModelName;   }
+  std::string      getNnlfSet1InterChromaModelName()              { return m_nnlfSet1InterChromaModelName; }
+  std::string      getNnlfSet1IntraLumaModelName()                { return m_nnlfSet1IntraLumaModelName;   }
+  std::string      getNnlfSet1IntraChromaModelName()              { return m_nnlfSet1IntraChromaModelName; }
+  void             setNnlfSet1InterLumaModelName(std::string s)   { m_nnlfSet1InterLumaModelName = s;      }
+  void             setNnlfSet1InterChromaModelName(std::string s) { m_nnlfSet1InterChromaModelName = s;    }
+  void             setNnlfSet1IntraLumaModelName(std::string s)   { m_nnlfSet1IntraLumaModelName = s;      }
+  void             setNnlfSet1IntraChromaModelName(std::string s) { m_nnlfSet1IntraChromaModelName = s;    }
 #endif
+  
   void setProfile(Profile::Name profile) { m_profile = profile; }
   void setLevel(Level::Tier tier, Level::Name level) { m_levelTier = tier; m_level = level; }
   bool      getFrameOnlyConstraintFlag() const { return m_frameOnlyConstraintFlag; }
@@ -1962,15 +1963,15 @@ public:
   bool         getUseCCALF()                                    const { return m_ccalf; }
   void         setCCALFQpThreshold( int b )                           { m_ccalfQpThreshold = b; }
   int          getCCALFQpThreshold()                            const { return m_ccalfQpThreshold; }
-#if CNN_FILTERING
-  void         setUseCnnlf( bool b )                                  { m_cnnlf = b; }
-  bool         getUseCnnlf()                                    const { return m_cnnlf; }
-  void         setCnnlfInferSizeBase( unsigned s )                    { m_cnnlfInferSizeBase = s; }
-  unsigned     getCnnlfInferSizeBase()                          const { return m_cnnlfInferSizeBase; }
-  void         setCnnlfInferSizeExtension( unsigned s )               { m_cnnlfInferSizeExtension = s; }
-  unsigned     getCnnlfInferSizeExtension()                     const { return m_cnnlfInferSizeExtension; }
-  void         setCnnlfMaxNumParams( unsigned s )                     { m_cnnlfMaxNumParams = s; }
-  unsigned     getCnnlfMaxNumParams()                           const { return m_cnnlfMaxNumParams; }
+#if NN_FILTERING_SET_1
+  void         setUseNnlfSet1( bool b )                               { m_nnlfSet1 = b; }
+  bool         getUseNnlfSet1()                                 const { return m_nnlfSet1; }
+  void         setNnlfSet1InferSizeBase( unsigned s )                 { m_nnlfSet1InferSizeBase = s; }
+  unsigned     getNnlfSet1InferSizeBase()                       const { return m_nnlfSet1InferSizeBase; }
+  void         setNnlfSet1InferSizeExtension( unsigned s )            { m_nnlfSet1InferSizeExtension = s; }
+  unsigned     getNnlfSet1InferSizeExtension()                  const { return m_nnlfSet1InferSizeExtension; }
+  void         setNnlfSet1MaxNumParams( unsigned s )                  { m_nnlfSet1MaxNumParams = s; }
+  unsigned     getNnlfSet1MaxNumParams()                        const { return m_nnlfSet1MaxNumParams; }
 #endif
 #if JVET_O0756_CALCULATE_HDRMETRICS
   void        setWhitePointDeltaE( uint32_t index, double value )     { m_whitePointDeltaE[ index ] = value; }

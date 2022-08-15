@@ -39,6 +39,7 @@
 #define __NNINFERENCE__
 
 #include "CommonDef.h"
+#if NN_COMMON_API
 #include "Unit.h"
 #include "Picture.h"
 #include "Reshape.h"
@@ -209,5 +210,6 @@ public:
   }
 };
 //! \}
+#endif
 #endif
 

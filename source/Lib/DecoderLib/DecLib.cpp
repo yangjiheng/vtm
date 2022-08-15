@@ -58,10 +58,6 @@
 #include "CommonLib/CodingStatistics.h"
 #endif
 
-#if CNN_FILTERING
-#include <chrono>
-#endif
-
 bool tryDecodePicture( Picture* pcEncPic, const int expectedPoc, const std::string& bitstreamFileName, ParameterSetMap<APS> *apsMap, bool bDecodeUntilPocFound /* = false */, int debugCTU /* = -1*/, int debugPOC /* = -1*/ )
 {
   int      poc;
@@ -494,8 +490,8 @@ void DecLib::create()
 {
   m_apcSlicePilot = new Slice;
   m_uiSliceSegmentIdx = 0;
-#if CNN_FILTERING
-  m_pcCNNFilter = new CNNFilter;
+#if NN_FILTERING_SET_1
+  m_pcNNFilterSet1 = new NNFilterSet1;
 #endif
 }
 
@@ -509,12 +505,12 @@ void DecLib::destroy()
     delete m_dci;
     m_dci = NULL;
   }
-#if CNN_FILTERING
-  if (m_pcCNNFilter)
+#if NN_FILTERING_SET_1
+  if (m_pcNNFilterSet1)
   {
-    m_pcCNNFilter->destroy();
-    delete m_pcCNNFilter;
-    m_pcCNNFilter = NULL;
+    m_pcNNFilterSet1->destroy();
+    delete m_pcNNFilterSet1;
+    m_pcNNFilterSet1 = NULL;
   }
 #endif
   m_cSliceDecoder.destroy();
@@ -631,18 +627,16 @@ void DecLib::executeLoopFilters()
 
   m_pcPic->cs->slice->startProcessingTimer();
 
-#if CNN_FILTERING
-  auto startTime = std::chrono::steady_clock::now();
-#endif
-  
   CodingStructure& cs = *m_pcPic->cs;
-#if CNN_FILTERING
-  if (cs.sps->getCnnlfEnabledFlag())
+  
+#if NN_FILTERING_SET_1
+  if (cs.sps->getNnlfSet1EnabledFlag())
   {
-    m_pcCNNFilter->create(cs.pcv->lumaWidth, cs.pcv->lumaHeight, cs.pcv->chrFormat, cs.sps->getCnnlfMaxNumParams());
-    m_pcCNNFilter->init(getCnnlfInterLumaModelName(), getCnnlfInterChromaModelName(), getCnnlfIntraLumaModelName(), getCnnlfIntraChromaModelName());
+    m_pcNNFilterSet1->create(cs.pcv->lumaWidth, cs.pcv->lumaHeight, cs.pcv->chrFormat, cs.sps->getNnlfSet1MaxNumParams());
+    m_pcNNFilterSet1->init(getNnlfSet1InterLumaModelName(), getNnlfSet1InterChromaModelName(), getNnlfSet1IntraLumaModelName(), getNnlfSet1IntraChromaModelName());
   }
 #endif
+
   if (cs.sps->getUseLmcs() && cs.picHeader->getLmcsEnabledFlag())
   {
       const PreCalcValues& pcv = *cs.pcv;
@@ -677,6 +671,7 @@ void DecLib::executeLoopFilters()
         }
       }
 #endif
+
       m_cReshaper.setRecReshaped(false);
       m_cSAO.setReshaper(&m_cReshaper);
   }
@@ -686,6 +681,7 @@ void DecLib::executeLoopFilters()
 #if NNVC_USE_REC_BEFORE_DBF
   m_pcPic->getRecBeforeDbfBuf().copyFrom(m_pcPic->getRecoBuf());
 #endif
+
   // deblocking filter
   m_cLoopFilter.loopFilterPic( cs );
 #if NNVC_USE_REC_AFTER_DBF
@@ -693,26 +689,26 @@ void DecLib::executeLoopFilters()
 #endif
   CS::setRefinedMotionField(cs);
   
+#if COMBINE_NN_WITH_LF && !FUSE_NN_AND_LF
+  if (cs.sps->getNnlfSet1EnabledFlag())
+  {
+    m_pcPic->getRecoBuf().copyFrom(m_pcPic->getRecBeforeDbfBuf());
+  }
+#endif
+  
+  //CNN filter
+#if NN_FILTERING_SET_1
+  if (cs.sps->getNnlfSet1EnabledFlag())
+  {
+    m_pcNNFilterSet1->cnnFilter(m_pcPic);
+  }
+#endif
+  
   if( cs.sps->getSAOEnabledFlag() )
   {
     m_cSAO.SAOProcess( cs, cs.picture->getSAO() );
   }
   
-#if COMBINE_NN_WITH_LF && !FUSE_NN_AND_LF
-  if (cs.sps->getCnnlfEnabledFlag())
-  {
-    m_pcPic->getRecoBuf().copyFrom(m_pcPic->getUnfilteredRecBuf());
-  }
-#endif
-  
-  //CNN filter
-#if CNN_FILTERING
-  if (cs.sps->getCnnlfEnabledFlag())
-  {
-    m_pcCNNFilter->cnnFilter(m_pcPic);
-  }
-#endif
-
   if( cs.sps->getALFEnabledFlag() )
   {
     m_cALF.getCcAlfFilterParam() = cs.slice->m_ccAlfFilterParam;
@@ -746,13 +742,7 @@ void DecLib::executeLoopFilters()
     }
   }
 
-#if CNN_FILTERING
-  auto endTime = std::chrono::steady_clock::now();
-  auto encTime = std::chrono::duration_cast<std::chrono::milliseconds>( endTime - startTime).count();
-  m_pcPic->cs->slice->stopProcessingTimer(encTime/1000.0);
-#else
   m_pcPic->cs->slice->stopProcessingTimer();
-#endif
 }
 
 void DecLib::finishPictureLight(int& poc, PicList*& rpcListPic )

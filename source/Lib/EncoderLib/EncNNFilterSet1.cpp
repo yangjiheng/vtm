@@ -1,9 +1,42 @@
-/** \file     EncCNNFilter.cpp
-    \brief    encoder convolutional neural network-based filter class
+/* The copyright in this software is being made available under the BSD
+* License, included below. This software may be subject to other third party
+* and contributor rights, including patent rights, and no such rights are
+* granted under this license.
+*
+* Copyright (c) 2010-2020, ITU/ISO/IEC
+* All rights reserved.
+*
+* Redistribution and use in source and binary forms, with or without
+* modification, are permitted provided that the following conditions are met:
+*
+*  * Redistributions of source code must retain the above copyright notice,
+*    this list of conditions and the following disclaimer.
+*  * Redistributions in binary form must reproduce the above copyright notice,
+*    this list of conditions and the following disclaimer in the documentation
+*    and/or other materials provided with the distribution.
+*  * Neither the name of the ITU/ISO/IEC nor the names of its contributors may
+*    be used to endorse or promote products derived from this software without
+*    specific prior written permission.
+*
+* THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+* AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+* IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+* ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS
+* BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+* CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+* SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+* INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+* CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+* ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF
+* THE POSSIBILITY OF SUCH DAMAGE.
 */
 
-#include "EncCNNFilter.h"
-#if CNN_FILTERING
+/** \file     EncNNFilterSet1.cpp
+    \brief    encoder  neural network-based filter set1 class
+*/
+
+#include "EncNNFilterSet1.h"
+#if NN_FILTERING_SET_1
 #include "UnitTools.h"
 #include "UnitPartitioner.h"
 #include "CodingStructure.h"
@@ -20,18 +53,18 @@
 //! \ingroup CommonLib
 //! \{
 
-#define CNNLFCtx(c) SubCtx( Ctx::cnnlfParamIdx, c )
+#define CNNLFCtx(c) SubCtx( Ctx::nnlfSet1ParamIdx, c )
 
-EncCNNFilter::EncCNNFilter()
+EncNNFilterSet1::EncNNFilterSet1()
 {
   m_CABACEstimator = NULL;
   m_singleModelISlice = false;
 }
 
-EncCNNFilter::~EncCNNFilter()
+EncNNFilterSet1::~EncNNFilterSet1()
 {
 }
-void EncCNNFilter::initCABACEstimator( CABACEncoder* cabacEncoder, CtxCache* ctxCache, Slice* pcSlice )
+void EncNNFilterSet1::initCABACEstimator( CABACEncoder* cabacEncoder, CtxCache* ctxCache, Slice* pcSlice )
 {
   m_CABACEstimator = cabacEncoder->getCABACEstimator( pcSlice->getSPS() );
   m_CtxCache       = ctxCache;
@@ -56,54 +89,54 @@ double getDistortion(PelBuf buf1, PelBuf buf2, int width, int height)
   }
   return dist;
 }
-void setCnnlfInferGranularity(Picture* pic)
+void setNnlfSet1InferGranularity(Picture* pic)
 {
   Slice* pcSlice                  = pic->cs->slice;
-  CnnlfInferGranularity cnnlfInferGranularityLuma = CNNLF_INFER_GRANULARITY_BASE;
-  CnnlfInferGranularity cnnlfInferGranularityChroma = CNNLF_INFER_GRANULARITY_BASE;
+  NnlfSet1InferGranularity nnlfSet1InferGranularityLuma = CNNLF_INFER_GRANULARITY_BASE;
+  NnlfSet1InferGranularity nnlfSet1InferGranularityChroma = CNNLF_INFER_GRANULARITY_BASE;
   if (pcSlice ->getSliceType() == I_SLICE)
   {
-    pcSlice->setCnnlfInferGranularity(CHANNEL_TYPE_LUMA, CNNLF_INFER_GRANULARITY_LARGE);
-    pcSlice->setCnnlfInferGranularity(CHANNEL_TYPE_CHROMA, CNNLF_INFER_GRANULARITY_LARGE);
+    pcSlice->setNnlfSet1InferGranularity(CHANNEL_TYPE_LUMA, CNNLF_INFER_GRANULARITY_LARGE);
+    pcSlice->setNnlfSet1InferGranularity(CHANNEL_TYPE_CHROMA, CNNLF_INFER_GRANULARITY_LARGE);
     return;
   }
   if (pcSlice->getSliceQp() < 23)
   {
-    cnnlfInferGranularityLuma = CNNLF_INFER_GRANULARITY_BASE;
-    cnnlfInferGranularityChroma = CNNLF_INFER_GRANULARITY_BASE;
+    nnlfSet1InferGranularityLuma = CNNLF_INFER_GRANULARITY_BASE;
+    nnlfSet1InferGranularityChroma = CNNLF_INFER_GRANULARITY_BASE;
   }
   else if (pcSlice->getSliceQp() < 29)
   {
-    cnnlfInferGranularityLuma = CNNLF_INFER_GRANULARITY_BASE;
-    cnnlfInferGranularityChroma = CNNLF_INFER_GRANULARITY_LARGE;
+    nnlfSet1InferGranularityLuma = CNNLF_INFER_GRANULARITY_BASE;
+    nnlfSet1InferGranularityChroma = CNNLF_INFER_GRANULARITY_LARGE;
   }
   else
   {
-    cnnlfInferGranularityLuma = pic->getPicWidthInLumaSamples() <=832 ? CNNLF_INFER_GRANULARITY_BASE : CNNLF_INFER_GRANULARITY_LARGE;
-    cnnlfInferGranularityChroma = CNNLF_INFER_GRANULARITY_LARGE;
+    nnlfSet1InferGranularityLuma = pic->getPicWidthInLumaSamples() <=832 ? CNNLF_INFER_GRANULARITY_BASE : CNNLF_INFER_GRANULARITY_LARGE;
+    nnlfSet1InferGranularityChroma = CNNLF_INFER_GRANULARITY_LARGE;
   }
-  pcSlice->setCnnlfInferGranularity(CHANNEL_TYPE_LUMA, cnnlfInferGranularityLuma);
-  pcSlice->setCnnlfInferGranularity(CHANNEL_TYPE_CHROMA, cnnlfInferGranularityChroma);
+  pcSlice->setNnlfSet1InferGranularity(CHANNEL_TYPE_LUMA, nnlfSet1InferGranularityLuma);
+  pcSlice->setNnlfSet1InferGranularity(CHANNEL_TYPE_CHROMA, nnlfSet1InferGranularityChroma);
 }
 
-void EncCNNFilter::cnnFilterPicture(Picture* pic, int numParams)
+void EncNNFilterSet1::cnnFilterPicture(Picture* pic, int numParams)
 {
   CodingStructure&  cs            = *pic->cs;
   Slice* pcSlice                  = cs.slice;
   const PreCalcValues& pcv        = *cs.pcv;
-  int extension = cs.sps->getCnnlfInferSizeExtension();
+  int extension = cs.sps->getNnlfSet1InferSizeExtension();
   const int  numValidChannels = getNumberValidChannels( cs.area.chromaFormat );
   for (int paramIdx = 0; paramIdx < numParams; paramIdx ++)
   {
     for( int chal = 0; chal < numValidChannels; chal++ )
     {
       const ChannelType chType = ChannelType( chal );
-      CnnlfInferGranularity cnnlfInferGranularity = pcSlice->getCnnlfInferGranularity(chType);
-      int blockSize = cs.sps->getCnnlfInferSize (cnnlfInferGranularity);
-      for( int blockIdx = 0; blockIdx < pcv.sizeInCnnlfInferSize[cnnlfInferGranularity]; blockIdx++ )
+      NnlfSet1InferGranularity nnlfSet1InferGranularity = pcSlice->getNnlfSet1InferGranularity(chType);
+      int blockSize = cs.sps->getNnlfSet1InferSize (nnlfSet1InferGranularity);
+      for( int blockIdx = 0; blockIdx < pcv.sizeInNnlfSet1InferSize[nnlfSet1InferGranularity]; blockIdx++ )
       {
-        int xPosInBlocks        = blockIdx % pcv.widthInCnnlfInferSize[cnnlfInferGranularity];
-        int yPosInBlocks        = blockIdx / pcv.widthInCnnlfInferSize[cnnlfInferGranularity];
+        int xPosInBlocks        = blockIdx % pcv.widthInNnlfSet1InferSize[nnlfSet1InferGranularity];
+        int yPosInBlocks        = blockIdx / pcv.widthInNnlfSet1InferSize[nnlfSet1InferGranularity];
         int xPos = xPosInBlocks * blockSize;
         int yPos = yPosInBlocks * blockSize;
         int width = (xPos + blockSize > pcv.lumaWidth) ? (pcv.lumaWidth - xPos) : blockSize;
@@ -124,7 +157,7 @@ void EncCNNFilter::cnnFilterPicture(Picture* pic, int numParams)
         if (chal == 0)
         {
 #if NN_FIXED_POINT_IMPLEMENTATION
-          cnnFilterLumaBlock<int16_t>(pic, extBlock, extLeft, extRight, extTop, extBottom, paramIdx, pcSlice->getSliceType() != I_SLICE);
+          cnnFilterLumaBlock<int16_t>(pic, extBlock, extLeft, extRight, extTop, extBottom, paramIdx, pcSlice->getSliceType() != I_SLICE); 
 #else
           cnnFilterLumaBlock<float>(pic, extBlock, extLeft, extRight, extTop, extBottom, paramIdx, pcSlice->getSliceType() != I_SLICE);
 #endif
@@ -142,9 +175,9 @@ void EncCNNFilter::cnnFilterPicture(Picture* pic, int numParams)
   }
 }
 #if SCALE_NN_RESIDUE
-void EncCNNFilter::calcRDCost(Picture *pic, std::vector<PelStorage>& tempBuf, int numParams, double* minCost, bool scaled)
+void EncNNFilterSet1::calcRDCost(Picture *pic, std::vector<PelStorage>& tempBuf, int numParams, double* minCost, bool scaled)
 #else
-void EncCNNFilter::calcRDCost(Picture *pic, std::vector<PelStorage>& tempBuf, int numParams, double* minCost)
+void EncNNFilterSet1::calcRDCost(Picture *pic, std::vector<PelStorage>& tempBuf, int numParams, double* minCost)
 #endif
 {
   CodingStructure&  cs            = *pic->cs;
@@ -154,9 +187,9 @@ void EncCNNFilter::calcRDCost(Picture *pic, std::vector<PelStorage>& tempBuf, in
   for( int chal = 0; chal < numValidChannels; chal++ )
   {
     const ChannelType chType = ChannelType( chal );
-    CnnlfInferGranularity cnnlfInferGranularity = pcSlice->getCnnlfInferGranularity(chType);
-    int blockSize = cs.sps->getCnnlfInferSize (cnnlfInferGranularity);
-    std::vector<uint8_t>* cnnlfParamIdx = pic->getCnnlfParamIdx(cnnlfInferGranularity);
+    NnlfSet1InferGranularity nnlfSet1InferGranularity = pcSlice->getNnlfSet1InferGranularity(chType);
+    int blockSize = cs.sps->getNnlfSet1InferSize (nnlfSet1InferGranularity);
+    std::vector<uint8_t>* nnlfSet1ParamIdx = pic->getNnlfSet1ParamIdx(nnlfSet1InferGranularity);
     
     int64_t distSliceLevelOff = 0, distCtuLevelOn = 0, distSliceLevelOn[numParams];
     for (int paramIdx = 0; paramIdx < numParams; paramIdx ++)
@@ -165,10 +198,10 @@ void EncCNNFilter::calcRDCost(Picture *pic, std::vector<PelStorage>& tempBuf, in
     }
     
     // calculate distortion
-    for( int blockIdx = 0; blockIdx < pcv.sizeInCnnlfInferSize[cnnlfInferGranularity]; blockIdx++ )
+    for( int blockIdx = 0; blockIdx < pcv.sizeInNnlfSet1InferSize[nnlfSet1InferGranularity]; blockIdx++ )
     {
-      int xPosInBlocks        = blockIdx % pcv.widthInCnnlfInferSize[cnnlfInferGranularity];
-      int yPosInBlocks        = blockIdx / pcv.widthInCnnlfInferSize[cnnlfInferGranularity];
+      int xPosInBlocks        = blockIdx % pcv.widthInNnlfSet1InferSize[nnlfSet1InferGranularity];
+      int yPosInBlocks        = blockIdx / pcv.widthInNnlfSet1InferSize[nnlfSet1InferGranularity];
       int xPos = xPosInBlocks * blockSize;
       int yPos = yPosInBlocks * blockSize;
       int width = (xPos + blockSize > pcv.lumaWidth) ? (pcv.lumaWidth - xPos) : blockSize;
@@ -176,20 +209,20 @@ void EncCNNFilter::calcRDCost(Picture *pic, std::vector<PelStorage>& tempBuf, in
       
       const UnitArea block( cs.area.chromaFormat, Area( xPos, yPos, width, height ) );
 
-      // block distortion w/o cnnlf
+      // block distortion w/o nnlfSet1
       double distRec = chal == 0 ? getDistortion(pic->getOrigBuf(block).get(COMPONENT_Y), pic->getRecoBuf(block).get(COMPONENT_Y), width, height) : getDistortion(pic->getOrigBuf(block).get(COMPONENT_Cb), pic->getRecoBuf(block).get(COMPONENT_Cb), width >> 1, height >> 1) + getDistortion(pic->getOrigBuf(block).get(COMPONENT_Cr), pic->getRecoBuf(block).get(COMPONENT_Cr), width >> 1, height >> 1);
       
-      // slice distortion w/o cnnlf
+      // slice distortion w/o nnlfSet1
       distSliceLevelOff += distRec;
       
       double distBest = distRec;
       int paramIdxBest = -1;
       for (int paramIdx = 0; paramIdx < numParams; paramIdx ++)
       {
-        // block distortion w/ cnnlf paramIdx
+        // block distortion w/ nnlfSet1 paramIdx
         double distTemp = chal == 0 ? getDistortion(pic->getOrigBuf(block).get(COMPONENT_Y), tempBuf[paramIdx].getBuf(block).get(COMPONENT_Y), width, height) : getDistortion(pic->getOrigBuf(block).get(COMPONENT_Cb), tempBuf[paramIdx].getBuf(block).get(COMPONENT_Cb), width >> 1, height >> 1) + getDistortion(pic->getOrigBuf(block).get(COMPONENT_Cr), tempBuf[paramIdx].getBuf(block).get(COMPONENT_Cr), width >> 1, height >> 1);
         
-        // slice distortion w/ cnnlf paramIdx
+        // slice distortion w/ nnlfSet1 paramIdx
         distSliceLevelOn[paramIdx] += distTemp;
         
         // the best for the block
@@ -199,14 +232,14 @@ void EncCNNFilter::calcRDCost(Picture *pic, std::vector<PelStorage>& tempBuf, in
       
       // the best for the slice
       distCtuLevelOn += distBest;
-      cnnlfParamIdx[chal][blockIdx] = paramIdxBest + 1;
+      nnlfSet1ParamIdx[chal][blockIdx] = paramIdxBest + 1;
     }
     
     // calculate RD cost
     const TempCtx  ctxStart ( m_CtxCache, CNNLFCtx( m_CABACEstimator->getCtx() ) );
     m_CABACEstimator->getCtx() = CNNLFCtx( ctxStart );
     m_CABACEstimator->resetBits();
-    m_CABACEstimator->codeCnnlfParamIdx(cs, chType);
+    m_CABACEstimator->codeNnlfSet1ParamIdx(cs, chType);
     double rate = FRAC_BITS_SCALE * m_CABACEstimator->getEstFracBits();
     double costSliceLevelOff = (double)distSliceLevelOff;
     double costCtuLevelOn;
@@ -235,12 +268,12 @@ void EncCNNFilter::calcRDCost(Picture *pic, std::vector<PelStorage>& tempBuf, in
     if (costSliceLevelOff < costCtuLevelOn)
     {
       costBest = costSliceLevelOff;
-      pcSlice->setCnnlfMode(chType, 0);
+      pcSlice->setNnlfSet1Mode(chType, 0);
     }
     else
     {
       costBest = costCtuLevelOn;
-      pcSlice->setCnnlfMode(chType, numParams + 1);
+      pcSlice->setNnlfSet1Mode(chType, numParams + 1);
     }
     
     for (int paramIdx = 0; paramIdx < numParams; paramIdx ++)
@@ -248,14 +281,14 @@ void EncCNNFilter::calcRDCost(Picture *pic, std::vector<PelStorage>& tempBuf, in
       if (costSliceLevelOn[paramIdx] < costBest)
       {
         costBest = costSliceLevelOn[paramIdx];
-        pcSlice->setCnnlfMode(chType, paramIdx + 1);
+        pcSlice->setNnlfSet1Mode(chType, paramIdx + 1);
       }
     }
     
     minCost[chal] = costBest;
   }
 }
-void EncCNNFilter::cnnFilterEncoder(Picture *pic, const double *lambdas)
+void EncNNFilterSet1::cnnFilterEncoder(Picture *pic, const double *lambdas)
 {
   CodingStructure&  cs            = *pic->cs;
   Slice* pcSlice                  = cs.slice;
@@ -264,9 +297,9 @@ void EncCNNFilter::cnnFilterEncoder(Picture *pic, const double *lambdas)
   const int  numValidComponents = getNumberValidComponents( cs.area.chromaFormat );
   const int  numValidChannels = getNumberValidChannels( cs.area.chromaFormat );
   
-  setCnnlfInferGranularity(pic);
+  setNnlfSet1InferGranularity(pic);
   
-  int numParams = cs.sps->getCnnlfMaxNumParams();
+  int numParams = cs.sps->getNnlfSet1MaxNumParams();
   
   cnnFilterPicture(pic, numParams);
 
@@ -276,33 +309,33 @@ void EncCNNFilter::cnnFilterEncoder(Picture *pic, const double *lambdas)
   calcRDCost(pic, m_tempBuf, numParams, minCost, false);
   scalePicture(pic, numParams);
   double minScaledCost[2] = {MAX_DOUBLE, MAX_DOUBLE};
-  double sliceCnnlfMode[2];
+  double sliceNnlfSet1Mode[2];
   for( int chal = 0; chal < numValidChannels; chal++ )
   {
     const ChannelType chType = ChannelType( chal );
-    CnnlfInferGranularity cnnlfInferGranularity = pcSlice->getCnnlfInferGranularity(chType);
-    std::vector<uint8_t> *cnnlfParamIdx = pic->getCnnlfParamIdx(cnnlfInferGranularity);
-    std::vector<uint8_t> *cnnlfBackupParamIdx = pic->getCnnlfBackupParamIdx(cnnlfInferGranularity);
-    for (int blockIdx = 0; blockIdx < pcv.sizeInCnnlfInferSize[cnnlfInferGranularity]; blockIdx++)
+    NnlfSet1InferGranularity nnlfSet1InferGranularity = pcSlice->getNnlfSet1InferGranularity(chType);
+    std::vector<uint8_t> *nnlfSet1ParamIdx = pic->getNnlfSet1ParamIdx(nnlfSet1InferGranularity);
+    std::vector<uint8_t> *nnlfSet1BackupParamIdx = pic->getNnlfSet1BackupParamIdx(nnlfSet1InferGranularity);
+    for (int blockIdx = 0; blockIdx < pcv.sizeInNnlfSet1InferSize[nnlfSet1InferGranularity]; blockIdx++)
     {
-      cnnlfBackupParamIdx[chal][blockIdx] = cnnlfParamIdx[chal][blockIdx];
+      nnlfSet1BackupParamIdx[chal][blockIdx] = nnlfSet1ParamIdx[chal][blockIdx];
     }
-    sliceCnnlfMode[chal] = pcSlice->getCnnlfMode(chType);
+    sliceNnlfSet1Mode[chal] = pcSlice->getNnlfSet1Mode(chType);
   }
   calcRDCost(pic, m_tempScaledBuf, numParams, minScaledCost, true);
   for (int chal = 0; chal < numValidChannels; chal++)
   {
     const ChannelType chType = ChannelType( chal );
-    CnnlfInferGranularity cnnlfInferGranularity = pcSlice->getCnnlfInferGranularity(chType);
+    NnlfSet1InferGranularity nnlfSet1InferGranularity = pcSlice->getNnlfSet1InferGranularity(chType);
     if (minCost[chal] <= minScaledCost[chal])
     {
-      std::vector<uint8_t> *cnnlfParamIdx       = pic->getCnnlfParamIdx(cnnlfInferGranularity);
-      std::vector<uint8_t> *cnnlfBackupParamIdx = pic->getCnnlfBackupParamIdx(cnnlfInferGranularity);
-      for (int blockIdx = 0; blockIdx < pcv.sizeInCnnlfInferSize[cnnlfInferGranularity]; blockIdx++)
+      std::vector<uint8_t> *nnlfSet1ParamIdx       = pic->getNnlfSet1ParamIdx(nnlfSet1InferGranularity);
+      std::vector<uint8_t> *nnlfSet1BackupParamIdx = pic->getNnlfSet1BackupParamIdx(nnlfSet1InferGranularity);
+      for (int blockIdx = 0; blockIdx < pcv.sizeInNnlfSet1InferSize[nnlfSet1InferGranularity]; blockIdx++)
       {
-        cnnlfParamIdx[chal][blockIdx] = cnnlfBackupParamIdx[chal][blockIdx];
+        nnlfSet1ParamIdx[chal][blockIdx] = nnlfSet1BackupParamIdx[chal][blockIdx];
       }
-      pcSlice->setCnnlfMode(chType, sliceCnnlfMode[chal]);
+      pcSlice->setNnlfSet1Mode(chType, sliceNnlfSet1Mode[chal]);
       for (int paramIdx = 0; paramIdx < numParams; paramIdx ++)
       {
         pcSlice->setNnScaleFlag(false, paramIdx, chType);
@@ -324,14 +357,14 @@ void EncCNNFilter::cnnFilterEncoder(Picture *pic, const double *lambdas)
   {
     const ComponentID compID = ComponentID( comp );
     int chal = toChannelType(compID);
-    CnnlfInferGranularity cnnlfInferGranularity = pcSlice->getCnnlfInferGranularity(toChannelType(compID));
-    int blockSize = cs.sps->getCnnlfInferSize (cnnlfInferGranularity);
-    int sliceCnnlfMode = pcSlice->getCnnlfMode(toChannelType(compID));
+    NnlfSet1InferGranularity nnlfSet1InferGranularity = pcSlice->getNnlfSet1InferGranularity(toChannelType(compID));
+    int blockSize = cs.sps->getNnlfSet1InferSize (nnlfSet1InferGranularity);
+    int sliceNnlfSet1Mode = pcSlice->getNnlfSet1Mode(toChannelType(compID));
 
-    for( int blockIdx = 0; blockIdx < pcv.sizeInCnnlfInferSize[cnnlfInferGranularity]; blockIdx++ )
+    for( int blockIdx = 0; blockIdx < pcv.sizeInNnlfSet1InferSize[nnlfSet1InferGranularity]; blockIdx++ )
     {
-      int xPosInBlocks        = blockIdx % pcv.widthInCnnlfInferSize[cnnlfInferGranularity];
-      int yPosInBlocks        = blockIdx / pcv.widthInCnnlfInferSize[cnnlfInferGranularity];
+      int xPosInBlocks        = blockIdx % pcv.widthInNnlfSet1InferSize[nnlfSet1InferGranularity];
+      int yPosInBlocks        = blockIdx / pcv.widthInNnlfSet1InferSize[nnlfSet1InferGranularity];
       int xPos = xPosInBlocks * blockSize;
       int yPos = yPosInBlocks * blockSize;
       int width = (xPos + blockSize > pcv.lumaWidth) ? (pcv.lumaWidth - xPos) : blockSize;
@@ -339,17 +372,17 @@ void EncCNNFilter::cnnFilterEncoder(Picture *pic, const double *lambdas)
       
       const UnitArea block( cs.area.chromaFormat, Area( xPos, yPos, width, height ) );
       
-      std::vector<uint8_t>* cnnlfParamIdx = pic->getCnnlfParamIdx(cnnlfInferGranularity);
-      if (sliceCnnlfMode < (numParams + 1))
-        cnnlfParamIdx[chal][blockIdx] = sliceCnnlfMode;
-      if (cnnlfParamIdx[chal][blockIdx])
+      std::vector<uint8_t>* nnlfSet1ParamIdx = pic->getNnlfSet1ParamIdx(nnlfSet1InferGranularity);
+      if (sliceNnlfSet1Mode < (numParams + 1))
+        nnlfSet1ParamIdx[chal][blockIdx] = sliceNnlfSet1Mode;
+      if (nnlfSet1ParamIdx[chal][blockIdx])
       {
 #if SCALE_NN_RESIDUE
-        if (pcSlice->getNnScaleFlag(cnnlfParamIdx[chal][blockIdx]-1, toChannelType(compID)))
-          pic->getRecoBuf(block).get(compID).copyFrom(m_tempScaledBuf[cnnlfParamIdx[chal][blockIdx] - 1].getBuf(block).get(compID));
+        if (pcSlice->getNnScaleFlag(nnlfSet1ParamIdx[chal][blockIdx]-1, toChannelType(compID)))
+          pic->getRecoBuf(block).get(compID).copyFrom(m_tempScaledBuf[nnlfSet1ParamIdx[chal][blockIdx] - 1].getBuf(block).get(compID));
         else
 #endif
-          pic->getRecoBuf(block).get(compID).copyFrom(m_tempBuf[cnnlfParamIdx[chal][blockIdx] - 1].getBuf(block).get(compID));
+          pic->getRecoBuf(block).get(compID).copyFrom(m_tempBuf[nnlfSet1ParamIdx[chal][blockIdx] - 1].getBuf(block).get(compID));
       }
     }
   }
@@ -358,7 +391,7 @@ void EncCNNFilter::cnnFilterEncoder(Picture *pic, const double *lambdas)
 
 #if SCALE_NN_RESIDUE
 #define NN_SCALE_STABLIZING_FACTOR (0.1 * (1 << NN_RESIDUE_ADDITIONAL_SHIFT))
-void EncCNNFilter::scaleFactorDerivation(Picture *pic, int paramIdx)
+void EncNNFilterSet1::scaleFactorDerivation(Picture *pic, int paramIdx)
 {
   CodingStructure &cs      = *pic->cs;
   Slice *          pcSlice = cs.slice;
@@ -466,7 +499,7 @@ void EncCNNFilter::scaleFactorDerivation(Picture *pic, int paramIdx)
 
 }
 
-void EncCNNFilter::scalePicture(Picture* pic, int numParams)
+void EncNNFilterSet1::scalePicture(Picture* pic, int numParams)
 {
   CodingStructure&  cs            = *pic->cs;
   Slice* pcSlice                  = cs.slice;
@@ -482,12 +515,12 @@ void EncCNNFilter::scalePicture(Picture* pic, int numParams)
     for (int comp = 0; comp < numValidComponents; comp++)
     {
       const ComponentID compID              = ComponentID(comp);
-      CnnlfInferGranularity cnnlfInferGranularity = pcSlice->getCnnlfInferGranularity(toChannelType(compID));
-      int blockSize = cs.sps->getCnnlfInferSize (cnnlfInferGranularity);
-      for (int blockIdx = 0; blockIdx < pcv.sizeInCnnlfInferSize[cnnlfInferGranularity]; blockIdx++)
+      NnlfSet1InferGranularity nnlfSet1InferGranularity = pcSlice->getNnlfSet1InferGranularity(toChannelType(compID));
+      int blockSize = cs.sps->getNnlfSet1InferSize (nnlfSet1InferGranularity);
+      for (int blockIdx = 0; blockIdx < pcv.sizeInNnlfSet1InferSize[nnlfSet1InferGranularity]; blockIdx++)
       {
-        int xPosInBlocks = blockIdx % pcv.widthInCnnlfInferSize[cnnlfInferGranularity];
-        int yPosInBlocks = blockIdx / pcv.widthInCnnlfInferSize[cnnlfInferGranularity];
+        int xPosInBlocks = blockIdx % pcv.widthInNnlfSet1InferSize[nnlfSet1InferGranularity];
+        int yPosInBlocks = blockIdx / pcv.widthInNnlfSet1InferSize[nnlfSet1InferGranularity];
         int xPos            = xPosInBlocks * blockSize;
         int yPos            = yPosInBlocks * blockSize;
         int width           = (xPos + blockSize > pcv.lumaWidth) ? (pcv.lumaWidth - xPos) : blockSize;

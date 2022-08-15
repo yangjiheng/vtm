@@ -243,11 +243,11 @@ void EncApp::xInitLibCfg()
   }
   vps.setProfileTierLevel(ptls);
   vps.setVPSExtensionFlag                                        ( false );
-#if CNN_FILTERING
-  m_cEncLib.setCnnlfInterLumaModelName                           (m_cnnlfInterLumaModelName);
-  m_cEncLib.setCnnlfInterChromaModelName                         (m_cnnlfInterChromaModelName);
-  m_cEncLib.setCnnlfIntraLumaModelName                           (m_cnnlfIntraLumaModelName);
-  m_cEncLib.setCnnlfIntraChromaModelName                         (m_cnnlfIntraChromaModelName);
+#if NN_FILTERING_SET_1
+  m_cEncLib.setNnlfSet1InterLumaModelName                        (m_nnlfSet1InterLumaModelName);
+  m_cEncLib.setNnlfSet1InterChromaModelName                      (m_nnlfSet1InterChromaModelName);
+  m_cEncLib.setNnlfSet1IntraLumaModelName                        (m_nnlfSet1IntraLumaModelName);
+  m_cEncLib.setNnlfSet1IntraChromaModelName                      (m_nnlfSet1IntraChromaModelName);
 #endif
   m_cEncLib.setProfile                                           ( m_profile);
   m_cEncLib.setLevel                                             ( m_levelTier, m_level);
@@ -1061,11 +1061,11 @@ void EncApp::xInitLibCfg()
 #endif
   m_cEncLib.setUseCCALF                                          ( m_ccalf );
   m_cEncLib.setCCALFQpThreshold                                  ( m_ccalfQpThreshold );
-#if CNN_FILTERING
-  m_cEncLib.setUseCnnlf                                          (m_cnnlf);
-  m_cEncLib.setCnnlfInferSizeBase                                (m_cnnlfInferSizeBase);
-  m_cEncLib.setCnnlfInferSizeExtension                           (m_cnnlfInferSizeExtension);
-  m_cEncLib.setCnnlfMaxNumParams                                 (m_cnnlfMaxNumParams);
+#if NN_FILTERING_SET_1
+  m_cEncLib.setUseNnlfSet1                                       (m_nnlfSet1);
+  m_cEncLib.setNnlfSet1InferSizeBase                             (m_nnlfSet1InferSizeBase);
+  m_cEncLib.setNnlfSet1InferSizeExtension                        (m_nnlfSet1InferSizeExtension);
+  m_cEncLib.setNnlfSet1MaxNumParams                              (m_nnlfSet1MaxNumParams);
 #endif
   m_cEncLib.setLmcs                                              ( m_lmcsEnabled );
   m_cEncLib.setReshapeSignalType                                 ( m_reshapeSignalType );

@@ -164,9 +164,9 @@ public:
   void codeCcAlfFilterControlIdc(uint8_t idcVal, CodingStructure &cs, const ComponentID compID, const int curIdx,
                                  const uint8_t *filterControlIdc, Position lumaPos, const int filterCount);
 
-#if CNN_FILTERING
-  void        codeCnnlfParamIdx         ( CodingStructure& cs, ChannelType chType);
-  void        codeCnnlfParamIdx         ( CodingStructure& cs, uint32_t ctuRsAddr, const int chal );
+#if NN_FILTERING_SET_1
+  void        codeNnlfSet1ParamIdx         ( CodingStructure& cs, ChannelType chType);
+  void        codeNnlfSet1ParamIdx         ( CodingStructure& cs, uint32_t ctuRsAddr, const int chal );
 #endif
   
 private:

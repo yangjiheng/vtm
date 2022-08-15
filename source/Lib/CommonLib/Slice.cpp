@@ -2171,18 +2171,11 @@ void Slice::startProcessingTimer()
   m_iProcessingStartTime = clock();
 }
 
-#if CNN_FILTERING
-void Slice::stopProcessingTimer(double elapsedTime)
-{
-  m_dProcessingTime += elapsedTime;
-}
-#else
 void Slice::stopProcessingTimer()
 {
   m_dProcessingTime += (double)(clock()-m_iProcessingStartTime) / CLOCKS_PER_SEC;
   m_iProcessingStartTime = 0;
 }
-#endif
 
 unsigned Slice::getMinPictureDistance() const
 {
@@ -2935,7 +2928,7 @@ SPS::SPS()
     m_maxNumReorderPics[i]    = 0;
   }
   
-#if CNN_FILTERING
+#if NN_FILTERING_SET_1
   for ( int i = 0; i < MAX_NUM_CNNLF_INFER_GRANULARITY; i++ )
   {
     m_nnlfSet1InferSize[i] = 128;

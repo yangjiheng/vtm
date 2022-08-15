@@ -1293,7 +1293,7 @@ void EncLib::xInitSPS( SPS& sps )
   sps.setMaxCUHeight            ( m_maxCUHeight       );
   sps.setLog2MinCodingBlockSize ( m_log2MinCUSize );
   sps.setChromaFormatIdc        ( m_chromaFormatIDC   );
-  
+
   sps.setCTUSize                             ( m_CTUSize );
   sps.setSplitConsOverrideEnabledFlag        ( m_useSplitConsOverride );
   sps.setMinQTSizes                          ( m_uiMinQT );
@@ -1413,20 +1413,20 @@ void EncLib::xInitSPS( SPS& sps )
   sps.setFieldSeqFlag(false);
   sps.setVuiParametersPresentFlag(getVuiParametersPresentFlag());
   
-#if CNN_FILTERING
-  sps.setCnnlfEnabledFlag(m_cnnlf);
-  if (sps.getCnnlfEnabledFlag())
+#if NN_FILTERING_SET_1
+  sps.setNnlfSet1EnabledFlag(m_nnlfSet1);
+  if (sps.getNnlfSet1EnabledFlag())
   {
-    unsigned cnnlfInferSize[] = {m_cnnlfInferSizeBase >> 1, m_cnnlfInferSizeBase, m_cnnlfInferSizeBase << 1};
-    sps.setCnnlfInferSize(cnnlfInferSize);
-    sps.setCnnlfInferSizeExtension(m_cnnlfInferSizeExtension);
+    unsigned nnlfSet1InferSize[] = {m_nnlfSet1InferSizeBase >> 1, m_nnlfSet1InferSizeBase, m_nnlfSet1InferSizeBase << 1};
+    sps.setNnlfSet1InferSize(nnlfSet1InferSize);
+    sps.setNnlfSet1InferSizeExtension(m_nnlfSet1InferSizeExtension);
     if (m_intraPeriod == 1)
     {
-      sps.setCnnlfMaxNumParams(1); // to be removed
+      sps.setNnlfSet1MaxNumParams(1); // to be removed
     }
     else
     {
-      sps.setCnnlfMaxNumParams(m_cnnlfMaxNumParams);
+      sps.setNnlfSet1MaxNumParams(m_nnlfSet1MaxNumParams);
     }
   }
 #endif

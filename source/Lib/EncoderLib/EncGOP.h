@@ -71,8 +71,8 @@
 #include <chrono>
 #endif
 
-#if CNN_FILTERING
-#include "EncoderLib/EncCNNFilter.h"
+#if NN_FILTERING_SET_1
+#include "EncoderLib/EncNNFilterSet1.h"
 #endif
 
 //! \ingroup EncoderLib
@@ -139,11 +139,11 @@ private:
   EncCfg*                 m_pcCfg;
   EncSlice*               m_pcSliceEncoder;
   PicList*                m_pcListPic;
-
-#if CNN_FILTERING
-  EncCNNFilter*           m_pcCNNFilter;
-#endif
   
+#if NN_FILTERING_SET_1
+  EncNNFilterSet1*        m_pcNNFilterSet1;
+#endif
+
   HLSWriter*              m_HLSWriter;
   LoopFilter*             m_pcLoopFilter;
 

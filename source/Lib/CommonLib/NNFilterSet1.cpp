@@ -1,9 +1,42 @@
-/** \file     CNNFilter.cpp
-    \brief    convolutional neural network-based filter class
+/* The copyright in this software is being made available under the BSD
+* License, included below. This software may be subject to other third party
+* and contributor rights, including patent rights, and no such rights are
+* granted under this license.
+*
+* Copyright (c) 2010-2020, ITU/ISO/IEC
+* All rights reserved.
+*
+* Redistribution and use in source and binary forms, with or without
+* modification, are permitted provided that the following conditions are met:
+*
+*  * Redistributions of source code must retain the above copyright notice,
+*    this list of conditions and the following disclaimer.
+*  * Redistributions in binary form must reproduce the above copyright notice,
+*    this list of conditions and the following disclaimer in the documentation
+*    and/or other materials provided with the distribution.
+*  * Neither the name of the ITU/ISO/IEC nor the names of its contributors may
+*    be used to endorse or promote products derived from this software without
+*    specific prior written permission.
+*
+* THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+* AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+* IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+* ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS
+* BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+* CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+* SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+* INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+* CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+* ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF
+* THE POSSIBILITY OF SUCH DAMAGE.
 */
-#include "CNNFilter.h"
+
+/** \file     NNFilterSet1.cpp
+    \brief    neural network-based filter set1 class
+*/
+#include "NNFilterSet1.h"
 #include "NNInference.h"
-#if CNN_FILTERING
+#if NN_FILTERING_SET_1
 #include "UnitTools.h"
 #include "UnitPartitioner.h"
 #include "CodingStructure.h"
@@ -26,35 +59,35 @@ using namespace std;
 //! \ingroup CommonLib
 //! \{
 
-CNNFilter::CNNFilter()
+NNFilterSet1::NNFilterSet1()
 {
 }
-void CNNFilter::create( const int picWidth, const int picHeight, const ChromaFormat format, const int cnnlfNumParams)
+void NNFilterSet1::create( const int picWidth, const int picHeight, const ChromaFormat format, const int nnlfSet1NumParams)
 {
   if (m_tempBuf.size() > 0)
     return;
-  m_tempBuf.resize(cnnlfNumParams);
-  for (int i = 0; i < cnnlfNumParams; i ++)
+  m_tempBuf.resize(nnlfSet1NumParams);
+  for (int i = 0; i < nnlfSet1NumParams; i ++)
   {
     m_tempBuf[i].create(format, Area(0, 0, picWidth, picHeight));
   }
 
 #if SCALE_NN_RESIDUE
-  m_tempScaledBuf.resize(cnnlfNumParams);
-  for (int i = 0; i < cnnlfNumParams; i ++)
+  m_tempScaledBuf.resize(nnlfSet1NumParams);
+  for (int i = 0; i < nnlfSet1NumParams; i ++)
   {
     m_tempScaledBuf[i].create(format, Area(0, 0, picWidth, picHeight));
   }
 #endif
 }
-void CNNFilter::init(std::string interLuma, std::string interChroma, std::string intraLuma, std::string intraChroma)
+void NNFilterSet1::init(std::string interLuma, std::string interChroma, std::string intraLuma, std::string intraChroma)
 {
   m_interLuma = interLuma;
   m_interChroma = interChroma;
   m_intraLuma = intraLuma;
   m_intraChroma = intraChroma;
 }
-void CNNFilter::destroy()
+void NNFilterSet1::destroy()
 {
   for (int i = 0; i < m_tempBuf.size(); i++)
   {
@@ -91,7 +124,8 @@ static std::vector<ModelData<float>> models=initSpace<float>();
 #endif
 
 template<typename T>
-static ModelData<T> &getModel(int ver, int hor, bool luma, bool inter, const string modelName) {
+static ModelData<T> &getModel(int ver, int hor, bool luma, bool inter, const string modelName)
+{
   ModelData<T> *ptr = nullptr;
   for(auto &m: models)
   {
@@ -111,22 +145,6 @@ static ModelData<T> &getModel(int ver, int hor, bool luma, bool inter, const str
     models.resize(models.size()+1);
     ptr = &models.back();
     ModelData<T> &m = *ptr;
-    if  (luma && inter)
-    {
-      cout << "[INFO] luma inter model loading" << endl;
-    }
-    else if (luma && !inter)
-    {
-      cout << "[INFO] luma intra model loading" << endl;
-    }
-    else if (!luma && inter)
-    {
-      cout << "[INFO] chroma inter model loading" << endl;
-    }
-    else if (!luma && !inter)
-    {
-      cout << "[INFO] chroma intra model loading" << endl;
-    }
     ifstream file(modelName, ios::binary);
     m.model.load(file);
     m.luma = luma;
@@ -192,10 +210,6 @@ static ModelData<T> &getModel(int ver, int hor, bool luma, bool inter, const str
         inputId ++;
       }
     }
-    if  (luma&&inter)        cout << "[INFO] luma inter model initilization" << endl;
-    else if (luma&&!inter)   cout << "[INFO] luma intra model initilization" << endl;
-    else if (!luma&&inter)   cout << "[INFO] chroma inter model initilization" << endl;
-    else if (!luma&&!inter)  cout << "[INFO] chroma intra model initilization" << endl;
     if (!m.model.init(m.inputs))
     {
       cerr << "[ERROR] issue during initialization" << endl;
@@ -205,133 +219,6 @@ static ModelData<T> &getModel(int ver, int hor, bool luma, bool inter, const str
     m.hor = hor;
   }
   return m;
-}
-
-template<typename T>
-void prepareInputsLuma (Picture* pic, UnitArea inferArea, vector<sadl::Tensor<T>> &inputs, int qp, bool inter)
-{
-  double inputScale = 1024;
-#if NN_FIXED_POINT_IMPLEMENTATION
-  int shiftInput = NN_INPUT_PRECISION;
-#else
-  int shiftInput = 0;
-#endif
-  PelBuf bufRec = pic->getRecBeforeDbfBuf(inferArea).get(COMPONENT_Y);
-  PelBuf bufPred = pic->getPredBufCustom(inferArea).get(COMPONENT_Y);
-  PelBuf bufPartition = pic->getCuAverageBuf(inferArea).get(COMPONENT_Y);
-  PelBuf bufBsMap = pic->getBsMapBuf(inferArea).get(COMPONENT_Y);
-  
-  sadl::Tensor<T>* inputRec, *inputPred, *inputPartition, *inputBs, *inputQp;
-  if (inter)
-  {
-    inputRec = &inputs[0];
-    inputPred = &inputs[1];
-    inputBs = &inputs[2];
-    inputQp = &inputs[3];
-  }
-  else
-  {
-    inputRec = &inputs[0];
-    inputPred = &inputs[1];
-    inputPartition = &inputs[2];
-    inputBs = &inputs[3];
-    inputQp = &inputs[4];
-  }
-  
-  int hor = inferArea.lwidth();
-  int ver = inferArea.lheight();
-  
-  for (int yy = 0; yy < ver; yy++)
-  {
-    for (int xx = 0; xx < hor; xx++)
-    {
-      (*inputRec)(0, yy, xx, 0) = bufRec.at(xx, yy) / inputScale * (1 << shiftInput);
-      (*inputPred)(0, yy, xx, 0) = bufPred.at(xx, yy) / inputScale * (1 << shiftInput);
-      (*inputBs)(0, yy, xx, 0) = bufBsMap.at(xx, yy) / inputScale * (1 << shiftInput);
-      (*inputQp)(0, yy, xx, 0) = qp / 64.0 * (1 << shiftInput);
-      if (!inter)
-      {
-        (*inputPartition)(0, yy, xx, 0) = bufPartition.at(xx, yy) / inputScale * (1 << shiftInput);
-      }
-    }
-  }
-}
-
-template<typename T>
-void prepareInputsChroma (Picture* pic, UnitArea inferArea, vector<sadl::Tensor<T>> &inputs, int qp, bool inter)
-{
-  double inputScale = 1024;
-#if NN_FIXED_POINT_IMPLEMENTATION
-  int shiftInput = NN_INPUT_PRECISION;
-#else
-  int shiftInput = 0;
-#endif
-  PelBuf bufRecY = pic->getRecBeforeDbfBuf(inferArea).get(COMPONENT_Y);
-  PelBuf bufRecCb = pic->getRecBeforeDbfBuf(inferArea).get(COMPONENT_Cb);
-  PelBuf bufRecCr = pic->getRecBeforeDbfBuf(inferArea).get(COMPONENT_Cr);
-  
-  PelBuf bufPredCb = pic->getPredBufCustom(inferArea).get(COMPONENT_Cb);
-  PelBuf bufPredCr = pic->getPredBufCustom(inferArea).get(COMPONENT_Cr);
-  
-  PelBuf bufPartitionCb = pic->getCuAverageBuf(inferArea).get(COMPONENT_Cb);
-  PelBuf bufPartitionCr = pic->getCuAverageBuf(inferArea).get(COMPONENT_Cr);
-  
-  PelBuf bufBsMapCb = pic->getBsMapBuf(inferArea).get(COMPONENT_Cb);
-  PelBuf bufBsMapCr = pic->getBsMapBuf(inferArea).get(COMPONENT_Cr);
-  
-  sadl::Tensor<T>* inputRecCrossComponent, *inputRec, *inputPred, *inputPartition, *inputBs, *inputQp;
-  
-  if (inter)
-  {
-    inputRecCrossComponent = &inputs[0];
-    inputRec = &inputs[1];
-    inputPred = &inputs[2];
-    inputBs = &inputs[3];
-    inputQp = &inputs[4];
-  }
-  else
-  {
-    inputRecCrossComponent = &inputs[0];
-    inputRec = &inputs[1];
-    inputPred = &inputs[2];
-    inputPartition = &inputs[3];
-    inputBs = &inputs[4];
-    inputQp = &inputs[5];
-  }
-  
-  int hor = inferArea.lwidth();
-  int ver = inferArea.lheight();
-  
-  int horC = inferArea.lwidth() >> 1;
-  int verC = inferArea.lheight() >> 1;
-  
-  for (int yy = 0; yy < ver; yy++)
-  {
-    for (int xx = 0; xx < hor; xx++)
-    {
-      (*inputRecCrossComponent)(0, yy, xx, 0) = bufRecY.at(xx, yy) / inputScale * (1 << shiftInput);
-    }
-  }
-  
-  for (int yy = 0; yy < verC; yy++)
-  {
-    for (int xx = 0; xx < horC; xx++)
-    {
-
-      (*inputRec)(0, yy, xx, 0) = bufRecCb.at(xx, yy) / inputScale * (1 << shiftInput);
-      (*inputRec)(0, yy, xx, 1) = bufRecCr.at(xx, yy) / inputScale * (1 << shiftInput);
-      (*inputPred)(0, yy, xx, 0) = bufPredCb.at(xx, yy) / inputScale * (1 << shiftInput);
-      (*inputPred)(0, yy, xx, 1) = bufPredCr.at(xx, yy) / inputScale * (1 << shiftInput);
-      (*inputBs)(0, yy, xx, 0) = bufBsMapCb.at(xx, yy) / inputScale * (1 << shiftInput);
-      (*inputBs)(0, yy, xx, 1) = bufBsMapCr.at(xx, yy) / inputScale * (1 << shiftInput);
-      (*inputQp)(0, yy, xx, 0) = qp / 64.0 * (1 << shiftInput);
-      if (!inter)
-      {
-        (*inputPartition)(0, yy, xx, 0) = bufPartitionCb.at(xx, yy) / inputScale * (1 << shiftInput);
-        (*inputPartition)(0, yy, xx, 1) = bufPartitionCr.at(xx, yy) / inputScale * (1 << shiftInput);
-      }
-    }
-  }
 }
 
 template<typename T>
@@ -357,7 +244,11 @@ void extractOutputsLuma (Picture* pic, sadl::Model<T> &m, PelStorage& tempBuf, P
   int hor = inferArea.lwidth();
   int ver = inferArea.lheight();
   
+#if FUSE_NN_AND_LF
   PelBuf bufRec = pic->getRecBeforeDbfBuf(inferArea).get(COMPONENT_Y);
+#else
+  PelBuf bufRec = pic->getRecoBuf(inferArea).get(COMPONENT_Y);
+#endif
   
   for (int c = 0; c < 4; c++) // output includes 4 sub images
   {
@@ -447,7 +338,7 @@ int log2InputScale = 10;
 }
 
 template<typename T>
-void CNNFilter::cnnFilterLumaBlock(Picture* pic, UnitArea inferArea, int extLeft, int extRight, int extTop, int extBottom, int paramIdx, bool inter)
+void NNFilterSet1::cnnFilterLumaBlock(Picture* pic, UnitArea inferArea, int extLeft, int extRight, int extTop, int extBottom, int paramIdx, bool inter)
 {
   //at::init_num_threads(); // use all available threads
   
@@ -470,7 +361,6 @@ void CNNFilter::cnnFilterLumaBlock(Picture* pic, UnitArea inferArea, int extLeft
   }
   int qp = inter ? seqQp - delta : sliceQp - delta;
   
-#if NN_COMMON_API
   std::vector<InputData> listInputData;
   if (inter)
   {
@@ -496,24 +386,8 @@ void CNNFilter::cnnFilterLumaBlock(Picture* pic, UnitArea inferArea, int extLeft
     listInputData.push_back(inputBs);
     listInputData.push_back(inputQp);
   }
-  NNInference::prepareInputs<T>(pic, inferArea, inputs, -1, qp, inter, listInputData);
+  NNInference::prepareInputs<T>(pic, inferArea, inputs, -1, qp, -1, listInputData);
   NNInference::infer<T>(model, inputs);
-#else
-  prepareInputsLuma<T>(pic, inferArea, inputs, qp, inter);
-  
-  // inference
-  chrono::steady_clock::time_point t1 = chrono::steady_clock::now();
-  if (!model.apply(inputs))
-  {
-    cerr << "[ERROR] issue during luma model inference" << endl;
-    exit(-1);
-  }
-  chrono::steady_clock::time_point t2 = chrono::steady_clock::now();
-  chrono::duration<double> dt = chrono::duration_cast<chrono::duration<double>>(t2 - t1);
-  cout << "[INFO] luma model takes "<< dt.count() * 1000. << " ms" <<endl;
-
-  if (border_to_skip) cout<<"[INFO] discard border size="<<model.result().border_skip<<endl;
-#endif
   
   // get outputs
   extractOutputsLuma(pic, model, m_tempBuf[paramIdx], m_tempScaledBuf[paramIdx], inferArea, extLeft, extRight, extTop, extBottom, inter);
@@ -521,7 +395,7 @@ void CNNFilter::cnnFilterLumaBlock(Picture* pic, UnitArea inferArea, int extLeft
 }
 
 template<typename T>
-void CNNFilter::cnnFilterChromaBlock(Picture* pic, UnitArea inferArea, int extLeft, int extRight, int extTop, int extBottom, int paramIdx, bool inter)
+void NNFilterSet1::cnnFilterChromaBlock(Picture* pic, UnitArea inferArea, int extLeft, int extRight, int extTop, int extBottom, int paramIdx, bool inter)
 {
 
   //at::init_num_threads();
@@ -545,7 +419,6 @@ void CNNFilter::cnnFilterChromaBlock(Picture* pic, UnitArea inferArea, int extLe
   }
   int qp = inter ? seqQp - delta : sliceQp - delta;
   
-#if NN_COMMON_API
   std::vector<InputData> listInputData;
   
   if (inter)
@@ -576,46 +449,30 @@ void CNNFilter::cnnFilterChromaBlock(Picture* pic, UnitArea inferArea, int extLe
     listInputData.push_back(inputBs);
     listInputData.push_back(inputQp);
   }
-  NNInference::prepareInputs<T>(pic, inferArea, inputs, -1, qp, inter, listInputData);
+  NNInference::prepareInputs<T>(pic, inferArea, inputs, -1, qp, -1, listInputData);
   NNInference::infer<T>(model, inputs);
-#else
-  prepareInputsChroma<T>(pic, inferArea, inputs, qp, inter);
-  
-  // inference
-  chrono::steady_clock::time_point t1 = chrono::steady_clock::now();
-  if (!model.apply(inputs))
-  {
-    cerr << "[ERROR] issue during chroma model inference" << endl;
-    exit(-1);
-  }
-  chrono::steady_clock::time_point t2 = chrono::steady_clock::now();
-  chrono::duration<double> dt = chrono::duration_cast<chrono::duration<double>>(t2 - t1);
-  cout << "[INFO] chroma model takes " << dt.count() * 1000. << " ms"<<endl;
-
-  if (border_to_skip) cout << "[INFO] discard border size=" << model.result().border_skip << endl;
-#endif
   
   // get outputs
   extractOutputsChroma(pic, model, m_tempBuf[paramIdx], m_tempScaledBuf[paramIdx], inferArea, extLeft, extRight, extTop, extBottom, inter);
 
 }
 
-void CNNFilter::cnnFilter(Picture* pic)
+void NNFilterSet1::cnnFilter(Picture* pic)
 {
   CodingStructure&  cs            = *pic->cs;
   Slice* pcSlice                  = cs.slice;
   const PreCalcValues& pcv        = *cs.pcv;
-  int extension = cs.sps->getCnnlfInferSizeExtension();
+  int extension = cs.sps->getNnlfSet1InferSizeExtension();
   for (int chal = 0; chal < MAX_NUM_CHANNEL_TYPE; chal ++)
   {
     const ChannelType chType = ChannelType( chal );
-    CnnlfInferGranularity cnnlfInferGranularity = pcSlice->getCnnlfInferGranularity(chType);
-    std::vector<uint8_t>* cnnlfParamIdx = pic->getCnnlfParamIdx(cnnlfInferGranularity);
-    int blockSize = cs.sps->getCnnlfInferSize (cnnlfInferGranularity);
-    for( int blockIdx = 0; blockIdx < pcv.sizeInCnnlfInferSize[cnnlfInferGranularity]; blockIdx++ )
+    NnlfSet1InferGranularity nnlfSet1InferGranularity = pcSlice->getNnlfSet1InferGranularity(chType);
+    std::vector<uint8_t>* nnlfSet1ParamIdx = pic->getNnlfSet1ParamIdx(nnlfSet1InferGranularity);
+    int blockSize = cs.sps->getNnlfSet1InferSize (nnlfSet1InferGranularity);
+    for( int blockIdx = 0; blockIdx < pcv.sizeInNnlfSet1InferSize[nnlfSet1InferGranularity]; blockIdx++ )
     {
-      int xPosInBlocks        = blockIdx % pcv.widthInCnnlfInferSize[cnnlfInferGranularity];
-      int yPosInBlocks        = blockIdx / pcv.widthInCnnlfInferSize[cnnlfInferGranularity];
+      int xPosInBlocks        = blockIdx % pcv.widthInNnlfSet1InferSize[nnlfSet1InferGranularity];
+      int yPosInBlocks        = blockIdx / pcv.widthInNnlfSet1InferSize[nnlfSet1InferGranularity];
       int xPos = xPosInBlocks * blockSize;
       int yPos = yPosInBlocks * blockSize;
       int width = (xPos + blockSize > pcv.lumaWidth) ? (pcv.lumaWidth - xPos) : blockSize;
@@ -633,34 +490,34 @@ void CNNFilter::cnnFilter(Picture* pic)
       int extWidth = width + extLeft + extRight;
       int extHeight =  height + extTop + extBottom;
       const UnitArea extBlock( cs.area.chromaFormat, Area( extXPos, extYPos, extWidth, extHeight ) );
-      if (cnnlfParamIdx[chal][blockIdx] && chal == 0)
+      if (nnlfSet1ParamIdx[chal][blockIdx] && chal == 0)
       {
 #if NN_FIXED_POINT_IMPLEMENTATION
-        cnnFilterLumaBlock<int16_t>(pic, extBlock, extLeft, extRight, extTop, extBottom, cnnlfParamIdx[chal][blockIdx]-1, pcSlice->getSliceType() != I_SLICE);
+        cnnFilterLumaBlock<int16_t>(pic, extBlock, extLeft, extRight, extTop, extBottom, nnlfSet1ParamIdx[chal][blockIdx]-1, pcSlice->getSliceType() != I_SLICE);
 #else
-        cnnFilterLumaBlock<float>(pic, extBlock, extLeft, extRight, extTop, extBottom, cnnlfParamIdx[chal][blockIdx]-1, pcSlice->getSliceType() != I_SLICE);
+        cnnFilterLumaBlock<float>(pic, extBlock, extLeft, extRight, extTop, extBottom, nnlfSet1ParamIdx[chal][blockIdx]-1, pcSlice->getSliceType() != I_SLICE);
 #endif
       }
-      if (cnnlfParamIdx[chal][blockIdx] && chal > 0)
+      if (nnlfSet1ParamIdx[chal][blockIdx] && chal > 0)
       {
 #if NN_FIXED_POINT_IMPLEMENTATION
-        cnnFilterChromaBlock<int16_t>(pic, extBlock, extLeft >> 1, extRight >> 1, extTop >> 1, extBottom >> 1, cnnlfParamIdx[chal][blockIdx]-1, pcSlice->getSliceType() != I_SLICE);
+        cnnFilterChromaBlock<int16_t>(pic, extBlock, extLeft >> 1, extRight >> 1, extTop >> 1, extBottom >> 1, nnlfSet1ParamIdx[chal][blockIdx]-1, pcSlice->getSliceType() != I_SLICE);
 #else
-        cnnFilterChromaBlock<float>(pic, extBlock, extLeft >> 1, extRight >> 1, extTop >> 1, extBottom >> 1, cnnlfParamIdx[chal][blockIdx]-1, pcSlice->getSliceType() != I_SLICE);
+        cnnFilterChromaBlock<float>(pic, extBlock, extLeft >> 1, extRight >> 1, extTop >> 1, extBottom >> 1, nnlfSet1ParamIdx[chal][blockIdx]-1, pcSlice->getSliceType() != I_SLICE);
 #endif
       }
 
 #if SCALE_NN_RESIDUE
-      if (cnnlfParamIdx[chal][blockIdx] && pcSlice->getNnScaleFlag(cnnlfParamIdx[chal][blockIdx] - 1, chType))
+      if (nnlfSet1ParamIdx[chal][blockIdx] && pcSlice->getNnScaleFlag(nnlfSet1ParamIdx[chal][blockIdx] - 1, chType))
       {
         if (chType == CHANNEL_TYPE_LUMA)
         {
-          scaleResidualBlock(pic, block, cnnlfParamIdx[chal][blockIdx] - 1, COMPONENT_Y);
+          scaleResidualBlock(pic, block, nnlfSet1ParamIdx[chal][blockIdx] - 1, COMPONENT_Y);
         }
         else
         {
-          scaleResidualBlock(pic, block, cnnlfParamIdx[chal][blockIdx] - 1, COMPONENT_Cb);
-          scaleResidualBlock(pic, block, cnnlfParamIdx[chal][blockIdx] - 1, COMPONENT_Cr);
+          scaleResidualBlock(pic, block, nnlfSet1ParamIdx[chal][blockIdx] - 1, COMPONENT_Cb);
+          scaleResidualBlock(pic, block, nnlfSet1ParamIdx[chal][blockIdx] - 1, COMPONENT_Cr);
         }
       }
 #endif
@@ -670,35 +527,35 @@ void CNNFilter::cnnFilter(Picture* pic)
   {
     const ComponentID compID = ComponentID( comp );
     int chal = toChannelType(compID);
-    CnnlfInferGranularity cnnlfInferGranularity = pcSlice->getCnnlfInferGranularity(toChannelType(compID));
-    std::vector<uint8_t>* cnnlfParamIdx = pic->getCnnlfParamIdx(cnnlfInferGranularity);
-    int blockSize = cs.sps->getCnnlfInferSize (cnnlfInferGranularity);
+    NnlfSet1InferGranularity nnlfSet1InferGranularity = pcSlice->getNnlfSet1InferGranularity(toChannelType(compID));
+    std::vector<uint8_t>* nnlfSet1ParamIdx = pic->getNnlfSet1ParamIdx(nnlfSet1InferGranularity);
+    int blockSize = cs.sps->getNnlfSet1InferSize (nnlfSet1InferGranularity);
     
-    for( int blockIdx = 0; blockIdx < pcv.sizeInCnnlfInferSize[cnnlfInferGranularity]; blockIdx++ )
+    for( int blockIdx = 0; blockIdx < pcv.sizeInNnlfSet1InferSize[nnlfSet1InferGranularity]; blockIdx++ )
     {
-      int xPosInBlocks        = blockIdx % pcv.widthInCnnlfInferSize[cnnlfInferGranularity];
-      int yPosInBlocks        = blockIdx / pcv.widthInCnnlfInferSize[cnnlfInferGranularity];
+      int xPosInBlocks        = blockIdx % pcv.widthInNnlfSet1InferSize[nnlfSet1InferGranularity];
+      int yPosInBlocks        = blockIdx / pcv.widthInNnlfSet1InferSize[nnlfSet1InferGranularity];
       int xPos = xPosInBlocks * blockSize;
       int yPos = yPosInBlocks * blockSize;
       int width = (xPos + blockSize > pcv.lumaWidth) ? (pcv.lumaWidth - xPos) : blockSize;
       int height = (yPos + blockSize > pcv.lumaHeight) ? (pcv.lumaHeight - yPos) : blockSize;
       
       const UnitArea block( cs.area.chromaFormat, Area( xPos, yPos, width, height ) );
-      if (cnnlfParamIdx[chal][blockIdx])
+      if (nnlfSet1ParamIdx[chal][blockIdx])
       {
 #if SCALE_NN_RESIDUE
-        if (pcSlice->getNnScaleFlag(cnnlfParamIdx[chal][blockIdx] - 1, toChannelType(compID)))
-          pic->getRecoBuf(block).get(compID).copyFrom(m_tempScaledBuf[cnnlfParamIdx[chal][blockIdx] - 1].getBuf(block).get(compID));
+        if (pcSlice->getNnScaleFlag(nnlfSet1ParamIdx[chal][blockIdx] - 1, toChannelType(compID)))
+          pic->getRecoBuf(block).get(compID).copyFrom(m_tempScaledBuf[nnlfSet1ParamIdx[chal][blockIdx] - 1].getBuf(block).get(compID));
         else
 #endif
-        pic->getRecoBuf(block).get(compID).copyFrom(m_tempBuf[cnnlfParamIdx[chal][blockIdx] - 1].getBuf(block).get(compID));
+        pic->getRecoBuf(block).get(compID).copyFrom(m_tempBuf[nnlfSet1ParamIdx[chal][blockIdx] - 1].getBuf(block).get(compID));
       }
     }
   }
 }
 
 #if SCALE_NN_RESIDUE
-void CNNFilter::scaleResidualBlock(Picture *pic, UnitArea inferArea, int paramIdx, ComponentID compID)
+void NNFilterSet1::scaleResidualBlock(Picture *pic, UnitArea inferArea, int paramIdx, ComponentID compID)
 {
 
   CodingStructure &cs         = *pic->cs;
