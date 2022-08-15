@@ -1461,6 +1461,11 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
     ;
 
   opts.addOptions()
+
+#if NN_FILTER
+  ("CNNLF",                                           m_cnnlf,                                  true,             "Cnn Loop Filter\n")
+#endif
+
     ("TemporalFilter",                                m_gopBasedTemporalFilterEnabled,          false,            "Enable GOP based temporal filter. Disabled per default")
     ("TemporalFilterFutureReference",                 m_gopBasedTemporalFilterFutureReference,   true,            "Enable referencing of future frames in the GOP based temporal filter. This is typically disabled for Low Delay configurations.")
     ("TemporalFilterStrengthFrame*",                  m_gopBasedTemporalFilterStrengths, std::map<int, double>(), "Strength for every * frame in GOP based temporal filter, where * is an integer."
@@ -3986,6 +3991,11 @@ void EncAppCfg::xPrintParameter()
   msg( VERBOSE, "Tiles: %dx%d ", m_numTileCols, m_numTileRows );
   msg( VERBOSE, "Slices: %d ", m_numSlicesInPic);
   msg( VERBOSE, "MCTS:%d ", m_MCTSEncConstraint );
+
+#if NN_FILTER
+  msg(VERBOSE, "CNNLF:%d", m_cnnlf ? 1 : 0);
+#endif
+
   msg( VERBOSE, "NNLFSET1:%d ", (m_nnlfSet1)?(1):(0));
   msg( VERBOSE, "SAO:%d ", (m_bUseSAO)?(1):(0));
   msg( VERBOSE, "ALF:%d ", m_alf ? 1 : 0 );

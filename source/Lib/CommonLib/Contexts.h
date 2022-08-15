@@ -257,6 +257,9 @@ public:
   static const CtxSet   ChromaQpAdjIdc;
   static const CtxSet   ImvFlag;
   static const CtxSet   BcwIdx;
+#if NN_FILTER
+  static const CtxSet   ctbCnnlfFlag;
+#endif
   static const CtxSet   ctbAlfFlag;
   static const CtxSet   ctbAlfAlternative;
   static const CtxSet   AlfUseTemporalFilt;

@@ -226,6 +226,11 @@ void EncGOP::init ( EncLib* pcEncLib )
   m_pcLoopFilter         = pcEncLib->getLoopFilter();
   m_pcSAO                = pcEncLib->getSAO();
   m_pcALF                = pcEncLib->getALF();
+
+#if NN_FILTER
+  m_pcCNNLF              = pcEncLib->getCNNLF();
+#endif
+
   m_pcRateCtrl           = pcEncLib->getRateCtrl();
   ::memset(m_lastBPSEI, 0, sizeof(m_lastBPSEI));
   ::memset(m_totalCoded, 0, sizeof(m_totalCoded));
@@ -2745,6 +2750,15 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
     }
 #endif
 #endif
+
+#if NN_FILTER
+    if (pcSlice->getSPS()->getCNNLFEnabledFlag())
+    {
+        pcPic->resizeCnnlfCtuEnableFlag(numberOfCtusInFrame);
+        std::memset(pcSlice->getCnnlfSliceParam().enabledFlag, false, sizeof(pcSlice->getCnnlfSliceParam().enabledFlag));
+    }
+#endif
+
     if (pcSlice->getSPS()->getSAOEnabledFlag())
     {
       pcPic->resizeSAO( numberOfCtusInFrame, 0 );
@@ -2969,6 +2983,13 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
         } 
       }
 
+#if NN_FILTER
+      if (pcSlice->getSPS()->getCNNLFEnabledFlag())
+      {
+        m_pcCNNLF->PreCNNLFProcess(pcPic, cs);
+      }
+#endif
+
       // create SAO object based on the picture size
       if( pcSlice->getSPS()->getSAOEnabledFlag() )
       {
@@ -3086,7 +3107,20 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
 
         }
       }
-      
+
+#if NN_FILTER
+      if (pcSlice->getSPS()->getCNNLFEnabledFlag())
+      {
+        CnnlfSliceParam cnnlfSliceParam;
+        m_pcCNNLF->initCABACEstimator(m_pcEncLib->getCABACEncoder(), m_pcEncLib->getCtxCache(), pcSlice);
+        m_pcCNNLF->CNNLFProcess(cs, pcSlice->getLambdas(), cnnlfSliceParam);
+        for (int s = 0; s < uiNumSliceSegments; s++)
+        {
+          pcPic->slices[s]->setCnnlfSliceParam(cnnlfSliceParam);
+        }
+      }
+#endif
+
       if( pcSlice->getSPS()->getALFEnabledFlag() )
       {
         m_pcALF->destroy();

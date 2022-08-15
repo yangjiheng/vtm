@@ -293,6 +293,10 @@ public:
   const CPelUnitBuf   getPredBufCustom(const UnitArea &unit) const;
 #endif
 
+#if DATA_PREDICTION
+         PelUnitBuf   getPredBufCustom() { return m_predCustom; }
+#endif
+
          PelBuf       getResiBuf(const CompArea &blk);
   const CPelBuf       getResiBuf(const CompArea &blk) const;
          PelUnitBuf   getResiBuf(const UnitArea &unit);

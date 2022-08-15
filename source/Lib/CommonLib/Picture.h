@@ -405,6 +405,21 @@ public:
       std::fill( m_alfCtuAlternative[compIdx].begin(), m_alfCtuAlternative[compIdx].end(), 0 );
     }
   }
+
+#if NN_FILTER
+  std::vector<uint8_t> m_cnnlfCtuEnableFlag[MAX_NUM_COMPONENT];
+  uint8_t* getCnnlfCtuEnableFlag(int compIdx) { return m_cnnlfCtuEnableFlag[compIdx].data(); }
+  std::vector<uint8_t>* getCnnlfCtuEnableFlag() { return m_cnnlfCtuEnableFlag; }
+  void resizeCnnlfCtuEnableFlag(int numEntries)
+  {
+      for (int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++)
+      {
+          m_cnnlfCtuEnableFlag[compIdx].resize(numEntries);
+          std::fill(m_cnnlfCtuEnableFlag[compIdx].begin(), m_cnnlfCtuEnableFlag[compIdx].end(), 0);
+      }
+  }
+#endif
+
 };
 
 int calcAndPrintHashStatus(const CPelUnitBuf& pic, const class SEIDecodedPictureHash* pictureHashSEI, const BitDepths &bitDepths, const MsgLevel msgl);

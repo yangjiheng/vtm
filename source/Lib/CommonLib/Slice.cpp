@@ -146,6 +146,12 @@ Slice::Slice()
   resetTileGroupCcAlCrfEnabledFlag();
 
   m_sliceMap.initSliceMap();
+#if NN_SCALE
+  for (int comp = 0; comp < MAX_NUM_COMPONENT; comp++)
+  {
+    setNnScale(0, ComponentID(comp));
+  }
+#endif
 }
 
 Slice::~Slice()

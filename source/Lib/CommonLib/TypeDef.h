@@ -68,6 +68,29 @@
 #define NNVC_USE_QP                                       1 // QP slice
 #define NNVC_USE_SLICETYPE                                1 // slice type
 
+#define NN_FILTER                                         1
+#if NN_FILTER
+#define SADL_INT16                                        1
+
+#if SADL_INT16
+using TypeSadl = int16_t;
+#else
+using TypeSadl = float;
+#endif
+
+#define DATA_PREDICTION                                   1
+#define DATA_PARTITION                                    1
+
+#define NN_SCALE                                          1
+#if NN_SCALE
+#define NN_SCALE_SHIFT                                    8
+#define NN_SCALE_EXT_SHIFT                                4
+#define NN_SCALE_SAFETY_FACTOR                            (0.1 * (1<< NN_SCALE_EXT_SHIFT))
+#define NN_SCALE_UP_FACTOR                                1.25
+#define NN_SCALE_BOT_FACTOR                               0.0625
+#endif
+#endif
+
 // nn filter set 1
 #define NN_FILTERING_SET_1                                1
 
@@ -1392,6 +1415,28 @@ struct XUCache
 };
 
 #define SIGN(x) ( (x) >= 0 ? 1 : -1 )
+
+#if NN_FILTER
+struct CnnlfSliceParam
+{
+    bool enabledFlag[MAX_NUM_COMPONENT];
+    char frameCtrlFlag[2];
+
+    void reset()
+    {
+        std::memset(enabledFlag, false, sizeof(enabledFlag));
+        std::memset(frameCtrlFlag, 0, sizeof(frameCtrlFlag));
+
+    }
+
+    const CnnlfSliceParam& operator = (const CnnlfSliceParam& src)
+    {
+        std::memcpy(enabledFlag, src.enabledFlag, sizeof(enabledFlag));
+        std::memcpy(frameCtrlFlag, src.frameCtrlFlag, sizeof(frameCtrlFlag));
+        return *this;
+    }
+};
+#endif
 
 //! \}
 

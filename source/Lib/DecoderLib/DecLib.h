@@ -54,6 +54,9 @@
 #include "CommonLib/SEI.h"
 #include "CommonLib/Unit.h"
 #include "CommonLib/Reshape.h"
+#if NN_FILTER
+#include "CommonLib/CnnLoopFilter.h"
+#endif
 #if NN_FILTERING_SET_1
 #include "CommonLib/NNFilterSet1.h"
 #endif
@@ -121,6 +124,11 @@ private:
   LoopFilter              m_cLoopFilter;
   SampleAdaptiveOffset    m_cSAO;
   AdaptiveLoopFilter      m_cALF;
+
+#if NN_FILTER
+  CnnLoopFilter           m_cCNNLF;
+#endif
+
   Reshape                 m_cReshaper;                        ///< reshaper class
   HRD                     m_HRD;
 #if NN_FILTERING_SET_1

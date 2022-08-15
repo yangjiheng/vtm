@@ -751,6 +751,11 @@ protected:
 #endif
   bool        m_ccalf;
   int         m_ccalfQpThreshold;
+
+#if NN_FILTER
+  bool        m_cnnlf;                                        ///< Cnn Lopp Filter
+#endif
+
 #if NN_FILTERING_SET_1
   bool        m_nnlfSet1;
   unsigned    m_nnlfSet1InferSizeBase;
@@ -1963,6 +1968,12 @@ public:
   bool         getUseCCALF()                                    const { return m_ccalf; }
   void         setCCALFQpThreshold( int b )                           { m_ccalfQpThreshold = b; }
   int          getCCALFQpThreshold()                            const { return m_ccalfQpThreshold; }
+
+#if NN_FILTER
+  void setUseCNNLF(bool b)                                           { m_cnnlf = b; }
+  bool getUseCNNLF(bool b)                                     const { return m_cnnlf; }
+#endif
+
 #if NN_FILTERING_SET_1
   void         setUseNnlfSet1( bool b )                               { m_nnlfSet1 = b; }
   bool         getUseNnlfSet1()                                 const { return m_nnlfSet1; }

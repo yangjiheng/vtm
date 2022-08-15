@@ -92,6 +92,10 @@ void DecSlice::decompressSlice( Slice* slice, InputBitstream* bitstream, int deb
   cs.pcv              = slice->getPPS()->pcv;
   cs.chromaQpAdj      = 0;
 
+#if NN_FILTER
+  cs.picture->resizeCnnlfCtuEnableFlag(cs.pcv->sizeInCtus);
+#endif
+
   cs.picture->resizeSAO(cs.pcv->sizeInCtus, 0);
 
   cs.resetPrevPLT(cs.prevPLT);

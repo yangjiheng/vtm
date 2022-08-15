@@ -1476,6 +1476,10 @@ private:
   static const int  m_winUnitY[NUM_CHROMA_FORMAT];
   ProfileTierLevel  m_profileTierLevel;
 
+#if NN_FILTER
+  bool              m_cnnlfEnabledFlag;
+#endif
+
   bool              m_alfEnabledFlag;
   bool              m_ccalfEnabledFlag;
 #if NN_FILTERING_SET_1
@@ -1736,6 +1740,11 @@ public:
 
   void                    setSAOEnabledFlag(bool bVal)                                                    { m_saoEnabledFlag = bVal;                                                    }
   bool                    getSAOEnabledFlag() const                                                       { return m_saoEnabledFlag;                                                    }
+
+#if NN_FILTER
+  bool                    getCNNLFEnabledFlag() const                                                     { return m_cnnlfEnabledFlag; }
+  void                    setCNNLFEnabledFlag(bool b)                                                     { m_cnnlfEnabledFlag = b; }
+#endif
 
   bool                    getALFEnabledFlag() const                                                       { return m_alfEnabledFlag; }
   void                    setALFEnabledFlag( bool b )                                                     { m_alfEnabledFlag = b; }
@@ -2736,7 +2745,14 @@ private:
   int                        m_tileGroupCcAlfCrApsId;
   bool                       m_disableSATDForRd;
   bool                       m_isLossless;
-  
+
+#if NN_FILTER
+  CnnlfSliceParam            m_cnnlfSliceParam;
+#if NN_SCALE
+  int                        nn_scale[MAX_NUM_COMPONENT];
+#endif
+#endif
+
 public:
                               Slice();
   virtual                     ~Slice();
@@ -3015,6 +3031,15 @@ public:
   void stopProcessingTimer();
   void resetProcessingTime()       { m_dProcessingTime = m_iProcessingStartTime = 0; }
   double getProcessingTime() const { return m_dProcessingTime; }
+
+#if NN_FILTER
+  void                        setCnnlfSliceParam(CnnlfSliceParam& cnnlfSliceParam) { m_cnnlfSliceParam = cnnlfSliceParam; }
+  CnnlfSliceParam&            getCnnlfSliceParam() { return m_cnnlfSliceParam; }
+#if NN_SCALE
+  void                        setNnScale(int sc, ComponentID id) { nn_scale[id] = sc; }
+  int                         getNnScale(ComponentID id) const { return nn_scale[id]; }
+#endif
+#endif
 
   void                        resetTileGroupAlfEnabledFlag() { memset(m_tileGroupAlfEnabledFlag, 0, sizeof(m_tileGroupAlfEnabledFlag)); }
   bool                        getTileGroupAlfEnabledFlag(ComponentID compId) const { return m_tileGroupAlfEnabledFlag[compId]; }

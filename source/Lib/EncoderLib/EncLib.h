@@ -58,6 +58,10 @@
 #include "EncAdaptiveLoopFilter.h"
 #include "RateCtrl.h"
 
+#if NN_FILTER
+#include "EncCnnLoopFilter.h"
+#endif
+
 class EncLibCommon;
 
 //! \ingroup EncoderLib
@@ -95,6 +99,11 @@ private:
   LoopFilter                m_cLoopFilter;                        ///< deblocking filter class
   EncSampleAdaptiveOffset   m_cEncSAO;                            ///< sample adaptive offset class
   EncAdaptiveLoopFilter     m_cEncALF;
+
+#if NN_FILTER
+  EncCnnLoopFilter          m_cEncCNNLF;
+#endif
+
   HLSWriter                 m_HLSWriter;                          ///< CAVLC encoder
 #if ENABLE_SPLIT_PARALLELISM
   CABACEncoder             *m_CABACEncoder;
@@ -211,6 +220,11 @@ public:
   LoopFilter*             getLoopFilter         ()              { return  &m_cLoopFilter;          }
   EncSampleAdaptiveOffset* getSAO               ()              { return  &m_cEncSAO;              }
   EncAdaptiveLoopFilter*  getALF                ()              { return  &m_cEncALF;              }
+
+#if NN_FILTER
+  EncCnnLoopFilter*       getCNNLF              ()              { return  &m_cEncCNNLF; }
+#endif
+
   EncGOP*                 getGOPEncoder         ()              { return  &m_cGOPEncoder;          }
   EncSlice*               getSliceEncoder       ()              { return  &m_cSliceEncoder;        }
   EncHRD*                 getHRD                ()              { return  &m_encHRD;               }

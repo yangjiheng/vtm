@@ -784,6 +784,19 @@ const CtxSet ContextSetCfg::ctbAlfFlag = ContextSetCfg::addCtxSet
   {   0,   0,   0,   4,   0,   0,   1,   0,   0, },
 });
 
+#if NN_FILTER
+const CtxSet ContextSetCfg::ctbCnnlfFlag =
+{
+  ContextSetCfg::addCtxSet
+  ({
+  {  33,  52,  46,  25,  61,  54,  25,  61,  54, },
+  {  13,  23,  46,   4,  61,  54,  19,  46,  54, },
+  {  62,  39,  39,  54,  39,  39,  31,  39,  39, },
+  {   0,   0,   0,   4,   0,   0,   1,   0,   0, },
+  })
+};
+#endif
+
 #if NN_FILTERING_SET_1
 const CtxSet ContextSetCfg::nnlfSet1ParamIdx = ContextSetCfg::addCtxSet
 ({

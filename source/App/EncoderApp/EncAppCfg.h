@@ -700,6 +700,10 @@ protected:
   bool        m_bs2ModPOCAndType;
   bool        m_forceDecodeBitstream1;
 
+#if NN_FILTER
+  bool        m_cnnlf;                                        ///< CNN Loop Filter
+#endif
+
   bool        m_alf;                                          ///< Adaptive Loop Filter
 #if JVET_T0064
   double      m_alfStrength;

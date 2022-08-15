@@ -70,7 +70,9 @@
 #include "HDRLib/inc/DistortionMetricDeltaE.H"
 #include <chrono>
 #endif
-
+#if NN_FILTER
+#include "EncCnnLoopFilter.h"
+#endif
 #if NN_FILTERING_SET_1
 #include "EncoderLib/EncNNFilterSet1.h"
 #endif
@@ -159,6 +161,11 @@ private:
   //--Adaptive Loop filter
   EncSampleAdaptiveOffset*  m_pcSAO;
   EncAdaptiveLoopFilter*    m_pcALF;
+
+#if NN_FILTER
+  EncCnnLoopFilter*         m_pcCNNLF;
+#endif
+
   EncReshape*               m_pcReshaper;
   RateCtrl*                 m_pcRateCtrl;
   // indicate sequence first

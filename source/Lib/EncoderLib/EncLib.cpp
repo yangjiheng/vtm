@@ -135,6 +135,13 @@ void EncLib::create( const int layerId )
     m_cLoopFilter.initEncPicYuvBuffer(m_chromaFormatIDC, Size(getSourceWidth(), getSourceHeight()), getMaxCUWidth());
   }
 
+#if NN_FILTER
+  if (m_cnnlf)
+  {
+      m_cEncCNNLF.create(getSourceWidth(), getSourceHeight(), m_chromaFormatIDC, m_maxCUWidth, m_maxCUHeight, floorLog2(m_maxCUWidth) - MIN_CU_LOG2, m_bitDepth, m_inputBitDepth);
+  }
+#endif
+
 #if ENABLE_SPLIT_PARALLELISM
   m_cReshaper = new EncReshape[m_numCuEncStacks];
 #endif
@@ -170,6 +177,14 @@ void EncLib::destroy ()
 #else
   m_cCuEncoder.         destroy();
 #endif
+
+#if NN_FILTER
+  if (m_cnnlf)
+  {
+      m_cEncCNNLF.destroy();
+  }
+#endif
+
   if( m_alf )
   {
     m_cEncALF.destroy();
@@ -1410,6 +1425,11 @@ void EncLib::xInitSPS( SPS& sps )
   }
   sps.setALFEnabledFlag( m_alf );
   sps.setCCALFEnabledFlag( m_ccalf );
+
+#if NN_FILTER
+  sps.setCNNLFEnabledFlag(m_cnnlf);
+#endif
+
   sps.setFieldSeqFlag(false);
   sps.setVuiParametersPresentFlag(getVuiParametersPresentFlag());
   

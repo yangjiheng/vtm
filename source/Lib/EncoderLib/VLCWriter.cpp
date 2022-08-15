@@ -46,6 +46,11 @@
 #include "CommonLib/AdaptiveLoopFilter.h"
 #include "CommonLib/ProfileLevelTier.h"
 
+#if NN_FILTER
+#include "EncCnnLoopFilter.h"
+#include "CommonLib/CnnLoopFilter.h"
+#endif
+
 //! \ingroup EncoderLib
 //! \{
 
@@ -2483,6 +2488,33 @@ void HLSWriter::codeSliceHeader         ( Slice* pcSlice, PicHeader *picHeader )
       WRITE_FLAG(pcSlice->getUseChromaQpAdj(), "sh_cu_chroma_qp_offset_enabled_flag");
     }
 
+#if NN_FILTER
+    if (pcSlice->getSPS()->getCNNLFEnabledFlag())
+    {
+      cnnlf(pcSlice->getCnnlfSliceParam());
+#if NN_SCALE
+      if (pcSlice->getCnnlfSliceParam().enabledFlag[COMPONENT_Y]
+        && (pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_LUMA] == 1
+          || pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_LUMA] == 5))
+      {
+        WRITE_SCODE(pcSlice->getNnScale(COMPONENT_Y) - (1 << NN_SCALE_SHIFT), NN_SCALE_SHIFT + 1, "nnScale_Y");
+      }
+      if (pcSlice->getCnnlfSliceParam().enabledFlag[COMPONENT_Cb]
+        && (pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_CHROMA] == 1
+          || pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_CHROMA] == 5))
+      {
+        WRITE_SCODE(pcSlice->getNnScale(COMPONENT_Cb) - (1 << NN_SCALE_SHIFT), NN_SCALE_SHIFT + 1, "nnScale_Cb");
+      }
+      if (pcSlice->getCnnlfSliceParam().enabledFlag[COMPONENT_Cr]
+        && (pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_CHROMA] == 1
+          || pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_CHROMA] == 5))
+      {
+        WRITE_SCODE(pcSlice->getNnScale(COMPONENT_Cr) - (1 << NN_SCALE_SHIFT), NN_SCALE_SHIFT + 1, "nnScale_Cr");
+      }
+#endif
+    }
+#endif
+
 #if NN_FILTERING_SET_1
     if (pcSlice->getSPS()->getNnlfSet1EnabledFlag())
     {
@@ -3124,5 +3156,43 @@ void HLSWriter::alfFilter( const AlfParam& alfParam, const bool isChroma, const 
   }
 }
 
+#if NN_FILTER
+void HLSWriter::truncatedUnaryEqProb(int symbol, const int maxSymbol)
+{
+    if (maxSymbol == 0)
+    {
+        return;
+    }
+
+    bool codeLast = (maxSymbol > symbol);
+    int bins = 0;
+    int numBins = 0;
+
+    while (symbol--)
+    {
+        bins <<= 1;
+        bins++;
+        numBins++;
+    }
+    if (codeLast)
+    {
+        bins <<= 1;
+        numBins++;
+    }
+    CHECK(!(numBins <= 32), "Unspecified error");
+    xWriteCode(bins, numBins);
+}
+
+void HLSWriter::cnnlf(const CnnlfSliceParam& cnnlfSliceParam)
+{
+  const int map_list[9] = { 2, 0, 3, 5, 7, 1, 4, 6, 8 };
+  for (int chId = 0; chId < MAX_NUM_CHANNEL_TYPE; chId++)
+  {
+    int code = cnnlfSliceParam.frameCtrlFlag[chId];
+    CHECK(code < 0 || code > 8, "");
+    WRITE_UVLC(map_list[code], "");
+  }
+}
+#endif
 
 //! \}

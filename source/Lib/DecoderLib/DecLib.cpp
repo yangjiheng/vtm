@@ -192,6 +192,19 @@ bool tryDecodePicture( Picture* pcEncPic, const int expectedPoc, const std::stri
                 }
                 else
                 {
+#if NN_FILTER              
+                    if (pic->cs->sps->getCNNLFEnabledFlag())
+                    {
+                        for (int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++)
+                        {
+                            std::copy(pic->getCnnlfCtuEnableFlag()[compIdx].begin(), pic->getCnnlfCtuEnableFlag()[compIdx].end(), pcEncPic->getCnnlfCtuEnableFlag()[compIdx].begin());
+                        }
+                        for (int i = 0; i < pic->slices.size(); i++)
+                        {
+                            pcEncPic->slices[i]->getCnnlfSliceParam() = pic->slices[i]->getCnnlfSliceParam();
+                        }
+                    }
+#endif
                 if ( pic->cs->sps->getSAOEnabledFlag() )
                 {
                   pcEncPic->copySAO( *pic, 0 );
@@ -546,6 +559,9 @@ void DecLib::deletePicBuffer ( )
   }
   m_cALF.destroy();
   m_cSAO.destroy();
+#if NN_FILTER
+  m_cCNNLF.destroy();
+#endif
   m_cLoopFilter.destroy();
 #if JVET_J0090_MEMORY_BANDWITH_MEASURE
   m_cacheModel.reportSequence( );
@@ -682,6 +698,13 @@ void DecLib::executeLoopFilters()
   m_pcPic->getRecBeforeDbfBuf().copyFrom(m_pcPic->getRecoBuf());
 #endif
 
+#if NN_FILTER
+  if (cs.sps->getCNNLFEnabledFlag())
+  {
+    m_cCNNLF.PreCNNLFProcess(m_pcPic, cs, cs.slice->getCnnlfSliceParam());
+  }
+#endif
+
   // deblocking filter
   m_cLoopFilter.loopFilterPic( cs );
 #if NNVC_USE_REC_AFTER_DBF
@@ -708,6 +731,13 @@ void DecLib::executeLoopFilters()
   {
     m_cSAO.SAOProcess( cs, cs.picture->getSAO() );
   }
+
+#if NN_FILTER
+  if (cs.sps->getCNNLFEnabledFlag())
+  {
+    m_cCNNLF.CNNLFProcess(cs, cs.slice->getCnnlfSliceParam());
+  }
+#endif
   
   if( cs.sps->getALFEnabledFlag() )
   {
@@ -1688,6 +1718,15 @@ void DecLib::xActivateParameterSets( const InputNALUnit nalu )
     }
     pSlice->m_ccAlfFilterControl[0] = m_cALF.getCcAlfControlIdc(COMPONENT_Cb);
     pSlice->m_ccAlfFilterControl[1] = m_cALF.getCcAlfControlIdc(COMPONENT_Cr);
+
+#if NN_FILTER
+    if (sps->getCNNLFEnabledFlag())
+    {
+        const int maxDepth = floorLog2(sps->getMaxCUWidth()) - sps->getLog2MinCodingBlockSize();
+        m_cCNNLF.create(pps->getPicWidthInLumaSamples(), pps->getPicHeightInLumaSamples(), sps->getChromaFormatIdc(), sps->getMaxCUWidth(), sps->getMaxCUHeight(), maxDepth, sps->getBitDepths().recon);
+    }
+#endif
+
   }
   else
   {

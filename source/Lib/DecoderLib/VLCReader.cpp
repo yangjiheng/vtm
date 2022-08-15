@@ -48,6 +48,10 @@
 #include "CommonLib/AdaptiveLoopFilter.h"
 #include "CommonLib/ProfileLevelTier.h"
 
+#if NN_FILTER
+#include "CommonLib/CnnLoopFilter.h"
+#endif
+
 #if ENABLE_TRACING
 
 void  VLCReader::xReadCodeTr(uint32_t length, uint32_t& rValue, const char *pSymbolName)
@@ -1741,6 +1745,10 @@ void HLSyntaxReader::parseSPS(SPS* pcSPS)
   {
     pcSPS->setCCALFEnabledFlag(false);
   }
+
+#if NN_FILTER
+  pcSPS->setCNNLFEnabledFlag(true);        // always enable CNNLF
+#endif
 
   READ_FLAG(uiCode, "sps_lmcs_enable_flag");                   pcSPS->setUseLmcs(uiCode == 1);
 
@@ -4174,6 +4182,37 @@ void HLSyntaxReader::parseSliceHeader (Slice* pcSlice, PicHeader* picHeader, Par
     {
       pcSlice->setUseChromaQpAdj(false);
     }
+
+#if NN_FILTER
+    if (sps->getCNNLFEnabledFlag())
+    {
+      cnnlf(pcSlice->getCnnlfSliceParam());
+#if NN_SCALE
+      if (pcSlice->getCnnlfSliceParam().enabledFlag[COMPONENT_Y] 
+        && (pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_LUMA] == 1
+          || pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_LUMA] == 5) )
+      {
+        READ_SCODE(NN_SCALE_SHIFT + 1, iCode, "nnScale_Y");
+        pcSlice->setNnScale(iCode + (1 << NN_SCALE_SHIFT), COMPONENT_Y);
+      }
+      if (pcSlice->getCnnlfSliceParam().enabledFlag[COMPONENT_Cb]
+        && (pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_CHROMA] == 1
+          || pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_CHROMA] == 5))
+      {
+        READ_SCODE(NN_SCALE_SHIFT + 1, iCode, "nnScale_Cb");
+        pcSlice->setNnScale(iCode + (1 << NN_SCALE_SHIFT), COMPONENT_Cb);
+      }
+      if (pcSlice->getCnnlfSliceParam().enabledFlag[COMPONENT_Cr]
+        && (pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_CHROMA] == 1
+          || pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_CHROMA] == 5))
+      {
+        READ_SCODE(NN_SCALE_SHIFT + 1, iCode, "nnScale_Cr");
+        pcSlice->setNnScale(iCode + (1 << NN_SCALE_SHIFT), COMPONENT_Cr);
+      }
+#endif
+    }
+#endif
+
   
 #if NN_FILTERING_SET_1
     if (sps->getNnlfSet1EnabledFlag())
@@ -5205,6 +5244,48 @@ void HLSyntaxReader::alfFilter( AlfParam& alfParam, const bool isChroma, const i
   }
 }
 
+#if NN_FILTER
+int HLSyntaxReader::truncatedUnaryEqProb(const int maxSymbol)
+{
+    for (int k = 0; k < maxSymbol; k++)
+    {
+        uint32_t symbol;
+#if RExt__DECODER_DEBUG_BIT_STATISTICS
+        xReadFlag(symbol, "");
+#else
+        xReadFlag(symbol);
+#endif
+
+        if (!symbol)
+        {
+            return k;
+        }
+    }
+    return maxSymbol;
+}
+
+void HLSyntaxReader::cnnlf(CnnlfSliceParam& cnnlfSliceParam)
+{
+  uint32_t code;
+  const int inv_map_list[9] = { 1, 5, 0, 2, 6, 3, 7, 4, 8 };
+  for (int chId = 0; chId < MAX_NUM_CHANNEL_TYPE; chId++)
+  {
+    READ_UVLC(code, "");
+    CHECK(code < 0 || code > 8, "");
+    cnnlfSliceParam.frameCtrlFlag[chId] = inv_map_list[code];
+
+    if (chId == CHANNEL_TYPE_LUMA)
+    {
+      cnnlfSliceParam.enabledFlag[COMPONENT_Y] = cnnlfSliceParam.frameCtrlFlag[chId] != 0 ? true : false;
+    }
+    else if (chId == CHANNEL_TYPE_CHROMA)
+    {
+      cnnlfSliceParam.enabledFlag[COMPONENT_Cb] = cnnlfSliceParam.frameCtrlFlag[chId] != 0 ? true : false;
+      cnnlfSliceParam.enabledFlag[COMPONENT_Cr] = cnnlfSliceParam.enabledFlag[COMPONENT_Cb];
+    }
+  }
+}
+#endif
 
 //! \}
 
