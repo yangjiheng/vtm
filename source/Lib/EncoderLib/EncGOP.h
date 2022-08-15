@@ -70,13 +70,14 @@
 #include "HDRLib/inc/DistortionMetricDeltaE.H"
 #include <chrono>
 #endif
-#if NN_FILTER
-#include "EncCnnLoopFilter.h"
+
+#if NN_FILTERING_SET_0
+#include "EncNNFilterSet0.h"
 #endif
+
 #if NN_FILTERING_SET_1
 #include "EncoderLib/EncNNFilterSet1.h"
 #endif
-
 //! \ingroup EncoderLib
 //! \{
 
@@ -141,7 +142,7 @@ private:
   EncCfg*                 m_pcCfg;
   EncSlice*               m_pcSliceEncoder;
   PicList*                m_pcListPic;
-  
+
 #if NN_FILTERING_SET_1
   EncNNFilterSet1*        m_pcNNFilterSet1;
 #endif
@@ -162,8 +163,8 @@ private:
   EncSampleAdaptiveOffset*  m_pcSAO;
   EncAdaptiveLoopFilter*    m_pcALF;
 
-#if NN_FILTER
-  EncCnnLoopFilter*         m_pcCNNLF;
+#if NN_FILTERING_SET_0
+  EncNNFilterSet0*          m_pcCNNLF;
 #endif
 
   EncReshape*               m_pcReshaper;

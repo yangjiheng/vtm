@@ -31,19 +31,18 @@
  * THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/** \file     CnnLoopFilter.cpp
+/** \file     NNFilterSet0.cpp
     \brief    cnn loop filter class
 */
 
-#include "CnnLoopFilter.h"
+#include "NNFilterSet0.h"
 
-#if NN_FILTER
+#if NN_FILTERING_SET_0
 #include "CodingStructure.h"
 #include "Picture.h"
 
-CnnLoopFilter::CnnLoopFilter()
+NNFilterSet0::NNFilterSet0()
 {
-
   for( int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++ )
   {
     m_ctuEnableFlag[compIdx] = nullptr;
@@ -51,10 +50,9 @@ CnnLoopFilter::CnnLoopFilter()
   m_initFlag = false;
 }
 
-void CnnLoopFilter::PreCNNLFProcess(Picture* pic, CodingStructure& cs, CnnlfSliceParam& cnnlfSliceParam)
+void NNFilterSet0::PreCNNLFProcess(Picture* pic, CodingStructure& cs, CnnlfSliceParam& cnnlfSliceParam)
 {
-  int baseQP = cs.slice->getPPS()->getPicInitQPMinus26() + 26;
-  initCnnModel(baseQP, cs.slice->getSliceQp());
+  initCnnModel();
 
   if (!cnnlfSliceParam.enabledFlag[COMPONENT_Y] && !cnnlfSliceParam.enabledFlag[COMPONENT_Cb] && !cnnlfSliceParam.enabledFlag[COMPONENT_Cr])
   {
@@ -71,11 +69,8 @@ void CnnLoopFilter::PreCNNLFProcess(Picture* pic, CodingStructure& cs, CnnlfSlic
   m_tempCnnBuf[0].copyFrom(recYuv);
   PelUnitBuf cnnYuv = m_tempCnnBuf[0].getBuf(cs.area);
 
-  PelUnitBuf predYuv = cs.getPredBufCustom();
-  PelUnitBuf partitionYuv = cs.picture->getCuAverageBuf();
-
   // run DRNLF
-  runCNNLF(pic, recYuv, predYuv, partitionYuv, cnnYuv, cs.slice->getSliceType(), baseQP, cs.slice->getSliceQp(), true);
+  runCNNLF(pic, cnnYuv, 0, true);
 
   for (int i = 1; i < MAX_NUM_CNN; i++)
   {
@@ -83,7 +78,7 @@ void CnnLoopFilter::PreCNNLFProcess(Picture* pic, CodingStructure& cs, CnnlfSlic
   }
 }
 
-void CnnLoopFilter::CNNLFProcess( CodingStructure& cs, CnnlfSliceParam& cnnlfSliceParam )
+void NNFilterSet0::CNNLFProcess( CodingStructure& cs, CnnlfSliceParam& cnnlfSliceParam )
 {
   if( !cnnlfSliceParam.enabledFlag[COMPONENT_Y] && !cnnlfSliceParam.enabledFlag[COMPONENT_Cb] && !cnnlfSliceParam.enabledFlag[COMPONENT_Cr] )
   {
@@ -139,7 +134,7 @@ void CnnLoopFilter::CNNLFProcess( CodingStructure& cs, CnnlfSliceParam& cnnlfSli
   filterPic(cs, cnnlfSliceParam);
 }
 
-void CnnLoopFilter::create( const int picWidth, const int picHeight, const ChromaFormat format, const int maxCUWidth, const int maxCUHeight, const int maxCUDepth, const int inputBitDepth[MAX_NUM_CHANNEL_TYPE])
+void NNFilterSet0::create( const int picWidth, const int picHeight, const ChromaFormat format, const int maxCUWidth, const int maxCUHeight, const int maxCUDepth, const int inputBitDepth[MAX_NUM_CHANNEL_TYPE], std::string path)
 {
   std::memcpy( m_inputBitDepth, inputBitDepth, sizeof( m_inputBitDepth ) );
   m_picWidth = picWidth;
@@ -148,6 +143,7 @@ void CnnLoopFilter::create( const int picWidth, const int picHeight, const Chrom
   m_maxCUHeight = maxCUHeight;
   m_maxCUDepth = maxCUDepth;
   m_chromaFormat = format;
+  m_ModelPath = path;
 
   m_numCTUsInWidth = ( m_picWidth / m_maxCUWidth ) + ( ( m_picWidth % m_maxCUWidth ) ? 1 : 0 );
   m_numCTUsInHeight = ( m_picHeight / m_maxCUHeight ) + ( ( m_picHeight % m_maxCUHeight ) ? 1 : 0 );
@@ -160,7 +156,7 @@ void CnnLoopFilter::create( const int picWidth, const int picHeight, const Chrom
   }
 }
 
-void CnnLoopFilter::destroy()
+void NNFilterSet0::destroy()
 {
   for (int i = 0; i < MAX_NUM_CNN; i++)
   {
@@ -169,7 +165,7 @@ void CnnLoopFilter::destroy()
 }
 
 
-void CnnLoopFilter::filterPic(CodingStructure& cs, CnnlfSliceParam& cnnlfSliceParam)
+void NNFilterSet0::filterPic(CodingStructure& cs, CnnlfSliceParam& cnnlfSliceParam)
 {
   PelUnitBuf recYuv = cs.getRecoBuf();
   PelUnitBuf cnnYuv[MAX_NUM_CHANNEL_TYPE];
@@ -219,42 +215,39 @@ void CnnLoopFilter::filterPic(CodingStructure& cs, CnnlfSliceParam& cnnlfSlicePa
   }
 }
 
-void CnnLoopFilter::filterBlk( PelUnitBuf &recUnitBuf, const CPelUnitBuf& cnnUnitBuf, const Area& blk, const ComponentID compId,  const ClpRng& clpRng )
+void NNFilterSet0::filterBlk( PelUnitBuf &recUnitBuf, const CPelUnitBuf& cnnUnitBuf, const Area& blk, const ComponentID compId,  const ClpRng& clpRng )
 {
   const CPelBuf cnnBlk = cnnUnitBuf.get(compId).subBuf(blk.pos(), blk.size());
   PelBuf recBlk = recUnitBuf.get(compId).subBuf(blk.pos(), blk.size());
   recBlk.copyFrom(cnnBlk);
 }
 
-void CnnLoopFilter::runCNNLF(Picture* pic, const PelUnitBuf& recUnitBuf, const PelUnitBuf& predUnitBuf, const PelUnitBuf& partitionUnitBuf, PelUnitBuf& cnnUnitBuf, const SliceType slice_type, const int baseQP, const int iQP, bool is_dec)
+bool NNFilterSet0::skipPatch(int x, int y, int ctuRsAddr, bool is_dec)
+{
+  if (is_dec)
+  {
+    if (!m_ctuEnableFlag[COMPONENT_Y][ctuRsAddr] && !m_ctuEnableFlag[COMPONENT_Cb][ctuRsAddr] && !m_ctuEnableFlag[COMPONENT_Cr][ctuRsAddr])
+    {
+      return true;
+    }
+  }
+  return false;
+}
+
+void NNFilterSet0::runCNNLF(Picture *pic, PelUnitBuf &cnnUnitBuf, const int baseQPoffset, bool is_dec)
 { 
+  CodingStructure &cs   = *pic->cs;
+  const int slice_type  = cs.slice->getSliceType() != I_SLICE ? 1023 : 0;
+  const int baseQP      = cs.slice->getPPS()->getPicInitQPMinus26() + 26;
+  const int sliceQp     = cs.slice->getSliceQp();
+  const int baseQPFinal = baseQP + baseQPoffset;
   int patchSize = 128;
   int padSize   = 8;
-#if NN_SCALE
-  double out_maxValue = (1023 << NN_SCALE_EXT_SHIFT);
-#if SADL_INT16
-  constexpr int org_quantizers_in = 10;
-  constexpr int sadl_quantizers_in = 11;
-  constexpr int in_shift = sadl_quantizers_in - org_quantizers_in;
-  constexpr int org_quantizers_out = 10 + NN_SCALE_EXT_SHIFT;
-  constexpr int sadl_quantizers_out = 11;
-  constexpr int out_shift = org_quantizers_out - sadl_quantizers_out;
-#else
-  double maxValue = 1023;
-#endif
-#else
-  double out_maxValue = 1023;
-#if SADL_INT16
-  constexpr int org_quantizers_in = 10;
-  constexpr int sadl_quantizers_in = 11;
-  constexpr int in_shift = sadl_quantizers_in - org_quantizers_in;
-  constexpr int org_quantizers_out = 10;
-  constexpr int sadl_quantizers_out = 11;
-  constexpr int out_shift = org_quantizers_out - sadl_quantizers_out;
-#else
-  double maxValue = 1023;
-#endif
-#endif
+
+  double in_maxValue = 1023;
+  const int org_quantizers_in   = 10;
+  const int sadl_quantizers_in  = 11;
+  const int in_left_shift       = sadl_quantizers_in - org_quantizers_in;
 
   int picWidth = pic->getPicWidthInLumaSamples();
   int picHeight = pic->getPicHeightInLumaSamples();
@@ -262,154 +255,138 @@ void CnnLoopFilter::runCNNLF(Picture* pic, const PelUnitBuf& recUnitBuf, const P
   int picWidthInPatchs = ceil((double)picWidth / patchSize);
   int picHeightInPatchs = ceil((double)picHeight / patchSize);
 
-
   int ctuRsAddr = 0;
   for (int y = 0; y < picHeightInPatchs; y++)
   {
     for (int x = 0; x < picWidthInPatchs; x++)
     {
-      if (is_dec)
+      if (skipPatch(x, y, ctuRsAddr, is_dec))
       {
-        if (!m_ctuEnableFlag[COMPONENT_Y][ctuRsAddr] && !m_ctuEnableFlag[COMPONENT_Cb][ctuRsAddr] && !m_ctuEnableFlag[COMPONENT_Cr][ctuRsAddr])
-        {
-          ctuRsAddr++;
-          continue;
-        }
+        ctuRsAddr++;
+        continue;
       }
 
+      // patch area
       int pix_y = y * patchSize;
       int pix_x = x * patchSize;
-
       int pix_y_end = (y+1) * patchSize > picHeight ? picHeight - 1 : (y + 1) * patchSize - 1;
       int pix_x_end = (x+1) * patchSize > picWidth  ? picWidth - 1 : (x + 1) * patchSize - 1;
       
+      // patch area with the extension
       int st_h = pix_y - padSize < 0 ? 0 : pix_y - padSize;
       int ed_h = pix_y_end + padSize + 1 > picHeight ? picHeight - 1 : pix_y_end + padSize;
       int st_w = pix_x - padSize < 0 ? 0 : pix_x - padSize;
       int ed_w = pix_x_end + padSize + 1 > picWidth ? picWidth - 1 : pix_x_end + padSize;
 
+      // patch size
       int actualPatchSizeH = ed_h - st_h + 1;
       int actualPatchSizeW = ed_w - st_w + 1;
 
-      m_Input = m_Module.getInputsTemplate();
-      unsigned int m_Input_id = 0;
-      for (auto& t : m_Input)
-      {
-          if (m_Input_id < 2)
-          {
-              t.resize(std::initializer_list<int>({ 1, actualPatchSizeH, actualPatchSizeW, 3 }));
-          }
-          else
-          {
-              t.resize(std::initializer_list<int>({ 1, actualPatchSizeH, actualPatchSizeW, 1 }));
-          }
-          m_Input_id++;
-      }
-      if (!m_Module.init(m_Input)) {
-          cerr << "[ERROR] issue during initialization" << endl;
-          exit(-1);
-      }
+      // preparation and inference
+      std::vector<InputData> listInputData;
+      InputData              inputRec       = { NN_INPUT_REC, 0, in_maxValue, in_left_shift, true, true };
+      InputData              inputPred      = { NN_INPUT_PRED, 1, in_maxValue, in_left_shift, true, true };
+      InputData              inputSliceQp   = { NN_INPUT_LOCAL_QP, 2, in_maxValue, in_left_shift, true, true };
+      InputData              inputBaseQp    = { NN_INPUT_GLOBAL_QP, 3, in_maxValue, in_left_shift, true, true };
+      InputData              inputSliceType = { NN_INPUT_SLICE_TYPE, 4, in_maxValue, in_left_shift, true, true };
+      listInputData.push_back(inputRec);
+      listInputData.push_back(inputPred);
+      listInputData.push_back(inputSliceQp);
+      listInputData.push_back(inputBaseQp);
+      listInputData.push_back(inputSliceType);
+      const UnitArea inferBlock(cs.area.chromaFormat, Area(st_w, st_h, actualPatchSizeW, actualPatchSizeH));
+      initPatch(actualPatchSizeW, actualPatchSizeH);
+      NNInference::prepareInputs<TypeSadl>(pic, inferBlock, m_Input, baseQPFinal, sliceQp, slice_type, listInputData);
+      NNInference::infer<TypeSadl>(m_Module, m_Input);
 
-      for (int yy = 0; yy < actualPatchSizeH; yy++)
-      {
-          for (int xx = 0; xx < actualPatchSizeW; xx++)
-          {
-              int id_x[2], id_y[2];
-              id_x[0] = st_w + xx;
-              id_y[0] = st_h + yy;
-              id_x[1] = (st_w >> 1) + (xx >> 1);
-              id_y[1] = (st_h >> 1) + (yy >> 1);
-
-#if SADL_INT16
-              m_Input[0](0, yy, xx, COMPONENT_Y) = recUnitBuf.get(COMPONENT_Y).at(id_x[0], id_y[0]) << in_shift;
-              m_Input[0](0, yy, xx, COMPONENT_Cb) = recUnitBuf.get(COMPONENT_Cb).at(id_x[1], id_y[1]) << in_shift;
-              m_Input[0](0, yy, xx, COMPONENT_Cr) = recUnitBuf.get(COMPONENT_Cr).at(id_x[1], id_y[1]) << in_shift;
-
-              m_Input[1](0, yy, xx, COMPONENT_Y) = predUnitBuf.get(COMPONENT_Y).at(id_x[0], id_y[0]) << in_shift;
-              m_Input[1](0, yy, xx, COMPONENT_Cb) = predUnitBuf.get(COMPONENT_Cb).at(id_x[1], id_y[1]) << in_shift;
-              m_Input[1](0, yy, xx, COMPONENT_Cr) = predUnitBuf.get(COMPONENT_Cr).at(id_x[1], id_y[1]) << in_shift;
-
-              m_Input[2](0, yy, xx, 0) = iQP << in_shift;
-              m_Input[3](0, yy, xx, 0) = baseQP << in_shift;
-              m_Input[4](0, yy, xx, 0) = (slice_type == I_SLICE ? 0 : 1023) << in_shift;
-#else
-              m_Input[0](0, yy, xx, COMPONENT_Y) = recUnitBuf.get(COMPONENT_Y).at(id_x[0], id_y[0]) / maxValue;
-              m_Input[0](0, yy, xx, COMPONENT_Cb) = recUnitBuf.get(COMPONENT_Cb).at(id_x[1], id_y[1]) / maxValue;
-              m_Input[0](0, yy, xx, COMPONENT_Cr) = recUnitBuf.get(COMPONENT_Cr).at(id_x[1], id_y[1]) / maxValue;
-
-              m_Input[1](0, yy, xx, COMPONENT_Y) = predUnitBuf.get(COMPONENT_Y).at(id_x[0], id_y[0]) / maxValue;
-              m_Input[1](0, yy, xx, COMPONENT_Cb) = predUnitBuf.get(COMPONENT_Cb).at(id_x[1], id_y[1]) / maxValue;
-              m_Input[1](0, yy, xx, COMPONENT_Cr) = predUnitBuf.get(COMPONENT_Cr).at(id_x[1], id_y[1]) / maxValue;
-
-              m_Input[2](0, yy, xx, 0) = iQP / maxValue;
-              m_Input[3](0, yy, xx, 0) = baseQP / maxValue;
-              m_Input[4](0, yy, xx, 0) = (slice_type == I_SLICE ? 0 : maxValue) / maxValue;
-#endif
-          }
-      }
-
-      if (!m_Module.apply(m_Input)) {
-        cerr << "[ERROR] issue during inference" << endl;
-        exit(-1);
-      }
-
-      int centerH = pix_y_end - pix_y + 1;
-      int centerW = pix_x_end - pix_x + 1;
-      for (int kk = 0; kk < 4; kk++)
-      {
-          for (int yy = 0; yy < (centerH >> 1); yy++)
-          {
-              for (int xx = 0; xx < (centerW >> 1); xx++)
-              {
-                  int id_x = pix_x + (xx << 1) + kk % 2;
-                  int id_y = pix_y + (yy << 1) + kk / 2;
-
-#if SADL_INT16
-                  cnnUnitBuf.get(COMPONENT_Y).at(id_x, id_y) = Pel(Clip3<int>(0, out_maxValue, int(m_Module.result(0)(0, (id_y - st_h) >> 1, (id_x - st_w) >> 1, kk) + (recUnitBuf.get(COMPONENT_Y).at(id_x, id_y) << in_shift)) << out_shift));
-#else
-                  cnnUnitBuf.get(COMPONENT_Y).at(id_x, id_y) = Pel(Clip3<int>(0, out_maxValue, int((m_Module.result(0)(0, (id_y - st_h) >> 1, (id_x - st_w)>>1, kk) + (recUnitBuf.get(COMPONENT_Y).at(id_x, id_y) / maxValue)) * out_maxValue + 0.5)));
-#endif
-              }
-          }
-      }
-
-      int centerH_chroma = centerH >> 1;
-      int centerW_chroma = centerW >> 1;
-      for (int compID = COMPONENT_Cb; compID < MAX_NUM_COMPONENT; compID++)
-      {
-        const ComponentID comp = ComponentID(compID);
-        for (int yy = 0; yy < centerH_chroma; yy++)
-        {
-          for (int xx = 0; xx < centerW_chroma; xx++)
-          {
-            int id_x = (pix_x >> 1) + xx;
-            int id_y = (pix_y >> 1) + yy;
-
-            float sample = 0;
-            for (int kk = 0; kk < 4; kk++)
-            {
-              int pos_x = ((pix_x - st_w) >> 1) + xx;
-              int pos_y = ((pix_y - st_h) >> 1) + yy;
-              sample = sample + m_Module.result(0)(0, pos_y, pos_x, compID*4 + kk);
-            }
-            sample = sample / 4;
-
-#if SADL_INT16
-            cnnUnitBuf.get(comp).at(id_x, id_y) = Pel(Clip3<int>(0, out_maxValue, int(sample + (recUnitBuf.get(comp).at(id_x, id_y) << in_shift)) << out_shift));
-#else
-            cnnUnitBuf.get(comp).at(id_x, id_y) = Pel(Clip3<int>(0, out_maxValue, int((sample + (recUnitBuf.get(comp).at(id_x, id_y) / maxValue)) * out_maxValue + 0.5)));
-#endif
-          }
-        }
-      }
+      // extract the results
+      extractOutputs(pic, pix_x, pix_y, pix_x_end, pix_y_end, st_w, st_h, cnnUnitBuf);
 
       ctuRsAddr++;
     }
   }
 }
 
+void NNFilterSet0::extractOutputs(Picture* pic, int pix_x, int pix_y, int pix_x_end, int pix_y_end, int st_w, int st_h, PelUnitBuf &cnnUnitBuf)
+{
+  CodingStructure &cs   = *pic->cs;
+  PelUnitBuf recUnitBuf = cs.getRecoBuf();
 #if NN_SCALE
-void CnnLoopFilter::scaleResidue(CodingStructure& cs, PelUnitBuf recUnitBuf, PelUnitBuf cnnYuv, int *scale_list, bool is_dec)
+  int nn_scale_shift = NN_SCALE_EXT_SHIFT;
+#else
+  int nn_scale_shift = 0;
+#endif
+
+#if !NN_FIXED_POINT_IMPLEMENTATION
+  double in_maxValue = 1023;
+#endif
+  int real_maxValue  = 1023;
+  int out_maxValue   = real_maxValue << nn_scale_shift;
+
+#if NN_FIXED_POINT_IMPLEMENTATION
+  const int org_quantizers_in   = 10;
+  const int org_quantizers_out  = 10 + nn_scale_shift;
+  const int sadl_quantizers_in  = 11;
+  const int sadl_quantizers_out = 11;
+  const int in_left_shift       = sadl_quantizers_in - org_quantizers_in;
+  const int out_left_shift      = org_quantizers_out - sadl_quantizers_out;
+#endif
+
+  //extract luma
+  int centerH = pix_y_end - pix_y + 1;
+  int centerW = pix_x_end - pix_x + 1;
+  for (int kk = 0; kk < 4; kk++)
+  {
+    for (int yy = 0; yy < (centerH >> 1); yy++)
+    {
+      for (int xx = 0; xx < (centerW >> 1); xx++)
+      {
+        int id_x = pix_x + (xx << 1) + kk % 2;
+        int id_y = pix_y + (yy << 1) + kk / 2;
+
+#if NN_FIXED_POINT_IMPLEMENTATION
+        cnnUnitBuf.get(COMPONENT_Y).at(id_x, id_y) = Pel(Clip3<int>(0, out_maxValue, int(m_Module.result(0)(0, (id_y - st_h) >> 1, (id_x - st_w) >> 1, kk) + (recUnitBuf.get(COMPONENT_Y).at(id_x, id_y) << in_left_shift)) << out_left_shift));
+#else
+        cnnUnitBuf.get(COMPONENT_Y).at(id_x, id_y) = Pel(Clip3<int>(0, out_maxValue, int((m_Module.result(0)(0, (id_y - st_h) >> 1, (id_x - st_w)>>1, kk) + (recUnitBuf.get(COMPONENT_Y).at(id_x, id_y) / in_maxValue)) * out_maxValue + 0.5)));
+#endif
+      }
+    }
+  }
+
+  // extract chroma
+  int centerH_chroma = centerH >> 1;
+  int centerW_chroma = centerW >> 1;
+  for (int compID = COMPONENT_Cb; compID < MAX_NUM_COMPONENT; compID++)
+  {
+    const ComponentID comp = ComponentID(compID);
+    for (int yy = 0; yy < centerH_chroma; yy++)
+    {
+      for (int xx = 0; xx < centerW_chroma; xx++)
+      {
+        int id_x = (pix_x >> 1) + xx;
+        int id_y = (pix_y >> 1) + yy;
+
+        float sample = 0;
+        for (int kk = 0; kk < 4; kk++)
+        {
+          int pos_x = ((pix_x - st_w) >> 1) + xx;
+          int pos_y = ((pix_y - st_h) >> 1) + yy;
+          sample = sample + m_Module.result(0)(0, pos_y, pos_x, compID*4 + kk);
+        }
+        sample = sample / 4;
+
+#if NN_FIXED_POINT_IMPLEMENTATION
+        cnnUnitBuf.get(comp).at(id_x, id_y) = Pel(Clip3<int>(0, out_maxValue, int(sample + (recUnitBuf.get(comp).at(id_x, id_y) << in_left_shift)) << out_left_shift));
+#else
+        cnnUnitBuf.get(comp).at(id_x, id_y) = Pel(Clip3<int>(0, out_maxValue, int((sample + (recUnitBuf.get(comp).at(id_x, id_y) / in_maxValue)) * out_maxValue + 0.5)));
+#endif
+      }
+    }
+  }
+}
+
+#if NN_SCALE
+void NNFilterSet0::scaleResidue(CodingStructure& cs, PelUnitBuf recUnitBuf, PelUnitBuf cnnYuv, int *scale_list, bool is_dec)
 {
   const PreCalcValues& pcv = *cs.pcv;
   for (int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++)
@@ -459,19 +436,42 @@ void CnnLoopFilter::scaleResidue(CodingStructure& cs, PelUnitBuf recUnitBuf, Pel
 }
 #endif
 
-void CnnLoopFilter::initCnnModel(const int baseQP, const int iQP)
+void NNFilterSet0::initPatch(const int PatchWidth, const int PatchHeight)
+{
+  m_Input                 = m_Module.getInputsTemplate();
+  unsigned int m_Input_id = 0;
+  for (auto &t: m_Input)
+  {
+    if (m_Input_id < 2)
+    {
+      t.resize(std::initializer_list<int>({ 1, PatchHeight, PatchWidth, 3 }));
+    }
+    else
+    {
+      t.resize(std::initializer_list<int>({ 1, PatchHeight, PatchWidth, 1 }));
+    }
+    m_Input_id++;
+  }
+  if (!m_Module.init(m_Input))
+  {
+    cerr << "[ERROR] issue during initialization" << endl;
+    exit(-1);
+  }
+}
+
+void NNFilterSet0::initCnnModel()
 {
   if (m_initFlag)
   {
     return;
   }
 
-  std::string rootPath = "./CNNLF/";
+  std::string rootPath = m_ModelPath;
   std::string ModelPath;
-#if SADL_INT16
-  ModelPath = rootPath + "IB_model_int16.sadl";
+#if NN_FIXED_POINT_IMPLEMENTATION
+  ModelPath = rootPath + "NnlfSet0_model_int16.sadl";
 #else
-  ModelPath = rootPath + "IB_model.sadl";
+  ModelPath = rootPath + "NnlfSet0_model_float.sadl";
 #endif
 
   ifstream file(ModelPath, ios::binary);

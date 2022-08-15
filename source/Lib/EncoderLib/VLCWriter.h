@@ -154,8 +154,7 @@ public:
   void alfFilter( const AlfParam& alfParam, const bool isChroma, const int altIdx );
   void dpb_parameters(int maxSubLayersMinus1, bool subLayerInfoFlag, const SPS *pcSPS);
 private:
-#if NN_FILTER
-  void truncatedUnaryEqProb(int symbol, int maxSymbol);
+#if NN_FILTERING_SET_0
   void cnnlf(const CnnlfSliceParam& cnnlfSliceParam);
 #endif
 };

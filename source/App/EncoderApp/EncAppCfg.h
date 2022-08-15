@@ -85,6 +85,9 @@ protected:
   std::string m_inputFileName;                                ///< source file name
   std::string m_bitstreamFileName;                            ///< output bitstream file
   std::string m_reconFileName;                                ///< output reconstruction file
+#if NN_FILTERING_SET_0
+  std::string m_ModelPath;                                    ///< model path
+#endif
 
 #if NN_FILTERING_SET_1
   std::string m_nnlfSet1InterLumaModelName;                   ///<inter luma nnlf set1 model
@@ -92,7 +95,7 @@ protected:
   std::string m_nnlfSet1IntraLumaModelName;                   ///<intra luma nnlf set1 model
   std::string m_nnlfSet1IntraChromaModelName;                 ///<inra chroma nnlf set1 model
 #endif
-  
+
   // Lambda modifiers
   double    m_adLambdaModifier[ MAX_TLAYER ];                 ///< Lambda modifier array for each temporal layer
   std::vector<double> m_adIntraLambdaModifier;                ///< Lambda modifier for Intra pictures, one for each temporal layer. If size>temporalLayer, then use [temporalLayer], else if size>0, use [size()-1], else use m_adLambdaModifier.
@@ -700,8 +703,8 @@ protected:
   bool        m_bs2ModPOCAndType;
   bool        m_forceDecodeBitstream1;
 
-#if NN_FILTER
-  bool        m_cnnlf;                                        ///< CNN Loop Filter
+#if NN_FILTERING_SET_0
+  bool        m_nnlfSet0;                                     ///< CNN Loop Filter
 #endif
 
   bool        m_alf;                                          ///< Adaptive Loop Filter

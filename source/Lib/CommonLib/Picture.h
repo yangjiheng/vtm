@@ -371,7 +371,7 @@ public:
     }
   }
 #endif
-
+  
   std::vector<uint8_t> m_alfCtuEnableFlag[MAX_NUM_COMPONENT];
   uint8_t* getAlfCtuEnableFlag( int compIdx ) { return m_alfCtuEnableFlag[compIdx].data(); }
   std::vector<uint8_t>* getAlfCtuEnableFlag() { return m_alfCtuEnableFlag; }
@@ -406,17 +406,17 @@ public:
     }
   }
 
-#if NN_FILTER
+#if NN_FILTERING_SET_0
   std::vector<uint8_t> m_cnnlfCtuEnableFlag[MAX_NUM_COMPONENT];
   uint8_t* getCnnlfCtuEnableFlag(int compIdx) { return m_cnnlfCtuEnableFlag[compIdx].data(); }
   std::vector<uint8_t>* getCnnlfCtuEnableFlag() { return m_cnnlfCtuEnableFlag; }
   void resizeCnnlfCtuEnableFlag(int numEntries)
   {
-      for (int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++)
-      {
-          m_cnnlfCtuEnableFlag[compIdx].resize(numEntries);
-          std::fill(m_cnnlfCtuEnableFlag[compIdx].begin(), m_cnnlfCtuEnableFlag[compIdx].end(), 0);
-      }
+    for (int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++)
+    {
+      m_cnnlfCtuEnableFlag[compIdx].resize(numEntries);
+      std::fill(m_cnnlfCtuEnableFlag[compIdx].begin(), m_cnnlfCtuEnableFlag[compIdx].end(), 0);
+    }
   }
 #endif
 

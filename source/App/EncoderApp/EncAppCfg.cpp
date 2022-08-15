@@ -715,6 +715,9 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   opts.addOptions()
   ("help",                                            do_help,                                          false, "this help text")
   ("c",    po::parseConfigFile, "configuration file name")
+#if NN_FILTERING_SET_0
+  ("ModelPath,-mp",                                   m_ModelPath,                         default_model_path, "model path\n")
+#endif
   ("WarnUnknowParameter,w",                           warnUnknowParameter,                                  0, "warn for unknown configuration parameters instead of failing")
   ("isSDR",                                           sdr,                                              false, "compatibility")
 #if ENABLE_SIMD_OPT
@@ -1462,10 +1465,9 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 
   opts.addOptions()
 
-#if NN_FILTER
-  ("CNNLF",                                           m_cnnlf,                                  true,             "Cnn Loop Filter\n")
+#if NN_FILTERING_SET_0
+  ("NnlfSet0",                                        m_nnlfSet0,                               true,             "NN-based loop filter set 0\n")
 #endif
-
     ("TemporalFilter",                                m_gopBasedTemporalFilterEnabled,          false,            "Enable GOP based temporal filter. Disabled per default")
     ("TemporalFilterFutureReference",                 m_gopBasedTemporalFilterFutureReference,   true,            "Enable referencing of future frames in the GOP based temporal filter. This is typically disabled for Low Delay configurations.")
     ("TemporalFilterStrengthFrame*",                  m_gopBasedTemporalFilterStrengths, std::map<int, double>(), "Strength for every * frame in GOP based temporal filter, where * is an integer."
@@ -3992,8 +3994,8 @@ void EncAppCfg::xPrintParameter()
   msg( VERBOSE, "Slices: %d ", m_numSlicesInPic);
   msg( VERBOSE, "MCTS:%d ", m_MCTSEncConstraint );
 
-#if NN_FILTER
-  msg(VERBOSE, "CNNLF:%d", m_cnnlf ? 1 : 0);
+#if NN_FILTERING_SET_0
+  msg(VERBOSE, "NnlfSet0:%d ", m_nnlfSet0 ? 1 : 0);
 #endif
 
   msg( VERBOSE, "NNLFSET1:%d ", (m_nnlfSet1)?(1):(0));

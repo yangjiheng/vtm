@@ -31,32 +31,32 @@
  * THE POSSIBILITY OF SUCH DAMAGE.
  */
 
- /** \file     EncCnnLoopFilter.cpp
+ /** \file     EncNNFilterSet0.cpp
   \brief    estimation part of cnn loop filter class
   */
-#include "EncCnnLoopFilter.h"
+#include "EncNNFilterSet0.h"
 
-#if NN_FILTER
+#if NN_FILTERING_SET_0
 #include "CommonLib/Picture.h"
 #include "CommonLib/CodingStructure.h"
 
 #define CnnlfCtx(c) SubCtx( Ctx::ctbCnnlfFlag, c )
 
-EncCnnLoopFilter::EncCnnLoopFilter()
+EncNNFilterSet0::EncNNFilterSet0()
   : m_CABACEstimator(nullptr)
 {
 }
 
-void EncCnnLoopFilter::create(const int picWidth, const int picHeight, const ChromaFormat chromaFormatIDC, const int maxCUWidth, const int maxCUHeight, const int maxCUDepth, const int inputBitDepth[MAX_NUM_CHANNEL_TYPE], const int internalBitDepth[MAX_NUM_CHANNEL_TYPE])
+void EncNNFilterSet0::create(const int picWidth, const int picHeight, const ChromaFormat chromaFormatIDC, const int maxCUWidth, const int maxCUHeight, const int maxCUDepth, const int inputBitDepth[MAX_NUM_CHANNEL_TYPE], const int internalBitDepth[MAX_NUM_CHANNEL_TYPE], std::string path)
 {
-  CnnLoopFilter::create(picWidth, picHeight, chromaFormatIDC, maxCUWidth, maxCUHeight, maxCUDepth, inputBitDepth);
+  NNFilterSet0::create(picWidth, picHeight, chromaFormatIDC, maxCUWidth, maxCUHeight, maxCUDepth, inputBitDepth, path);
   for (int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++)
   {
     m_ctuEnableFlagTmp[compIdx] = new uint8_t[m_numCTUsInPic];
   }
 }
 
-void EncCnnLoopFilter::destroy()
+void EncNNFilterSet0::destroy()
 {
   for (int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++)
   {
@@ -66,10 +66,10 @@ void EncCnnLoopFilter::destroy()
       m_ctuEnableFlagTmp[compIdx] = nullptr;
     }
   }
-  CnnLoopFilter::destroy();
+  NNFilterSet0::destroy();
 }
 
-void EncCnnLoopFilter::initCABACEstimator(CABACEncoder* cabacEncoder, CtxCache* ctxCache, Slice* pcSlice)
+void EncNNFilterSet0::initCABACEstimator(CABACEncoder* cabacEncoder, CtxCache* ctxCache, Slice* pcSlice)
 {
   m_CABACEstimator = cabacEncoder->getCABACEstimator(pcSlice->getSPS());
   m_CtxCache = ctxCache;
@@ -77,10 +77,9 @@ void EncCnnLoopFilter::initCABACEstimator(CABACEncoder* cabacEncoder, CtxCache* 
   m_CABACEstimator->resetBits();
 }
 
-void EncCnnLoopFilter::PreCNNLFProcess(Picture* pic, CodingStructure& cs)
+void EncNNFilterSet0::PreCNNLFProcess(Picture* pic, CodingStructure& cs)
 {
-  int baseQP = cs.slice->getPPS()->getPicInitQPMinus26() + 26;
-  initCnnModel(baseQP, cs.slice->getSliceQp());
+  initCnnModel();
 
   PelUnitBuf orgUnitBuf = cs.getOrgBuf();
   PelUnitBuf recUnitBuf = cs.getRecoBuf();
@@ -89,11 +88,8 @@ void EncCnnLoopFilter::PreCNNLFProcess(Picture* pic, CodingStructure& cs)
 
   CHECK(orgUnitBuf.bufs.size() != cnnUnitBuf.bufs.size(), "Error buf size.");
 
-  PelUnitBuf predYuv = cs.getPredBufCustom();
-  PelUnitBuf partitionYuv = cs.picture->getCuAverageBuf();
-
   // run CNNLF
-  runCNNLF(pic, recUnitBuf, predYuv, partitionYuv, cnnUnitBuf, cs.slice->getSliceType(), baseQP, cs.slice->getSliceQp(), false);
+  runCNNLF(pic, cnnUnitBuf, 0, false);
 
   for (int i = 1; i < MAX_NUM_CNN; i++)
   {
@@ -101,7 +97,7 @@ void EncCnnLoopFilter::PreCNNLFProcess(Picture* pic, CodingStructure& cs)
   }
 }
 
-void EncCnnLoopFilter::CNNLFProcess(CodingStructure& cs, const double *lambdas, CnnlfSliceParam& cnnlfSliceParam)
+void EncNNFilterSet0::CNNLFProcess(CodingStructure& cs, const double *lambdas, CnnlfSliceParam& cnnlfSliceParam)
 {
   // set clipping range
   m_clpRngs = cs.slice->getClpRngs();
@@ -158,7 +154,7 @@ void EncCnnLoopFilter::CNNLFProcess(CodingStructure& cs, const double *lambdas, 
   filterPic(cs, cnnlfSliceParam);
 }
 
-double EncCnnLoopFilter::deriveCtbCnnlfEnableFlags(CodingStructure& cs, const PelUnitBuf& orgUnitBuf, const PelUnitBuf& cnnUnitBuf, const PelUnitBuf& recUnitBuf, ChannelType channel)
+double EncNNFilterSet0::deriveCtbCnnlfEnableFlags(CodingStructure& cs, const PelUnitBuf& orgUnitBuf, const PelUnitBuf& cnnUnitBuf, const PelUnitBuf& recUnitBuf, ChannelType channel)
 {
   const ComponentID compIDFirst = isLuma(channel) ? COMPONENT_Y : COMPONENT_Cb;
   const ComponentID compIDLast = isLuma(channel) ? COMPONENT_Y : COMPONENT_Cr;
@@ -231,7 +227,7 @@ double EncCnnLoopFilter::deriveCtbCnnlfEnableFlags(CodingStructure& cs, const Pe
 }
 
 #if NN_SCALE
-void EncCnnLoopFilter::deriveScale(PelUnitBuf orgUnitBuf, PelUnitBuf recUnitBuf, PelUnitBuf cnnUnitBuf, Slice *slice)
+void EncNNFilterSet0::deriveScale(PelUnitBuf orgUnitBuf, PelUnitBuf recUnitBuf, PelUnitBuf cnnUnitBuf, Slice *slice)
 {
   int area = recUnitBuf.get(COMPONENT_Y).width * recUnitBuf.get(COMPONENT_Y).height;
   for (int compID = 0; compID < MAX_NUM_COMPONENT; compID++)
@@ -279,7 +275,7 @@ void EncCnnLoopFilter::deriveScale(PelUnitBuf orgUnitBuf, PelUnitBuf recUnitBuf,
 }
 #endif
 
-void EncCnnLoopFilter::cnnlfEncoder(CodingStructure& cs, CnnlfSliceParam& cnnlfSliceParam, const PelUnitBuf& orgUnitBuf, PelUnitBuf& recUnitBuf, const ChannelType channel)
+void EncNNFilterSet0::cnnlfEncoder(CodingStructure& cs, CnnlfSliceParam& cnnlfSliceParam, const PelUnitBuf& orgUnitBuf, PelUnitBuf& recUnitBuf, const ChannelType channel)
 {
   const TempCtx  ctxStart(m_CtxCache, CnnlfCtx(m_CABACEstimator->getCtx()));
   TempCtx        ctxBest(m_CtxCache);
@@ -351,7 +347,7 @@ void EncCnnLoopFilter::cnnlfEncoder(CodingStructure& cs, CnnlfSliceParam& cnnlfS
   copyCtuEnableFlag(m_ctuEnableFlag, m_ctuEnableFlagTmp, channel);
 }
 
-void EncCnnLoopFilter::copyCnnlfSliceParam(CnnlfSliceParam& cnnlfSliceParamDst, CnnlfSliceParam& cnnlfSliceParamSrc, ChannelType channel)
+void EncNNFilterSet0::copyCnnlfSliceParam(CnnlfSliceParam& cnnlfSliceParamDst, CnnlfSliceParam& cnnlfSliceParamSrc, ChannelType channel)
 {
   cnnlfSliceParamDst.frameCtrlFlag[channel] = cnnlfSliceParamSrc.frameCtrlFlag[channel];
   if (isLuma(channel))
@@ -364,7 +360,7 @@ void EncCnnLoopFilter::copyCnnlfSliceParam(CnnlfSliceParam& cnnlfSliceParamDst, 
     cnnlfSliceParamDst.enabledFlag[COMPONENT_Cr] = cnnlfSliceParamSrc.enabledFlag[COMPONENT_Cr];
   }
 }
-double EncCnnLoopFilter::getCnnCost(const CPelUnitBuf& orgUnitBuf, const CPelUnitBuf& cnnUnitBuf, ChannelType channel)
+double EncNNFilterSet0::getCnnCost(const CPelUnitBuf& orgUnitBuf, const CPelUnitBuf& cnnUnitBuf, ChannelType channel)
 {
   double cost = 0;
   if (isLuma(channel))
@@ -379,7 +375,7 @@ double EncCnnLoopFilter::getCnnCost(const CPelUnitBuf& orgUnitBuf, const CPelUni
   return cost;
 }
 
-double EncCnnLoopFilter::getOrgCost(const CPelUnitBuf& orgUnitBuf, const CPelUnitBuf& recUnitBuf, ChannelType channel)
+double EncNNFilterSet0::getOrgCost(const CPelUnitBuf& orgUnitBuf, const CPelUnitBuf& recUnitBuf, ChannelType channel)
 {
   double dist = 0;
   if (isLuma(channel))
@@ -394,7 +390,7 @@ double EncCnnLoopFilter::getOrgCost(const CPelUnitBuf& orgUnitBuf, const CPelUni
   return dist;
 }
 
-double EncCnnLoopFilter::xCalcSSD(const CPelBuf& refBuf, const CPelBuf& cmpBuf, ChannelType ch)
+double EncNNFilterSet0::xCalcSSD(const CPelBuf& refBuf, const CPelBuf& cmpBuf, ChannelType ch)
 {
   int iWidth = refBuf.width;
   int iHeight = refBuf.height;
@@ -419,7 +415,7 @@ double EncCnnLoopFilter::xCalcSSD(const CPelBuf& refBuf, const CPelBuf& cmpBuf, 
   return uiSSD;
 }
 
-int EncCnnLoopFilter::lengthTruncatedUnary(int symbol, int maxSymbol)
+int EncNNFilterSet0::lengthTruncatedUnary(int symbol, int maxSymbol)
 {
   if (maxSymbol == 0)
   {
@@ -444,12 +440,12 @@ int EncCnnLoopFilter::lengthTruncatedUnary(int symbol, int maxSymbol)
   return numBins;
 }
 
-void EncCnnLoopFilter::setFrameCtrlFlag(CnnlfSliceParam& cnnlfSlicePara, ChannelType ch, char val)
+void EncNNFilterSet0::setFrameCtrlFlag(CnnlfSliceParam& cnnlfSlicePara, ChannelType ch, char val)
 {
   cnnlfSlicePara.frameCtrlFlag[ch] = val;
 }
 
-void EncCnnLoopFilter::setEnableFlag(CnnlfSliceParam& cnnlfSlicePara, ChannelType channel, bool val)
+void EncNNFilterSet0::setEnableFlag(CnnlfSliceParam& cnnlfSlicePara, ChannelType channel, bool val)
 {
   if (channel == CHANNEL_TYPE_LUMA)
   {
@@ -461,7 +457,7 @@ void EncCnnLoopFilter::setEnableFlag(CnnlfSliceParam& cnnlfSlicePara, ChannelTyp
   }
 }
 
-void EncCnnLoopFilter::setEnableFlag(CnnlfSliceParam& cnnlfSlicePara, ChannelType channel, uint8_t** ctuFlags)
+void EncNNFilterSet0::setEnableFlag(CnnlfSliceParam& cnnlfSlicePara, ChannelType channel, uint8_t** ctuFlags)
 {
   const ComponentID compIDFirst = isLuma(channel) ? COMPONENT_Y : COMPONENT_Cb;
   const ComponentID compIDLast = isLuma(channel) ? COMPONENT_Y : COMPONENT_Cr;
@@ -479,7 +475,7 @@ void EncCnnLoopFilter::setEnableFlag(CnnlfSliceParam& cnnlfSlicePara, ChannelTyp
   }
 }
 
-void EncCnnLoopFilter::copyCtuEnableFlag(uint8_t** ctuFlagsDst, uint8_t** ctuFlagsSrc, ChannelType channel)
+void EncNNFilterSet0::copyCtuEnableFlag(uint8_t** ctuFlagsDst, uint8_t** ctuFlagsSrc, ChannelType channel)
 {
   if (isLuma(channel))
   {
@@ -492,7 +488,7 @@ void EncCnnLoopFilter::copyCtuEnableFlag(uint8_t** ctuFlagsDst, uint8_t** ctuFla
   }
 }
 
-void EncCnnLoopFilter::setCtuEnableFlag(uint8_t** ctuFlags, ChannelType channel, uint8_t val)
+void EncNNFilterSet0::setCtuEnableFlag(uint8_t** ctuFlags, ChannelType channel, uint8_t val)
 {
   if (isLuma(channel))
   {
@@ -504,6 +500,4 @@ void EncCnnLoopFilter::setCtuEnableFlag(uint8_t** ctuFlags, ChannelType channel,
     memset(ctuFlags[COMPONENT_Cr], val, sizeof(uint8_t) * m_numCTUsInPic);
   }
 }
-
 #endif
-

@@ -80,14 +80,18 @@ bool DecAppCfg::parseCfg( int argc, char* argv[] )
 #if NNVC_DUMP_DATA
   ("DumpBasename",                  m_dumpBasename,                        string(""), "basename for data dumping\n")
 #endif
-  
+    
+#if NN_FILTERING_SET_0
+  ("ModelPath,-mp",             m_ModelPath,                   default_model_path, "model path\n")
+#endif
+
 #if NN_FILTERING_SET_1
   ( "NnlfSet1InterLumaModel",                             m_nnlfSet1InterLumaModelName,                string("models/NnlfSet1_LumaCNNFilter_InterSlice_int16.sadl"), "NnlfSet1 inter luma model name")
   ( "NnlfSet1InterChromaModel",                           m_nnlfSet1InterChromaModelName,              string("models/NnlfSet1_ChromaCNNFilter_InterSlice_int16.sadl"), "NnlfSet1 inter chroma model name")
   ( "NnlfSet1IntraLumaModel",                             m_nnlfSet1IntraLumaModelName,                string("models/NnlfSet1_LumaCNNFilter_IntraSlice_int16.sadl"), "NnlfSet1 intra luma model name")
   ( "NnlfSet1IntraChromaModel",                           m_nnlfSet1IntraChromaModelName,              string("models/NnlfSet1_ChromaCNNFilter_IntraSlice_int16.sadl"), "NnlfSet1 intra chroma model name")
 #endif
-    
+  
   ("OplFile,-opl",              m_oplFilename ,                        string(""), "opl-file name without extension for conformance testing\n")
 
 #if ENABLE_SIMD_OPT

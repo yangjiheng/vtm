@@ -180,7 +180,7 @@ static const int MAXIMUM_INTRA_FILTERED_HEIGHT =                   16;
 static const int MIP_MAX_WIDTH =                                   MAX_TB_SIZEY;
 static const int MIP_MAX_HEIGHT =                                  MAX_TB_SIZEY;
 
-#if NN_FILTER
+#if NN_FILTERING_SET_0
 static const int MAX_NUM_CNN =                                      4;
 #endif
 

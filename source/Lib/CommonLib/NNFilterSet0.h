@@ -31,7 +31,7 @@
  * THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/** \file     CnnLoopFilter.h
+/** \file     NNFilterSet0.h
     \brief    cnn loop filter class (header)
 */
 
@@ -40,22 +40,23 @@
 
 #include "CommonDef.h"
 
-#if NN_FILTER
+#if NN_FILTERING_SET_0
 
 #include "Unit.h"
 #include "Picture.h"
 #define HAVE_INTTYPES_H 1
 #define __STDC_FORMAT_MACROS
 #include <sadl/model.h>
+#include "NNInference.h"
 #include <fstream>
 using namespace std;
 
-class CnnLoopFilter
+class NNFilterSet0
 {
 public:
-  CnnLoopFilter();
-  virtual ~CnnLoopFilter() {}
-  void create(const int picWidth, const int picHeight, const ChromaFormat format, const int maxCUWidth, const int maxCUHeight, const int maxCUDepth, const int inputBitDepth[MAX_NUM_CHANNEL_TYPE]);
+  NNFilterSet0();
+  virtual ~NNFilterSet0() {}
+  void create(const int picWidth, const int picHeight, const ChromaFormat format, const int maxCUWidth, const int maxCUHeight, const int maxCUDepth, const int inputBitDepth[MAX_NUM_CHANNEL_TYPE], std::string path);
   void destroy();
   void PreCNNLFProcess(Picture* pic, CodingStructure& cs, CnnlfSliceParam& cnnlfSliceParam);
   void CNNLFProcess(CodingStructure& cs, CnnlfSliceParam& cnnlfSliceParam);
@@ -63,6 +64,7 @@ public:
 protected:
   uint8_t*                     m_ctuEnableFlag[MAX_NUM_COMPONENT];
   PelStorage                   m_tempCnnBuf[MAX_NUM_CNN];
+
   int                          m_inputBitDepth[MAX_NUM_CHANNEL_TYPE];
   int                          m_picWidth;
   int                          m_picHeight;
@@ -76,14 +78,20 @@ protected:
   ClpRngs                      m_clpRngs;
   bool                         m_initFlag;
 
+  std::string m_ModelPath;
   sadl::Model<TypeSadl> m_Module;
   vector<sadl::Tensor<TypeSadl>> m_Input;
 
   void filterPic(CodingStructure& cs, CnnlfSliceParam& cnnlfSliceParam);
   void filterBlk(PelUnitBuf &recDst, const CPelUnitBuf& recSrc, const Area& blk, const ComponentID compI, const ClpRng& clpRng);
 
-  void initCnnModel(const int baseQP, const int iQP);
-  void runCNNLF(Picture* pic, const PelUnitBuf& recUnitBuf, const PelUnitBuf& predUnitBuf, const PelUnitBuf& partitionUnitBuf, PelUnitBuf& cnnUnitBuf, const SliceType slice_type, const int baseQP, const int iQP, bool is_dec);
+  void initCnnModel();
+  void initPatch(const int PatchWidth, const int PatchHeight);
+
+  bool skipPatch(int x, int y, int ctuRsAddr, bool is_dec);
+  void runCNNLF(Picture* pic, PelUnitBuf& cnnUnitBuf, const int baseQPoffset, bool is_dec);
+  void extractOutputs(Picture* pic, int pix_x, int pix_y, int pix_x_end, int pix_y_end, int st_w, int st_h, PelUnitBuf &cnnUnitBuf);
+
 #if NN_SCALE
   void scaleResidue(CodingStructure& cs, PelUnitBuf recUnitBuf, PelUnitBuf cnnYuv, int *scale_list, bool is_dec);
 #endif

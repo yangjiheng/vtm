@@ -46,9 +46,9 @@
 #include "CommonLib/AdaptiveLoopFilter.h"
 #include "CommonLib/ProfileLevelTier.h"
 
-#if NN_FILTER
-#include "EncCnnLoopFilter.h"
-#include "CommonLib/CnnLoopFilter.h"
+#if NN_FILTERING_SET_0
+#include "EncNNFilterSet0.h"
+#include "CommonLib/NNFilterSet0.h"
 #endif
 
 //! \ingroup EncoderLib
@@ -1005,6 +1005,7 @@ void HLSWriter::codeSPS( const SPS* pcSPS )
     }
   }
 
+
 #if NN_FILTERING_SET_1
   WRITE_FLAG( pcSPS->getNnlfSet1EnabledFlag(),                                          "sps_nnlf_set1_enabled_flag" );
   if (pcSPS->getNnlfSet1EnabledFlag())
@@ -1021,6 +1022,11 @@ void HLSWriter::codeSPS( const SPS* pcSPS )
   {
     WRITE_FLAG( pcSPS->getCCALFEnabledFlag(),                                            "sps_ccalf_enabled_flag" );
   }
+
+#if NN_FILTERING_SET_0
+  WRITE_FLAG(pcSPS->getNnlfSet0EnabledFlag() ? 1 : 0, "sps_nnlf_set0_enable_flag");
+#endif  
+  
   WRITE_FLAG(pcSPS->getUseLmcs() ? 1 : 0, "sps_lmcs_enable_flag");
   WRITE_FLAG(pcSPS->getUseWP() ? 1 : 0, "sps_weighted_pred_flag");           // Use of Weighting Prediction (P_SLICE)
   WRITE_FLAG(pcSPS->getUseWPBiPred() ? 1 : 0, "sps_weighted_bipred_flag");   // Use of Weighting Bi-Prediction (B_SLICE)
@@ -2488,8 +2494,8 @@ void HLSWriter::codeSliceHeader         ( Slice* pcSlice, PicHeader *picHeader )
       WRITE_FLAG(pcSlice->getUseChromaQpAdj(), "sh_cu_chroma_qp_offset_enabled_flag");
     }
 
-#if NN_FILTER
-    if (pcSlice->getSPS()->getCNNLFEnabledFlag())
+#if NN_FILTERING_SET_0
+    if (pcSlice->getSPS()->getNnlfSet0EnabledFlag())
     {
       cnnlf(pcSlice->getCnnlfSliceParam());
 #if NN_SCALE
@@ -2497,19 +2503,19 @@ void HLSWriter::codeSliceHeader         ( Slice* pcSlice, PicHeader *picHeader )
         && (pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_LUMA] == 1
           || pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_LUMA] == 5))
       {
-        WRITE_SCODE(pcSlice->getNnScale(COMPONENT_Y) - (1 << NN_SCALE_SHIFT), NN_SCALE_SHIFT + 1, "nnScale_Y");
+        WRITE_SCODE(pcSlice->getNnScale(COMPONENT_Y) - (1 << NN_SCALE_SHIFT), NN_SCALE_SHIFT + 1, "nn scale Y");
       }
       if (pcSlice->getCnnlfSliceParam().enabledFlag[COMPONENT_Cb]
         && (pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_CHROMA] == 1
           || pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_CHROMA] == 5))
       {
-        WRITE_SCODE(pcSlice->getNnScale(COMPONENT_Cb) - (1 << NN_SCALE_SHIFT), NN_SCALE_SHIFT + 1, "nnScale_Cb");
+        WRITE_SCODE(pcSlice->getNnScale(COMPONENT_Cb) - (1 << NN_SCALE_SHIFT), NN_SCALE_SHIFT + 1, "nn scale Cb");
       }
       if (pcSlice->getCnnlfSliceParam().enabledFlag[COMPONENT_Cr]
         && (pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_CHROMA] == 1
           || pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_CHROMA] == 5))
       {
-        WRITE_SCODE(pcSlice->getNnScale(COMPONENT_Cr) - (1 << NN_SCALE_SHIFT), NN_SCALE_SHIFT + 1, "nnScale_Cr");
+        WRITE_SCODE(pcSlice->getNnScale(COMPONENT_Cr) - (1 << NN_SCALE_SHIFT), NN_SCALE_SHIFT + 1, "nn cale Cr");
       }
 #endif
     }
@@ -3156,41 +3162,15 @@ void HLSWriter::alfFilter( const AlfParam& alfParam, const bool isChroma, const 
   }
 }
 
-#if NN_FILTER
-void HLSWriter::truncatedUnaryEqProb(int symbol, const int maxSymbol)
-{
-    if (maxSymbol == 0)
-    {
-        return;
-    }
-
-    bool codeLast = (maxSymbol > symbol);
-    int bins = 0;
-    int numBins = 0;
-
-    while (symbol--)
-    {
-        bins <<= 1;
-        bins++;
-        numBins++;
-    }
-    if (codeLast)
-    {
-        bins <<= 1;
-        numBins++;
-    }
-    CHECK(!(numBins <= 32), "Unspecified error");
-    xWriteCode(bins, numBins);
-}
-
+#if NN_FILTERING_SET_0
 void HLSWriter::cnnlf(const CnnlfSliceParam& cnnlfSliceParam)
 {
   const int map_list[9] = { 2, 0, 3, 5, 7, 1, 4, 6, 8 };
   for (int chId = 0; chId < MAX_NUM_CHANNEL_TYPE; chId++)
   {
     int code = cnnlfSliceParam.frameCtrlFlag[chId];
-    CHECK(code < 0 || code > 8, "");
-    WRITE_UVLC(map_list[code], "");
+    CHECK(code < 0 || code > 8, "Invalid nn-filter mode");
+    WRITE_UVLC(map_list[code], "nn-filter mode");
   }
 }
 #endif

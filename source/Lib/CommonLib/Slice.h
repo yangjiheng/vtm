@@ -1476,7 +1476,7 @@ private:
   static const int  m_winUnitY[NUM_CHROMA_FORMAT];
   ProfileTierLevel  m_profileTierLevel;
 
-#if NN_FILTER
+#if NN_FILTERING_SET_0
   bool              m_cnnlfEnabledFlag;
 #endif
 
@@ -1741,9 +1741,9 @@ public:
   void                    setSAOEnabledFlag(bool bVal)                                                    { m_saoEnabledFlag = bVal;                                                    }
   bool                    getSAOEnabledFlag() const                                                       { return m_saoEnabledFlag;                                                    }
 
-#if NN_FILTER
-  bool                    getCNNLFEnabledFlag() const                                                     { return m_cnnlfEnabledFlag; }
-  void                    setCNNLFEnabledFlag(bool b)                                                     { m_cnnlfEnabledFlag = b; }
+#if NN_FILTERING_SET_0
+  bool                    getNnlfSet0EnabledFlag() const                                                  { return m_cnnlfEnabledFlag; }
+  void                    setNnlfSet0EnabledFlag(bool b)                                                  { m_cnnlfEnabledFlag = b; }
 #endif
 
   bool                    getALFEnabledFlag() const                                                       { return m_alfEnabledFlag; }
@@ -2746,7 +2746,7 @@ private:
   bool                       m_disableSATDForRd;
   bool                       m_isLossless;
 
-#if NN_FILTER
+#if NN_FILTERING_SET_0
   CnnlfSliceParam            m_cnnlfSliceParam;
 #if NN_SCALE
   int                        nn_scale[MAX_NUM_COMPONENT];
@@ -3032,7 +3032,7 @@ public:
   void resetProcessingTime()       { m_dProcessingTime = m_iProcessingStartTime = 0; }
   double getProcessingTime() const { return m_dProcessingTime; }
 
-#if NN_FILTER
+#if NN_FILTERING_SET_0
   void                        setCnnlfSliceParam(CnnlfSliceParam& cnnlfSliceParam) { m_cnnlfSliceParam = cnnlfSliceParam; }
   CnnlfSliceParam&            getCnnlfSliceParam() { return m_cnnlfSliceParam; }
 #if NN_SCALE

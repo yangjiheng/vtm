@@ -575,7 +575,11 @@ void DecApp::xCreateDecLib()
 #endif
   );
   m_cDecLib.setDecodedPictureHashSEIEnabled(m_decodedPictureHashSEIEnabled);
-  
+
+#if NN_FILTERING_SET_0
+  m_cDecLib.setModelPath(m_ModelPath);
+#endif
+
 #if NN_FILTERING_SET_1
   m_cDecLib.setNnlfSet1InterLumaModelName                           (m_nnlfSet1InterLumaModelName);
   m_cDecLib.setNnlfSet1InterChromaModelName                         (m_nnlfSet1InterChromaModelName);

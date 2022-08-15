@@ -257,7 +257,7 @@ public:
   static const CtxSet   ChromaQpAdjIdc;
   static const CtxSet   ImvFlag;
   static const CtxSet   BcwIdx;
-#if NN_FILTER
+#if NN_FILTERING_SET_0
   static const CtxSet   ctbCnnlfFlag;
 #endif
   static const CtxSet   ctbAlfFlag;

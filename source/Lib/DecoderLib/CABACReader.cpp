@@ -143,7 +143,7 @@ void CABACReader::coding_tree_unit( CodingStructure& cs, const UnitArea& area, i
   cs.modeType = partitioner.modeType = MODE_TYPE_ALL;
 
 
-#if NN_FILTER
+#if NN_FILTERING_SET_0
   for (int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++)
   {
     readCnnlfCtuEnableFlag(cs, ctuRsAddr, compIdx);
@@ -296,11 +296,11 @@ void CABACReader::coding_tree_unit( CodingStructure& cs, const UnitArea& area, i
 
 }
 
-#if NN_FILTER
+#if NN_FILTERING_SET_0
 void CABACReader::readCnnlfCtuEnableFlag(CodingStructure& cs, uint32_t ctuRsAddr, const int compIdx)
 {
   CnnlfSliceParam& cnnlfSliceParam = cs.slice->getCnnlfSliceParam();
-  if (cs.sps->getCNNLFEnabledFlag() && cnnlfSliceParam.enabledFlag[compIdx])
+  if (cs.sps->getNnlfSet0EnabledFlag() && cnnlfSliceParam.enabledFlag[compIdx])
   {
     const PreCalcValues& pcv = *cs.pcv;
     int                 frame_width_in_ctus = pcv.widthInCtus;

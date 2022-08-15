@@ -97,7 +97,7 @@ enum CodingStatisticsType
 #endif
   STATS__CABAC_BITS__SAO,
 
-#if NN_FILTER
+#if NN_FILTERING_SET_0
   STATS__CABAC_BITS__CNNLF,
 #endif
 

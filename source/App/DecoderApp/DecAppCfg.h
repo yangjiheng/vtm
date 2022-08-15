@@ -58,7 +58,10 @@ class DecAppCfg
 protected:
   std::string   m_bitstreamFileName;                    ///< input bitstream file name
   std::string   m_reconFileName;                        ///< output reconstruction file name
-
+#if NN_FILTERING_SET_0
+  std::string   m_ModelPath;                            ///< model path
+#endif  
+  
 #if NNVC_DUMP_DATA
   std::string   m_dumpBasename;                         ///< output basename for data
 #endif  

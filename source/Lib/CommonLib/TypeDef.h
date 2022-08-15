@@ -67,19 +67,16 @@
 #define NNVC_USE_PARTITION_AS_CU_AVERAGE                  1 // average on the CU
 #define NNVC_USE_QP                                       1 // QP slice
 #define NNVC_USE_SLICETYPE                                1 // slice type
+  
+// nn filter set 0
+#define NN_FILTERING_SET_0                                1
+#if NN_FILTERING_SET_0
 
-#define NN_FILTER                                         1
-#if NN_FILTER
-#define SADL_INT16                                        1
-
-#if SADL_INT16
+#if NN_FIXED_POINT_IMPLEMENTATION
 using TypeSadl = int16_t;
 #else
 using TypeSadl = float;
 #endif
-
-#define DATA_PREDICTION                                   1
-#define DATA_PARTITION                                    1
 
 #define NN_SCALE                                          1
 #if NN_SCALE
@@ -89,7 +86,7 @@ using TypeSadl = float;
 #define NN_SCALE_UP_FACTOR                                1.25
 #define NN_SCALE_BOT_FACTOR                               0.0625
 #endif
-#endif
+#endif //end of filter set 0
 
 // nn filter set 1
 #define NN_FILTERING_SET_1                                1
@@ -1416,28 +1413,26 @@ struct XUCache
 
 #define SIGN(x) ( (x) >= 0 ? 1 : -1 )
 
-#if NN_FILTER
+#if NN_FILTERING_SET_0
 struct CnnlfSliceParam
 {
-    bool enabledFlag[MAX_NUM_COMPONENT];
-    char frameCtrlFlag[2];
+  bool enabledFlag[MAX_NUM_COMPONENT];
+  char frameCtrlFlag[2];
 
-    void reset()
-    {
-        std::memset(enabledFlag, false, sizeof(enabledFlag));
-        std::memset(frameCtrlFlag, 0, sizeof(frameCtrlFlag));
+  void reset()
+  {
+    std::memset(enabledFlag, false, sizeof(enabledFlag));
+    std::memset(frameCtrlFlag, 0, sizeof(frameCtrlFlag));
+  }
 
-    }
-
-    const CnnlfSliceParam& operator = (const CnnlfSliceParam& src)
-    {
-        std::memcpy(enabledFlag, src.enabledFlag, sizeof(enabledFlag));
-        std::memcpy(frameCtrlFlag, src.frameCtrlFlag, sizeof(frameCtrlFlag));
-        return *this;
-    }
+  const CnnlfSliceParam& operator = (const CnnlfSliceParam& src)
+  {
+    std::memcpy(enabledFlag, src.enabledFlag, sizeof(enabledFlag));
+    std::memcpy(frameCtrlFlag, src.frameCtrlFlag, sizeof(frameCtrlFlag));
+    return *this;
+  }
 };
 #endif
-
 //! \}
 
 #endif

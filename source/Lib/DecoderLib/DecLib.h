@@ -54,9 +54,11 @@
 #include "CommonLib/SEI.h"
 #include "CommonLib/Unit.h"
 #include "CommonLib/Reshape.h"
-#if NN_FILTER
-#include "CommonLib/CnnLoopFilter.h"
+
+#if NN_FILTERING_SET_0
+#include "CommonLib/NNFilterSet0.h"
 #endif
+
 #if NN_FILTERING_SET_1
 #include "CommonLib/NNFilterSet1.h"
 #endif
@@ -125,8 +127,9 @@ private:
   SampleAdaptiveOffset    m_cSAO;
   AdaptiveLoopFilter      m_cALF;
 
-#if NN_FILTER
-  CnnLoopFilter           m_cCNNLF;
+#if NN_FILTERING_SET_0
+  NNFilterSet0            m_cCNNLF;
+  std::string             m_ModelPath;                        ///< model path
 #endif
 
   Reshape                 m_cReshaper;                        ///< reshaper class
@@ -260,6 +263,11 @@ public:
   void  updateAssociatedIRAP();
   void  updatePrevGDRInSameLayer();
   void  updatePrevIRAPAndGDRSubpic();
+
+#if NN_FILTERING_SET_0
+  void setModelPath(std::string path)       { m_ModelPath = path; }
+  std::string getModelPath()                { return m_ModelPath; }
+#endif
 
 #if JVET_S0078_NOOUTPUTPRIORPICFLAG
   bool  getAudIrapOrGdrAuFlag() const       { return m_audIrapOrGdrAuFlag;  }

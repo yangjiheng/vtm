@@ -227,7 +227,7 @@ void EncGOP::init ( EncLib* pcEncLib )
   m_pcSAO                = pcEncLib->getSAO();
   m_pcALF                = pcEncLib->getALF();
 
-#if NN_FILTER
+#if NN_FILTERING_SET_0
   m_pcCNNLF              = pcEncLib->getCNNLF();
 #endif
 
@@ -2751,11 +2751,11 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
 #endif
 #endif
 
-#if NN_FILTER
-    if (pcSlice->getSPS()->getCNNLFEnabledFlag())
+#if NN_FILTERING_SET_0
+    if (pcSlice->getSPS()->getNnlfSet0EnabledFlag())
     {
-        pcPic->resizeCnnlfCtuEnableFlag(numberOfCtusInFrame);
-        std::memset(pcSlice->getCnnlfSliceParam().enabledFlag, false, sizeof(pcSlice->getCnnlfSliceParam().enabledFlag));
+      pcPic->resizeCnnlfCtuEnableFlag(numberOfCtusInFrame);
+      std::memset(pcSlice->getCnnlfSliceParam().enabledFlag, false, sizeof(pcSlice->getCnnlfSliceParam().enabledFlag));
     }
 #endif
 
@@ -2983,13 +2983,6 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
         } 
       }
 
-#if NN_FILTER
-      if (pcSlice->getSPS()->getCNNLFEnabledFlag())
-      {
-        m_pcCNNLF->PreCNNLFProcess(pcPic, cs);
-      }
-#endif
-
       // create SAO object based on the picture size
       if( pcSlice->getSPS()->getSAOEnabledFlag() )
       {
@@ -3053,7 +3046,14 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
 #if NNVC_USE_REC_BEFORE_DBF
       pcPic->getRecBeforeDbfBuf().copyFrom(pcPic->getRecoBuf());
 #endif
-      
+  
+#if NN_FILTERING_SET_0
+      if (pcSlice->getSPS()->getNnlfSet0EnabledFlag())
+      {
+        m_pcCNNLF->PreCNNLFProcess(pcPic, cs);
+      }
+#endif
+
       m_pcLoopFilter->loopFilterPic( cs );
       
 #if NNVC_USE_REC_AFTER_DBF
@@ -3107,9 +3107,9 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
 
         }
       }
-
-#if NN_FILTER
-      if (pcSlice->getSPS()->getCNNLFEnabledFlag())
+      
+#if NN_FILTERING_SET_0
+      if (pcSlice->getSPS()->getNnlfSet0EnabledFlag())
       {
         CnnlfSliceParam cnnlfSliceParam;
         m_pcCNNLF->initCABACEstimator(m_pcEncLib->getCABACEncoder(), m_pcEncLib->getCtxCache(), pcSlice);

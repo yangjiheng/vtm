@@ -58,8 +58,8 @@
 #include "EncAdaptiveLoopFilter.h"
 #include "RateCtrl.h"
 
-#if NN_FILTER
-#include "EncCnnLoopFilter.h"
+#if NN_FILTERING_SET_0
+#include "EncNNFilterSet0.h"
 #endif
 
 class EncLibCommon;
@@ -100,8 +100,8 @@ private:
   EncSampleAdaptiveOffset   m_cEncSAO;                            ///< sample adaptive offset class
   EncAdaptiveLoopFilter     m_cEncALF;
 
-#if NN_FILTER
-  EncCnnLoopFilter          m_cEncCNNLF;
+#if NN_FILTERING_SET_0
+  EncNNFilterSet0           m_cEncCNNLF;
 #endif
 
   HLSWriter                 m_HLSWriter;                          ///< CAVLC encoder
@@ -221,8 +221,8 @@ public:
   EncSampleAdaptiveOffset* getSAO               ()              { return  &m_cEncSAO;              }
   EncAdaptiveLoopFilter*  getALF                ()              { return  &m_cEncALF;              }
 
-#if NN_FILTER
-  EncCnnLoopFilter*       getCNNLF              ()              { return  &m_cEncCNNLF; }
+#if NN_FILTERING_SET_0
+  EncNNFilterSet0*        getCNNLF              ()              { return  &m_cEncCNNLF; }
 #endif
 
   EncGOP*                 getGOPEncoder         ()              { return  &m_cGOPEncoder;          }

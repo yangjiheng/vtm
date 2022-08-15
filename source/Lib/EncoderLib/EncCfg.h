@@ -171,6 +171,9 @@ protected:
   int       m_iSourceHeight;
   Window    m_conformanceWindow;
   int       m_framesToBeEncoded;
+#if NN_FILTERING_SET_0
+  std::string m_ModelPath;                                    ///< model path
+#endif
   double    m_adLambdaModifier[ MAX_TLAYER ];
   std::vector<double> m_adIntraLambdaModifier;
   double    m_dIntraQpFactor;                                 ///< Intra Q Factor. If negative, use a default equation: 0.57*(1.0 - Clip3( 0.0, 0.5, 0.05*(double)(isField ? (GopSize-1)/2 : GopSize-1) ))
@@ -752,8 +755,8 @@ protected:
   bool        m_ccalf;
   int         m_ccalfQpThreshold;
 
-#if NN_FILTER
-  bool        m_cnnlf;                                        ///< Cnn Lopp Filter
+#if NN_FILTERING_SET_0
+  bool        m_nnlfSet0;                                     ///< Cnn Lopp Filter
 #endif
 
 #if NN_FILTERING_SET_1
@@ -1317,6 +1320,10 @@ public:
   int       getSourceWidth                  () const     { return  m_iSourceWidth; }
   int       getSourceHeight                 () const     { return  m_iSourceHeight; }
   int       getFramesToBeEncoded            () const     { return  m_framesToBeEncoded; }
+#if NN_FILTERING_SET_0
+  void         setModelPath(std::string path)    { m_ModelPath = path; }
+  std::string  getModelPath()                    { return m_ModelPath; }
+#endif
 
   //====== Lambda Modifiers ========
   void      setLambdaModifier               ( uint32_t uiIndex, double dValue ) { m_adLambdaModifier[ uiIndex ] = dValue; }
@@ -1968,10 +1975,9 @@ public:
   bool         getUseCCALF()                                    const { return m_ccalf; }
   void         setCCALFQpThreshold( int b )                           { m_ccalfQpThreshold = b; }
   int          getCCALFQpThreshold()                            const { return m_ccalfQpThreshold; }
-
-#if NN_FILTER
-  void setUseCNNLF(bool b)                                           { m_cnnlf = b; }
-  bool getUseCNNLF(bool b)                                     const { return m_cnnlf; }
+  
+#if NN_FILTERING_SET_0
+  void         setUseNnlfSet0(bool b)                                 { m_nnlfSet0 = b; }
 #endif
 
 #if NN_FILTERING_SET_1

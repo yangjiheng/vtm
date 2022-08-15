@@ -192,18 +192,18 @@ bool tryDecodePicture( Picture* pcEncPic, const int expectedPoc, const std::stri
                 }
                 else
                 {
-#if NN_FILTER              
-                    if (pic->cs->sps->getCNNLFEnabledFlag())
+#if NN_FILTERING_SET_0              
+                  if (pic->cs->sps->getNnlfSet0EnabledFlag())
+                  {
+                    for (int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++)
                     {
-                        for (int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++)
-                        {
-                            std::copy(pic->getCnnlfCtuEnableFlag()[compIdx].begin(), pic->getCnnlfCtuEnableFlag()[compIdx].end(), pcEncPic->getCnnlfCtuEnableFlag()[compIdx].begin());
-                        }
-                        for (int i = 0; i < pic->slices.size(); i++)
-                        {
-                            pcEncPic->slices[i]->getCnnlfSliceParam() = pic->slices[i]->getCnnlfSliceParam();
-                        }
+                      std::copy(pic->getCnnlfCtuEnableFlag()[compIdx].begin(), pic->getCnnlfCtuEnableFlag()[compIdx].end(), pcEncPic->getCnnlfCtuEnableFlag()[compIdx].begin());
                     }
+                    for (int i = 0; i < pic->slices.size(); i++)
+                    {
+                      pcEncPic->slices[i]->getCnnlfSliceParam() = pic->slices[i]->getCnnlfSliceParam();
+                    }
+                  }
 #endif
                 if ( pic->cs->sps->getSAOEnabledFlag() )
                 {
@@ -559,7 +559,7 @@ void DecLib::deletePicBuffer ( )
   }
   m_cALF.destroy();
   m_cSAO.destroy();
-#if NN_FILTER
+#if NN_FILTERING_SET_0
   m_cCNNLF.destroy();
 #endif
   m_cLoopFilter.destroy();
@@ -691,6 +691,7 @@ void DecLib::executeLoopFilters()
       m_cReshaper.setRecReshaped(false);
       m_cSAO.setReshaper(&m_cReshaper);
   }
+  
 #if NNVC_USE_BS
   m_pcPic->getBsMapBuf().fill(0);
 #endif
@@ -698,8 +699,8 @@ void DecLib::executeLoopFilters()
   m_pcPic->getRecBeforeDbfBuf().copyFrom(m_pcPic->getRecoBuf());
 #endif
 
-#if NN_FILTER
-  if (cs.sps->getCNNLFEnabledFlag())
+#if NN_FILTERING_SET_0
+  if (cs.sps->getNnlfSet0EnabledFlag())
   {
     m_cCNNLF.PreCNNLFProcess(m_pcPic, cs, cs.slice->getCnnlfSliceParam());
   }
@@ -731,9 +732,9 @@ void DecLib::executeLoopFilters()
   {
     m_cSAO.SAOProcess( cs, cs.picture->getSAO() );
   }
-
-#if NN_FILTER
-  if (cs.sps->getCNNLFEnabledFlag())
+  
+#if NN_FILTERING_SET_0
+  if (cs.sps->getNnlfSet0EnabledFlag())
   {
     m_cCNNLF.CNNLFProcess(cs, cs.slice->getCnnlfSliceParam());
   }
@@ -1719,11 +1720,11 @@ void DecLib::xActivateParameterSets( const InputNALUnit nalu )
     pSlice->m_ccAlfFilterControl[0] = m_cALF.getCcAlfControlIdc(COMPONENT_Cb);
     pSlice->m_ccAlfFilterControl[1] = m_cALF.getCcAlfControlIdc(COMPONENT_Cr);
 
-#if NN_FILTER
-    if (sps->getCNNLFEnabledFlag())
+#if NN_FILTERING_SET_0
+    if (sps->getNnlfSet0EnabledFlag())
     {
-        const int maxDepth = floorLog2(sps->getMaxCUWidth()) - sps->getLog2MinCodingBlockSize();
-        m_cCNNLF.create(pps->getPicWidthInLumaSamples(), pps->getPicHeightInLumaSamples(), sps->getChromaFormatIdc(), sps->getMaxCUWidth(), sps->getMaxCUHeight(), maxDepth, sps->getBitDepths().recon);
+      const int maxDepth = floorLog2(sps->getMaxCUWidth()) - sps->getLog2MinCodingBlockSize();
+      m_cCNNLF.create(pps->getPicWidthInLumaSamples(), pps->getPicHeightInLumaSamples(), sps->getChromaFormatIdc(), sps->getMaxCUWidth(), sps->getMaxCUHeight(), maxDepth, sps->getBitDepths().recon, getModelPath());
     }
 #endif
 

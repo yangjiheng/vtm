@@ -31,19 +31,19 @@
  * THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-/** \file     EncCnnLoopFilter.h
+/** \file     EncNNFilterSet0.h
  \brief    estimation part of cnn loop filter class (header)
  */
 
 #ifndef __ENCCNNLOOPFILTER__
 #define __ENCCNNLOOPFILTER__
 
-#include "CommonLib/CnnLoopFilter.h"
+#include "CommonLib/NNFilterSet0.h"
 
-#if NN_FILTER
+#if NN_FILTERING_SET_0
 #include "CABACWriter.h"
 
-class EncCnnLoopFilter : public CnnLoopFilter
+class EncNNFilterSet0 : public NNFilterSet0
 {
 
 private:
@@ -55,12 +55,12 @@ private:
   const double           FracBitsScale = 1.0 / double( 1 << SCALE_BITS );
 
 public:
-  EncCnnLoopFilter();
-  virtual ~EncCnnLoopFilter() {}
+  EncNNFilterSet0();
+  virtual ~EncNNFilterSet0() {}
   void PreCNNLFProcess(Picture* pic, CodingStructure& cs);
   void CNNLFProcess( CodingStructure& cs, const double *lambdas, CnnlfSliceParam& cnnlfSliceParam );
   void initCABACEstimator( CABACEncoder* cabacEncoder, CtxCache* ctxCache, Slice* pcSlice );
-  void create( const int picWidth, const int picHeight, const ChromaFormat chromaFormatIDC, const int maxCUWidth, const int maxCUHeight, const int maxCUDepth, const int inputBitDepth[MAX_NUM_CHANNEL_TYPE], const int internalBitDepth[MAX_NUM_CHANNEL_TYPE]);
+  void create( const int picWidth, const int picHeight, const ChromaFormat chromaFormatIDC, const int maxCUWidth, const int maxCUHeight, const int maxCUDepth, const int inputBitDepth[MAX_NUM_CHANNEL_TYPE], const int internalBitDepth[MAX_NUM_CHANNEL_TYPE], std::string path);
   void destroy();
 
 private:
@@ -81,7 +81,6 @@ private:
   void copyCtuEnableFlag( uint8_t** ctuFlagsDst, uint8_t** ctuFlagsSrc, ChannelType channel );
   double xCalcSSD(const CPelBuf& refBuf, const CPelBuf& cmpBuf, ChannelType ch);
   int lengthTruncatedUnary(int symbol, int maxSymbol);
-
 };
 #endif
 #endif

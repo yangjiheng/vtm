@@ -530,6 +530,10 @@ void EncApp::xInitLibCfg()
     m_cEncLib.setNoChromaQpOffsetConstraintFlag(false);
   }
 
+#if NN_FILTERING_SET_0
+  m_cEncLib.setModelPath(m_ModelPath);
+#endif
+
   //====== Coding Structure ========
   m_cEncLib.setIntraPeriod                                       ( m_iIntraPeriod );
   m_cEncLib.setDecodingRefreshType                               ( m_iDecodingRefreshType );
@@ -1054,8 +1058,8 @@ void EncApp::xInitLibCfg()
   m_cEncLib.setForceSingleSplitThread                            ( m_forceSplitSequential );
 #endif
 
-#if NN_FILTER
-  m_cEncLib.setUseCNNLF                                          (m_cnnlf);
+#if NN_FILTERING_SET_0
+  m_cEncLib.setUseNnlfSet0                                       (m_nnlfSet0);
 #endif
 
   m_cEncLib.setUseALF                                            ( m_alf );
