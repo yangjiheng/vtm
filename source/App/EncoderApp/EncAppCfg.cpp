@@ -1140,6 +1140,9 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   ("SingleSignificanceMapContext",                    m_transformSkipContextEnabledFlag,                false, "Enable, for transform-skipped and transquant-bypassed TUs, the selection of a single significance map context variable for all coefficients (not valid in V1 profiles)")
   ("GolombRiceParameterAdaptation",                   m_persistentRiceAdaptationEnabledFlag,            false, "Enable the adaptation of the Golomb-Rice parameter over the course of each slice")
   ("AlignCABACBeforeBypass",                          m_cabacBypassAlignmentEnabledFlag,                false, "Align the CABAC engine to a defined fraction of a bit prior to coding bypass data. Must be 1 in high bit rate profile, 0 otherwise")
+#if NN_COMMON_SPS
+  ("NnlfOption",                                      m_nnlfOption,                                         0, "NN-based in-loop filter option (0:disable nnlf, 1: enable nnlf-0, 2: enable nnlf-1)")
+#endif
   ("SAO",                                             m_bUseSAO,                                         true, "Enable Sample Adaptive Offset")
   ("TestSAODisableAtPictureLevel",                    m_bTestSAODisableAtPictureLevel,                  false, "Enables the testing of disabling SAO at the picture level after having analysed all blocks")
   ("SaoEncodingRate",                                 m_saoEncodingRate,                                 0.75, "When >0 SAO early picture termination is enabled for luma and chroma")
@@ -2258,6 +2261,25 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
       }
     }
   }
+
+#if NN_COMMON_SPS
+  CHECK(m_nnlfOption != 0 && m_nnlfOption != 1 && m_nnlfOption != 2, "Undefined NN-based in-loop filter option");
+  m_nnlfSet0 = true;
+  m_nnlfSet1 = true;
+  if (m_nnlfOption == 0)
+  {
+    m_nnlf = false;
+    m_nnlfSet0 = false;
+    m_nnlfSet1 = false;
+  }
+  else
+  {
+    m_nnlf = true;
+    m_nnlfSet = m_nnlfOption - 1;
+    m_nnlfSet0 = m_nnlfSet == 0 ? true : false;
+    m_nnlfSet1 = m_nnlfSet == 1 ? true : false;
+  }
+#endif
 
   if ( m_alf )
   {
@@ -3993,7 +4015,9 @@ void EncAppCfg::xPrintParameter()
   msg( VERBOSE, "Tiles: %dx%d ", m_numTileCols, m_numTileRows );
   msg( VERBOSE, "Slices: %d ", m_numSlicesInPic);
   msg( VERBOSE, "MCTS:%d ", m_MCTSEncConstraint );
-
+#if NN_COMMON_SPS
+  msg(VERBOSE, "NnlfOption:%d ", m_nnlfOption);
+#endif
 #if NN_FILTERING_SET_0
   msg(VERBOSE, "NnlfSet0:%d ", m_nnlfSet0 ? 1 : 0);
 #endif

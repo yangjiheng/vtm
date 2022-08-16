@@ -1426,6 +1426,11 @@ void EncLib::xInitSPS( SPS& sps )
   sps.setALFEnabledFlag( m_alf );
   sps.setCCALFEnabledFlag( m_ccalf );
 
+#if NN_COMMON_SPS
+  sps.setNnlfEnabledFlag(m_nnlf);
+  sps.setNnlfSet(m_nnlfSet);
+#endif
+
 #if NN_FILTERING_SET_0
   sps.setNnlfSet0EnabledFlag(m_nnlfSet0);
 #endif

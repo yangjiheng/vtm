@@ -755,6 +755,11 @@ protected:
   bool        m_ccalf;
   int         m_ccalfQpThreshold;
 
+#if NN_COMMON_SPS
+  bool        m_nnlf;
+  uint32_t    m_nnlfSet;
+#endif
+
 #if NN_FILTERING_SET_0
   bool        m_nnlfSet0;                                     ///< Cnn Lopp Filter
 #endif
@@ -1976,6 +1981,11 @@ public:
   void         setCCALFQpThreshold( int b )                           { m_ccalfQpThreshold = b; }
   int          getCCALFQpThreshold()                            const { return m_ccalfQpThreshold; }
   
+#if NN_COMMON_SPS
+  void         setUseNnlf(bool b)                                     { m_nnlf = b; }
+  void         setUseNnlfSet(uint32_t ui)                             { m_nnlfSet = ui; }
+#endif
+
 #if NN_FILTERING_SET_0
   void         setUseNnlfSet0(bool b)                                 { m_nnlfSet0 = b; }
 #endif

@@ -1476,8 +1476,13 @@ private:
   static const int  m_winUnitY[NUM_CHROMA_FORMAT];
   ProfileTierLevel  m_profileTierLevel;
 
+#if NN_COMMON_SPS
+  bool              m_nnlfEnabledFlag;
+  uint32_t          m_nnlfSet;
+#endif
+
 #if NN_FILTERING_SET_0
-  bool              m_cnnlfEnabledFlag;
+  bool              m_nnlfSet0EnabledFlag;
 #endif
 
   bool              m_alfEnabledFlag;
@@ -1741,9 +1746,16 @@ public:
   void                    setSAOEnabledFlag(bool bVal)                                                    { m_saoEnabledFlag = bVal;                                                    }
   bool                    getSAOEnabledFlag() const                                                       { return m_saoEnabledFlag;                                                    }
 
+#if NN_COMMON_SPS
+  bool                    getNnlfEnabledFlag() const                                                      { return m_nnlfEnabledFlag; }
+  void                    setNnlfEnabledFlag(bool b)                                                      { m_nnlfEnabledFlag = b; }
+  uint32_t                getNnlfSet() const                                                              { return m_nnlfSet; }
+  void                    setNnlfSet(uint32_t ui)                                                         { m_nnlfSet = ui; }
+#endif
+
 #if NN_FILTERING_SET_0
-  bool                    getNnlfSet0EnabledFlag() const                                                  { return m_cnnlfEnabledFlag; }
-  void                    setNnlfSet0EnabledFlag(bool b)                                                  { m_cnnlfEnabledFlag = b; }
+  bool                    getNnlfSet0EnabledFlag() const                                                  { return m_nnlfSet0EnabledFlag; }
+  void                    setNnlfSet0EnabledFlag(bool b)                                                  { m_nnlfSet0EnabledFlag = b; }
 #endif
 
   bool                    getALFEnabledFlag() const                                                       { return m_alfEnabledFlag; }
