@@ -350,4 +350,26 @@ The loaded data are put into one binary file with all the patches inside. This f
 Finally, a sample program allows to visualize the resulting dumped patches.
 
 
+NN-filter control
+==================
+
+NN-filters are disabled by default (--NnlfOption=0).
+
+NN-filter set 0
+----------------------------------------------
+To activate NN-filter set 0, use --NnlfOption=1, or equivalently -c cfg/nn-based/NnlfOption\_1.cfg
+
+To specify a model path, use e.g. --ModelPath="models/", or equivalently -mp "models/". Note that model path should be specified at both encoder and decoder.
+
+
+NN-filter set 1
+----------------------------------------------
+To activate NN-filter set 1, use --NnlfOption=2, or equivalently -c cfg/nn-based/NnlfOption\_2.cfg
+
+To specify model paths, use e.g. following command lines. Note that model paths should be specified at both encoder and decoder.
+
+--NnlfSet1InterLumaModel="models/NnlfSet1_LumaCNNFilter_InterSlice_int16.sadl"
+--NnlfSet1InterChromaModel="models/NnlfSet1_ChromaCNNFilter_InterSlice_int16.sadl"
+--NnlfSet1IntraLumaModel="models/NnlfSet1_LumaCNNFilter_IntraSlice_int16.sadl"
+--NnlfSet1IntraChromaModel="models/NnlfSet1_ChromaCNNFilter_IntraSlice_int16.sadl"
 

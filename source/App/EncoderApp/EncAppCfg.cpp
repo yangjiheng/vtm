@@ -1423,8 +1423,8 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 #if NN_FILTERING_SET_1
   ( "NnlfSet1",                                       m_nnlfSet1,                                true, "NN-based loop filter set 1" )
   ( "NnlfSet1InferSizeBase",                          m_nnlfSet1InferSizeBase,                   128u, "Base inference size of NN-based loop filter set 1" )
-  ( "NnlfSet1InferSizeExtension",                     m_nnlfSet1InferSizeExtension,                8u,   "Extension of inference size of NN-based loop filter set 1" )
-  ( "NnlfSet1MaxNumParams",                           m_nnlfSet1MaxNumParams,                      3u,   "Number of conditional parameters of NN-based loop filter set 1" )
+  ( "NnlfSet1InferSizeExtension",                     m_nnlfSet1InferSizeExtension,                8u, "Extension of inference size of NN-based loop filter set 1" )
+  ( "NnlfSet1MaxNumParams",                           m_nnlfSet1MaxNumParams,                      3u, "Number of conditional parameters of NN-based loop filter set 1" )
   ( "NnlfSet1InterLumaModel",                         m_nnlfSet1InterLumaModelName,              string("models/NnlfSet1_LumaCNNFilter_InterSlice_int16.sadl"), "NnlfSet1 inter luma model name")
   ( "NnlfSet1InterChromaModel",                       m_nnlfSet1InterChromaModelName,            string("models/NnlfSet1_ChromaCNNFilter_InterSlice_int16.sadl"), "NnlfSet1 inter chroma model name")
   ( "NnlfSet1IntraLumaModel",                         m_nnlfSet1IntraLumaModelName,              string("models/NnlfSet1_LumaCNNFilter_IntraSlice_int16.sadl"), "NnlfSet1 intra luma model name")
@@ -4021,8 +4021,9 @@ void EncAppCfg::xPrintParameter()
 #if NN_FILTERING_SET_0
   msg(VERBOSE, "NnlfSet0:%d ", m_nnlfSet0 ? 1 : 0);
 #endif
-
+#if NN_FILTERING_SET_1
   msg( VERBOSE, "NNLFSET1:%d ", (m_nnlfSet1)?(1):(0));
+#endif
   msg( VERBOSE, "SAO:%d ", (m_bUseSAO)?(1):(0));
   msg( VERBOSE, "ALF:%d ", m_alf ? 1 : 0 );
   msg( VERBOSE, "CCALF:%d ", m_ccalf ? 1 : 0 );
