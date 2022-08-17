@@ -12,6 +12,7 @@ parser = argparse.ArgumentParser(prog='concatenate dataset', usage='create a glo
    concatenate_dataset.py --input_dir dir1 --input_dir dir2 --output_json pre_dataset.json
    concatenate_dataset.py --input_json pre_dataset.json --input_dir_encoder direnc1 --input_dir_encoder direnc2 --output_json dataset.json''')
 parser.add_argument("--input_dir_json", action="append", nargs='+', type=str, help="directory containing individual json files. Multiple options possible.")
+parser.add_argument("--dataset_range", type=str, default='', help="train or test dataset range (such as 0-1000), use all data by default")
 parser.add_argument("--input_json", action="store", nargs='?', type=str, help="input json database.")
 parser.add_argument("--input_dir_encoder", action="append", nargs='+', type=str, help="directory containing individual encoder log files or encoder cfg files. Multiple options possible.")
 parser.add_argument("--log_extension", default="log", action="store", nargs='?', type=str, help="encoder log extension")
@@ -26,6 +27,10 @@ if args.input_dir_json is not None:
     flat=[d for d1 in args.input_dir_json for d in d1]
     for d in flat:
         files = sorted(glob.glob(d+'/*.json'))
+        if args.dataset_range:
+            temp = args.dataset_range.split('-')
+            range_start, range_end = list(map(lambda x: int(x), temp))
+            files = files[range_start:range_end]
         print("Processing directory {}: {} files".format(d,len(files)))
         for f in files:
            with open(f, "r") as file:
