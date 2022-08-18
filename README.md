@@ -97,6 +97,12 @@ cd build
 cmake .. -DCMAKE_BUILD_TYPE=Debug
 ```
 
+When built in Unix-like environments, AVX512 is enabled by default for NN related code. Use the following commands to disable it (use SIMD instructions up to AVX2 instead).
+```bash
+cd build
+cmake .. -DCMAKE_BUILD_TYPE=Release -DNNLF_BUILD_WITH_AVX512=0
+```
+
 Then type
 ```bash
 make -j
