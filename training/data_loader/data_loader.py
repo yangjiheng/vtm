@@ -32,8 +32,19 @@ def readOne(patch_size,border_size,norm,fn,off,ctype):
          t = np.full((patch_size+2*border_size,patch_size+2*border_size),v,dtype='float32') 
          return t
     
-              
-  
+def getTypeComp(comp):
+    is_y_extracted = False
+    is_u_v_extracted = False
+    for comp_i in comp:
+        if '_Y' in comp_i:
+            is_y_extracted = True
+        if '_U' in comp_i or '_V' in comp_i:
+            is_u_v_extracted = True
+    if is_y_extracted and is_u_v_extracted:
+        return None
+    return is_u_v_extracted
+
+
 class DataLoader:
     normalizer_rec  = 1024.0
     normalizer_pred = 1024.0
@@ -83,7 +94,7 @@ class DataLoader:
              self.components.append("bs_Y")
              self.components.append("bs_U")
              self.components.append("bs_V")
-         if  'suffix_cu_average' in dcontent: 
+         if  'suffix_partition_cu_average' in dcontent: 
              self.suffix['partition_cu_average']=dcontent['suffix_partition_cu_average']    
              self.components.append("partition_cu_average_Y")
              self.components.append("partition_cu_average_U")
@@ -118,7 +129,9 @@ class DataLoader:
         psize=self.patch_size
         bsize=border_size
         # print(pinfo,d)
-        chroma_block=('_U' in comp[0] or '_V' in comp[0])
+        chroma_block=getTypeComp(comp)
+        if chroma_block is None:
+            raise AssertionError('The second argument of getPatchData contains strings ending with \'_Y\' and strings ending with \'_U\' or \'_V\', which is not allowed.')
         w=int(d['width'])
         h=int(d['height'])
         frame_size_Y=w*h
@@ -153,7 +166,7 @@ class DataLoader:
                     off+=frame_size_Y*nbb+(frame_size_Y*nbb)//4
                 v = readData(psize,bsize,norm,fn,off,b,h,w,x0,y0)
                 
-            elif 'rec_after_dbf' in c or 'rec_before_dbf' in c or 'pred' in c or 'cu_average' in c or 'bs' in c:
+            elif 'rec_after_dbf' in c or 'rec_before_dbf' in c or 'pred' in c or 'partition_cu_average' in c or 'bs' in c:
                 fn=d['dirname']+'/'+d['basename']+self.suffix[c[:-2]]
                 nbb=2 # 16 bits data
                 off=pinfo.frame_index*(frame_size_Y*nbb*3//2)
@@ -164,7 +177,7 @@ class DataLoader:
                 if   'rec_after_dbf' in c or 'rec_before_dbf' in c: norm = self.normalizer_rec
                 elif 'pred' in c :          norm = self.normalizer_pred
                 elif 'bs' in c :            norm = self.normalizer_bs
-                elif 'cu_average' in c :     norm = self.normalizer_cu_average
+                elif 'partition_cu_average' in c :     norm = self.normalizer_cu_average
                                
                 v = readData(psize,bsize,norm,fn,off,'uint16',h,w,x0,y0)                
                 

@@ -172,8 +172,8 @@ Note: a set of macros allows to enable/disable the data to be dumped/used.
 - basename\_pred.yuv: prediction (macro NNVC\_USE\_PRED): YUV format, 10bits
 - basename\_bs.yuv: boundaries strength (macro NNVC\_USE\_BS): YUV format, 10bits. Boundaries strength of the deblocking filter, normalize on 10 bits
 - basename\_partition\_cu\_average.yuv: partition information as cu average (macro NNVC\_USE\_PARTITION\_AS\_CU\_AVERAGE): YUV format, 10 bits. Contains the average of each CU.
-- basename\_qp.yuv: QP slice (macro NNVC\_USE\_QP): int32, binary format 
-- basename\_slicetype.yuv: slice type (macro NNVC\_USE\_SLICETYPE): int32, binary format 
+- basename\_qp.dat: QP slice (macro NNVC\_USE\_QP): int32, binary format 
+- basename\_slicetype.dat: slice type (macro NNVC\_USE\_SLICETYPE): int32, binary format 
 
 
 Json file 
