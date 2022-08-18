@@ -301,6 +301,22 @@ void EncNNFilterSet1::cnnFilterEncoder(Picture *pic, const double *lambdas)
   
   int numParams = cs.sps->getNnlfSet1MaxNumParams();
   
+#if BYPASS_INTER_SLICE
+  if (pcSlice->getSliceType() != I_SLICE)
+  {
+    for (int chal = 0; chal < numValidChannels; chal++)
+    {
+      const ChannelType chType = ChannelType( chal );
+      pcSlice->setNnlfSet1Mode(chType, 0);
+      for (int paramIdx = 0; paramIdx < numParams; paramIdx ++)
+      {
+        pcSlice->setNnScaleFlag(false, paramIdx, chType);
+      }
+    }
+    return;
+  }
+#endif
+  
   cnnFilterPicture(pic, numParams);
 
   double minCost[2]       = {MAX_DOUBLE, MAX_DOUBLE};

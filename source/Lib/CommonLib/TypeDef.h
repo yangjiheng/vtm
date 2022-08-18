@@ -94,6 +94,7 @@ using TypeSadl = float;
 #if NN_FILTERING_SET_1
 #define SCALE_NN_RESIDUE                                  1
 #define COMBINE_NN_WITH_LF                                1
+#define BYPASS_INTER_SLICE                                0 // only used for training data generation
 #endif
 
 #if SCALE_NN_RESIDUE
