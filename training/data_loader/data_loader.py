@@ -41,7 +41,7 @@ class DataLoader:
     normalizer_cu_average = 1024.0
     normalizer_org8bits = 256.0
     normalizer_org10bits = 1024.0
-    normalizer_qp   = 256.0
+    normalizer_qp   = 64.0
     components=[]
     database=None # contains the whole database
     patch_info=None # contains address of each patch in the database: dataset index, frame index in the dataset, patch_index in the frame
