@@ -703,6 +703,12 @@ protected:
   bool        m_bs2ModPOCAndType;
   bool        m_forceDecodeBitstream1;
 
+#if NN_COMMON_SPS
+  int         m_nnlfOption;
+  bool        m_nnlf;
+  uint32_t    m_nnlfSet;
+#endif
+
 #if NN_FILTERING_SET_0
   bool        m_nnlfSet0;                                     ///< CNN Loop Filter
 #endif

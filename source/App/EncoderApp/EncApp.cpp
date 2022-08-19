@@ -1058,6 +1058,11 @@ void EncApp::xInitLibCfg()
   m_cEncLib.setForceSingleSplitThread                            ( m_forceSplitSequential );
 #endif
 
+#if NN_COMMON_SPS
+  m_cEncLib.setUseNnlf                                           (m_nnlf);
+  m_cEncLib.setUseNnlfSet                                        (m_nnlfSet);
+#endif
+
 #if NN_FILTERING_SET_0
   m_cEncLib.setUseNnlfSet0                                       (m_nnlfSet0);
 #endif

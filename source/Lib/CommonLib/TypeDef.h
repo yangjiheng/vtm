@@ -53,6 +53,7 @@
 // clang-format off
 
 // used by both nn filter sets
+#define NN_COMMON_SPS                                     1
 #define NN_COMMON_API                                     1
 #define NN_FIXED_POINT_IMPLEMENTATION                     1
 

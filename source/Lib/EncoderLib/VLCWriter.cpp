@@ -1005,9 +1005,18 @@ void HLSWriter::codeSPS( const SPS* pcSPS )
     }
   }
 
+#if NN_COMMON_SPS
+  WRITE_FLAG(pcSPS->getNnlfEnabledFlag(), "sps_nnlf_enabled_flag");
+  if (pcSPS->getNnlfEnabledFlag())
+  {
+    WRITE_FLAG(pcSPS->getNnlfSet(), "sps_nnlf_set");
+  }
+#endif
 
 #if NN_FILTERING_SET_1
+#if !NN_COMMON_SPS
   WRITE_FLAG( pcSPS->getNnlfSet1EnabledFlag(),                                          "sps_nnlf_set1_enabled_flag" );
+#endif
   if (pcSPS->getNnlfSet1EnabledFlag())
   {
     WRITE_UVLC( pcSPS->getNnlfSet1InferSize(CNNLF_INFER_GRANULARITY_BASE),              "sps_nnlf_set1_infer_size_base" );
@@ -1023,7 +1032,7 @@ void HLSWriter::codeSPS( const SPS* pcSPS )
     WRITE_FLAG( pcSPS->getCCALFEnabledFlag(),                                            "sps_ccalf_enabled_flag" );
   }
 
-#if NN_FILTERING_SET_0
+#if NN_FILTERING_SET_0 && !NN_COMMON_SPS
   WRITE_FLAG(pcSPS->getNnlfSet0EnabledFlag() ? 1 : 0, "sps_nnlf_set0_enable_flag");
 #endif  
   

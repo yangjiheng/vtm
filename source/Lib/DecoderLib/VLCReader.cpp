@@ -1721,8 +1721,20 @@ void HLSyntaxReader::parseSPS(SPS* pcSPS)
     pcSPS->derivedChromaQPMappingTables();
   }
 
+#if NN_COMMON_SPS
+  READ_FLAG(uiCode, "sps_nnlf_enabled_flag");                          pcSPS->setNnlfEnabledFlag ( uiCode ? true : false );
+  if (pcSPS->getNnlfEnabledFlag())
+  {
+    READ_FLAG(uiCode, "sps_nnlf_set");                                 pcSPS->setNnlfSet ( uiCode);
+  }
+  pcSPS->setNnlfSet0EnabledFlag(pcSPS->getNnlfEnabledFlag() && pcSPS->getNnlfSet() == 0 ? true : false);
+  pcSPS->setNnlfSet1EnabledFlag(pcSPS->getNnlfEnabledFlag() && pcSPS->getNnlfSet() == 1 ? true : false);
+#endif
+
 #if NN_FILTERING_SET_1
+#if !NN_COMMON_SPS
   READ_FLAG( uiCode, "sps_nnlf_set1_enabled_flag" );                    pcSPS->setNnlfSet1EnabledFlag ( uiCode ? true : false );
+#endif
   if (pcSPS->getNnlfSet1EnabledFlag())
   {
     READ_UVLC( uiCode, "sps_nnlf_set1_infer_size_base" );
@@ -1746,7 +1758,7 @@ void HLSyntaxReader::parseSPS(SPS* pcSPS)
     pcSPS->setCCALFEnabledFlag(false);
   }
 
-#if NN_FILTERING_SET_0
+#if NN_FILTERING_SET_0 && !NN_COMMON_SPS
   READ_FLAG(uiCode, "sps_nnlf_set0_enable_flag");              pcSPS->setNnlfSet0EnabledFlag(uiCode == 1);
 #endif
 
