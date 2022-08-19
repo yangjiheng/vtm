@@ -12,22 +12,19 @@ class PatchInfo(NamedTuple):
     patch_y0: int
     
     
-def readData(patch_size,border_size,norm,fn,off,ctype,h,w,x0,y0):
+def readData(patch_size,border_size,norm,fn,off,nbb,ctype,h,w,x0,y0):
     t = np.zeros((patch_size+2*border_size,patch_size+2*border_size),dtype='float32') # implicit zeros padding
     with open(fn,"rb") as file:
-         frame = np.fromfile(file,dtype=ctype,count=h*w,offset=off).reshape(h,w)
          cropc = [ y0-border_size, y0+patch_size+border_size, x0-border_size, x0+patch_size+border_size ]
-         srcc = [max(cropc[0], 0), min(cropc[1], frame.shape[0]), max(cropc[2], 0), min(cropc[3], frame.shape[1])]
+         srcc = [max(cropc[0], 0), min(cropc[1], h), max(cropc[2], 0), min(cropc[3], w)]
          dstc = [srcc[0] - cropc[0], srcc[1] - cropc[0], srcc[2] - cropc[2], srcc[3] - cropc[2]]
-         t[dstc[0]:dstc[1], dstc[2]:dstc[3]] = frame[srcc[0]:srcc[1], srcc[2]:srcc[3]]
+         data_h = srcc[1] - srcc[0]
+         off += srcc[0]*w*nbb
+         data = np.fromfile(file,dtype=ctype,count=data_h*w,offset=off).reshape(data_h,w)
+         data = data[:, srcc[2]:srcc[3]]
+         t[dstc[0]:dstc[1], dstc[2]:dstc[3]] = data
          return t.astype('float32')/norm
     
-def readData2(tsize,norm,fn,off,ctype,w,x0):
-    with open(fn,"rb") as file:
-        t = np.fromfile(file,dtype=ctype,count=tsize*w,offset=off).reshape(tsize,w)
-        t = t[:, x0:x0 + tsize]
-        return t.astype('float32')/norm
- 
 def readOne(patch_size,border_size,norm,fn,off,ctype):
     with open(fn,"rb") as file:
          if ctype == 'int32':
@@ -133,7 +130,7 @@ class DataLoader:
                         continue
                     for y0 in range(nb_h):
                         for x0 in range(nb_w):
-                            self.patch_info.append(PatchInfo(didx,fidx,x0,y0))
+                            self.patch_info.append(PatchInfo(didx,fidx,1+x0,1+y0))
         else:
             for didx in range(len(self.database)):
                 d=self.database[didx]
@@ -168,12 +165,8 @@ class DataLoader:
             w//=2
             h//=2
         tsize=bsize+psize+bsize
-        if self.generate_type:
-            x0 = (pinfo.patch_x0+1)*psize-bsize
-            y0 = (pinfo.patch_y0+1)*psize-bsize
-        else:
-            x0 = pinfo.patch_x0*psize
-            y0 = pinfo.patch_y0*psize
+        x0 = pinfo.patch_x0*psize
+        y0 = pinfo.patch_y0*psize
         t = np.zeros((1,tsize,tsize,len(comp)),dtype='float32')
         
         for idx, c in enumerate(comp):
@@ -195,11 +188,7 @@ class DataLoader:
                     off+=frame_size_Y*nbb                  
                 elif c == 'org_V': 
                     off+=frame_size_Y*nbb+(frame_size_Y*nbb)//4
-                if self.generate_type:
-                    off+= y0*w*nbb                  
-                    v = readData2(tsize,norm,fn,off,b,w,x0)
-                else:
-                    v = readData(psize,bsize,norm,fn,off,b,h,w,x0,y0)
+                v = readData(psize,bsize,norm,fn,off,nbb,b,h,w,x0,y0)
                 
             elif 'rec_after_dbf' in c or 'rec_before_dbf' in c or 'pred' in c or 'cu_average' in c or 'bs' in c:
                 fn=d['dirname']+'/'+d['basename']+self.suffix[c[:-2]]
@@ -209,17 +198,12 @@ class DataLoader:
                     off+=frame_size_Y*nbb
                 elif '_V' in c: 
                     off+=frame_size_Y*nbb+(frame_size_Y*nbb)//4
-                if self.generate_type:
-                    off+= y0*w*nbb
                 if   'rec_after_dbf' in c or 'rec_before_dbf' in c: norm = self.normalizer_rec
                 elif 'pred' in c :          norm = self.normalizer_pred
                 elif 'bs' in c :            norm = self.normalizer_bs
                 elif 'cu_average' in c :     norm = self.normalizer_cu_average
-                     
-                if self.generate_type:
-                    v = readData2(tsize,norm,fn,off,'uint16',w,x0)
-                else:
-                    v = readData(psize,bsize,norm,fn,off,'uint16',h,w,x0,y0)
+                               
+                v = readData(psize,bsize,norm,fn,off,nbb,'uint16',h,w,x0,y0)
                 
             elif c == 'qp_slice':
                 fn=d['dirname']+'/'+d['basename']+self.suffix['qp_slice']
