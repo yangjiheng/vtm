@@ -55,7 +55,7 @@ class DataLoader:
     suffix={} # suffix for each file
     
     # patch_size in luma sample
-    def __init__(self, jsonfile, patch_size, poc_list, generate_type = 0, qp_filter=-1, slice_type_filter=-1):
+    def __init__(self, jsonfile, patch_size, poc_list, generate_type, qp_filter=-1, slice_type_filter=-1):
         self.generate_type=generate_type
         if self.generate_type == 0:
             self.normalizer_rec  = 1023.0

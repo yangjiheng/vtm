@@ -20,11 +20,11 @@ parser.add_argument("--components", action="store", nargs='?', type=str, help="c
 parser.add_argument("--nb_patches", action="store", default=1, nargs='?', type=int, help="nb patches to extract, nb_patches=-1 means extracting all patches")
 parser.add_argument("--output_file", action="store", nargs='?', type=str, help="output binary file (patches in float format)")
 parser.add_argument('--random_sample', type=int, default=1, help='whether to sample randomly')
-parser.add_argument('--generate_type', type=int, default=0, help='0 ~ using some specifications for the data loading of JVET-AA0088; 1 ~ using some specifications for the data loading of JVET-A0111')
+parser.add_argument('--generate_type', type=int, help='0 ~ using some specifications for the data loading of NN-based loop filter set 0; 1 ~ using some specifications for the data loading of NN-based loop filter set 1', required=True)
 args = parser.parse_args()
 
 
-dl=data_loader.DataLoader(args.input_json,args.patch_size,args.poc_list,generate_type=args.generate_type)
+dl=data_loader.DataLoader(args.input_json,args.patch_size,args.poc_list,args.generate_type)
 
 print("Nb samples available: {}".format(dl.nb_patches()))
 print("Available components: {}".format(dl.components))
