@@ -188,6 +188,9 @@ public:
   void ccAlfFilter( Slice *pcSlice );
   void dpb_parameters(int maxSubLayersMinus1, bool subLayerInfoFlag, SPS *pcSPS);
 private:
+#if NN_FILTERING_SET_0
+  void cnnlf(CnnlfSliceParam& cnnlfSliceParam);
+#endif
 
 protected:
   bool  xMoreRbspData();

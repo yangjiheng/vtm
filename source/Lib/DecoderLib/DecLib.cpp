@@ -192,6 +192,19 @@ bool tryDecodePicture( Picture* pcEncPic, const int expectedPoc, const std::stri
                 }
                 else
                 {
+#if NN_FILTERING_SET_0              
+                  if (pic->cs->sps->getNnlfSet0EnabledFlag())
+                  {
+                    for (int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++)
+                    {
+                      std::copy(pic->getCnnlfCtuEnableFlag()[compIdx].begin(), pic->getCnnlfCtuEnableFlag()[compIdx].end(), pcEncPic->getCnnlfCtuEnableFlag()[compIdx].begin());
+                    }
+                    for (int i = 0; i < pic->slices.size(); i++)
+                    {
+                      pcEncPic->slices[i]->getCnnlfSliceParam() = pic->slices[i]->getCnnlfSliceParam();
+                    }
+                  }
+#endif
                 if ( pic->cs->sps->getSAOEnabledFlag() )
                 {
                   pcEncPic->copySAO( *pic, 0 );
@@ -490,6 +503,9 @@ void DecLib::create()
 {
   m_apcSlicePilot = new Slice;
   m_uiSliceSegmentIdx = 0;
+#if NN_FILTERING_SET_1
+  m_pcNNFilterSet1 = new NNFilterSet1;
+#endif
 }
 
 void DecLib::destroy()
@@ -502,7 +518,14 @@ void DecLib::destroy()
     delete m_dci;
     m_dci = NULL;
   }
-
+#if NN_FILTERING_SET_1
+  if (m_pcNNFilterSet1)
+  {
+    m_pcNNFilterSet1->destroy();
+    delete m_pcNNFilterSet1;
+    m_pcNNFilterSet1 = NULL;
+  }
+#endif
   m_cSliceDecoder.destroy();
 }
 
@@ -536,6 +559,9 @@ void DecLib::deletePicBuffer ( )
   }
   m_cALF.destroy();
   m_cSAO.destroy();
+#if NN_FILTERING_SET_0
+  m_cCNNLF.destroy();
+#endif
   m_cLoopFilter.destroy();
 #if JVET_J0090_MEMORY_BANDWITH_MEASURE
   m_cacheModel.reportSequence( );
@@ -618,6 +644,14 @@ void DecLib::executeLoopFilters()
   m_pcPic->cs->slice->startProcessingTimer();
 
   CodingStructure& cs = *m_pcPic->cs;
+  
+#if NN_FILTERING_SET_1
+  if (cs.sps->getNnlfSet1EnabledFlag())
+  {
+    m_pcNNFilterSet1->create(cs.pcv->lumaWidth, cs.pcv->lumaHeight, cs.pcv->chrFormat, cs.sps->getNnlfSet1MaxNumParams());
+    m_pcNNFilterSet1->init(getNnlfSet1InterLumaModelName(), getNnlfSet1InterChromaModelName(), getNnlfSet1IntraLumaModelName(), getNnlfSet1IntraChromaModelName());
+  }
+#endif
 
   if (cs.sps->getUseLmcs() && cs.picHeader->getLmcsEnabledFlag())
   {
@@ -657,11 +691,19 @@ void DecLib::executeLoopFilters()
       m_cReshaper.setRecReshaped(false);
       m_cSAO.setReshaper(&m_cReshaper);
   }
+  
 #if NNVC_USE_BS
   m_pcPic->getBsMapBuf().fill(0);
 #endif
 #if NNVC_USE_REC_BEFORE_DBF
   m_pcPic->getRecBeforeDbfBuf().copyFrom(m_pcPic->getRecoBuf());
+#endif
+
+#if NN_FILTERING_SET_0
+  if (cs.sps->getNnlfSet0EnabledFlag())
+  {
+    m_cCNNLF.PreCNNLFProcess(m_pcPic, cs, cs.slice->getCnnlfSliceParam());
+  }
 #endif
 
   // deblocking filter
@@ -670,11 +712,34 @@ void DecLib::executeLoopFilters()
   m_pcPic->getRecAfterDbfBuf().copyFrom(m_pcPic->getRecoBuf());
 #endif
   CS::setRefinedMotionField(cs);
+  
+#if COMBINE_NN_WITH_LF && !FUSE_NN_AND_LF
+  if (cs.sps->getNnlfSet1EnabledFlag())
+  {
+    m_pcPic->getRecoBuf().copyFrom(m_pcPic->getRecBeforeDbfBuf());
+  }
+#endif
+  
+  //CNN filter
+#if NN_FILTERING_SET_1
+  if (cs.sps->getNnlfSet1EnabledFlag())
+  {
+    m_pcNNFilterSet1->cnnFilter(m_pcPic);
+  }
+#endif
+  
   if( cs.sps->getSAOEnabledFlag() )
   {
     m_cSAO.SAOProcess( cs, cs.picture->getSAO() );
   }
-
+  
+#if NN_FILTERING_SET_0
+  if (cs.sps->getNnlfSet0EnabledFlag())
+  {
+    m_cCNNLF.CNNLFProcess(cs, cs.slice->getCnnlfSliceParam());
+  }
+#endif
+  
   if( cs.sps->getALFEnabledFlag() )
   {
     m_cALF.getCcAlfFilterParam() = cs.slice->m_ccAlfFilterParam;
@@ -1654,6 +1719,15 @@ void DecLib::xActivateParameterSets( const InputNALUnit nalu )
     }
     pSlice->m_ccAlfFilterControl[0] = m_cALF.getCcAlfControlIdc(COMPONENT_Cb);
     pSlice->m_ccAlfFilterControl[1] = m_cALF.getCcAlfControlIdc(COMPONENT_Cr);
+
+#if NN_FILTERING_SET_0
+    if (sps->getNnlfSet0EnabledFlag())
+    {
+      const int maxDepth = floorLog2(sps->getMaxCUWidth()) - sps->getLog2MinCodingBlockSize();
+      m_cCNNLF.create(pps->getPicWidthInLumaSamples(), pps->getPicHeightInLumaSamples(), sps->getChromaFormatIdc(), sps->getMaxCUWidth(), sps->getMaxCUHeight(), maxDepth, sps->getBitDepths().recon, getModelPath());
+    }
+#endif
+
   }
   else
   {

@@ -178,6 +178,9 @@ void  EncGOP::create()
 {
   m_bLongtermTestPictureHasBeenCoded = 0;
   m_bLongtermTestPictureHasBeenCoded2 = 0;
+#if NN_FILTERING_SET_1
+  m_pcNNFilterSet1 =  new EncNNFilterSet1;
+#endif
 }
 
 void  EncGOP::destroy()
@@ -202,6 +205,14 @@ void  EncGOP::destroy()
     delete m_picOrig;
     m_picOrig = NULL;
   }
+#if NN_FILTERING_SET_1
+  if (m_pcNNFilterSet1)
+  {
+    m_pcNNFilterSet1->destroy();
+    delete m_pcNNFilterSet1;
+    m_pcNNFilterSet1 = NULL;
+  }
+#endif
 }
 
 void EncGOP::init ( EncLib* pcEncLib )
@@ -215,12 +226,21 @@ void EncGOP::init ( EncLib* pcEncLib )
   m_pcLoopFilter         = pcEncLib->getLoopFilter();
   m_pcSAO                = pcEncLib->getSAO();
   m_pcALF                = pcEncLib->getALF();
+
+#if NN_FILTERING_SET_0
+  m_pcCNNLF              = pcEncLib->getCNNLF();
+#endif
+
   m_pcRateCtrl           = pcEncLib->getRateCtrl();
   ::memset(m_lastBPSEI, 0, sizeof(m_lastBPSEI));
   ::memset(m_totalCoded, 0, sizeof(m_totalCoded));
   m_HRD                = pcEncLib->getHRD();
 
   m_AUWriterIf = pcEncLib->getAUWriterIf();
+  
+#if NN_FILTERING_SET_1
+  m_pcNNFilterSet1->create(m_pcCfg->getSourceWidth(), m_pcCfg->getSourceHeight(), m_pcCfg->getChromaFormatIdc(), m_pcCfg->getNnlfSet1MaxNumParams());
+#endif
 
 #if WCG_EXT
   if (m_pcCfg->getLmcs())
@@ -2730,6 +2750,15 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
     }
 #endif
 #endif
+
+#if NN_FILTERING_SET_0
+    if (pcSlice->getSPS()->getNnlfSet0EnabledFlag())
+    {
+      pcPic->resizeCnnlfCtuEnableFlag(numberOfCtusInFrame);
+      std::memset(pcSlice->getCnnlfSliceParam().enabledFlag, false, sizeof(pcSlice->getCnnlfSliceParam().enabledFlag));
+    }
+#endif
+
     if (pcSlice->getSPS()->getSAOEnabledFlag())
     {
       pcPic->resizeSAO( numberOfCtusInFrame, 0 );
@@ -2744,6 +2773,10 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
       pcPic->resizeAlfCtbFilterIndex(numberOfCtusInFrame);
     }
 
+#if NN_FILTERING_SET_1
+    pcPic->resizeNnlfSet1ParamIdx( pcPic->cs->pcv->sizeInNnlfSet1InferSize );
+#endif
+    
     bool decPic = false;
     bool encPic = false;
     // test if we can skip the picture entirely or decode instead of encoding
@@ -2916,9 +2949,28 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
               const uint32_t height = (yPos + pcv.maxCUHeight > pcv.lumaHeight) ? (pcv.lumaHeight - yPos) : pcv.maxCUHeight;
               const UnitArea area(cs.area.chromaFormat, Area(xPos, yPos, width, height));
               cs.getRecoBuf(area).get(COMPONENT_Y).rspSignal(m_pcReshaper->getInvLUT());
+#if NNVC_USE_PARTITION_AS_CU_AVERAGE
+              pcPic->getCuAverageBuf(area).get(COMPONENT_Y).rspSignal(m_pcReshaper->getInvLUT());
+#endif
             }
           }
         }
+        
+#if NNVC_USE_PRED
+        uint64_t culength=cs.cus.size();
+        for(uint64_t n=0;n<culength;n++)
+        {
+          CodingUnit* cu=cs.cus.at(n);
+          if (cu->slice->getLmcsEnabledFlag())
+          {
+            if (((cu->predMode == MODE_INTRA || cu->predMode == MODE_IBC) && cu->chType != CHANNEL_TYPE_CHROMA) || (cu->predMode == MODE_INTER && m_pcReshaper->getCTUFlag() && cu->firstPU->ciipFlag))
+            {
+              pcPic->getPredBufCustom(cu->block(COMPONENT_Y)).rspSignal(m_pcReshaper->getInvLUT());
+            }
+          }
+        }
+#endif
+        
         m_pcReshaper->setRecReshaped(false);
 
         if(m_pcCfg->getGopBasedTemporalFilterEnabled())
@@ -2986,9 +3038,45 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
           }
         }
       }
+      
+#if NNVC_USE_BS
+      pcPic->getBsMapBuf().fill(0);
+#endif
+      
+#if NNVC_USE_REC_BEFORE_DBF
+      pcPic->getRecBeforeDbfBuf().copyFrom(pcPic->getRecoBuf());
+#endif
+  
+#if NN_FILTERING_SET_0
+      if (pcSlice->getSPS()->getNnlfSet0EnabledFlag())
+      {
+        m_pcCNNLF->PreCNNLFProcess(pcPic, cs);
+      }
+#endif
+
       m_pcLoopFilter->loopFilterPic( cs );
+      
+#if NNVC_USE_REC_AFTER_DBF
+      pcPic->getRecAfterDbfBuf().copyFrom(pcPic->getRecoBuf());
+#endif
 
       CS::setRefinedMotionField(cs);
+      
+#if COMBINE_NN_WITH_LF && !FUSE_NN_AND_LF
+      if ( cs.sps->getNnlfSet1EnabledFlag() )
+      {
+        pcPic->getRecoBuf().copyFrom(pcPic->getRecBeforeDbfBuf());
+      }
+#endif
+      
+#if NN_FILTERING_SET_1
+      if ( cs.sps->getNnlfSet1EnabledFlag() )
+      {
+        m_pcNNFilterSet1->init(m_pcEncLib->getNnlfSet1InterLumaModelName(), m_pcEncLib->getNnlfSet1InterChromaModelName(), m_pcEncLib->getNnlfSet1IntraLumaModelName(), m_pcEncLib->getNnlfSet1IntraChromaModelName());
+        m_pcNNFilterSet1->initCABACEstimator( m_pcEncLib->getCABACEncoder(), m_pcEncLib->getCtxCache(), pcSlice );
+        m_pcNNFilterSet1->cnnFilterEncoder(pcPic, pcSlice->getLambdas());
+      }
+#endif
 
       if( pcSlice->getSPS()->getSAOEnabledFlag() )
       {
@@ -3019,6 +3107,19 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
 
         }
       }
+      
+#if NN_FILTERING_SET_0
+      if (pcSlice->getSPS()->getNnlfSet0EnabledFlag())
+      {
+        CnnlfSliceParam cnnlfSliceParam;
+        m_pcCNNLF->initCABACEstimator(m_pcEncLib->getCABACEncoder(), m_pcEncLib->getCtxCache(), pcSlice);
+        m_pcCNNLF->CNNLFProcess(cs, pcSlice->getLambdas(), cnnlfSliceParam);
+        for (int s = 0; s < uiNumSliceSegments; s++)
+        {
+          pcPic->slices[s]->setCnnlfSliceParam(cnnlfSliceParam);
+        }
+      }
+#endif
 
       if( pcSlice->getSPS()->getALFEnabledFlag() )
       {

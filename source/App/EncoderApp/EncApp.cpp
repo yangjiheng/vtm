@@ -243,6 +243,12 @@ void EncApp::xInitLibCfg()
   }
   vps.setProfileTierLevel(ptls);
   vps.setVPSExtensionFlag                                        ( false );
+#if NN_FILTERING_SET_1
+  m_cEncLib.setNnlfSet1InterLumaModelName                        (m_nnlfSet1InterLumaModelName);
+  m_cEncLib.setNnlfSet1InterChromaModelName                      (m_nnlfSet1InterChromaModelName);
+  m_cEncLib.setNnlfSet1IntraLumaModelName                        (m_nnlfSet1IntraLumaModelName);
+  m_cEncLib.setNnlfSet1IntraChromaModelName                      (m_nnlfSet1IntraChromaModelName);
+#endif
   m_cEncLib.setProfile                                           ( m_profile);
   m_cEncLib.setLevel                                             ( m_levelTier, m_level);
   m_cEncLib.setFrameOnlyConstraintFlag                           ( m_frameOnlyConstraintFlag);
@@ -523,6 +529,10 @@ void EncApp::xInitLibCfg()
     m_cEncLib.setNoLmcsConstraintFlag(false);
     m_cEncLib.setNoChromaQpOffsetConstraintFlag(false);
   }
+
+#if NN_FILTERING_SET_0
+  m_cEncLib.setModelPath(m_ModelPath);
+#endif
 
   //====== Coding Structure ========
   m_cEncLib.setIntraPeriod                                       ( m_iIntraPeriod );
@@ -1047,6 +1057,16 @@ void EncApp::xInitLibCfg()
   m_cEncLib.setNumSplitThreads                                   ( m_numSplitThreads );
   m_cEncLib.setForceSingleSplitThread                            ( m_forceSplitSequential );
 #endif
+
+#if NN_COMMON_SPS
+  m_cEncLib.setUseNnlf                                           (m_nnlf);
+  m_cEncLib.setUseNnlfSet                                        (m_nnlfSet);
+#endif
+
+#if NN_FILTERING_SET_0
+  m_cEncLib.setUseNnlfSet0                                       (m_nnlfSet0);
+#endif
+
   m_cEncLib.setUseALF                                            ( m_alf );
 #if JVET_T0064
   m_cEncLib.setALFStrength                                       (m_alfStrength);
@@ -1055,6 +1075,12 @@ void EncApp::xInitLibCfg()
 #endif
   m_cEncLib.setUseCCALF                                          ( m_ccalf );
   m_cEncLib.setCCALFQpThreshold                                  ( m_ccalfQpThreshold );
+#if NN_FILTERING_SET_1
+  m_cEncLib.setUseNnlfSet1                                       (m_nnlfSet1);
+  m_cEncLib.setNnlfSet1InferSizeBase                             (m_nnlfSet1InferSizeBase);
+  m_cEncLib.setNnlfSet1InferSizeExtension                        (m_nnlfSet1InferSizeExtension);
+  m_cEncLib.setNnlfSet1MaxNumParams                              (m_nnlfSet1MaxNumParams);
+#endif
   m_cEncLib.setLmcs                                              ( m_lmcsEnabled );
   m_cEncLib.setReshapeSignalType                                 ( m_reshapeSignalType );
   m_cEncLib.setReshapeIntraCMD                                   ( m_intraCMD );

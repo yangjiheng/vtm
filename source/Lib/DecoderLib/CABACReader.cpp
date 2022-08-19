@@ -143,7 +143,63 @@ void CABACReader::coding_tree_unit( CodingStructure& cs, const UnitArea& area, i
   cs.modeType = partitioner.modeType = MODE_TYPE_ALL;
 
 
+#if NN_FILTERING_SET_0
+  for (int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++)
+  {
+    readCnnlfCtuEnableFlag(cs, ctuRsAddr, compIdx);
+  }
+#endif
+
   sao( cs, ctuRsAddr );
+#if NN_FILTERING_SET_1
+  if ( cs.sps->getNnlfSet1EnabledFlag() && ctuRsAddr == 0)
+  {
+    for( int chal = 0; chal < MAX_NUM_CHANNEL_TYPE; chal++ )
+    {
+      NnlfSet1InferGranularity nnlfSet1InferGranularity = cs.slice->getNnlfSet1InferGranularity(ChannelType(chal));
+      uint8_t* nnlfSet1ParamIdx = cs.slice->getPic()->getNnlfSet1ParamIdx( nnlfSet1InferGranularity, chal );
+      uint8_t sliceNnlfSet1Mode = cs.slice->getNnlfSet1Mode(ChannelType(chal));
+      int numParams = cs.sps->getNnlfSet1MaxNumParams();
+      for( int unitIdx = 0; unitIdx < cs.pcv->sizeInNnlfSet1InferSize[nnlfSet1InferGranularity]; unitIdx++ )
+      {
+        if (sliceNnlfSet1Mode < numParams + 1)
+        {
+          nnlfSet1ParamIdx[unitIdx] = sliceNnlfSet1Mode;
+          continue;
+        }
+        bool useNnlfSet1, useFirstParam = false;
+        useNnlfSet1 = m_BinDecoder.decodeBin( Ctx::nnlfSet1ParamIdx( chal * 2 + 0 ) );
+        if (numParams == 1)
+        {
+          nnlfSet1ParamIdx[unitIdx] = useNnlfSet1 ? 1 : 0;
+        }
+        else if (!useNnlfSet1)
+        {
+          nnlfSet1ParamIdx[unitIdx] = 0;
+        }
+        else
+        {
+          useFirstParam = m_BinDecoder.decodeBin( Ctx::nnlfSet1ParamIdx( chal * 2 + 1 ) );
+          if (numParams == 2)
+          {
+            nnlfSet1ParamIdx[unitIdx] = useFirstParam ? 1 : 2;
+          }
+          else if (useFirstParam)
+          {
+            nnlfSet1ParamIdx[unitIdx] = 1;
+          }
+          else
+          {
+            uint32_t nnlfSet1ParamIdxMinus2 = 0;
+            xReadTruncBinCode(nnlfSet1ParamIdxMinus2, numParams - 1);
+            nnlfSet1ParamIdx[unitIdx] = nnlfSet1ParamIdxMinus2 + 2;
+          }
+        }
+
+      }
+    }
+  }
+#endif
   if (cs.sps->getALFEnabledFlag() && (cs.slice->getTileGroupAlfEnabledFlag(COMPONENT_Y)))
   {
     const PreCalcValues& pcv = *cs.pcv;
@@ -239,6 +295,46 @@ void CABACReader::coding_tree_unit( CodingStructure& cs, const UnitArea& area, i
   DTRACE     (                 g_trace_ctx, D_QP_PER_CTU, " %3d",           qps[CH_L] - cs.slice->getSliceQpBase() );
 
 }
+
+#if NN_FILTERING_SET_0
+void CABACReader::readCnnlfCtuEnableFlag(CodingStructure& cs, uint32_t ctuRsAddr, const int compIdx)
+{
+  CnnlfSliceParam& cnnlfSliceParam = cs.slice->getCnnlfSliceParam();
+  if (cs.sps->getNnlfSet0EnabledFlag() && cnnlfSliceParam.enabledFlag[compIdx])
+  {
+    const PreCalcValues& pcv = *cs.pcv;
+    int                 frame_width_in_ctus = pcv.widthInCtus;
+    int                 ry = ctuRsAddr / frame_width_in_ctus;
+    int                 rx = ctuRsAddr - ry * frame_width_in_ctus;
+    const Position      pos(rx * cs.pcv->maxCUWidth, ry * cs.pcv->maxCUHeight);
+    const uint32_t      curSliceIdx = cs.slice->getIndependentSliceIdx();
+    const uint32_t      curTileIdx = cs.pps->getTileIdx(pos); 
+    bool                leftAvail = cs.getCURestricted(pos.offset(-(int)pcv.maxCUWidth, 0), pos, curSliceIdx, curTileIdx, CH_L) ? true : false;
+    bool                aboveAvail = cs.getCURestricted(pos.offset(0, -(int)pcv.maxCUHeight), pos, curSliceIdx, curTileIdx, CH_L) ? true : false;
+
+    int leftCTUAddr = leftAvail ? ctuRsAddr - 1 : -1;
+    int aboveCTUAddr = aboveAvail ? ctuRsAddr - frame_width_in_ctus : -1;
+
+    if (cnnlfSliceParam.enabledFlag[compIdx])
+    {
+      uint8_t* ctbCnnlfFlag = cs.slice->getPic()->getCnnlfCtuEnableFlag(compIdx);
+      if (cnnlfSliceParam.frameCtrlFlag[toChannelType((ComponentID)compIdx)] >= 1
+        && cnnlfSliceParam.frameCtrlFlag[toChannelType((ComponentID)compIdx)] <= 4)
+      {
+        ctbCnnlfFlag[ctuRsAddr] = 1;
+      }
+      else
+      {
+        int ctx = 0;
+        ctx += leftCTUAddr > -1 ? (ctbCnnlfFlag[leftCTUAddr] ? 1 : 0) : 0;
+        ctx += aboveCTUAddr > -1 ? (ctbCnnlfFlag[aboveCTUAddr] ? 1 : 0) : 0;
+        RExt__DECODER_DEBUG_BIT_STATISTICS_CREATE_SET(STATS__CABAC_BITS__CNNLF);
+        ctbCnnlfFlag[ctuRsAddr] = m_BinDecoder.decodeBin(Ctx::ctbCnnlfFlag(compIdx * 3 + ctx));
+      }
+    }
+  }
+}
+#endif
 
 void CABACReader::readAlfCtuFilterIndex(CodingStructure& cs, unsigned ctuRsAddr)
 {

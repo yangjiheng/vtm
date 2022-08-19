@@ -17,7 +17,7 @@ parser.add_argument('--poc_list', nargs="*", type=int, default=[], help='pocs of
 parser.add_argument("--patch_size", action="store", nargs='?', default=128, type=int, help="patch size to extract")
 parser.add_argument("--border_size", action="store", nargs='?', default=0, type=int, help="border size of the patch")
 parser.add_argument("--components", action="store", nargs='?', type=str, help="comma separated list of components to put in each patch")
-parser.add_argument("--nb_patches", action="store", default=1, nargs='?', type=int, help="nb patches to extract")
+parser.add_argument("--nb_patches", action="store", default=1, nargs='?', type=int, help="nb patches to extract, nb_patches=-1 means extracting all patches")
 parser.add_argument("--output_file", action="store", nargs='?', type=str, help="output binary file (patches in float format)")
 parser.add_argument('--random_sample', type=int, default=1, help='whether to sample randomly')
 args = parser.parse_args()
@@ -27,6 +27,9 @@ dl=data_loader.DataLoader(args.input_json,args.patch_size,args.poc_list)
 
 print("Nb samples available: {}".format(dl.nb_patches()))
 print("Available components: {}".format(dl.components))
+
+if args.nb_patches == -1:
+  args.nb_patches = dl.nb_patches()
 
 if args.components is None:
     sys.exit("Please choose components to use")

@@ -1,6 +1,8 @@
 # executable
 set( EXE_NAME DecoderAnalyserApp )
 
+include_directories(../../../sadl)
+
 # get source files
 file( GLOB SRC_FILES "../DecoderApp/*.cpp" )
 

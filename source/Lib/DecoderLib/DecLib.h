@@ -55,6 +55,14 @@
 #include "CommonLib/Unit.h"
 #include "CommonLib/Reshape.h"
 
+#if NN_FILTERING_SET_0
+#include "CommonLib/NNFilterSet0.h"
+#endif
+
+#if NN_FILTERING_SET_1
+#include "CommonLib/NNFilterSet1.h"
+#endif
+
 class InputNALUnit;
 
 //! \ingroup DecoderLib
@@ -68,6 +76,12 @@ bool tryDecodePicture( Picture* pcPic, const int expectedPoc, const std::string&
 class DecLib
 {
 private:
+#if NN_FILTERING_SET_1
+  std::string             m_nnlfSet1InterLumaModelName;                      ///<inter luma nnlfSet1 model
+  std::string             m_nnlfSet1InterChromaModelName;                    ///<inter chroma nnlfSet1 model
+  std::string             m_nnlfSet1IntraLumaModelName;                      ///<intra luma nnlfSet1 model
+  std::string             m_nnlfSet1IntraChromaModelName;                    ///<inra chroma nnlfSet1 model
+#endif
   int                     m_iMaxRefPicNum;
   bool m_isFirstGeneralHrd;
   GeneralHrdParams        m_prevGeneralHrdParams;
@@ -112,8 +126,17 @@ private:
   LoopFilter              m_cLoopFilter;
   SampleAdaptiveOffset    m_cSAO;
   AdaptiveLoopFilter      m_cALF;
+
+#if NN_FILTERING_SET_0
+  NNFilterSet0            m_cCNNLF;
+  std::string             m_ModelPath;                        ///< model path
+#endif
+
   Reshape                 m_cReshaper;                        ///< reshaper class
   HRD                     m_HRD;
+#if NN_FILTERING_SET_1
+  NNFilterSet1*           m_pcNNFilterSet1;
+#endif
   // decoder side RD cost computation
   RdCost                  m_cRdCost;                      ///< RD cost computation class
 #if JVET_J0090_MEMORY_BANDWITH_MEASURE
@@ -209,6 +232,17 @@ public:
 
   void  create  ();
   void  destroy ();
+  
+#if NN_FILTERING_SET_1
+  std::string      getNnlfSet1InterLumaModelName()                { return m_nnlfSet1InterLumaModelName;   }
+  std::string      getNnlfSet1InterChromaModelName()              { return m_nnlfSet1InterChromaModelName; }
+  std::string      getNnlfSet1IntraLumaModelName()                { return m_nnlfSet1IntraLumaModelName;   }
+  std::string      getNnlfSet1IntraChromaModelName()              { return m_nnlfSet1IntraChromaModelName; }
+  void             setNnlfSet1InterLumaModelName(std::string s)   { m_nnlfSet1InterLumaModelName = s;      }
+  void             setNnlfSet1InterChromaModelName(std::string s) { m_nnlfSet1InterChromaModelName = s;    }
+  void             setNnlfSet1IntraLumaModelName(std::string s)   { m_nnlfSet1IntraLumaModelName = s;      }
+  void             setNnlfSet1IntraChromaModelName(std::string s) { m_nnlfSet1IntraChromaModelName = s;    }
+#endif
 
   void  setDecodedPictureHashSEIEnabled(int enabled) { m_decodedPictureHashSEIEnabled=enabled; }
 
@@ -229,6 +263,11 @@ public:
   void  updateAssociatedIRAP();
   void  updatePrevGDRInSameLayer();
   void  updatePrevIRAPAndGDRSubpic();
+
+#if NN_FILTERING_SET_0
+  void setModelPath(std::string path)       { m_ModelPath = path; }
+  std::string getModelPath()                { return m_ModelPath; }
+#endif
 
 #if JVET_S0078_NOOUTPUTPRIORPICFLAG
   bool  getAudIrapOrGdrAuFlag() const       { return m_audIrapOrGdrAuFlag;  }

@@ -1,6 +1,8 @@
 # library
 set( LIB_NAME DecoderLib )
 
+include_directories(../../../sadl)
+
 # get source files
 file( GLOB SRC_FILES "*.cpp" )
 

@@ -257,10 +257,16 @@ public:
   static const CtxSet   ChromaQpAdjIdc;
   static const CtxSet   ImvFlag;
   static const CtxSet   BcwIdx;
+#if NN_FILTERING_SET_0
+  static const CtxSet   ctbCnnlfFlag;
+#endif
   static const CtxSet   ctbAlfFlag;
   static const CtxSet   ctbAlfAlternative;
   static const CtxSet   AlfUseTemporalFilt;
   static const CtxSet   CcAlfFilterControlFlag;
+#if NN_FILTERING_SET_1
+  static const CtxSet   nnlfSet1ParamIdx;
+#endif
   static const CtxSet   CiipFlag;
   static const CtxSet   SmvdFlag;
   static const CtxSet   IBCFlag;

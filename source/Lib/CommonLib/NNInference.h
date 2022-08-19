@@ -1,0 +1,215 @@
+/* The copyright in this software is being made available under the BSD
+ * License, included below. This software may be subject to other third party
+ * and contributor rights, including patent rights, and no such rights are
+ * granted under this license.
+ *
+ * Copyright (c) 2010-2020, ITU/ISO/IEC
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ *  * Redistributions of source code must retain the above copyright notice,
+ *    this list of conditions and the following disclaimer.
+ *  * Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the documentation
+ *    and/or other materials provided with the distribution.
+ *  * Neither the name of the ITU/ISO/IEC nor the names of its contributors may
+ *    be used to endorse or promote products derived from this software without
+ *    specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ * ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS
+ * BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF
+ * THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/** \file     NNInference.h
+    \brief    neural network-based inference class (header)
+*/
+
+#ifndef __NNINFERENCE__
+#define __NNINFERENCE__
+
+#include "CommonDef.h"
+#if NN_COMMON_API
+#include "Unit.h"
+#include "Picture.h"
+#include "Reshape.h"
+#include <sadl/model.h>
+using namespace std;
+//! \ingroup CommonLib
+//! \{
+
+struct InputData {
+  NNInputType nnInputType;
+  int index;
+  double scale;
+  int shift;
+  bool luma;
+  bool chroma;
+};
+
+class NNInference
+{
+public:
+  NNInference();
+  template<typename T>
+  static void fillInputFromBuf (Picture* pic, UnitArea inferArea, sadl::Tensor<T> &input, PelUnitBuf buf, bool luma, bool chroma, double scale, int shift)
+  {
+    PelBuf bufY, bufCb, bufCr;
+    
+    if (luma)
+    {
+      bufY = buf.get(COMPONENT_Y);
+    }
+    if (chroma)
+    {
+      bufCb = buf.get(COMPONENT_Cb);
+      bufCr =  buf.get(COMPONENT_Cr);
+    }
+    
+    int hor, ver;
+    if (luma)
+    {
+      hor = inferArea.lwidth();
+      ver = inferArea.lheight();
+    }
+    else
+    {
+      hor = inferArea.lwidth() >> 1;
+      ver = inferArea.lheight() >> 1;
+    }
+  #if NN_FIXED_POINT_IMPLEMENTATION
+    for (int yy = 0; yy < ver; yy++)
+    {
+      for (int xx = 0; xx < hor; xx++)
+      {
+        if (luma && !chroma)
+        {
+          input(0, yy, xx, 0) = bufY.at(xx, yy) << shift;
+        }
+        else if (!luma && chroma)
+        {
+          input(0, yy, xx, 0) = bufCb.at(xx, yy) << shift;
+          input(0, yy, xx, 1) = bufCr.at(xx, yy) << shift;
+        }
+        else if (luma && chroma)
+        {
+          input(0, yy, xx, 0) = bufY.at(xx, yy) << shift;
+          input(0, yy, xx, 1) = bufCb.at(xx >> 1, yy >> 1) << shift;
+          input(0, yy, xx, 2) = bufCr.at(xx >> 1, yy >> 1) << shift;
+        }
+      }
+    }
+  #else
+    for (int yy = 0; yy < ver; yy++)
+    {
+      for (int xx = 0; xx < hor; xx++)
+      {
+        if (luma && !chroma)
+        {
+          input(0, yy, xx, 0) = bufY.at(xx, yy) / scale;
+        }
+        else if (!luma && chroma)
+        {
+          input(0, yy, xx, 0) = bufCb.at(xx, yy) / scale;
+          input(0, yy, xx, 1) = bufCr.at(xx, yy) / scale;
+        }
+        else if (luma && chroma)
+        {
+          input(0, yy, xx, 0) = bufY.at(xx, yy) / scale;
+          input(0, yy, xx, 1) = bufCb.at(xx >> 1, yy >> 1) / scale;
+          input(0, yy, xx, 2) = bufCr.at(xx >> 1, yy >> 1) / scale;
+        }
+      }
+    }
+  #endif
+  }
+  template<typename T>
+  static void fillInputFromConstant (Picture* pic, UnitArea inferArea, sadl::Tensor<T> &input, int c, bool luma, double scale, int shift)
+  {
+    int hor, ver;
+    if (luma)
+    {
+      hor = inferArea.lwidth();
+      ver = inferArea.lheight();
+    }
+    else
+    {
+      hor = inferArea.lwidth() >> 1;
+      ver = inferArea.lheight() >> 1;
+    }
+  #if NN_FIXED_POINT_IMPLEMENTATION
+    for (int yy = 0; yy < ver; yy++)
+    {
+      for (int xx = 0; xx < hor; xx++)
+      {
+        input(0, yy, xx, 0) = c << shift;
+      }
+    }
+  #else
+    for (int yy = 0; yy < ver; yy++)
+    {
+      for (int xx = 0; xx < hor; xx++)
+      {
+        input(0, yy, xx, 0) = c / scale;
+      }
+    }
+  #endif
+  }
+  template<typename T>
+  static void prepareInputs (Picture* pic, UnitArea inferArea, vector<sadl::Tensor<T>> &inputs, int globalQp, int localQp, int sliceType, std::vector<InputData> listInputData)
+  {
+    for (auto &inputData : listInputData)
+    {
+      switch (inputData.nnInputType)
+      {
+      case NN_INPUT_REC:
+        fillInputFromBuf<T>(pic, inferArea, inputs[inputData.index], pic->getRecBeforeDbfBuf(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift);
+        break;
+      case NN_INPUT_PRED:
+        fillInputFromBuf<T>(pic, inferArea, inputs[inputData.index], pic->getPredBufCustom(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift);
+        break;
+      case NN_INPUT_PARTITION:
+        fillInputFromBuf<T>(pic, inferArea, inputs[inputData.index], pic->getCuAverageBuf(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift);
+        break;
+      case NN_INPUT_BS:
+        fillInputFromBuf<T>(pic, inferArea, inputs[inputData.index], pic->getBsMapBuf(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift);
+        break;
+      case NN_INPUT_GLOBAL_QP:
+        fillInputFromConstant<T>(pic, inferArea, inputs[inputData.index], globalQp, inputData.luma, inputData.scale, inputData.shift);
+        break;
+      case NN_INPUT_LOCAL_QP:
+        fillInputFromConstant<T>(pic, inferArea, inputs[inputData.index], localQp, inputData.luma, inputData.scale, inputData.shift);
+        break;
+      case NN_INPUT_SLICE_TYPE:
+        fillInputFromConstant<T>(pic, inferArea, inputs[inputData.index], sliceType, inputData.luma, inputData.scale, inputData.shift);
+        break;
+      default:
+        THROW("invalid input data");
+        break;
+      }
+    }
+  }
+  template<typename T>
+  static void infer(sadl::Model<T> &model, vector<sadl::Tensor<T>> &inputs)
+  {
+    if (!model.apply(inputs))
+    {
+      cerr << "[ERROR] issue during inference" << endl;
+      exit(-1);
+    }
+  }
+};
+//! \}
+#endif
+#endif
+

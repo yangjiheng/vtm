@@ -1476,8 +1476,23 @@ private:
   static const int  m_winUnitY[NUM_CHROMA_FORMAT];
   ProfileTierLevel  m_profileTierLevel;
 
+#if NN_COMMON_SPS
+  bool              m_nnlfEnabledFlag;
+  uint32_t          m_nnlfSet;
+#endif
+
+#if NN_FILTERING_SET_0
+  bool              m_nnlfSet0EnabledFlag;
+#endif
+
   bool              m_alfEnabledFlag;
   bool              m_ccalfEnabledFlag;
+#if NN_FILTERING_SET_1
+  bool              m_nnlfSet1EnabledFlag;
+  unsigned          m_nnlfSet1InferSize[MAX_NUM_CNNLF_INFER_GRANULARITY];
+  unsigned          m_nnlfSet1InferSizeExtension;
+  unsigned          m_nnlfSet1MaxNumParams;
+#endif
   bool              m_wrapAroundEnabledFlag;
   unsigned          m_IBCFlag;
   bool              m_useColorTrans;
@@ -1658,6 +1673,14 @@ public:
   uint32_t                    getMaxCUWidth() const                                                           { return  m_uiMaxCUWidth;                                              }
   void                    setMaxCUHeight( uint32_t u )                                                        { m_uiMaxCUHeight = u;                                                 }
   uint32_t                    getMaxCUHeight() const                                                          { return  m_uiMaxCUHeight;                                             }
+#if NN_FILTERING_SET_1
+  void                    setNnlfSet1InferSize( uint32_t* nnlfSet1InferSize )                                 { m_nnlfSet1InferSize[0] = nnlfSet1InferSize[0]; m_nnlfSet1InferSize[1] = nnlfSet1InferSize[1]; m_nnlfSet1InferSize[2] = nnlfSet1InferSize[2];}
+  uint32_t                getNnlfSet1InferSize(NnlfSet1InferGranularity nnlfSet1InferGranularity) const       { return  m_nnlfSet1InferSize[nnlfSet1InferGranularity];                     }
+  void                    setNnlfSet1InferSizeExtension( uint32_t nnlfSet1InferSizeExtension )                { m_nnlfSet1InferSizeExtension = nnlfSet1InferSizeExtension;                 }
+  uint32_t                getNnlfSet1InferSizeExtension() const                                               { return  m_nnlfSet1InferSizeExtension;                                   }
+  void                    setNnlfSet1MaxNumParams( uint32_t nnlfSet1MaxNumParams )                            { m_nnlfSet1MaxNumParams = nnlfSet1MaxNumParams;                             }
+  uint32_t                getNnlfSet1MaxNumParams() const                                                     { return  m_nnlfSet1MaxNumParams;                                         }
+#endif
   bool                    getTransformSkipEnabledFlag() const                                                 { return m_transformSkipEnabledFlag;                                   }
   void                    setTransformSkipEnabledFlag( bool b )                                               { m_transformSkipEnabledFlag = b;                                      }
   uint32_t                getLog2MaxTransformSkipBlockSize() const                                            { return m_log2MaxTransformSkipBlockSize;                              }
@@ -1723,10 +1746,26 @@ public:
   void                    setSAOEnabledFlag(bool bVal)                                                    { m_saoEnabledFlag = bVal;                                                    }
   bool                    getSAOEnabledFlag() const                                                       { return m_saoEnabledFlag;                                                    }
 
+#if NN_COMMON_SPS
+  bool                    getNnlfEnabledFlag() const                                                      { return m_nnlfEnabledFlag; }
+  void                    setNnlfEnabledFlag(bool b)                                                      { m_nnlfEnabledFlag = b; }
+  uint32_t                getNnlfSet() const                                                              { return m_nnlfSet; }
+  void                    setNnlfSet(uint32_t ui)                                                         { m_nnlfSet = ui; }
+#endif
+
+#if NN_FILTERING_SET_0
+  bool                    getNnlfSet0EnabledFlag() const                                                  { return m_nnlfSet0EnabledFlag; }
+  void                    setNnlfSet0EnabledFlag(bool b)                                                  { m_nnlfSet0EnabledFlag = b; }
+#endif
+
   bool                    getALFEnabledFlag() const                                                       { return m_alfEnabledFlag; }
   void                    setALFEnabledFlag( bool b )                                                     { m_alfEnabledFlag = b; }
-bool                    getCCALFEnabledFlag() const                                                       { return m_ccalfEnabledFlag; }
-void                    setCCALFEnabledFlag( bool b )                                                     { m_ccalfEnabledFlag = b; }
+  bool                    getCCALFEnabledFlag() const                                                     { return m_ccalfEnabledFlag; }
+  void                    setCCALFEnabledFlag( bool b )                                                   { m_ccalfEnabledFlag = b; }
+#if NN_FILTERING_SET_1
+  bool                    getNnlfSet1EnabledFlag() const                                                  { return m_nnlfSet1EnabledFlag; }
+  void                    setNnlfSet1EnabledFlag( bool b )                                                { m_nnlfSet1EnabledFlag = b; }
+#endif
   void                    setJointCbCrEnabledFlag(bool bVal)                                              { m_JointCbCrEnabledFlag = bVal; }
   bool                    getJointCbCrEnabledFlag() const                                                 { return m_JointCbCrEnabledFlag; }
 
@@ -2598,6 +2637,14 @@ class Slice
 private:
   //  Bitstream writing
   bool                       m_saoEnabledFlag[MAX_NUM_CHANNEL_TYPE];
+#if NN_FILTERING_SET_1
+  uint8_t                    m_nnlfSet1Mode[MAX_NUM_CHANNEL_TYPE]; // 0: slice off
+  NnlfSet1InferGranularity   m_nnlfSet1InferGranularity[MAX_NUM_CHANNEL_TYPE];
+#if SCALE_NN_RESIDUE
+  bool                       m_sliceNnScaleFlag[3][MAX_NUM_CHANNEL_TYPE];
+  int                        m_nnScale[3][MAX_NUM_CHANNEL_TYPE];
+#endif
+#endif
   int                        m_iPOC;
   int                        m_iLastIDR;
   int                        m_prevGDRInSameLayerPOC;  //< the previous GDR in the same layer
@@ -2710,6 +2757,14 @@ private:
   int                        m_tileGroupCcAlfCrApsId;
   bool                       m_disableSATDForRd;
   bool                       m_isLossless;
+
+#if NN_FILTERING_SET_0
+  CnnlfSliceParam            m_cnnlfSliceParam;
+#if NN_SCALE
+  int                        nn_scale[MAX_NUM_COMPONENT];
+#endif
+#endif
+
 public:
                               Slice();
   virtual                     ~Slice();
@@ -2732,6 +2787,21 @@ public:
   APS**                       getAlfAPSs()                                           { return m_alfApss;                                             }
   void                        setSaoEnabledFlag(ChannelType chType, bool s)          {m_saoEnabledFlag[chType] =s;                                   }
   bool                        getSaoEnabledFlag(ChannelType chType) const            { return m_saoEnabledFlag[chType];                              }
+#if NN_FILTERING_SET_1
+  void                        setNnlfSet1Mode(ChannelType chType, uint8_t m)            {m_nnlfSet1Mode[chType] = m;                                       }
+  uint8_t                     getNnlfSet1Mode(ChannelType chType) const                 { return m_nnlfSet1Mode[chType];                                   }
+  void                        setNnlfSet1InferGranularity(ChannelType chType, NnlfSet1InferGranularity nnlfSet1InferGranularity)   {m_nnlfSet1InferGranularity[chType] = nnlfSet1InferGranularity; }
+  NnlfSet1InferGranularity    getNnlfSet1InferGranularity(ChannelType chType) const     { return m_nnlfSet1InferGranularity[chType];                       }
+
+#if SCALE_NN_RESIDUE
+  void setNnScale(int sc, uint8_t paramIdx, ChannelType chType) { m_nnScale[paramIdx][chType] = sc; }
+  int  getNnScale(uint8_t paramIdx, ChannelType chType) const { return m_nnScale[paramIdx][chType]; }
+
+  void setNnScaleFlag(bool b, int paramIdx, ChannelType chType) { m_sliceNnScaleFlag[paramIdx][chType] = b; }
+  bool getNnScaleFlag(int paramIdx, ChannelType chType) const { return m_sliceNnScaleFlag[paramIdx][chType]; }
+#endif
+
+#endif
   ReferencePictureList*       getRPL0()                                              { return &m_RPL0;                                              }
   ReferencePictureList*       getRPL1()                                              { return &m_RPL1;                                              }
   void                        setRPL0idx(int rplIdx)                                 { m_rpl0Idx = rplIdx;                                          }
@@ -2974,6 +3044,15 @@ public:
   void resetProcessingTime()       { m_dProcessingTime = m_iProcessingStartTime = 0; }
   double getProcessingTime() const { return m_dProcessingTime; }
 
+#if NN_FILTERING_SET_0
+  void                        setCnnlfSliceParam(CnnlfSliceParam& cnnlfSliceParam) { m_cnnlfSliceParam = cnnlfSliceParam; }
+  CnnlfSliceParam&            getCnnlfSliceParam() { return m_cnnlfSliceParam; }
+#if NN_SCALE
+  void                        setNnScale(int sc, ComponentID id) { nn_scale[id] = sc; }
+  int                         getNnScale(ComponentID id) const { return nn_scale[id]; }
+#endif
+#endif
+
   void                        resetTileGroupAlfEnabledFlag() { memset(m_tileGroupAlfEnabledFlag, 0, sizeof(m_tileGroupAlfEnabledFlag)); }
   bool                        getTileGroupAlfEnabledFlag(ComponentID compId) const { return m_tileGroupAlfEnabledFlag[compId]; }
   void                        setTileGroupAlfEnabledFlag(ComponentID compId, bool b) { m_tileGroupAlfEnabledFlag[compId] = b; }
@@ -3050,6 +3129,11 @@ public:
     , widthInCtus         ( (pps.getPicWidthInLumaSamples () + sps.getMaxCUWidth () - 1) / sps.getMaxCUWidth () )
     , heightInCtus        ( (pps.getPicHeightInLumaSamples() + sps.getMaxCUHeight() - 1) / sps.getMaxCUHeight() )
     , sizeInCtus          ( widthInCtus * heightInCtus )
+#if NN_FILTERING_SET_1
+    , widthInNnlfSet1InferSize {(pps.getPicWidthInLumaSamples () + sps.getNnlfSet1InferSize(CNNLF_INFER_GRANULARITY_SMALL) - 1) / sps.getNnlfSet1InferSize(CNNLF_INFER_GRANULARITY_SMALL), (pps.getPicWidthInLumaSamples () + sps.getNnlfSet1InferSize(CNNLF_INFER_GRANULARITY_BASE) - 1) / sps.getNnlfSet1InferSize(CNNLF_INFER_GRANULARITY_BASE), (pps.getPicWidthInLumaSamples () + sps.getNnlfSet1InferSize(CNNLF_INFER_GRANULARITY_LARGE) - 1) / sps.getNnlfSet1InferSize(CNNLF_INFER_GRANULARITY_LARGE)}
+    , heightInNnlfSet1InferSize {(pps.getPicHeightInLumaSamples () + sps.getNnlfSet1InferSize(CNNLF_INFER_GRANULARITY_SMALL) - 1) / sps.getNnlfSet1InferSize(CNNLF_INFER_GRANULARITY_SMALL), (pps.getPicHeightInLumaSamples () + sps.getNnlfSet1InferSize(CNNLF_INFER_GRANULARITY_BASE) - 1) / sps.getNnlfSet1InferSize(CNNLF_INFER_GRANULARITY_BASE), (pps.getPicHeightInLumaSamples () + sps.getNnlfSet1InferSize(CNNLF_INFER_GRANULARITY_LARGE) - 1) / sps.getNnlfSet1InferSize(CNNLF_INFER_GRANULARITY_LARGE)}
+    , sizeInNnlfSet1InferSize {widthInNnlfSet1InferSize[CNNLF_INFER_GRANULARITY_SMALL] * heightInNnlfSet1InferSize[CNNLF_INFER_GRANULARITY_SMALL], widthInNnlfSet1InferSize[CNNLF_INFER_GRANULARITY_BASE] * heightInNnlfSet1InferSize[CNNLF_INFER_GRANULARITY_BASE], widthInNnlfSet1InferSize[CNNLF_INFER_GRANULARITY_LARGE] * heightInNnlfSet1InferSize[CNNLF_INFER_GRANULARITY_LARGE]}
+#endif
     , lumaWidth           ( pps.getPicWidthInLumaSamples() )
     , lumaHeight          ( pps.getPicHeightInLumaSamples() )
     , fastDeltaQPCuMaxSize( Clip3(1u << sps.getLog2MinCodingBlockSize(), sps.getMaxCUHeight(), 32u) )
@@ -3083,6 +3167,11 @@ public:
   const unsigned     widthInCtus;
   const unsigned     heightInCtus;
   const unsigned     sizeInCtus;
+#if NN_FILTERING_SET_1
+  const uint32_t     widthInNnlfSet1InferSize[MAX_NUM_CNNLF_INFER_GRANULARITY];
+  const uint32_t     heightInNnlfSet1InferSize[MAX_NUM_CNNLF_INFER_GRANULARITY];
+  const uint32_t     sizeInNnlfSet1InferSize[MAX_NUM_CNNLF_INFER_GRANULARITY];
+#endif
   const unsigned     lumaWidth;
   const unsigned     lumaHeight;
   const unsigned     fastDeltaQPCuMaxSize;

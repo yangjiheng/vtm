@@ -51,6 +51,12 @@
 #include <cassert>
 
 // clang-format off
+
+// used by both nn filter sets
+#define NN_COMMON_SPS                                     1
+#define NN_COMMON_API                                     1
+#define NN_FIXED_POINT_IMPLEMENTATION                     1
+
 #define NNVC_INFO_ENCODER                                 1 // add some info in encoder logs necessary to extract data
 #define NNVC_DUMP_DATA                                    1
 
@@ -62,6 +68,52 @@
 #define NNVC_USE_PARTITION_AS_CU_AVERAGE                  1 // average on the CU
 #define NNVC_USE_QP                                       1 // QP slice
 #define NNVC_USE_SLICETYPE                                1 // slice type
+  
+// nn filter set 0
+#define NN_FILTERING_SET_0                                1
+#if NN_FILTERING_SET_0
+
+#if NN_FIXED_POINT_IMPLEMENTATION
+using TypeSadl = int16_t;
+#else
+using TypeSadl = float;
+#endif
+
+#define NN_SCALE                                          1
+#if NN_SCALE
+#define NN_SCALE_SHIFT                                    8
+#define NN_SCALE_EXT_SHIFT                                4
+#define NN_SCALE_SAFETY_FACTOR                            (0.1 * (1<< NN_SCALE_EXT_SHIFT))
+#define NN_SCALE_UP_FACTOR                                1.25
+#define NN_SCALE_BOT_FACTOR                               0.0625
+#endif
+#endif //end of filter set 0
+
+// nn filter set 1
+#define NN_FILTERING_SET_1                                1
+
+#if NN_FILTERING_SET_1
+#define SCALE_NN_RESIDUE                                  1
+#define COMBINE_NN_WITH_LF                                1
+#define BYPASS_INTER_SLICE                                0 // only used for training data generation
+#endif
+
+#if SCALE_NN_RESIDUE
+#define NN_RESIDUE_SCALE_SHIFT      8
+#define NN_RESIDUE_ADDITIONAL_SHIFT 4 // maximum 4
+#define NN_RESIDUE_SCALE_DEVIATION_UP_BOUND 1.25
+#define NN_RESIDUE_SCALE_DEVIATION_BOT_BOUND 0.0625
+#endif
+
+#if COMBINE_NN_WITH_LF
+#define ENC_DB_OPT                                        1
+#define FUSE_NN_AND_LF                                    1
+#endif
+
+#if NN_FIXED_POINT_IMPLEMENTATION
+#define NN_INPUT_PRECISION                                13
+#define NN_OUPUTPUT_PRECISION                             13
+#endif //end of filter set 1
 
 //########### place macros to be removed in next cycle below this line ###############
 
@@ -432,6 +484,30 @@ enum ComponentID
   JOINT_CbCr          = MAX_NUM_COMPONENT,
   MAX_NUM_TBLOCKS     = MAX_NUM_COMPONENT
 };
+
+#if NN_FILTERING_SET_1
+enum NnlfSet1InferGranularity
+{
+  CNNLF_INFER_GRANULARITY_SMALL  = 0, // half base size
+  CNNLF_INFER_GRANULARITY_BASE  = 1, // specified in SPS
+  CNNLF_INFER_GRANULARITY_LARGE  = 2, // double base size
+  MAX_NUM_CNNLF_INFER_GRANULARITY  = 3
+};
+#endif
+
+#if NN_COMMON_API
+enum NNInputType
+{
+  NN_INPUT_REC  = 0,
+  NN_INPUT_PRED  = 1,
+  NN_INPUT_PARTITION = 2,
+  NN_INPUT_BS = 3,
+  NN_INPUT_GLOBAL_QP = 4,
+  NN_INPUT_LOCAL_QP = 5,
+  NN_INPUT_SLICE_TYPE = 6,
+  MAX_NUM_NN_INPUT  = 7
+};
+#endif
 
 #define MAP_CHROMA(c) (ComponentID(c))
 
@@ -1339,6 +1415,26 @@ struct XUCache
 
 #define SIGN(x) ( (x) >= 0 ? 1 : -1 )
 
+#if NN_FILTERING_SET_0
+struct CnnlfSliceParam
+{
+  bool enabledFlag[MAX_NUM_COMPONENT];
+  char frameCtrlFlag[2];
+
+  void reset()
+  {
+    std::memset(enabledFlag, false, sizeof(enabledFlag));
+    std::memset(frameCtrlFlag, 0, sizeof(frameCtrlFlag));
+  }
+
+  const CnnlfSliceParam& operator = (const CnnlfSliceParam& src)
+  {
+    std::memcpy(enabledFlag, src.enabledFlag, sizeof(enabledFlag));
+    std::memcpy(frameCtrlFlag, src.frameCtrlFlag, sizeof(frameCtrlFlag));
+    return *this;
+  }
+};
+#endif
 //! \}
 
 #endif

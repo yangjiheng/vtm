@@ -92,6 +92,10 @@ void DecSlice::decompressSlice( Slice* slice, InputBitstream* bitstream, int deb
   cs.pcv              = slice->getPPS()->pcv;
   cs.chromaQpAdj      = 0;
 
+#if NN_FILTERING_SET_0
+  cs.picture->resizeCnnlfCtuEnableFlag(cs.pcv->sizeInCtus);
+#endif
+
   cs.picture->resizeSAO(cs.pcv->sizeInCtus, 0);
 
   cs.resetPrevPLT(cs.prevPLT);
@@ -103,6 +107,9 @@ void DecSlice::decompressSlice( Slice* slice, InputBitstream* bitstream, int deb
     cs.picture->resizeAlfCtuAlternative( cs.pcv->sizeInCtus );
   }
 
+#if NN_FILTERING_SET_1
+  cs.picture->resizeNnlfSet1ParamIdx( cs.pcv->sizeInNnlfSet1InferSize );
+#endif
   const unsigned numSubstreams = slice->getNumberOfSubstreamSizes() + 1;
 
   // init each couple {EntropyDecoder, Substream}

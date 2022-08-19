@@ -146,6 +146,12 @@ Slice::Slice()
   resetTileGroupCcAlCrfEnabledFlag();
 
   m_sliceMap.initSliceMap();
+#if NN_SCALE
+  for (int comp = 0; comp < MAX_NUM_COMPONENT; comp++)
+  {
+    setNnScale(0, ComponentID(comp));
+  }
+#endif
 }
 
 Slice::~Slice()
@@ -2927,6 +2933,13 @@ SPS::SPS()
     m_uiMaxDecPicBuffering[i] = 1;
     m_maxNumReorderPics[i]    = 0;
   }
+  
+#if NN_FILTERING_SET_1
+  for ( int i = 0; i < MAX_NUM_CNNLF_INFER_GRANULARITY; i++ )
+  {
+    m_nnlfSet1InferSize[i] = 128;
+  }
+#endif
 
   ::memset(m_ltRefPicPocLsbSps, 0, sizeof(m_ltRefPicPocLsbSps));
   ::memset(m_usedByCurrPicLtSPSFlag, 0, sizeof(m_usedByCurrPicLtSPSFlag));

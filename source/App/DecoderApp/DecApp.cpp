@@ -576,6 +576,16 @@ void DecApp::xCreateDecLib()
   );
   m_cDecLib.setDecodedPictureHashSEIEnabled(m_decodedPictureHashSEIEnabled);
 
+#if NN_FILTERING_SET_0
+  m_cDecLib.setModelPath(m_ModelPath);
+#endif
+
+#if NN_FILTERING_SET_1
+  m_cDecLib.setNnlfSet1InterLumaModelName                           (m_nnlfSet1InterLumaModelName);
+  m_cDecLib.setNnlfSet1InterChromaModelName                         (m_nnlfSet1InterChromaModelName);
+  m_cDecLib.setNnlfSet1IntraLumaModelName                           (m_nnlfSet1IntraLumaModelName);
+  m_cDecLib.setNnlfSet1IntraChromaModelName                         (m_nnlfSet1IntraChromaModelName);
+#endif
 
   if (!m_outputDecodedSEIMessagesFilename.empty())
   {

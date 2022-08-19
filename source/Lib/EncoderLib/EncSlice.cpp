@@ -1804,6 +1804,10 @@ void EncSlice::encodeCtus( Picture* pcPic, const bool bCompressEntireSlice, cons
     }
   }
 
+#if NNVC_USE_PARTITION_AS_CU_AVERAGE
+  pcPic->dumpPicCuAverage();
+#endif
+  
   // this is wpp exclusive section
 
 //  m_uiPicTotalBits += actualBits;

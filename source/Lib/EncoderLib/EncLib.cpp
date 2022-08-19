@@ -135,6 +135,13 @@ void EncLib::create( const int layerId )
     m_cLoopFilter.initEncPicYuvBuffer(m_chromaFormatIDC, Size(getSourceWidth(), getSourceHeight()), getMaxCUWidth());
   }
 
+#if NN_FILTERING_SET_0
+  if (m_nnlfSet0)
+  {
+    m_cEncCNNLF.create(getSourceWidth(), getSourceHeight(), m_chromaFormatIDC, m_maxCUWidth, m_maxCUHeight, floorLog2(m_maxCUWidth) - MIN_CU_LOG2, m_bitDepth, m_inputBitDepth, getModelPath());
+  }
+#endif
+
 #if ENABLE_SPLIT_PARALLELISM
   m_cReshaper = new EncReshape[m_numCuEncStacks];
 #endif
@@ -170,6 +177,14 @@ void EncLib::destroy ()
 #else
   m_cCuEncoder.         destroy();
 #endif
+
+#if NN_FILTERING_SET_0
+  if (m_nnlfSet0)
+  {
+    m_cEncCNNLF.destroy();
+  }
+#endif
+
   if( m_alf )
   {
     m_cEncALF.destroy();
@@ -1410,8 +1425,35 @@ void EncLib::xInitSPS( SPS& sps )
   }
   sps.setALFEnabledFlag( m_alf );
   sps.setCCALFEnabledFlag( m_ccalf );
+
+#if NN_COMMON_SPS
+  sps.setNnlfEnabledFlag(m_nnlf);
+  sps.setNnlfSet(m_nnlfSet);
+#endif
+
+#if NN_FILTERING_SET_0
+  sps.setNnlfSet0EnabledFlag(m_nnlfSet0);
+#endif
   sps.setFieldSeqFlag(false);
   sps.setVuiParametersPresentFlag(getVuiParametersPresentFlag());
+  
+#if NN_FILTERING_SET_1
+  sps.setNnlfSet1EnabledFlag(m_nnlfSet1);
+  if (sps.getNnlfSet1EnabledFlag())
+  {
+    unsigned nnlfSet1InferSize[] = {m_nnlfSet1InferSizeBase >> 1, m_nnlfSet1InferSizeBase, m_nnlfSet1InferSizeBase << 1};
+    sps.setNnlfSet1InferSize(nnlfSet1InferSize);
+    sps.setNnlfSet1InferSizeExtension(m_nnlfSet1InferSizeExtension);
+    if (m_intraPeriod == 1)
+    {
+      sps.setNnlfSet1MaxNumParams(1); // to be removed
+    }
+    else
+    {
+      sps.setNnlfSet1MaxNumParams(m_nnlfSet1MaxNumParams);
+    }
+  }
+#endif
 
   if (sps.getVuiParametersPresentFlag())
   {

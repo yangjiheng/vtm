@@ -97,6 +97,12 @@ cd build
 cmake .. -DCMAKE_BUILD_TYPE=Debug
 ```
 
+When built in Unix-like environments, AVX512 is enabled by default for NN related code. Use the following commands to disable it (use SIMD instructions up to AVX2 instead).
+```bash
+cd build
+cmake .. -DCMAKE_BUILD_TYPE=Release -DNNLF_BUILD_WITH_AVX512=0
+```
+
 Then type
 ```bash
 make -j
@@ -172,8 +178,8 @@ Note: a set of macros allows to enable/disable the data to be dumped/used.
 - basename\_pred.yuv: prediction (macro NNVC\_USE\_PRED): YUV format, 10bits
 - basename\_bs.yuv: boundaries strength (macro NNVC\_USE\_BS): YUV format, 10bits. Boundaries strength of the deblocking filter, normalize on 10 bits
 - basename\_partition\_cu\_average.yuv: partition information as cu average (macro NNVC\_USE\_PARTITION\_AS\_CU\_AVERAGE): YUV format, 10 bits. Contains the average of each CU.
-- basename\_qp.yuv: QP slice (macro NNVC\_USE\_QP): int32, binary format 
-- basename\_slicetype.yuv: slice type (macro NNVC\_USE\_SLICETYPE): int32, binary format 
+- basename\_qp.dat: QP slice (macro NNVC\_USE\_QP): int32, binary format 
+- basename\_slicetype.dat: slice type (macro NNVC\_USE\_SLICETYPE): int32, binary format 
 
 
 Json file 
@@ -350,4 +356,26 @@ The loaded data are put into one binary file with all the patches inside. This f
 Finally, a sample program allows to visualize the resulting dumped patches.
 
 
+NN-filter control
+==================
+
+NN-filters are disabled by default (--NnlfOption=0).
+
+NN-filter set 0
+----------------------------------------------
+To activate NN-filter set 0, use --NnlfOption=1, or equivalently -c cfg/nn-based/NnlfOption\_1.cfg
+
+To specify a model path, use e.g. --ModelPath="models/", or equivalently -mp "models/". Note that model path should be specified at both encoder and decoder.
+
+
+NN-filter set 1
+----------------------------------------------
+To activate NN-filter set 1, use --NnlfOption=2, or equivalently -c cfg/nn-based/NnlfOption\_2.cfg
+
+To specify model paths, use e.g. following command lines. Note that model paths should be specified at both encoder and decoder.
+
+--NnlfSet1InterLumaModel="models/NnlfSet1_LumaCNNFilter_InterSlice_int16.sadl"
+--NnlfSet1InterChromaModel="models/NnlfSet1_ChromaCNNFilter_InterSlice_int16.sadl"
+--NnlfSet1IntraLumaModel="models/NnlfSet1_LumaCNNFilter_IntraSlice_int16.sadl"
+--NnlfSet1IntraChromaModel="models/NnlfSet1_ChromaCNNFilter_IntraSlice_int16.sadl"
 

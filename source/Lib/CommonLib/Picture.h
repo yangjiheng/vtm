@@ -159,11 +159,11 @@ const   CPelBuf     getBsMapBuf(const CompArea &blk) const;
   const CPelUnitBuf getPredBufCustom(const UnitArea &unit) const;
 #endif
 #if NNVC_USE_REC_BEFORE_DBF
-  PelBuf     getRecBeforeDbfBuf(const ComponentID compID, bool wrap=false);
-  PelUnitBuf getRecBeforeDbfBuf(bool wrap=false);
-  PelBuf     getRecBeforeDbfBuf(const CompArea &blk);
+  PelBuf            getRecBeforeDbfBuf(const ComponentID compID, bool wrap=false);
+  PelUnitBuf        getRecBeforeDbfBuf(bool wrap=false);
+  PelBuf            getRecBeforeDbfBuf(const CompArea &blk);
   const CPelBuf     getRecBeforeDbfBuf(const CompArea &blk)  const;
-  PelUnitBuf getRecBeforeDbfBuf(const UnitArea &unit);
+  PelUnitBuf        getRecBeforeDbfBuf(const UnitArea &unit);
   const CPelUnitBuf getRecBeforeDbfBuf(const UnitArea &unit) const;
 #endif
 #if NNVC_USE_REC_AFTER_DBF
@@ -342,7 +342,36 @@ public:
 #endif
 
   std::vector<SAOBlkParam> m_sao[2];
-
+  
+#if NN_FILTERING_SET_1
+  std::vector<uint8_t> m_nnlfSet1ParamIdx[MAX_NUM_CNNLF_INFER_GRANULARITY][MAX_NUM_CHANNEL_TYPE];
+  uint8_t* getNnlfSet1ParamIdx( int gra, int chal ) { return m_nnlfSet1ParamIdx[gra][chal].data(); }
+  std::vector<uint8_t>* getNnlfSet1ParamIdx(int gra) { return m_nnlfSet1ParamIdx[gra]; }
+#if SCALE_NN_RESIDUE
+  std::vector<uint8_t> m_nnlfSet1BackupParamIdx[MAX_NUM_CNNLF_INFER_GRANULARITY][MAX_NUM_CHANNEL_TYPE];
+  uint8_t *            getNnlfSet1BackupParamIdx(int gra, int chal) { return m_nnlfSet1BackupParamIdx[gra][chal].data();  }
+  std::vector<uint8_t> *getNnlfSet1BackupParamIdx(int gra)
+  {
+    return m_nnlfSet1BackupParamIdx[gra];
+  }
+#endif
+  void resizeNnlfSet1ParamIdx(const unsigned int *numEntries)
+  {
+    for (int gra = 0; gra < MAX_NUM_CNNLF_INFER_GRANULARITY; gra ++)
+    {
+      for( int chal = 0; chal < MAX_NUM_CHANNEL_TYPE; chal++ )
+      {
+        m_nnlfSet1ParamIdx[gra][chal].resize( numEntries[gra] );
+        std::fill( m_nnlfSet1ParamIdx[gra][chal].begin(), m_nnlfSet1ParamIdx[gra][chal].end(), 0 );
+#if SCALE_NN_RESIDUE
+        m_nnlfSet1BackupParamIdx[gra][chal].resize(numEntries[gra]);
+        std::fill(m_nnlfSet1BackupParamIdx[gra][chal].begin(), m_nnlfSet1BackupParamIdx[gra][chal].end(), 0);
+#endif
+      }
+    }
+  }
+#endif
+  
   std::vector<uint8_t> m_alfCtuEnableFlag[MAX_NUM_COMPONENT];
   uint8_t* getAlfCtuEnableFlag( int compIdx ) { return m_alfCtuEnableFlag[compIdx].data(); }
   std::vector<uint8_t>* getAlfCtuEnableFlag() { return m_alfCtuEnableFlag; }
@@ -376,6 +405,21 @@ public:
       std::fill( m_alfCtuAlternative[compIdx].begin(), m_alfCtuAlternative[compIdx].end(), 0 );
     }
   }
+
+#if NN_FILTERING_SET_0
+  std::vector<uint8_t> m_cnnlfCtuEnableFlag[MAX_NUM_COMPONENT];
+  uint8_t* getCnnlfCtuEnableFlag(int compIdx) { return m_cnnlfCtuEnableFlag[compIdx].data(); }
+  std::vector<uint8_t>* getCnnlfCtuEnableFlag() { return m_cnnlfCtuEnableFlag; }
+  void resizeCnnlfCtuEnableFlag(int numEntries)
+  {
+    for (int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++)
+    {
+      m_cnnlfCtuEnableFlag[compIdx].resize(numEntries);
+      std::fill(m_cnnlfCtuEnableFlag[compIdx].begin(), m_cnnlfCtuEnableFlag[compIdx].end(), 0);
+    }
+  }
+#endif
+
 };
 
 int calcAndPrintHashStatus(const CPelUnitBuf& pic, const class SEIDecodedPictureHash* pictureHashSEI, const BitDepths &bitDepths, const MsgLevel msgl);

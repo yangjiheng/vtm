@@ -85,6 +85,16 @@ protected:
   std::string m_inputFileName;                                ///< source file name
   std::string m_bitstreamFileName;                            ///< output bitstream file
   std::string m_reconFileName;                                ///< output reconstruction file
+#if NN_FILTERING_SET_0
+  std::string m_ModelPath;                                    ///< model path
+#endif
+
+#if NN_FILTERING_SET_1
+  std::string m_nnlfSet1InterLumaModelName;                   ///<inter luma nnlf set1 model
+  std::string m_nnlfSet1InterChromaModelName;                 ///<inter chroma nnlf set1 model
+  std::string m_nnlfSet1IntraLumaModelName;                   ///<intra luma nnlf set1 model
+  std::string m_nnlfSet1IntraChromaModelName;                 ///<inra chroma nnlf set1 model
+#endif
 
   // Lambda modifiers
   double    m_adLambdaModifier[ MAX_TLAYER ];                 ///< Lambda modifier array for each temporal layer
@@ -693,6 +703,16 @@ protected:
   bool        m_bs2ModPOCAndType;
   bool        m_forceDecodeBitstream1;
 
+#if NN_COMMON_SPS
+  int         m_nnlfOption;
+  bool        m_nnlf;
+  uint32_t    m_nnlfSet;
+#endif
+
+#if NN_FILTERING_SET_0
+  bool        m_nnlfSet0;                                     ///< CNN Loop Filter
+#endif
+
   bool        m_alf;                                          ///< Adaptive Loop Filter
 #if JVET_T0064
   double      m_alfStrength;
@@ -701,6 +721,13 @@ protected:
 #endif
   bool        m_ccalf;
   int         m_ccalfQpThreshold;
+  
+#if NN_FILTERING_SET_1
+  bool        m_nnlfSet1;
+  unsigned    m_nnlfSet1InferSizeBase;
+  unsigned    m_nnlfSet1InferSizeExtension;
+  unsigned    m_nnlfSet1MaxNumParams;
+#endif
 
   bool        m_rprEnabledFlag;
   double      m_scalingRatioHor;
