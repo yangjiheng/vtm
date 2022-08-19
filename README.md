@@ -318,10 +318,23 @@ Data loading
 The module data_loader shows an example of data loading. The basic usage is as follows (see also the example program create\_unified\_dataset.py for an example of usage): 
 ```python
 import data_loader
+
 patch_size=128
+poc_list=0
+
+# If `generate_type` is equal to 0, the data loading
+# has some specificities, e.g. normalization, for JVET-AA0088
+# (Tencent).
+# If `generate_type` is equal to 1, the data loading
+# has some specificities, e.g. normalization, for JVET-AA0111
+# (Bytedance).
+generate_type=1
 border_size=8
 
-dl=data_loader.DataLoader(input_json,patch_size)
+dl=data_loader.DataLoader(input_json,
+                          patch_size,
+                          poc_list,
+                          generate_type=generate_type)
 print("Nb samples available: {}".format(dl.nb_patches()))
 print("Available components: {}".format(dl.components))
 

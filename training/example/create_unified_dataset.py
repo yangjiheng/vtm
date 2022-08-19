@@ -55,7 +55,7 @@ if args.output_file:
         print("Dump {} patches in {}".format(args.nb_patches,args.output_file))
         print(" Patch: {}x{} + {} border, components={}".format(args.patch_size,args.patch_size,args.border_size,comps))
         for i in range(args.nb_patches):
-            idx = random.randint(0,dl.nb_patches()) if args.random_sample else i
+            idx = random.randint(0,dl.nb_patches() - 1) if args.random_sample else i
             p = dl.getPatchData(idx,comps,args.border_size)
             p.tofile(file)
     with open(args.output_file+'.json',"w") as file:
