@@ -41,14 +41,14 @@ class DataLoader:
     normalizer_cu_average = 1024.0
     normalizer_org8bits = 256.0
     normalizer_org10bits = 1024.0
-    normalizer_qp   = 256.0
+    normalizer_qp   = 64.0
     components=[]
     database=None # contains the whole database
-    patch_info=None # contains adress of each patch in the database: dataset index, frame index in the dataset, patch_index in the frame
+    patch_info=None # contains address of each patch in the database: dataset index, frame index in the dataset, patch_index in the frame
     suffix={} # suffix for each file
     
     # patch_size in luma sample
-    def __init__(self, jsonfile, patch_size, qp_filter=-1, slice_type_filter=-1):
+    def __init__(self, jsonfile, patch_size, poc_list, qp_filter=-1, slice_type_filter=-1):
         self.patch_size=patch_size
         self.patch_info=[]
         with open(jsonfile, "r") as file:
@@ -83,7 +83,7 @@ class DataLoader:
              self.components.append("bs_Y")
              self.components.append("bs_U")
              self.components.append("bs_V")
-         if  'suffix_cu_average' in dcontent: 
+         if  'suffix_cu_average' in dcontent:
              self.suffix['partition_cu_average']=dcontent['suffix_partition_cu_average']    
              self.components.append("partition_cu_average_Y")
              self.components.append("partition_cu_average_U")
@@ -100,9 +100,12 @@ class DataLoader:
          # create array of patches adress
          for didx in range(len(self.database)):
              d=self.database[didx]
-             nb_w=int(math.ceil(float(d['width'])/patch_size))
-             nb_h=int(math.ceil(float(d['height'])/patch_size))
-             for fidx in range(int(d['data_count'])):
+             nb_w=int(math.floor(float(d['width'])/patch_size))
+             nb_h=int(math.floor(float(d['height'])/patch_size))
+             frames = range(int(d['data_count'])) if not poc_list else poc_list
+             for fidx in frames:
+                 if fidx >= d['data_count']:
+                     sys.exit("exceed max number of frames ({})".format(d['data_count']))
                  for y0 in range(nb_h):
                      for x0 in range(nb_w):
                         self.patch_info.append(PatchInfo(didx,fidx,x0,y0))
