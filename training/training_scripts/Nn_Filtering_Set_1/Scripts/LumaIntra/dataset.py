@@ -1,0 +1,95 @@
+from __future__ import print_function, division
+import torch
+import numpy as np
+from torch.utils.data import Dataset, DataLoader
+from torchvision import transforms, utils
+import json
+import matplotlib.pyplot as plt
+
+
+class CnnlfDataset(Dataset):
+    """MultiType Tree partition prediction dataset."""
+
+    def __init__(self, data, transform=None):
+        """
+        Args:
+            data: dataset bin file. There should be a json description file in the same folder named
+            data.json
+            transform (callable, optional): Optional transform to be applied
+                on a sample.
+        """
+        self.transform = transform
+
+        with open(data+'.json') as file:
+            description = json.loads(file.read())
+
+        self.data_file = data
+        self.patch_size = description['patch_size']
+        self.border_size = description['border_size']
+        self.components = dict(zip(description['components'], range(len(description['components']))))
+        self.nb_comp = len(self.components)
+        self.len = description['nb_patches']
+        self.block_size = self.patch_size + 2 * self.border_size
+        self.block_volume = self.block_size * self.block_size * self.nb_comp
+
+    def __len__(self):
+        return self.len
+
+    def __getitem__(self, idx):
+        if torch.is_tensor(idx):
+            idx = idx.tolist()
+        with open(self.data_file) as file:
+            block = np.fromfile(file, dtype='float32', count=self.block_volume, offset=self.block_volume * idx * 4).\
+                reshape((self.block_size, self.block_size, self.nb_comp))
+
+        org = block[:, :, self.components['org_Y']]
+        rec = block[:, :, self.components['rec_before_dbf_Y']]
+        pred = block[:, :, self.components['pred_Y']]
+        split = block[:, :, self.components['partition_cu_average_Y']]
+        bs = block[:, :, self.components['bs_Y']]
+        qp = block[:, :, self.components['qp_base']]
+        training_sample = {'org': org, 'rec': rec, 'pred': pred, 'split': split, 'bs': bs, 'qp': qp}
+
+        if self.transform:
+            training_sample = self.transform(training_sample)
+
+        return training_sample
+
+
+class ToTensor(object):
+    """Convert ndarrays in sample to Tensors."""
+
+    def __call__(self, sample):
+        org, rec, pred, split, bs, qp = sample['org'], sample['rec'], sample['pred'], sample['split'], sample['bs'], sample['qp']
+
+        # swap color axis because
+        # numpy image: H x W x C
+        # torch image: C X H X W
+        org = org[np.newaxis, :, :]
+        rec = rec[np.newaxis, :, :]
+        pred = pred[np.newaxis, :, :]
+        split = split[np.newaxis, :, :]
+        bs = bs[np.newaxis, :, :]
+        qp = qp[np.newaxis, :, :]
+        return {'org': torch.from_numpy(org),
+                'rec': torch.from_numpy(rec),
+                'pred': torch.from_numpy(pred),
+                'split': torch.from_numpy(split),
+                'bs': torch.from_numpy(bs),
+                'qp': torch.from_numpy(qp)}
+
+
+def display_batch(batch):
+    fig, ax = plt.subplots(nrows=8, ncols=8)
+    i = 0
+    for row in ax:
+        for col in row:
+            col.imshow(batch[i, 0, :, :], cmap='gray', vmin=0., vmax=1.)
+            i += 1
+    plt.show()
+
+
+def get_loader(data, batch_size, shuffle, num_workers=4):
+    dataset = CnnlfDataset(data=data, transform=transforms.Compose([ToTensor()]))
+    data_loader = DataLoader(dataset, batch_size=batch_size, shuffle=shuffle, num_workers=num_workers)
+    return data_loader
