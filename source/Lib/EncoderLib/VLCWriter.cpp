@@ -2512,19 +2512,19 @@ void HLSWriter::codeSliceHeader         ( Slice* pcSlice, PicHeader *picHeader )
         && (pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_LUMA] == 1
           || pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_LUMA] == 5))
       {
-        WRITE_SCODE(pcSlice->getNnScale(COMPONENT_Y) - (1 << NN_SCALE_SHIFT), NN_SCALE_SHIFT + 1, "nn scale Y");
+        WRITE_SCODE(pcSlice->getNnScale(COMPONENT_Y) - (1 << NN_RESIDUE_SCALE_SHIFT), NN_RESIDUE_SCALE_SHIFT + 1, "nn scale Y");
       }
       if (pcSlice->getCnnlfSliceParam().enabledFlag[COMPONENT_Cb]
         && (pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_CHROMA] == 1
           || pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_CHROMA] == 5))
       {
-        WRITE_SCODE(pcSlice->getNnScale(COMPONENT_Cb) - (1 << NN_SCALE_SHIFT), NN_SCALE_SHIFT + 1, "nn scale Cb");
+        WRITE_SCODE(pcSlice->getNnScale(COMPONENT_Cb) - (1 << NN_RESIDUE_SCALE_SHIFT), NN_RESIDUE_SCALE_SHIFT + 1, "nn scale Cb");
       }
       if (pcSlice->getCnnlfSliceParam().enabledFlag[COMPONENT_Cr]
         && (pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_CHROMA] == 1
           || pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_CHROMA] == 5))
       {
-        WRITE_SCODE(pcSlice->getNnScale(COMPONENT_Cr) - (1 << NN_SCALE_SHIFT), NN_SCALE_SHIFT + 1, "nn cale Cr");
+        WRITE_SCODE(pcSlice->getNnScale(COMPONENT_Cr) - (1 << NN_RESIDUE_SCALE_SHIFT), NN_RESIDUE_SCALE_SHIFT + 1, "nn cale Cr");
       }
 #endif
     }

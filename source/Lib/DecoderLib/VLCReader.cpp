@@ -1727,8 +1727,12 @@ void HLSyntaxReader::parseSPS(SPS* pcSPS)
   {
     READ_FLAG(uiCode, "sps_nnlf_set");                                 pcSPS->setNnlfSet ( uiCode);
   }
+#if NN_FILTERING_SET_0
   pcSPS->setNnlfSet0EnabledFlag(pcSPS->getNnlfEnabledFlag() && pcSPS->getNnlfSet() == 0 ? true : false);
+#endif
+#if NN_FILTERING_SET_1
   pcSPS->setNnlfSet1EnabledFlag(pcSPS->getNnlfEnabledFlag() && pcSPS->getNnlfSet() == 1 ? true : false);
+#endif
 #endif
 
 #if NN_FILTERING_SET_1
@@ -4204,22 +4208,22 @@ void HLSyntaxReader::parseSliceHeader (Slice* pcSlice, PicHeader* picHeader, Par
         && (pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_LUMA] == 1
           || pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_LUMA] == 5) )
       {
-        READ_SCODE(NN_SCALE_SHIFT + 1, iCode, "nn scale Y");
-        pcSlice->setNnScale(iCode + (1 << NN_SCALE_SHIFT), COMPONENT_Y);
+        READ_SCODE(NN_RESIDUE_SCALE_SHIFT + 1, iCode, "nn scale Y");
+        pcSlice->setNnScale(iCode + (1 << NN_RESIDUE_SCALE_SHIFT), COMPONENT_Y);
       }
       if (pcSlice->getCnnlfSliceParam().enabledFlag[COMPONENT_Cb]
         && (pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_CHROMA] == 1
           || pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_CHROMA] == 5))
       {
-        READ_SCODE(NN_SCALE_SHIFT + 1, iCode, "nn scale Cb");
-        pcSlice->setNnScale(iCode + (1 << NN_SCALE_SHIFT), COMPONENT_Cb);
+        READ_SCODE(NN_RESIDUE_SCALE_SHIFT + 1, iCode, "nn scale Cb");
+        pcSlice->setNnScale(iCode + (1 << NN_RESIDUE_SCALE_SHIFT), COMPONENT_Cb);
       }
       if (pcSlice->getCnnlfSliceParam().enabledFlag[COMPONENT_Cr]
         && (pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_CHROMA] == 1
           || pcSlice->getCnnlfSliceParam().frameCtrlFlag[CHANNEL_TYPE_CHROMA] == 5))
       {
-        READ_SCODE(NN_SCALE_SHIFT + 1, iCode, "nn scale Cr");
-        pcSlice->setNnScale(iCode + (1 << NN_SCALE_SHIFT), COMPONENT_Cr);
+        READ_SCODE(NN_RESIDUE_SCALE_SHIFT + 1, iCode, "nn scale Cr");
+        pcSlice->setNnScale(iCode + (1 << NN_RESIDUE_SCALE_SHIFT), COMPONENT_Cr);
       }
 #endif
     }

@@ -180,9 +180,22 @@ static const int MAXIMUM_INTRA_FILTERED_HEIGHT =                   16;
 static const int MIP_MAX_WIDTH =                                   MAX_TB_SIZEY;
 static const int MIP_MAX_HEIGHT =                                  MAX_TB_SIZEY;
 
+
+#if NN_FILTERING_SET_0 || NN_FILTERING_SET_1
+static const int NN_RESIDUE_SCALE_SHIFT=                            8;
+static const int NN_RESIDUE_ADDITIONAL_SHIFT=                       4;
+static const float NN_RESIDUE_SCALE_DEVIATION_UP_BOUND=             1.25f;
+static const float NN_RESIDUE_SCALE_DEVIATION_BOT_BOUND=            0.0625f;
+#endif
 #if NN_FILTERING_SET_0
 static const int MAX_NUM_CNN =                                      4;
+static constexpr float NN_SCALE_SAFETY_FACTOR=                      (0.1 * (1<< NN_RESIDUE_ADDITIONAL_SHIFT));
 #endif
+#if NN_FILTERING_SET_1 && NN_FIXED_POINT_IMPLEMENTATION
+static const int NN_INPUT_PRECISION=                                13;
+static const int NN_OUPUTPUT_PRECISION=                             13;
+#endif
+
 
 static const int MAX_NUM_ALF_ALTERNATIVES_CHROMA =                  8;
 static const int MAX_NUM_ALF_CLASSES         =                     25;

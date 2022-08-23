@@ -123,7 +123,7 @@ void EncNNFilterSet0::CNNLFProcess(CodingStructure& cs, const double *lambdas, C
 #if NN_SCALE
   deriveScale(orgUnitBuf, recUnitBuf, cnnUnitBuf, cs.slice);
 
-  int max_scale = 1 << NN_SCALE_SHIFT;
+  int max_scale = 1 << NN_RESIDUE_SCALE_SHIFT;
   int scale_list[3] = { 0, 0, 0 };
   int scale_candidates[4] = { 0, max_scale, (max_scale + (max_scale << 1)) >> 2, max_scale >> 1 };
   for (int scale_idx = 0; scale_idx < MAX_NUM_CNN; scale_idx++)
@@ -250,8 +250,8 @@ void EncNNFilterSet0::deriveScale(PelUnitBuf orgUnitBuf, PelUnitBuf recUnitBuf, 
     {
       for (int x = 0; x < width; x++)
       {
-        int orgResi = (orgBuf.at(x, y) - recBuf.at(x, y)) << NN_SCALE_EXT_SHIFT;
-        int cnnResi = cnnBuf.at(x, y) - (recBuf.at(x, y) << NN_SCALE_EXT_SHIFT);
+        int orgResi = (orgBuf.at(x, y) - recBuf.at(x, y)) << NN_RESIDUE_ADDITIONAL_SHIFT;
+        int cnnResi = cnnBuf.at(x, y) - (recBuf.at(x, y) << NN_RESIDUE_ADDITIONAL_SHIFT);
         selfMulti += cnnResi * cnnResi;
         crossMulti += cnnResi * orgResi;
         sumOrgResi += orgResi;
@@ -259,9 +259,9 @@ void EncNNFilterSet0::deriveScale(PelUnitBuf orgUnitBuf, PelUnitBuf recUnitBuf, 
       }
     }
 
-    int shift = NN_SCALE_SHIFT;
-    int Up = int(NN_SCALE_UP_FACTOR * (1 << shift));
-    int Bot = int(NN_SCALE_BOT_FACTOR * (1 << shift));
+    int shift = NN_RESIDUE_SCALE_SHIFT;
+    int Up = int(NN_RESIDUE_SCALE_DEVIATION_UP_BOUND * (1 << shift));
+    int Bot = int(NN_RESIDUE_SCALE_DEVIATION_BOT_BOUND * (1 << shift));
 
     int area_comp = compID == 0 ? area : (area / 4);
 
@@ -303,7 +303,7 @@ void EncNNFilterSet0::cnnlfEncoder(CodingStructure& cs, CnnlfSliceParam& cnnlfSl
     setFrameCtrlFlag(m_cnnlfSliceParamTemp, channel, 1 + scale_idx);
     m_CABACEstimator->getCtx() = CnnlfCtx(ctxStart);
     cost = getCnnCost(orgUnitBuf, m_tempCnnBuf[scale_idx].getBuf(cs.area), channel);
-    int bits = scale_idx == 0 ? (NN_SCALE_SHIFT + 1) + (NN_SCALE_SHIFT + 1) * channel : 0;
+    int bits = scale_idx == 0 ? (NN_RESIDUE_SCALE_SHIFT + 1) + (NN_RESIDUE_SCALE_SHIFT + 1) * channel : 0;
     bits += head_bits[1 + scale_idx];
     cost += m_lambda[channel] * bits;
     if (cost < costMin)
@@ -331,7 +331,7 @@ void EncNNFilterSet0::cnnlfEncoder(CodingStructure& cs, CnnlfSliceParam& cnnlfSl
     {
       continue;
     }
-    int bits = scale_idx == 0 ? (NN_SCALE_SHIFT + 1) + (NN_SCALE_SHIFT + 1) * channel : 0;
+    int bits = scale_idx == 0 ? (NN_RESIDUE_SCALE_SHIFT + 1) + (NN_RESIDUE_SCALE_SHIFT + 1) * channel : 0;
     bits += head_bits[5 + scale_idx];
     cost += m_lambda[channel] * bits;
     if (cost < costMin)
