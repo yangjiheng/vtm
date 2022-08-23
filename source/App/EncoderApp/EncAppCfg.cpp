@@ -2264,20 +2264,32 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 
 #if NN_COMMON_SPS
   CHECK(m_nnlfOption != 0 && m_nnlfOption != 1 && m_nnlfOption != 2, "Undefined NN-based in-loop filter option");
+#if NN_FILTERING_SET_0
   m_nnlfSet0 = true;
+#endif
+#if NN_FILTERING_SET_1
   m_nnlfSet1 = true;
+#endif
   if (m_nnlfOption == 0)
   {
     m_nnlf = false;
+#if NN_FILTERING_SET_0
     m_nnlfSet0 = false;
+#endif
+#if NN_FILTERING_SET_1
     m_nnlfSet1 = false;
+#endif
   }
   else
   {
     m_nnlf = true;
     m_nnlfSet = m_nnlfOption - 1;
+#if NN_FILTERING_SET_0
     m_nnlfSet0 = m_nnlfSet == 0 ? true : false;
+#endif
+#if NN_FILTERING_SET_1
     m_nnlfSet1 = m_nnlfSet == 1 ? true : false;
+#endif
   }
 #endif
 

@@ -97,7 +97,7 @@ void NNFilterSet0::CNNLFProcess( CodingStructure& cs, CnnlfSliceParam& cnnlfSlic
 #if NN_SCALE
   PelUnitBuf recYuv = cs.getRecoBuf();
 
-  int max_scale = 1 << NN_SCALE_SHIFT;
+  int max_scale = 1 << NN_RESIDUE_SCALE_SHIFT;
   int scale_list[3] = { 0, 0, 0 };
   int scale_candidates[4] = { 0, max_scale, (max_scale + (max_scale << 1)) >> 2, max_scale >> 1 };
   int scale_idx[2] = { -1, -1 };
@@ -312,7 +312,7 @@ void NNFilterSet0::extractOutputs(Picture* pic, int pix_x, int pix_y, int pix_x_
   CodingStructure &cs   = *pic->cs;
   PelUnitBuf recUnitBuf = cs.getRecoBuf();
 #if NN_SCALE
-  int nn_scale_shift = NN_SCALE_EXT_SHIFT;
+  int nn_scale_shift = NN_RESIDUE_ADDITIONAL_SHIFT;
 #else
   int nn_scale_shift = 0;
 #endif
@@ -399,7 +399,7 @@ void NNFilterSet0::scaleResidue(CodingStructure& cs, PelUnitBuf recUnitBuf, PelU
     PelBuf cnnBuf = cnnYuv.get(compID);
 
     const int scale = scale_list[compID];
-    int shift = NN_SCALE_SHIFT + NN_SCALE_EXT_SHIFT;
+    int shift = NN_RESIDUE_SCALE_SHIFT + NN_RESIDUE_ADDITIONAL_SHIFT;
     int offset = (1 << shift) / 2;
 
     int ctuIdx = 0;
@@ -425,7 +425,7 @@ void NNFilterSet0::scaleResidue(CodingStructure& cs, PelUnitBuf recUnitBuf, PelU
         {
           for (int x = x_start; x < x_end; x++)
           {
-            cnnBuf.at(x, y) = Clip3(0, 1023, recBuf.at(x, y) + (((cnnBuf.at(x, y) - (recBuf.at(x, y) << NN_SCALE_EXT_SHIFT)) * scale + offset) >> shift));
+            cnnBuf.at(x, y) = Clip3(0, 1023, recBuf.at(x, y) + (((cnnBuf.at(x, y) - (recBuf.at(x, y) << NN_RESIDUE_ADDITIONAL_SHIFT)) * scale + offset) >> shift));
           }
         }
 

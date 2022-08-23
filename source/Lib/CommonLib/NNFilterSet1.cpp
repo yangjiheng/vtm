@@ -117,11 +117,7 @@ static std::vector<ModelData<T>> initSpace() {
   return v;
 }
 
-#if NN_FIXED_POINT_IMPLEMENTATION
-static std::vector<ModelData<int16_t>> models=initSpace<int16_t>();
-#else
-static std::vector<ModelData<float>> models=initSpace<float>();
-#endif
+static std::vector<ModelData<TypeSadl>> models=initSpace<TypeSadl>();
 
 template<typename T>
 static ModelData<T> &getModel(int ver, int hor, bool luma, bool inter, const string modelName)
@@ -492,19 +488,11 @@ void NNFilterSet1::cnnFilter(Picture* pic)
       const UnitArea extBlock( cs.area.chromaFormat, Area( extXPos, extYPos, extWidth, extHeight ) );
       if (nnlfSet1ParamIdx[chal][blockIdx] && chal == 0)
       {
-#if NN_FIXED_POINT_IMPLEMENTATION
-        cnnFilterLumaBlock<int16_t>(pic, extBlock, extLeft, extRight, extTop, extBottom, nnlfSet1ParamIdx[chal][blockIdx]-1, pcSlice->getSliceType() != I_SLICE);
-#else
-        cnnFilterLumaBlock<float>(pic, extBlock, extLeft, extRight, extTop, extBottom, nnlfSet1ParamIdx[chal][blockIdx]-1, pcSlice->getSliceType() != I_SLICE);
-#endif
+        cnnFilterLumaBlock<TypeSadl>(pic, extBlock, extLeft, extRight, extTop, extBottom, nnlfSet1ParamIdx[chal][blockIdx]-1, pcSlice->getSliceType() != I_SLICE);
       }
       if (nnlfSet1ParamIdx[chal][blockIdx] && chal > 0)
       {
-#if NN_FIXED_POINT_IMPLEMENTATION
-        cnnFilterChromaBlock<int16_t>(pic, extBlock, extLeft >> 1, extRight >> 1, extTop >> 1, extBottom >> 1, nnlfSet1ParamIdx[chal][blockIdx]-1, pcSlice->getSliceType() != I_SLICE);
-#else
-        cnnFilterChromaBlock<float>(pic, extBlock, extLeft >> 1, extRight >> 1, extTop >> 1, extBottom >> 1, nnlfSet1ParamIdx[chal][blockIdx]-1, pcSlice->getSliceType() != I_SLICE);
-#endif
+        cnnFilterChromaBlock<TypeSadl>(pic, extBlock, extLeft >> 1, extRight >> 1, extTop >> 1, extBottom >> 1, nnlfSet1ParamIdx[chal][blockIdx]-1, pcSlice->getSliceType() != I_SLICE);
       }
 
 #if SCALE_NN_RESIDUE
