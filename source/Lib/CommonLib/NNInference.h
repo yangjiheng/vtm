@@ -166,9 +166,9 @@ public:
   #endif
   }
   template<typename T>
-  static void prepareInputs (Picture* pic, UnitArea inferArea, vector<sadl::Tensor<T>> &inputs, int globalQp, int localQp, int sliceType, std::vector<InputData> listInputData)
+  static void prepareInputs (Picture* pic, UnitArea inferArea, vector<sadl::Tensor<T>> &inputs, int globalQp, int localQp, int sliceType, const std::vector<InputData> &listInputData)
   {
-    for (auto &inputData : listInputData)
+    for (auto inputData : listInputData)
     {
       switch (inputData.nnInputType)
       {

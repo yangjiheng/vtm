@@ -50,7 +50,7 @@ class NNFilterSet1
 {
 public:
   NNFilterSet1();
-  
+
   std::vector<PelStorage> m_tempBuf;
   std::string m_interLuma, m_interChroma, m_intraLuma, m_intraChroma;
 #if SCALE_NN_RESIDUE

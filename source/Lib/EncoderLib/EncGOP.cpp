@@ -178,9 +178,6 @@ void  EncGOP::create()
 {
   m_bLongtermTestPictureHasBeenCoded = 0;
   m_bLongtermTestPictureHasBeenCoded2 = 0;
-#if NN_FILTERING_SET_1
-  m_pcNNFilterSet1 =  new EncNNFilterSet1;
-#endif
 }
 
 void  EncGOP::destroy()
@@ -206,12 +203,7 @@ void  EncGOP::destroy()
     m_picOrig = NULL;
   }
 #if NN_FILTERING_SET_1
-  if (m_pcNNFilterSet1)
-  {
-    m_pcNNFilterSet1->destroy();
-    delete m_pcNNFilterSet1;
-    m_pcNNFilterSet1 = NULL;
-  }
+    m_pcNNFilterSet1.destroy();
 #endif
 }
 
@@ -239,7 +231,7 @@ void EncGOP::init ( EncLib* pcEncLib )
   m_AUWriterIf = pcEncLib->getAUWriterIf();
   
 #if NN_FILTERING_SET_1
-  m_pcNNFilterSet1->create(m_pcCfg->getSourceWidth(), m_pcCfg->getSourceHeight(), m_pcCfg->getChromaFormatIdc(), m_pcCfg->getNnlfSet1MaxNumParams());
+  m_pcNNFilterSet1.create(m_pcCfg->getSourceWidth(), m_pcCfg->getSourceHeight(), m_pcCfg->getChromaFormatIdc(), m_pcCfg->getNnlfSet1MaxNumParams());
 #endif
 
 #if WCG_EXT
@@ -3072,9 +3064,9 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
 #if NN_FILTERING_SET_1
       if ( cs.sps->getNnlfSet1EnabledFlag() )
       {
-        m_pcNNFilterSet1->init(m_pcEncLib->getNnlfSet1InterLumaModelName(), m_pcEncLib->getNnlfSet1InterChromaModelName(), m_pcEncLib->getNnlfSet1IntraLumaModelName(), m_pcEncLib->getNnlfSet1IntraChromaModelName());
-        m_pcNNFilterSet1->initCABACEstimator( m_pcEncLib->getCABACEncoder(), m_pcEncLib->getCtxCache(), pcSlice );
-        m_pcNNFilterSet1->cnnFilterEncoder(pcPic, pcSlice->getLambdas());
+        m_pcNNFilterSet1.init(m_pcEncLib->getNnlfSet1InterLumaModelName(), m_pcEncLib->getNnlfSet1InterChromaModelName(), m_pcEncLib->getNnlfSet1IntraLumaModelName(), m_pcEncLib->getNnlfSet1IntraChromaModelName());
+        m_pcNNFilterSet1.initCABACEstimator( m_pcEncLib->getCABACEncoder(), m_pcEncLib->getCtxCache(), pcSlice );
+        m_pcNNFilterSet1.cnnFilterEncoder(pcPic, pcSlice->getLambdas());
       }
 #endif
 
