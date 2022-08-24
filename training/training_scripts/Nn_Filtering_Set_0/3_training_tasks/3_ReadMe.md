@@ -11,7 +11,7 @@ tensorboard --logdir=Tensorboard --port=6003
 
 
 ### The first training stage
-
+Before launching the training process, data_loader.py, placed in ../../../../data_loader, should firstly be copied into ./training_scripts.
 Launch the first training stage by the following command:
 ```
 sh ./training_scripts/start_training.sh

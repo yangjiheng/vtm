@@ -107,7 +107,7 @@ When the compression dataset generation is finished, the file structure should b
 ```
 
 ## Generate the dataset json
-Run generate_dataset_json.sh to generate the training and test dataset json files.
+Run generate_dataset_json.sh to generate the training and test dataset json files. Before running this script, concatenate_dataset.py, placed in ../../../tools, should firstly be copied into the current directory.
 
 ## Other
 Because the neural network based filter is used in the generation process of the second stage dataset, the speed is relative slow if it is run on CPU.
