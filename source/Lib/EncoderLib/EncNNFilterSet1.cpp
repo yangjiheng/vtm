@@ -191,11 +191,11 @@ void EncNNFilterSet1::calcRDCost(Picture *pic, std::vector<PelStorage>& tempBuf,
     int blockSize = cs.sps->getNnlfSet1InferSize (nnlfSet1InferGranularity);
     std::vector<uint8_t>* nnlfSet1ParamIdx = pic->getNnlfSet1ParamIdx(nnlfSet1InferGranularity);
     
-    int64_t distSliceLevelOff = 0, distCtuLevelOn = 0, distSliceLevelOn[numParams];
-    for (int paramIdx = 0; paramIdx < numParams; paramIdx ++)
-    {
-      distSliceLevelOn[paramIdx] = 0;
-    }
+    int64_t distSliceLevelOff = 0, distCtuLevelOn = 0;
+    std::vector<int64_t> distSliceLevelOn(numParams,0LL);
+    
+    
+    
     
     // calculate distortion
     for( int blockIdx = 0; blockIdx < pcv.sizeInNnlfSet1InferSize[nnlfSet1InferGranularity]; blockIdx++ )
@@ -213,7 +213,7 @@ void EncNNFilterSet1::calcRDCost(Picture *pic, std::vector<PelStorage>& tempBuf,
       double distRec = chal == 0 ? getDistortion(pic->getOrigBuf(block).get(COMPONENT_Y), pic->getRecoBuf(block).get(COMPONENT_Y), width, height) : getDistortion(pic->getOrigBuf(block).get(COMPONENT_Cb), pic->getRecoBuf(block).get(COMPONENT_Cb), width >> 1, height >> 1) + getDistortion(pic->getOrigBuf(block).get(COMPONENT_Cr), pic->getRecoBuf(block).get(COMPONENT_Cr), width >> 1, height >> 1);
       
       // slice distortion w/o nnlfSet1
-      distSliceLevelOff += distRec;
+      distSliceLevelOff += (int64_t)distRec;
       
       double distBest = distRec;
       int paramIdxBest = -1;
@@ -223,7 +223,7 @@ void EncNNFilterSet1::calcRDCost(Picture *pic, std::vector<PelStorage>& tempBuf,
         double distTemp = chal == 0 ? getDistortion(pic->getOrigBuf(block).get(COMPONENT_Y), tempBuf[paramIdx].getBuf(block).get(COMPONENT_Y), width, height) : getDistortion(pic->getOrigBuf(block).get(COMPONENT_Cb), tempBuf[paramIdx].getBuf(block).get(COMPONENT_Cb), width >> 1, height >> 1) + getDistortion(pic->getOrigBuf(block).get(COMPONENT_Cr), tempBuf[paramIdx].getBuf(block).get(COMPONENT_Cr), width >> 1, height >> 1);
         
         // slice distortion w/ nnlfSet1 paramIdx
-        distSliceLevelOn[paramIdx] += distTemp;
+        distSliceLevelOn[paramIdx] += (int64_t)distTemp;
         
         // the best for the block
         paramIdxBest = distTemp < distBest ? paramIdx : paramIdxBest;
@@ -231,7 +231,7 @@ void EncNNFilterSet1::calcRDCost(Picture *pic, std::vector<PelStorage>& tempBuf,
       }
       
       // the best for the slice
-      distCtuLevelOn += distBest;
+      distCtuLevelOn += (int64_t)distBest;
       nnlfSet1ParamIdx[chal][blockIdx] = paramIdxBest + 1;
     }
     
@@ -325,7 +325,7 @@ void EncNNFilterSet1::cnnFilterEncoder(Picture *pic, const double *lambdas)
   calcRDCost(pic, m_tempBuf, numParams, minCost, false);
   scalePicture(pic, numParams);
   double minScaledCost[2] = {MAX_DOUBLE, MAX_DOUBLE};
-  double sliceNnlfSet1Mode[2];
+  uint8_t sliceNnlfSet1Mode[2];
   for( int chal = 0; chal < numValidChannels; chal++ )
   {
     const ChannelType chType = ChannelType( chal );

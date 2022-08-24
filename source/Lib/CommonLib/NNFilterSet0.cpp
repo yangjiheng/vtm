@@ -252,8 +252,8 @@ void NNFilterSet0::runCNNLF(Picture *pic, PelUnitBuf &cnnUnitBuf, const int base
   int picWidth = pic->getPicWidthInLumaSamples();
   int picHeight = pic->getPicHeightInLumaSamples();
 
-  int picWidthInPatchs = ceil((double)picWidth / patchSize);
-  int picHeightInPatchs = ceil((double)picHeight / patchSize);
+  int picWidthInPatchs = (int)ceil((double)picWidth / patchSize);
+  int picHeightInPatchs = (int)ceil((double)picHeight / patchSize);
 
   int ctuRsAddr = 0;
   for (int y = 0; y < picHeightInPatchs; y++)
