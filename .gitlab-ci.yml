@@ -1,10 +1,10 @@
 stages:
    - build
+variables:
+      GIT_SUBMODULE_STRATEGY: normal
 
 .build_template:
    stage: build
-   variables:
-      - GIT_SUBMODULE_STRATEGY: normal
    script:
       - make realclean
       - make all
