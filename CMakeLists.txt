@@ -43,9 +43,6 @@ endif()
 # set c++14
 set( CMAKE_CXX_STANDARD 14 )
 set( CMAKE_CXX_STANDARD_REQUIRED ON )
-if( UNIX OR MINGW )
-  set( CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -ffast-math -Wall -fstrict-aliasing" )
-endif()
 
 # compile everything position independent (even static libraries)
 set( CMAKE_POSITION_INDEPENDENT_CODE TRUE )
@@ -106,6 +103,7 @@ bb_enable_warnings( msvc warnings-as-errors "/wd4996" )
 # enable sse4.1 build for all source files for gcc and clang
 if( UNIX OR MINGW )
   add_compile_options( "-msse4.1" )
+  set( CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -ffast-math -fstrict-aliasing" )
 endif()
 
 # enable parallel build for Visual Studio

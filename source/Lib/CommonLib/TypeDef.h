@@ -85,7 +85,7 @@ using TypeSadl = float;
 
 
 // nn filter set 1
-#define NN_FILTERING_SET_1                                0
+#define NN_FILTERING_SET_1                                1
 // options set 1
 #if NN_FILTERING_SET_1
 #define SCALE_NN_RESIDUE                                  1

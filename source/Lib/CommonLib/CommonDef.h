@@ -189,7 +189,7 @@ static const float NN_RESIDUE_SCALE_DEVIATION_BOT_BOUND=            0.0625f;
 #endif
 #if NN_FILTERING_SET_0
 static const int MAX_NUM_CNN =                                      4;
-static constexpr float NN_SCALE_SAFETY_FACTOR=                      (0.1 * (1<< NN_RESIDUE_ADDITIONAL_SHIFT));
+static constexpr float NN_SCALE_SAFETY_FACTOR=                      (0.1f * (1<< NN_RESIDUE_ADDITIONAL_SHIFT));
 #endif
 #if NN_FILTERING_SET_1 && NN_FIXED_POINT_IMPLEMENTATION
 static const int NN_INPUT_PRECISION=                                13;
