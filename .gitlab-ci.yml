@@ -1,11 +1,12 @@
 stages:
    - build
 variables:
-      GIT_SUBMODULE_STRATEGY: normal
+      GIT_SUBMODULE_STRATEGY: none
 
 .build_template:
    stage: build
    script:
+      - make sadlclean
       - make realclean
       - make all
    only:
@@ -13,13 +14,14 @@ variables:
          - master
          - merge_requests
       variables:
-         - $CI_PROJECT_URL == 'https://vcgit.hhi.fraunhofer.de/jvet/VVCSoftware_VTM'
-         - $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == 'master'
+         - $CI_PROJECT_URL == 'https://vcgit.hhi.fraunhofer.de/jvet-ahg-nnvc/VVCSoftware_VTM'
+         - $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == 'NCS-1.0_candidate'
          
 
 .build_template_linux:
    extends: .build_template
    script:
+      - make sadlclean
       - make realclean
       - make all
       - make realclean
@@ -30,10 +32,10 @@ build_macos:
    tags:
       - macos
 
-build_ubuntu1604:
-   extends: .build_template_linux
-   tags:
-      - ubuntu1604
+#build_ubuntu1604:
+#   extends: .build_template_linux
+#   tags:
+#      - ubuntu1604
 
 build_ubuntu1804:
    extends: .build_template_linux
@@ -43,12 +45,18 @@ build_ubuntu1804:
 build_ubuntu1804-gcc8:
    extends: .build_template_linux
    script:
+      - make sadlclean
       - make realclean
       - make all toolset=gcc-8
       - make realclean
       - make linuxbuild enable-tracing=true toolset=gcc-8
    tags:
       - ubuntu1804-gcc8
+
+build_ubuntu2004:
+   extends: .build_template_linux
+   tags:
+      - ubuntu2004
 
 build_vc191x:
    extends: .build_template
