@@ -135,7 +135,7 @@ private:
   Reshape                 m_cReshaper;                        ///< reshaper class
   HRD                     m_HRD;
 #if NN_FILTERING_SET_1
-  NNFilterSet1*           m_pcNNFilterSet1;
+  NNFilterSet1            m_pcNNFilterSet1;
 #endif
   // decoder side RD cost computation
   RdCost                  m_cRdCost;                      ///< RD cost computation class

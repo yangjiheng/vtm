@@ -503,9 +503,6 @@ void DecLib::create()
 {
   m_apcSlicePilot = new Slice;
   m_uiSliceSegmentIdx = 0;
-#if NN_FILTERING_SET_1
-  m_pcNNFilterSet1 = new NNFilterSet1;
-#endif
 }
 
 void DecLib::destroy()
@@ -519,12 +516,7 @@ void DecLib::destroy()
     m_dci = NULL;
   }
 #if NN_FILTERING_SET_1
-  if (m_pcNNFilterSet1)
-  {
-    m_pcNNFilterSet1->destroy();
-    delete m_pcNNFilterSet1;
-    m_pcNNFilterSet1 = NULL;
-  }
+  m_pcNNFilterSet1.destroy();
 #endif
   m_cSliceDecoder.destroy();
 }
@@ -648,8 +640,8 @@ void DecLib::executeLoopFilters()
 #if NN_FILTERING_SET_1
   if (cs.sps->getNnlfSet1EnabledFlag())
   {
-    m_pcNNFilterSet1->create(cs.pcv->lumaWidth, cs.pcv->lumaHeight, cs.pcv->chrFormat, cs.sps->getNnlfSet1MaxNumParams());
-    m_pcNNFilterSet1->init(getNnlfSet1InterLumaModelName(), getNnlfSet1InterChromaModelName(), getNnlfSet1IntraLumaModelName(), getNnlfSet1IntraChromaModelName());
+    m_pcNNFilterSet1.create(cs.pcv->lumaWidth, cs.pcv->lumaHeight, cs.pcv->chrFormat, cs.sps->getNnlfSet1MaxNumParams());
+    m_pcNNFilterSet1.init(getNnlfSet1InterLumaModelName(), getNnlfSet1InterChromaModelName(), getNnlfSet1IntraLumaModelName(), getNnlfSet1IntraChromaModelName());
   }
 #endif
 
@@ -724,7 +716,7 @@ void DecLib::executeLoopFilters()
 #if NN_FILTERING_SET_1
   if (cs.sps->getNnlfSet1EnabledFlag())
   {
-    m_pcNNFilterSet1->cnnFilter(m_pcPic);
+    m_pcNNFilterSet1.cnnFilter(m_pcPic);
   }
 #endif
   

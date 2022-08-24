@@ -337,7 +337,6 @@ uint32_t DecApp::decode()
               m_outputBitDepth[channelType] = bitDepths.recon[channelType];
             }
           }
-#if NNVC_DUMP_DATA
           m_jsonFile.open(m_dumpBasename + ".json");
           m_jsonFile << "{\n";
 #if NNVC_USE_REC_BEFORE_DBF
@@ -388,7 +387,6 @@ uint32_t DecApp::decode()
                      << "    \"width\": " << activeSPS->getMaxPicWidthInLumaSamples() << ",\n"
                      << "    \"height\": " << activeSPS->getMaxPicHeightInLumaSamples() << ",\n";
           m_dumpDataCnt = 0;
-#endif
         }
       }
 #endif

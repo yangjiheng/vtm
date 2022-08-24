@@ -57,7 +57,7 @@
 
 EncNNFilterSet1::EncNNFilterSet1()
 {
-  m_CABACEstimator = NULL;
+  m_CABACEstimator = nullptr;
   m_singleModelISlice = false;
 }
 

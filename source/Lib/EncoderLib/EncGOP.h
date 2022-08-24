@@ -144,7 +144,7 @@ private:
   PicList*                m_pcListPic;
 
 #if NN_FILTERING_SET_1
-  EncNNFilterSet1*        m_pcNNFilterSet1;
+  EncNNFilterSet1         m_pcNNFilterSet1;
 #endif
 
   HLSWriter*              m_HLSWriter;
