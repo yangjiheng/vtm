@@ -177,4 +177,8 @@ $(TARGETS_RELWITHDEBINFO_CLEAN_FIRST):
 realclean:
 	$(RM) -rf bin build lib
 
+sadlclean:
+	$(RM) -rf sadl
+	git clone https://mpeg:${MPEGPWD}@vcgit.hhi.fraunhofer.de/jvet-ahg-nnvc/sadl.git sadl
+
 .NOTPARALLEL:
