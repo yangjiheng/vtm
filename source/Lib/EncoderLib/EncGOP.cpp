@@ -3054,7 +3054,7 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
 
       CS::setRefinedMotionField(cs);
       
-#if COMBINE_NN_WITH_LF && !FUSE_NN_AND_LF
+#if !FUSE_NN_AND_LF
       if ( cs.sps->getNnlfSet1EnabledFlag() )
       {
         pcPic->getRecoBuf().copyFrom(pcPic->getRecBeforeDbfBuf());

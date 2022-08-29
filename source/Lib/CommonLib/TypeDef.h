@@ -89,16 +89,9 @@ using TypeSadl = float;
 // options set 1
 #if NN_FILTERING_SET_1
 #define SCALE_NN_RESIDUE                                  1
-#define COMBINE_NN_WITH_LF                                1
-#define BYPASS_INTER_SLICE                                0 // only used for training data generation
-
-#if COMBINE_NN_WITH_LF
-#define ENC_DB_OPT                                        1
 #define FUSE_NN_AND_LF                                    1
+#define BYPASS_INTER_SLICE                                0 // only used for training data generation
 #endif
-
-
-#endif //end of filter set 1
 
 //########### place macros to be removed in next cycle below this line ###############
 

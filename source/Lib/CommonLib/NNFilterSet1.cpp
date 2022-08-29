@@ -142,7 +142,11 @@ static ModelData<T> &getModel(int ver, int hor, bool luma, bool inter, const str
     ptr = &models.back();
     ModelData<T> &m = *ptr;
     ifstream file(modelName, ios::binary);
-    m.model.load(file);
+    if (!m.model.load(file))
+    {
+      cerr << "[ERROR] the file or folder does not exist: " << modelName << endl;
+      exit(-1);
+    }
     m.luma = luma;
     m.inter = inter;
     m.ver = 0;
@@ -240,11 +244,7 @@ void extractOutputsLuma (Picture* pic, sadl::Model<T> &m, PelStorage& tempBuf, P
   int hor = inferArea.lwidth();
   int ver = inferArea.lheight();
   
-#if FUSE_NN_AND_LF
   PelBuf bufRec = pic->getRecBeforeDbfBuf(inferArea).get(COMPONENT_Y);
-#else
-  PelBuf bufRec = pic->getRecoBuf(inferArea).get(COMPONENT_Y);
-#endif
   
   for (int c = 0; c < 4; c++) // output includes 4 sub images
   {
