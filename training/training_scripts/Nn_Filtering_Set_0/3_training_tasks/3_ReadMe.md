@@ -9,6 +9,12 @@ tensorboard --logdir=Tensorboard --port=6003
 ```
 2. Access http://localhost:6003/ to view the result
 
+### Training configuration
+In this training process, the learning rate is set to 1e-4, and the L1 loss function is used. 
+
+The patch size is set to 128 for luma component, and the corresponding padding size is set to 8. That is, the real patch size fed into network is 144. Noted that the selected patch is aligned to the CTU boundary in the training script. In addition, data augmentation, such as horizontal flipping, vertical flipping, and rotation, is used.
+
+In the conventional training process, one epoch feeds all the dataset to the network for training once. Different from the conventional training process, in this training process, only about 0.6% of dataset is fed into network for training once per epoch, where only one patch randomly selected from each frame is used per epoch. That is, the amount of data input to the network for 167 such epochs is the amount of data input to the network for 1 conventional epoch. 
 
 ### The first training stage
 Before launching the training process, data_loader.py, placed in ../../../../data_loader, should firstly be copied into ./training_scripts.
@@ -41,6 +47,6 @@ sh ./model_conversion/conversion_to_sadl.sh
 ```
 ### Other
 Empirically, it is best to perform training until the PSNR results on the validation set begin to decline.
-So for the provided training scripts, a fixed and relative large 2000 training epochs is set. In this training process, the training can be killed when the curve on the validation set seems to be converging. 
+So for the provided training scripts, a fixed and relative large 2000 training epochs is set. In this training process, the training can be killed when the curve on the validation set seems to be converging. In fact, most of performance can be achieved with less epoches training in the early stage, and the performance increase in later stage is very small.
 Because of the randomness in the training process, the number of training epochs provided here, such as 1488th in the first training stage, is only for the reference.
 In my experience, the model with the best PSNR for Y and relatively good PSNR for Cb and Cr is usually selected.
