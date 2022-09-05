@@ -2289,6 +2289,7 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 #endif
 #if NN_FILTERING_SET_1
     m_nnlfSet1 = m_nnlfSet == 1 ? true : false;
+    m_encDbOpt = m_nnlfSet1 ? true : m_encDbOpt;
 #endif
   }
 #endif
