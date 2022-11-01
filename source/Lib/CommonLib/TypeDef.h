@@ -81,6 +81,7 @@ using TypeSadl = float;
 // options set 0
 #if NN_FILTERING_SET_0
 #define NN_SCALE                                          1
+#define JVET_AB0083_QPADJ                                 1 // JVET-AB0083: EE1-1.8: More refinements on NN based in-loop filter with a single model (Test 1)
 #endif
 
 

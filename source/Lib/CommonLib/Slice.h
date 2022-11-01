@@ -2763,6 +2763,10 @@ private:
 #if NN_SCALE
   int                        nn_scale[MAX_NUM_COMPONENT];
 #endif
+#if JVET_AB0083_QPADJ
+  bool                       useOffset;
+  int                        nnQPOffsetIdx;
+#endif
 #endif
 
 public:
@@ -3050,6 +3054,12 @@ public:
 #if NN_SCALE
   void                        setNnScale(int sc, ComponentID id) { nn_scale[id] = sc; }
   int                         getNnScale(ComponentID id) const { return nn_scale[id]; }
+#endif
+#if JVET_AB0083_QPADJ
+  void                        setNNQPOffsetEnable(bool use) { useOffset = use; }
+  bool                        getNNQPOffsetEnable() { return useOffset; }
+  void                        setNNBestQPOffset(int idx) { nnQPOffsetIdx = idx; }
+  int                         getNNBestQPOffset() { return nnQPOffsetIdx; }
 #endif
 #endif
 

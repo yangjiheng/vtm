@@ -70,7 +70,18 @@ void NNFilterSet0::PreCNNLFProcess(Picture* pic, CodingStructure& cs, CnnlfSlice
   PelUnitBuf cnnYuv = m_tempCnnBuf[0].getBuf(cs.area);
 
   // run DRNLF
+#if JVET_AB0083_QPADJ
+  if (cs.slice->getNNQPOffsetEnable())
+  {
+    const int offsetIdx = cs.slice->getNNBestQPOffset();
+    const int QPoffset = NNQPOFFSET[offsetIdx];
+    runCNNLF(pic, cnnYuv, cnnYuv, QPoffset, true);
+  }
+  else
+    runCNNLF(pic, cnnYuv, cnnYuv, 0, true);
+#else
   runCNNLF(pic, cnnYuv, 0, true);
+#endif
 
   for (int i = 1; i < MAX_NUM_CNN; i++)
   {
@@ -154,6 +165,21 @@ void NNFilterSet0::create( const int picWidth, const int picHeight, const Chroma
     m_tempCnnBuf[i].destroy();
     m_tempCnnBuf[i].create(format, Area(0, 0, picWidth, picHeight), maxCUWidth, 0, false);
   }
+#if JVET_AB0083_QPADJ
+  m_bestCnnAdjBuf.destroy();
+  m_bestCnnAdjBuf.create(format, Area(0, 0, picWidth, picHeight), maxCUWidth, 0, false);
+  m_tempCnnAdjBuf.destroy();
+  m_tempCnnAdjBuf.create(format, Area(0, 0, picWidth, picHeight), maxCUWidth, 0, false);
+  m_origCnnAdjBuf.destroy();
+  m_origCnnAdjBuf.create(format, Area(0, 0, picWidth, picHeight), maxCUWidth, 0, false);
+  m_beforeCnnBuftemp.destroy();
+  m_beforeCnnBuftemp.create(format, Area(0, 0, picWidth, picHeight), maxCUWidth, 0, false);
+
+  m_wtScaleCnnBuf.destroy();
+  m_wtScaleCnnBuf.create(format, Area(0, 0, picWidth, picHeight), maxCUWidth, 0, false);
+  m_wtScaleAdjBuf.destroy();
+  m_wtScaleAdjBuf.create(format, Area(0, 0, picWidth, picHeight), maxCUWidth, 0, false);
+#endif
 }
 
 void NNFilterSet0::destroy()
@@ -162,6 +188,15 @@ void NNFilterSet0::destroy()
   {
     m_tempCnnBuf[i].destroy();
   }
+#if JVET_AB0083_QPADJ
+  m_bestCnnAdjBuf.destroy();
+  m_tempCnnAdjBuf.destroy();
+  m_origCnnAdjBuf.destroy();
+  m_beforeCnnBuftemp.destroy();
+
+  m_wtScaleCnnBuf.destroy();
+  m_wtScaleAdjBuf.destroy();
+#endif
 }
 
 
@@ -222,7 +257,11 @@ void NNFilterSet0::filterBlk( PelUnitBuf &recUnitBuf, const CPelUnitBuf& cnnUnit
   recBlk.copyFrom(cnnBlk);
 }
 
+#if JVET_AB0083_QPADJ
+bool NNFilterSet0::skipPatch(int x, int y, int ctuRsAddr, bool is_dec, const bool qp_opt, const bool isSec)
+#else
 bool NNFilterSet0::skipPatch(int x, int y, int ctuRsAddr, bool is_dec)
+#endif
 {
   if (is_dec)
   {
@@ -231,10 +270,33 @@ bool NNFilterSet0::skipPatch(int x, int y, int ctuRsAddr, bool is_dec)
       return true;
     }
   }
+#if JVET_AB0083_QPADJ
+  else if (qp_opt)
+  {
+    if (isSec)
+    {
+      if (!(x % 2 != 0 || y % 2 != 0))
+      {
+        return true;
+      }
+    }
+    else
+    {
+      if (x % 2 != 0 || y % 2 != 0)
+      {
+        return true;
+      }
+    }
+  }
+#endif
   return false;
 }
 
-void NNFilterSet0::runCNNLF(Picture *pic, PelUnitBuf &cnnUnitBuf, const int baseQPoffset, bool is_dec)
+#if JVET_AB0083_QPADJ
+void NNFilterSet0::runCNNLF(Picture* pic, PelUnitBuf& cnnUnitBuf, PelUnitBuf& cnnUnitBufOrg, const int baseQPoffset, bool is_dec, const bool qp_opt, const bool isSec)
+#else
+void NNFilterSet0::runCNNLF(Picture* pic, PelUnitBuf& cnnUnitBuf, const int baseQPoffset, bool is_dec)
+#endif
 { 
   CodingStructure &cs   = *pic->cs;
   const int slice_type  = cs.slice->getSliceType() != I_SLICE ? 1023 : 0;
@@ -260,7 +322,11 @@ void NNFilterSet0::runCNNLF(Picture *pic, PelUnitBuf &cnnUnitBuf, const int base
   {
     for (int x = 0; x < picWidthInPatchs; x++)
     {
+#if JVET_AB0083_QPADJ
+      if (skipPatch(x, y, ctuRsAddr, is_dec, qp_opt, isSec))
+#else
       if (skipPatch(x, y, ctuRsAddr, is_dec))
+#endif
       {
         ctuRsAddr++;
         continue;
@@ -300,14 +366,22 @@ void NNFilterSet0::runCNNLF(Picture *pic, PelUnitBuf &cnnUnitBuf, const int base
       NNInference::infer<TypeSadl>(m_Module, m_Input);
 
       // extract the results
+#if JVET_AB0083_QPADJ
+      extractOutputs(pic, pix_x, pix_y, pix_x_end, pix_y_end, st_w, st_h, cnnUnitBuf, cnnUnitBufOrg, qp_opt);
+#else
       extractOutputs(pic, pix_x, pix_y, pix_x_end, pix_y_end, st_w, st_h, cnnUnitBuf);
+#endif
 
       ctuRsAddr++;
     }
   }
 }
 
+#if JVET_AB0083_QPADJ
+void NNFilterSet0::extractOutputs(Picture* pic, int pix_x, int pix_y, int pix_x_end, int pix_y_end, int st_w, int st_h, PelUnitBuf &cnnUnitBuf, PelUnitBuf &cnnUnitBufOrg, const bool qp_opt)
+#else
 void NNFilterSet0::extractOutputs(Picture* pic, int pix_x, int pix_y, int pix_x_end, int pix_y_end, int st_w, int st_h, PelUnitBuf &cnnUnitBuf)
+#endif
 {
   CodingStructure &cs   = *pic->cs;
   PelUnitBuf recUnitBuf = cs.getRecoBuf();
@@ -315,6 +389,10 @@ void NNFilterSet0::extractOutputs(Picture* pic, int pix_x, int pix_y, int pix_x_
   int nn_scale_shift = NN_RESIDUE_ADDITIONAL_SHIFT;
 #else
   int nn_scale_shift = 0;
+#endif
+
+#if JVET_AB0083_QPADJ
+  int nn_scale_offset = 1 << (nn_scale_shift - 1);
 #endif
 
 #if !NN_FIXED_POINT_IMPLEMENTATION
@@ -349,6 +427,12 @@ void NNFilterSet0::extractOutputs(Picture* pic, int pix_x, int pix_y, int pix_x_
 #else
         cnnUnitBuf.get(COMPONENT_Y).at(id_x, id_y) = Pel(Clip3<int>(0, out_maxValue, int((m_Module.result(0)(0, (id_y - st_h) >> 1, (id_x - st_w)>>1, kk) + (recUnitBuf.get(COMPONENT_Y).at(id_x, id_y) / in_maxValue)) * out_maxValue + 0.5)));
 #endif
+#if JVET_AB0083_QPADJ
+        if (qp_opt)
+        {
+          cnnUnitBufOrg.get(COMPONENT_Y).at(id_x, id_y) = Pel(Clip3<int>(0, real_maxValue, (cnnUnitBuf.get(COMPONENT_Y).at(id_x, id_y) + nn_scale_offset) >> nn_scale_shift));
+        }
+#endif
       }
     }
   }
@@ -379,6 +463,12 @@ void NNFilterSet0::extractOutputs(Picture* pic, int pix_x, int pix_y, int pix_x_
         cnnUnitBuf.get(comp).at(id_x, id_y) = Pel(Clip3<int>(0, out_maxValue, int(sample + (recUnitBuf.get(comp).at(id_x, id_y) << in_left_shift)) << out_left_shift));
 #else
         cnnUnitBuf.get(comp).at(id_x, id_y) = Pel(Clip3<int>(0, out_maxValue, int((sample + (recUnitBuf.get(comp).at(id_x, id_y) / in_maxValue)) * out_maxValue + 0.5)));
+#endif
+#if JVET_AB0083_QPADJ
+        if (qp_opt)
+        {
+          cnnUnitBufOrg.get(comp).at(id_x, id_y) = Pel(Clip3<int>(0, real_maxValue, (cnnUnitBuf.get(comp).at(id_x, id_y) + nn_scale_offset) >> nn_scale_shift));
+        }
 #endif
       }
     }
