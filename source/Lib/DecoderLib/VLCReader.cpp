@@ -4226,6 +4226,14 @@ void HLSyntaxReader::parseSliceHeader (Slice* pcSlice, PicHeader* picHeader, Par
         pcSlice->setNnScale(iCode + (1 << NN_RESIDUE_SCALE_SHIFT), COMPONENT_Cr);
       }
 #endif
+#if JVET_AB0083_QPADJ
+      cnnlfFrameQP(*pcSlice);
+      if (pcSlice->getNNQPOffsetEnable())
+      {
+        READ_FLAG(uiCode, "nn QP offset index");
+        pcSlice->setNNBestQPOffset(uiCode);
+      }
+#endif
     }
 #endif
 
@@ -5281,6 +5289,20 @@ void HLSyntaxReader::cnnlf(CnnlfSliceParam& cnnlfSliceParam)
     }
   }
 }
+
+#if JVET_AB0083_QPADJ
+void HLSyntaxReader::cnnlfFrameQP(Slice& slice)
+{
+  uint32_t code;
+  if (slice.getSliceType() != I_SLICE)
+  {
+    READ_FLAG(code, "nn QP offset enable flag");
+    slice.setNNQPOffsetEnable(code ? true : false);
+  }
+  else
+    slice.setNNQPOffsetEnable(false);
+}
+#endif
 #endif
 //! \}
 

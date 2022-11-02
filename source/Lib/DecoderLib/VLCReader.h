@@ -190,6 +190,9 @@ public:
 private:
 #if NN_FILTERING_SET_0
   void cnnlf(CnnlfSliceParam& cnnlfSliceParam);
+#if JVET_AB0083_QPADJ
+  void cnnlfFrameQP(Slice& slice);
+#endif
 #endif
 
 protected:

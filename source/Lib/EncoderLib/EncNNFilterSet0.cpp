@@ -89,12 +89,106 @@ void EncNNFilterSet0::PreCNNLFProcess(Picture* pic, CodingStructure& cs)
   CHECK(orgUnitBuf.bufs.size() != cnnUnitBuf.bufs.size(), "Error buf size.");
 
   // run CNNLF
-  runCNNLF(pic, cnnUnitBuf, 0, false);
+#if JVET_AB0083_QPADJ
+  m_wtScaleCnnBuf.copyFrom(recUnitBuf);
+  m_wtScaleAdjBuf.copyFrom(recUnitBuf);
+  PelUnitBuf cnnUnitwtScale = m_wtScaleCnnBuf.getBuf(cs.area);
+  PelUnitBuf cnnUnitwtScaleAdj = m_wtScaleAdjBuf.getBuf(cs.area);
 
+  if (cs.slice->getSliceType() != I_SLICE)
+    runCNNLF(pic, cnnUnitwtScale, cnnUnitBuf, 0, false, true);
+  else
+    runCNNLF(pic, cnnUnitBuf, cnnUnitBuf, 0, false);
+#else
+  runCNNLF(pic, cnnUnitBuf, 0, false);
+#endif
+
+
+#if JVET_AB0083_QPADJ
+  if (cs.slice->getSliceType() != I_SLICE)
+  {
+    m_bestCnnAdjBuf.copyFrom(cnnUnitBuf);
+    m_tempCnnAdjBuf.copyFrom(cnnUnitBuf);
+    m_origCnnAdjBuf.copyFrom(cnnUnitBuf);
+    m_beforeCnnBuftemp.copyFrom(cnnUnitBuf);
+    PelUnitBuf cnnUnitAdjBufOrig = m_origCnnAdjBuf.getBuf(cs.area);
+    PelUnitBuf cnnUnitAdjBufBest = m_bestCnnAdjBuf.getBuf(cs.area);
+    PelUnitBuf cnnUnitAdjBuf = m_tempCnnAdjBuf.getBuf(cs.area);
+
+    const TempCtx  ctxStart(m_CtxCache, CnnlfCtx(m_CABACEstimator->getCtx()));
+    TempCtx        ctxBest(m_CtxCache);
+    double NNcost = 0., NNcostbest = MAX_DOUBLE;
+    for (int channel = 0; channel < 2; channel++)
+    {
+      NNcost += getCnnCost(orgUnitBuf, cnnUnitAdjBufOrig, ChannelType(channel));
+    }
+    if (NNcost < NNcostbest)
+    {
+      NNcostbest = NNcost;
+    }
+
+    double AdjBestcost = MAX_DOUBLE;
+    int bestOffsetIdx = -1;
+
+    for (int offsetIdx = 0; offsetIdx < QP_OFFSET_NUM; offsetIdx++)
+    {
+      double Adjcost = 0.;
+      const int QPoffset = NNQPOFFSET[offsetIdx];
+
+      runCNNLF(pic, cnnUnitwtScaleAdj, cnnUnitAdjBuf, QPoffset, false, true);
+
+      for (int channel = 0; channel < 2; channel++)
+      {
+        Adjcost += getCnnCost(orgUnitBuf, cnnUnitAdjBuf, ChannelType(channel));
+      }
+      if (Adjcost < AdjBestcost)
+      {
+        AdjBestcost = Adjcost;
+        bestOffsetIdx = offsetIdx;
+        m_bestCnnAdjBuf.copyFrom(cnnUnitwtScaleAdj);
+      }
+      if (AdjBestcost < NNcostbest)
+      {
+        break;
+      }
+    }
+
+    if (AdjBestcost < NNcostbest)
+    {
+      cs.slice->setNNQPOffsetEnable(true);
+      cs.slice->setNNBestQPOffset(bestOffsetIdx);
+
+      const int QPoffset = NNQPOFFSET[bestOffsetIdx];
+      runCNNLF(pic, cnnUnitAdjBufBest, cnnUnitwtScaleAdj, QPoffset, false, true, true);
+      for (int i = 0; i < MAX_NUM_CNN; i++)
+      {
+        m_tempCnnBuf[i].copyFrom(cnnUnitAdjBufBest);
+      }
+    }
+    else
+    {
+      cs.slice->setNNQPOffsetEnable(false);
+      runCNNLF(pic, cnnUnitwtScale, cnnUnitBuf, 0, false, true, true);
+      for (int i = 0; i < MAX_NUM_CNN; i++)
+      {
+        m_tempCnnBuf[i].copyFrom(cnnUnitwtScale);
+      }
+    }
+  }
+  else
+  {
+    for (int i = 1; i < MAX_NUM_CNN; i++)
+    {
+      m_tempCnnBuf[i].copyFrom(cnnUnitBuf);
+    }
+  }
+#else
   for (int i = 1; i < MAX_NUM_CNN; i++)
   {
     m_tempCnnBuf[i].copyFrom(cnnUnitBuf);
   }
+#endif
+
 }
 
 void EncNNFilterSet0::CNNLFProcess(CodingStructure& cs, const double *lambdas, CnnlfSliceParam& cnnlfSliceParam)

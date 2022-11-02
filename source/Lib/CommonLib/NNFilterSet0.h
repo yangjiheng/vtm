@@ -64,6 +64,15 @@ public:
 protected:
   uint8_t*                     m_ctuEnableFlag[MAX_NUM_COMPONENT];
   PelStorage                   m_tempCnnBuf[MAX_NUM_CNN];
+#if JVET_AB0083_QPADJ
+  PelStorage                   m_tempCnnAdjBuf;
+  PelStorage                   m_bestCnnAdjBuf;
+  PelStorage                   m_origCnnAdjBuf;
+  PelStorage                   m_beforeCnnBuftemp;
+
+  PelStorage                   m_wtScaleCnnBuf;
+  PelStorage                   m_wtScaleAdjBuf;
+#endif
 
   int                          m_inputBitDepth[MAX_NUM_CHANNEL_TYPE];
   int                          m_picWidth;
@@ -88,9 +97,15 @@ protected:
   void initCnnModel();
   void initPatch(const int PatchWidth, const int PatchHeight);
 
+#if JVET_AB0083_QPADJ
+  bool skipPatch(int x, int y, int ctuRsAddr, bool is_dec, const bool qp_opt, const bool isSec);
+  void runCNNLF(Picture* pic, PelUnitBuf& cnnUnitBuf, PelUnitBuf& cnnUnitBufOrg, const int baseQPoffset, bool is_dec, const bool qp_opt = false, const bool isSec = false);
+  void extractOutputs(Picture* pic, int pix_x, int pix_y, int pix_x_end, int pix_y_end, int st_w, int st_h, PelUnitBuf &cnnUnitBuf, PelUnitBuf &cnnUnitBufOrg, const bool qp_opt);
+#else
   bool skipPatch(int x, int y, int ctuRsAddr, bool is_dec);
   void runCNNLF(Picture* pic, PelUnitBuf& cnnUnitBuf, const int baseQPoffset, bool is_dec);
   void extractOutputs(Picture* pic, int pix_x, int pix_y, int pix_x_end, int pix_y_end, int st_w, int st_h, PelUnitBuf &cnnUnitBuf);
+#endif
 
 #if NN_SCALE
   void scaleResidue(CodingStructure& cs, PelUnitBuf recUnitBuf, PelUnitBuf cnnYuv, int *scale_list, bool is_dec);

@@ -2527,6 +2527,11 @@ void HLSWriter::codeSliceHeader         ( Slice* pcSlice, PicHeader *picHeader )
         WRITE_SCODE(pcSlice->getNnScale(COMPONENT_Cr) - (1 << NN_RESIDUE_SCALE_SHIFT), NN_RESIDUE_SCALE_SHIFT + 1, "nn cale Cr");
       }
 #endif
+#if JVET_AB0083_QPADJ
+      cnnlfFrameQP(*pcSlice);
+      if (pcSlice->getNNQPOffsetEnable() && pcSlice->getSliceType() != I_SLICE)
+        WRITE_FLAG(pcSlice->getNNBestQPOffset(), "nn QP offset index");
+#endif
     }
 #endif
 
@@ -3182,6 +3187,14 @@ void HLSWriter::cnnlf(const CnnlfSliceParam& cnnlfSliceParam)
     WRITE_UVLC(map_list[code], "nn-filter mode");
   }
 }
+
+#if JVET_AB0083_QPADJ
+void HLSWriter::cnnlfFrameQP(Slice& slice)
+{
+  if (slice.getSliceType() != I_SLICE)
+    WRITE_FLAG(slice.getNNQPOffsetEnable() ? 1 : 0, "nn QP adjustment");
+}
+#endif
 #endif
 
 //! \}
