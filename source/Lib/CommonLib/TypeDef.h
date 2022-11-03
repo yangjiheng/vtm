@@ -94,6 +94,9 @@ using TypeSadl = float;
 #define BYPASS_INTER_SLICE                                0 // only used for training data generation
 #endif
 
+
+#define JVET_AB0068_RD                                    1 // JVET-AB0068: EE1-1.6: RDO Considering Deep In-Loop Filtering
+
 //########### place macros to be removed in next cycle below this line ###############
 
 #define JVET_V0056                                        1 // MCTF changes as presented in JVET-V0056

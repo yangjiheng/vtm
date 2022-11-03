@@ -2097,7 +2097,35 @@ bool EncModeCtrlMTnoRQT::useModeResult( const EncTestMode& encTestmode, CodingSt
   }
 
   // for now just a simple decision based on RD-cost or choose tempCS if bestCS is not yet coded
+#if JVET_AB0068_RD
+  bool useTemp = false;
+  if (tempCS->features[ENC_FT_RD_COST] != MAX_DOUBLE)
+  {
+    if (cuECtx.bestCS)
+    {
+      double extraTempCost = 0;
+      double extraBestCost = 0;
+      if (tempCS->useNnCost && cuECtx.bestCS->useNnCost)
+      {
+        extraTempCost = tempCS->costNnOffset;
+        extraBestCost = cuECtx.bestCS->costNnOffset;
+      }
+      else if (tempCS->useDbCost)
+      {
+        extraTempCost = tempCS->costDbOffset;
+        extraBestCost = cuECtx.bestCS->costDbOffset;
+      }
+      useTemp = ((tempCS->features[ENC_FT_RD_COST] + extraTempCost) < (cuECtx.bestCS->features[ENC_FT_RD_COST] + extraBestCost));
+    }
+    else
+    {
+      useTemp = true;
+    }
+  }
+  if (useTemp)
+#else
   if( tempCS->features[ENC_FT_RD_COST] != MAX_DOUBLE && ( !cuECtx.bestCS || ( ( tempCS->features[ENC_FT_RD_COST] + ( tempCS->useDbCost ? tempCS->costDbOffset : 0 ) ) < ( cuECtx.bestCS->features[ENC_FT_RD_COST] + ( tempCS->useDbCost ? cuECtx.bestCS->costDbOffset : 0 ) ) ) ) )
+#endif
   {
     cuECtx.bestCS = tempCS;
     cuECtx.bestCU = tempCS->cus[0];

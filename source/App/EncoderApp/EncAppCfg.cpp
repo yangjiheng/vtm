@@ -1430,6 +1430,13 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   ( "NnlfSet1IntraLumaModel",                         m_nnlfSet1IntraLumaModelName,              string("models/NnlfSet1_LumaCNNFilter_IntraSlice_int16.sadl"), "NnlfSet1 intra luma model name")
   ( "NnlfSet1IntraChromaModel",                       m_nnlfSet1IntraChromaModelName,            string("models/NnlfSet1_ChromaCNNFilter_IntraSlice_int16.sadl"), "NnlfSet1 intra chroma model name")
 #endif
+#if JVET_AB0068_RD
+  ( "EncNnlfOpt",                                      m_encNnlfOpt,                             false, "Encoder optimization with NN-based loop filter")
+  ( "RdoCnnlfInterLumaModel",                          m_rdoCnnlfInterLumaModelName,             string("models/RdNnlfSet1_LumaCNNFilter_InterSlice_int16.sadl"), "NnlfSet1 inter luma model name for RDO")
+  ( "RdoCnnlfInterChromaModel",                        m_rdoCnnlfInterChromaModelName,           string("models/RdNnlfSet1_ChromaCNNFilter_InterSlice_int16.sadl"), "NnlfSet1 inter chroma model name for RDO")
+  ( "RdoCnnlfIntraLumaModel",                          m_rdoCnnlfIntraLumaModelName,             string("models/RdNnlfSet1_LumaCNNFilter_IntraSlice_int16.sadl"), "NnlfSet1 intra luma model name for RDO")
+  ( "RdoCnnlfIntraChromaModel",                        m_rdoCnnlfIntraChromaModelName,           string("models/RdNnlfSet1_ChromaCNNFilter_IntraSlice_int16.sadl"), "NnlfSet1 intra chroma model name for RDO")
+#endif
   ( "RPR",                                            m_rprEnabledFlag,                          true, "Reference Sample Resolution" )
   ( "ScalingRatioHor",                                m_scalingRatioHor,                          1.0, "Scaling ratio in hor direction" )
   ( "ScalingRatioVer",                                m_scalingRatioVer,                          1.0, "Scaling ratio in ver direction" )
@@ -4039,6 +4046,9 @@ void EncAppCfg::xPrintParameter()
 #endif
 #if NN_FILTERING_SET_1
   msg( VERBOSE, "NNLFSET1:%d ", (m_nnlfSet1)?(1):(0));
+#endif
+#if JVET_AB0068_RD
+  msg( VERBOSE, "EncNnlfOpt:%d ", m_encNnlfOpt ? 1 : 0);
 #endif
   msg( VERBOSE, "SAO:%d ", (m_bUseSAO)?(1):(0));
   msg( VERBOSE, "ALF:%d ", m_alf ? 1 : 0 );

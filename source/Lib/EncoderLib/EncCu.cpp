@@ -235,6 +235,9 @@ void EncCu::init( EncLib* pcEncLib, const SPS& sps PARL_PARAM( const int tId ) )
   m_pcEncLib           = pcEncLib;
   m_dataId             = tId;
 #endif
+#if JVET_AB0068_RD
+  m_pcCNNFilter        = pcEncLib->getGOPEncoder()->getEncCnnFilter();
+#endif
   m_pcLoopFilter       = pcEncLib->getLoopFilter();
   m_GeoCostList.init(GEO_NUM_PARTITION_MODE, m_pcEncCfg->getMaxNumGeoCand());
   m_AFFBestSATDCost = MAX_DOUBLE;
@@ -1328,6 +1331,10 @@ void EncCu::xCheckModeSplit(CodingStructure *&tempCS, CodingStructure *&bestCS, 
         tempCS->cost = MAX_DOUBLE;
         tempCS->costDbOffset = 0;
         tempCS->useDbCost = m_pcEncCfg->getUseEncDbOpt();
+#if JVET_AB0068_RD
+        tempCS->costNnOffset = 0;
+        tempCS->useNnCost = false;
+#endif
         m_CurrCtx--;
         partitioner.exitCurrSplit();
         xCheckBestMode( tempCS, bestCS, partitioner, encTestMode );
@@ -1370,6 +1377,10 @@ void EncCu::xCheckModeSplit(CodingStructure *&tempCS, CodingStructure *&bestCS, 
           tempCS->cost = MAX_DOUBLE;
           tempCS->costDbOffset = 0;
           tempCS->useDbCost = m_pcEncCfg->getUseEncDbOpt();
+#if JVET_AB0068_RD
+          tempCS->costNnOffset = 0;
+          tempCS->useNnCost = false;
+#endif
           m_CurrCtx--;
           partitioner.exitCurrSplit();
           if( partitioner.chType == CHANNEL_TYPE_LUMA )
@@ -1559,6 +1570,85 @@ void EncCu::xCheckModeSplit(CodingStructure *&tempCS, CodingStructure *&bestCS, 
     }
   }
 
+#if JVET_AB0068_RD
+  UnitArea unitArea = clipArea(bestCS->area, *bestCS->picture);
+  
+  bool useEncNnOpt = false;
+  if (m_pcCNNFilter->m_NumModelsValid > 0 && partitioner.chType == CHANNEL_TYPE_LUMA && bestCS->cost != MAX_DOUBLE && tempCS->cost != MAX_DOUBLE)
+  {
+    int lumaWidth  = unitArea.lwidth();
+    int lumaHeight = unitArea.lheight();
+    
+    if (lumaWidth <= 64 && lumaHeight <= 64) 
+    {
+      useEncNnOpt = true;
+    }
+
+    if (useEncNnOpt)
+    {
+      double ratio = 1.005;
+      if (bestCS->slice->isIntra())
+      {
+        ratio = 1.05;
+      }
+      if (m_pcEncCfg->getIntraPeriod() == 1)
+      {
+        ratio = 1.01;
+      }
+      if ((bestCS->cost > tempCS->cost * ratio) || (tempCS->cost > bestCS->cost * ratio))
+      {
+        useEncNnOpt = false;
+      }
+    }
+  }
+
+  if (useEncNnOpt && (!bestCS->useNnCost || !tempCS->useNnCost))
+  {
+    CodingStructure* nnCS0 = bestCS;
+    CodingStructure* nnCS1 = tempCS;
+
+    if (bestCS->useNnCost && !tempCS->useNnCost)
+    {
+      nnCS0 = bestCS;
+      nnCS1 = tempCS;
+    }
+    else if (!bestCS->useNnCost && tempCS->useNnCost)
+    {
+      nnCS0 = tempCS;
+      nnCS1 = bestCS;
+    }
+    else
+    {
+      if (bestCS->cost >= tempCS->cost)
+      {
+        nnCS0 = bestCS;
+        nnCS1 = tempCS;
+      }
+      else
+      {
+        nnCS0 = tempCS;
+        nnCS1 = bestCS;
+      }
+    }
+
+    xCheckCnnlf(*nnCS0, unitArea);
+
+    bool bCheckNnCS1 = true;
+    if (nnCS0->useNnCost)
+    {
+      if ((nnCS0->cost + nnCS0->costNnOffset) > nnCS1->cost)
+      {
+        bCheckNnCS1 = false;
+      }
+    }
+
+    if (bCheckNnCS1)
+    {
+      xCheckCnnlf(*nnCS1, unitArea);
+    }
+  }
+#endif
+
   // RD check for sub partitioned coding structure.
   xCheckBestMode( tempCS, bestCS, partitioner, encTestMode );
 
@@ -1577,6 +1667,98 @@ void EncCu::xCheckModeSplit(CodingStructure *&tempCS, CodingStructure *&bestCS, 
 
   tempCS->prevQP[partitioner.chType] = oldPrevQp;
 }
+
+#if JVET_AB0068_RD
+void EncCu::xCheckCnnlf(CodingStructure& cs, UnitArea unitArea)
+{
+  if (cs.useNnCost)
+  {
+    return;
+  }
+
+  CHECK(cs.costNnOffset != 0, "The costNnOffset of cs should be zero when useNnCost is false");
+
+  Picture* pic = cs.picture;
+  
+  Distortion orgDistAll = 0;
+  Distortion orgDistComp[3] = { 0,0,0 };
+  for (uint32_t comp = 0; comp < 1; comp++)
+  {
+    const ComponentID compID = ComponentID(comp);
+    if (!cs.cus.at(0)->blocks[comp].valid())
+    {
+      continue;
+    }
+    orgDistComp[comp] = getDistortionDb(cs, cs.getOrgBuf(unitArea.blocks[compID]), cs.getRecoBuf(unitArea.blocks[compID]), compID, unitArea.blocks[compID], false);
+    orgDistAll += orgDistComp[comp];
+  }
+
+  CompArea tempLumaArea = unitArea.Y();
+  tempLumaArea.repositionTo(Position(0, 0));
+
+  PelBuf bufRec = m_pcCNNFilter->m_tempRecBuf    [COMPONENT_Y].getBuf(tempLumaArea);
+  PelBuf bufPred = m_pcCNNFilter->m_tempPredBuf  [COMPONENT_Y].getBuf(tempLumaArea);
+  PelBuf bufSplit = m_pcCNNFilter->m_tempSplitBuf[COMPONENT_Y].getBuf(tempLumaArea);
+  bufRec.copyFrom(cs.getRecoBuf(unitArea.Y()));
+  bufPred.copyFrom(cs.getPredBufCustom(unitArea.Y()));
+
+  bool lmcsFlag = m_pcEncCfg->getLmcs() && cs.sps->getUseLmcs() && cs.slice->getLmcsEnabledFlag() && m_pcReshape->getSliceReshaperInfo().getUseSliceReshaper();
+  if (lmcsFlag)
+  {
+    lmcsFlag = m_pcReshape->getCTUFlag() || cs.slice->isIntra();
+  }
+
+  uint64_t cuLength = cs.cus.size();
+  for (uint64_t n = 0; n < cuLength; n++)
+  {
+    CodingUnit* cu = cs.cus.at(n);
+
+    if (!cu->Y().valid())
+    {
+      continue;
+    }
+
+    const Position subCuPos = cu->lumaPos() - unitArea.lumaPos();
+    const Size subCuSize = cu->lumaSize();
+    PelBuf subBufRec   = bufRec.  subBuf(subCuPos, subCuSize);
+    PelBuf subBufPred  = bufPred. subBuf(subCuPos, subCuSize);
+    PelBuf subBufSplit = bufSplit.subBuf(subCuPos, subCuSize);
+
+    if (lmcsFlag)
+    {
+      if (((cu->predMode == MODE_INTRA || cu->predMode == MODE_IBC) && cu->chType != CHANNEL_TYPE_CHROMA) || (cu->predMode == MODE_INTER && m_pcReshape->getCTUFlag() && cu->firstPU->ciipFlag))
+      {
+        subBufPred.rspSignal(m_pcReshape->getInvLUT());
+      }
+      subBufRec.rspSignal(m_pcReshape->getInvLUT());
+    }
+    subBufSplit.fill(subBufRec.computeAvg());
+  }
+
+  for (int modelIdx = 0; modelIdx < min(1, m_pcCNNFilter->m_NumModelsValid); modelIdx++)
+  {
+    m_pcCNNFilter->cnnFilterLumaBlockRd_ext(pic, unitArea, 0, 0, 0, 0, modelIdx, pic->slices[0]->getSliceType() != I_SLICE);
+
+    PelBuf bufDst = m_pcCNNFilter->m_tempBuf[modelIdx].getBuf(unitArea).get(COMPONENT_Y);
+
+    Distortion cnnDistAll = 0;
+    Distortion cnnDistComp[3] = { 0,0,0 };
+    for (uint32_t comp = 0; comp < 1; comp++)
+    {
+      const ComponentID compID = ComponentID(comp);
+      if (!cs.cus.at(0)->blocks[comp].valid())
+      {
+        continue;
+      }
+      cnnDistComp[comp] = getDistortionDb(cs, cs.getOrgBuf(unitArea.blocks[compID]), bufDst, compID, unitArea.blocks[compID], true);
+      cnnDistAll += cnnDistComp[comp];
+    }
+
+    cs.useNnCost = true;
+    cs.costNnOffset = min(double(cs.costNnOffset), (m_pcRdCost->calcRdCost(0, cnnDistComp[COMPONENT_Y]) - m_pcRdCost->calcRdCost(0, orgDistComp[COMPONENT_Y])));
+  }
+}
+#endif
 
 bool EncCu::xCheckRDCostIntra(CodingStructure *&tempCS, CodingStructure *&bestCS, Partitioner &partitioner, const EncTestMode& encTestMode, bool adaptiveColorTrans)
 {
@@ -4168,7 +4350,11 @@ Distortion EncCu::getDistortionDb( CodingStructure &cs, CPelBuf org, CPelBuf rec
   Distortion dist = 0;
 #if WCG_EXT
   m_pcRdCost->setChromaFormat(cs.sps->getChromaFormatIdc());
+#if JVET_AB0068_RD
+  CPelBuf orgLuma = cs.picture->getOrigBuf(clipArea(cs.area.blocks[COMPONENT_Y], cs.picture->blocks[COMPONENT_Y]));
+#else
   CPelBuf orgLuma = cs.picture->getOrigBuf( cs.area.blocks[COMPONENT_Y] );
+#endif
   if (m_pcEncCfg->getLumaLevelToDeltaQPMapping().isEnabled() || (
     m_pcEncCfg->getLmcs() && (cs.slice->getLmcsEnabledFlag() && m_pcReshape->getCTUFlag())))
   {
@@ -4503,6 +4689,9 @@ void EncCu::xEncodeInterResidual(   CodingStructure *&tempCS
       if( bestCost == bestCS->cost ) //The first EMT pass didn't become the bestCS, so we clear the TUs generated
       {
         tempCS->clearTUs();
+#if JVET_AB0068_RD
+        cu = tempCS->getCU(partitioner.chType);
+#endif
       }
       else if( false == swapped )
       {
@@ -4526,6 +4715,10 @@ void EncCu::xEncodeInterResidual(   CodingStructure *&tempCS
       tempCS->cost = MAX_DOUBLE;
       cu->skip = false;
 
+#if JVET_AB0068_RD
+      tempCS->useNnCost = false;
+      tempCS->costNnOffset = 0;
+#endif
       //set SBT info
       cu->setSbtIdx( sbtIdx );
       cu->setSbtPos( sbtPos );

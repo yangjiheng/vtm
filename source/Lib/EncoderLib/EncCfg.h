@@ -164,6 +164,13 @@ protected:
   std::string m_nnlfSet1IntraLumaModelName;                      ///<intra luma nnlf set1 model
   std::string m_nnlfSet1IntraChromaModelName;                    ///<inra chroma nnlf set1 model
 #endif
+#if JVET_AB0068_RD
+  bool m_encNnlfOpt;
+  std::string m_rdoCnnlfInterLumaModelName;                      ///<inter luma cnnlf model
+  std::string m_rdoCnnlfInterChromaModelName;                    ///<inter chroma cnnlf model
+  std::string m_rdoCnnlfIntraLumaModelName;                      ///<intra luma cnnlf model
+  std::string m_rdoCnnlfIntraChromaModelName;                    ///<inra chroma cnnlf model
+#endif
   int       m_iFrameRate;
   int       m_FrameSkip;
   uint32_t      m_temporalSubsampleRatio;
@@ -810,6 +817,18 @@ public:
   void             setNnlfSet1InterChromaModelName(std::string s) { m_nnlfSet1InterChromaModelName = s;    }
   void             setNnlfSet1IntraLumaModelName(std::string s)   { m_nnlfSet1IntraLumaModelName = s;      }
   void             setNnlfSet1IntraChromaModelName(std::string s) { m_nnlfSet1IntraChromaModelName = s;    }
+#endif
+#if JVET_AB0068_RD
+  std::string      getRdoCnnlfInterLumaModelName()                { return m_rdoCnnlfInterLumaModelName;   }
+  std::string      getRdoCnnlfInterChromaModelName()              { return m_rdoCnnlfInterChromaModelName; }
+  std::string      getRdoCnnlfIntraLumaModelName()                { return m_rdoCnnlfIntraLumaModelName;   }
+  std::string      getRdoCnnlfIntraChromaModelName()              { return m_rdoCnnlfIntraChromaModelName; }
+  void             setRdoCnnlfInterLumaModelName(std::string s)   { m_rdoCnnlfInterLumaModelName = s;      }
+  void             setRdoCnnlfInterChromaModelName(std::string s) { m_rdoCnnlfInterChromaModelName = s;    }
+  void             setRdoCnnlfIntraLumaModelName(std::string s)   { m_rdoCnnlfIntraLumaModelName = s;      }
+  void             setRdoCnnlfIntraChromaModelName(std::string s) { m_rdoCnnlfIntraChromaModelName = s;    }
+  bool             getUseEncNnlfOpt()                             { return m_encNnlfOpt;                   };
+  void             setUseEncNnlfOpt(bool b)                       { m_encNnlfOpt = b;                      };
 #endif
   
   void setProfile(Profile::Name profile) { m_profile = profile; }

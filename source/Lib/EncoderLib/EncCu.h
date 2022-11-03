@@ -55,6 +55,9 @@
 #include "InterSearch.h"
 #include "RateCtrl.h"
 #include "EncModeCtrl.h"
+#if JVET_AB0068_RD
+#include "EncoderLib/EncNNFilterSet1.h"
+#endif
 //! \ingroup EncoderLib
 //! \{
 
@@ -181,6 +184,9 @@ private:
   TrQuant*              m_pcTrQuant;
   RdCost*               m_pcRdCost;
   EncSlice*             m_pcSliceEncoder;
+#if JVET_AB0068_RD
+  EncNNFilterSet1*         m_pcCNNFilter;
+#endif
   LoopFilter*           m_pcLoopFilter;
 
   CABACWriter*          m_CABACEstimator;
@@ -257,6 +263,9 @@ protected:
     xCheckBestMode         ( CodingStructure *&tempCS, CodingStructure *&bestCS, Partitioner &pm, const EncTestMode& encTestmode );
 
   void xCheckModeSplit        ( CodingStructure *&tempCS, CodingStructure *&bestCS, Partitioner &pm, const EncTestMode& encTestMode, const ModeType modeTypeParent, bool &skipInterPass );
+#if JVET_AB0068_RD
+  void xCheckCnnlf            ( CodingStructure& cs, UnitArea unitArea );
+#endif
 
   bool xCheckRDCostIntra(CodingStructure *&tempCS, CodingStructure *&bestCS, Partitioner &pm, const EncTestMode& encTestMode, bool adaptiveColorTrans);
 
