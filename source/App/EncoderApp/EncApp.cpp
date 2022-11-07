@@ -249,6 +249,13 @@ void EncApp::xInitLibCfg()
   m_cEncLib.setNnlfSet1IntraLumaModelName                        (m_nnlfSet1IntraLumaModelName);
   m_cEncLib.setNnlfSet1IntraChromaModelName                      (m_nnlfSet1IntraChromaModelName);
 #endif
+#if JVET_AB0068_RD
+  m_cEncLib.setUseEncNnlfOpt                                        (m_encNnlfOpt);
+  m_cEncLib.setRdoCnnlfInterLumaModelName                           (m_rdoCnnlfInterLumaModelName);
+  m_cEncLib.setRdoCnnlfInterChromaModelName                         (m_rdoCnnlfInterChromaModelName);
+  m_cEncLib.setRdoCnnlfIntraLumaModelName                           (m_rdoCnnlfIntraLumaModelName);
+  m_cEncLib.setRdoCnnlfIntraChromaModelName                         (m_rdoCnnlfIntraChromaModelName);
+#endif
   m_cEncLib.setProfile                                           ( m_profile);
   m_cEncLib.setLevel                                             ( m_levelTier, m_level);
   m_cEncLib.setFrameOnlyConstraintFlag                           ( m_frameOnlyConstraintFlag);

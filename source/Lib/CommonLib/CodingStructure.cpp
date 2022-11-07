@@ -1177,6 +1177,10 @@ void CodingStructure::initSubStructure( CodingStructure& subStruct, const Channe
 
   subStruct.useDbCost = false;
   subStruct.costDbOffset = 0;
+#if JVET_AB0068_RD
+  subStruct.useNnCost = false;
+  subStruct.costNnOffset = 0;
+#endif
 
   for( uint32_t i = 0; i < subStruct.area.blocks.size(); i++ )
   {
@@ -1474,6 +1478,10 @@ void CodingStructure::initStructData( const int &QP, const bool &skipMotBuf )
   lumaCost = MAX_DOUBLE;
   costDbOffset = 0;
   useDbCost = false;
+#if JVET_AB0068_RD
+  costNnOffset = 0;
+  useNnCost = false;
+#endif
   interHad = std::numeric_limits<Distortion>::max();
 }
 

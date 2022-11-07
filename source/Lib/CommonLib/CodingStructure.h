@@ -178,6 +178,10 @@ public:
   double      cost;
   bool        useDbCost;
   double      costDbOffset;
+#if JVET_AB0068_RD
+  bool        useNnCost;
+  double      costNnOffset;
+#endif
   double      lumaCost;
   uint64_t      fracBits;
   Distortion  dist;

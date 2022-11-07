@@ -204,6 +204,9 @@ void  EncGOP::destroy()
   }
 #if NN_FILTERING_SET_1
     m_pcNNFilterSet1.destroy();
+#if JVET_AB0068_RD
+    m_pcNNFilterSet1.destroyEnc();
+#endif
 #endif
 }
 
@@ -232,6 +235,12 @@ void EncGOP::init ( EncLib* pcEncLib )
   
 #if NN_FILTERING_SET_1
   m_pcNNFilterSet1.create(m_pcCfg->getSourceWidth(), m_pcCfg->getSourceHeight(), m_pcCfg->getChromaFormatIdc(), m_pcCfg->getNnlfSet1MaxNumParams());
+#if JVET_AB0068_RD
+  if (m_pcCfg->getUseEncNnlfOpt())
+  {
+    m_pcNNFilterSet1.createEnc(m_pcCfg->getMaxCUWidth(), m_pcCfg->getMaxCUHeight(), m_pcCfg->getChromaFormatIdc());
+  }
+#endif
 #endif
 
 #if WCG_EXT
@@ -2820,6 +2829,9 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
     {
       m_pcSliceEncoder->setJointCbCrModes(*pcPic->cs, Position(0, 0), pcPic->cs->area.lumaSize());
     }
+#if JVET_AB0068_RD
+    m_pcNNFilterSet1.initEnc(m_pcEncLib->getUseEncNnlfOpt() ? 1 : 0, m_pcEncLib->getRdoCnnlfInterLumaModelName(), m_pcEncLib->getRdoCnnlfInterChromaModelName(), m_pcEncLib->getRdoCnnlfIntraLumaModelName(), m_pcEncLib->getRdoCnnlfIntraChromaModelName());
+#endif
     if( encPic )
     // now compress (trial encode) the various slice segments (slices, and dependent slices)
     {

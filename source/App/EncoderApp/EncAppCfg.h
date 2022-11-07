@@ -95,6 +95,12 @@ protected:
   std::string m_nnlfSet1IntraLumaModelName;                   ///<intra luma nnlf set1 model
   std::string m_nnlfSet1IntraChromaModelName;                 ///<inra chroma nnlf set1 model
 #endif
+#if JVET_AB0068_RD
+  std::string m_rdoCnnlfInterLumaModelName;                      ///<inter luma cnnlf model
+  std::string m_rdoCnnlfInterChromaModelName;                    ///<inter chroma cnnlf model
+  std::string m_rdoCnnlfIntraLumaModelName;                      ///<intra luma cnnlf model
+  std::string m_rdoCnnlfIntraChromaModelName;                    ///<inra chroma cnnlf model
+#endif
 
   // Lambda modifiers
   double    m_adLambdaModifier[ MAX_TLAYER ];                 ///< Lambda modifier array for each temporal layer
@@ -727,6 +733,10 @@ protected:
   unsigned    m_nnlfSet1InferSizeBase;
   unsigned    m_nnlfSet1InferSizeExtension;
   unsigned    m_nnlfSet1MaxNumParams;
+#endif
+
+#if JVET_AB0068_RD
+  bool        m_encNnlfOpt;
 #endif
 
   bool        m_rprEnabledFlag;
