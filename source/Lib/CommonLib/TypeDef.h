@@ -91,6 +91,7 @@ using TypeSadl = float;
 #if NN_FILTERING_SET_1
 #define SCALE_NN_RESIDUE                                  1
 #define FUSE_NN_AND_LF                                    1
+#define JVET_AB0053_NO_PART_NO_ATTN                       1
 #define BYPASS_INTER_SLICE                                0 // only used for training data generation
 #endif
 

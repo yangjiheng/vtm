@@ -373,12 +373,20 @@ void NNFilterSet1::cnnFilterLumaBlock(Picture* pic, UnitArea inferArea, int extL
   {
     InputData inputRec = {NN_INPUT_REC, 0, 1024, 3, true, false};
     InputData inputPred = {NN_INPUT_PRED, 1, 1024, 3, true, false};
+#if JVET_AB0053_NO_PART_NO_ATTN
+    InputData inputBs = {NN_INPUT_BS, 2, 1024, 3, true, false};
+    InputData inputQp = {NN_INPUT_LOCAL_QP, 3, 64, 7, true, false};
+#else
     InputData inputPartition = {NN_INPUT_PARTITION, 2, 1024, 3, true, false};
     InputData inputBs = {NN_INPUT_BS, 3, 1024, 3, true, false};
     InputData inputQp = {NN_INPUT_LOCAL_QP, 4, 64, 7, true, false};
+#endif
     listInputData.push_back(inputRec);
     listInputData.push_back(inputPred);
+#if JVET_AB0053_NO_PART_NO_ATTN
+#else
     listInputData.push_back(inputPartition);
+#endif
     listInputData.push_back(inputBs);
     listInputData.push_back(inputQp);
   }
