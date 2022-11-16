@@ -195,9 +195,9 @@ static const int QP_OFFSET_NUM                                    = 2;
 static const int NNQPOFFSET[QP_OFFSET_NUM]                = { -5, 5 };
 #endif
 #endif
-#if NN_FILTERING_SET_1 && NN_FIXED_POINT_IMPLEMENTATION
-static const int NN_INPUT_PRECISION=                                13;
-static const int NN_OUPUTPUT_PRECISION=                             13;
+#if NN_FILTERING_SET_1
+static const int NN_INPUT_PRECISION=                               13;
+static const int NN_OUTPUT_PRECISION=                              13;
 #endif
 
 

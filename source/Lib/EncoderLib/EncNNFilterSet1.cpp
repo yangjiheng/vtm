@@ -273,8 +273,8 @@ void EncNNFilterSet1::extractOutputsLumaRd (Picture* pic, sadl::Model<T> &m, Pel
 #if NN_FIXED_POINT_IMPLEMENTATION
   int log2InputScale = 10;
   int log2OutputScale = 10;
-  int shiftInput = NN_OUPUTPUT_PRECISION - log2InputScale;
-  int shiftOutput = NN_OUPUTPUT_PRECISION - log2OutputScale;
+  int shiftInput = NN_OUTPUT_PRECISION - log2InputScale;
+  int shiftOutput = NN_OUTPUT_PRECISION - log2OutputScale;
   int offset    = (1 << shiftOutput) / 2;
 #else
   double inputScale = 1024;
