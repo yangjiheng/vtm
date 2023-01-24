@@ -180,7 +180,7 @@ realclean:
 
 sadlclean:
 	$(RM) -rf sadl
-	git clone https://mpeg:${MPEGPWD}@vcgit.hhi.fraunhofer.de/jvet-ahg-nnvc/sadl.git sadl
+	git clone https://vcgit.hhi.fraunhofer.de/jvet-ahg-nnvc/sadl.git sadl
 	cd sadl && git checkout $(SADL_HASH)
 	
 
