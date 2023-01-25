@@ -1,8 +1,6 @@
 # library
 set( LIB_NAME DecoderAnalyserLib )
 
-include_directories(../../../sadl)
-
 # get source files
 file( GLOB SRC_FILES "../DecoderLib/*.cpp" )
 
@@ -14,7 +12,9 @@ if( MSVC )
   file( GLOB NATVIS_FILES "../../VisualStudio/*.natvis" )
 endif()
 
-# library
+include_directories(${PATH_TO_DIRECTORY_ROOT_SADL})
+
+
 add_library( ${LIB_NAME} STATIC ${SRC_FILES} ${INC_FILES} ${NATVIS_FILES} )
 target_compile_definitions( ${LIB_NAME} PUBLIC RExt__DECODER_DEBUG_BIT_STATISTICS=1 )
 target_compile_definitions( ${LIB_NAME} PUBLIC RExt__DECODER_DEBUG_TOOL_STATISTICS=1 )
