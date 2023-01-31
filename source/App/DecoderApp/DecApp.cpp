@@ -375,6 +375,11 @@ uint32_t DecApp::decode()
           m_sliceTypeFile.open(m_dumpBasename + "_slicetype.dat", std::ios::binary);   // write mode
           m_jsonFile << " \"suffix_slicetype\": \"_slicetype.dat\",\n";
 #endif
+#if JVET_AC0089_NNVC_USE_BPM_INFO
+          m_cVideoIOYuvBpmFile[nalu.m_nuhLayerId].open(m_dumpBasename + "_bpm.yuv", true, m_outputBitDepth,
+                                                       m_outputBitDepth, bitDepths.recon);   // write mode
+          m_jsonFile << " \"suffix_bpm\": \"_bpm.yuv\",\n";
+#endif
           const SPS *       activeSPS = (pcListPic->front()->cs->sps);
           const PPS *       activePPS = (pcListPic->front()->cs->pps);
           const std::string basename  = m_dumpBasename.substr(m_dumpBasename.find_last_of("/\\") + 1);
@@ -649,6 +654,12 @@ void DecApp::xDestroyDecLib()
 #if NNVC_USE_SLICETYPE
     m_sliceTypeFile.close();
 #endif
+#if JVET_AC0089_NNVC_USE_BPM_INFO
+    for (auto &bpmFile: m_cVideoIOYuvBpmFile)
+    {
+      bpmFile.second.close();
+    }
+#endif
     m_jsonFile << "    \"data_count\": " << m_dumpDataCnt << "\n"
                << "  }\n"
                << " ]\n"
@@ -879,6 +890,16 @@ void DecApp::xWriteOutput( PicList* pcListPic, uint32_t tId )
           int st = pcPic->cs->slice->getSliceType();
           m_sliceTypeFile.write((const char *) &st, sizeof(st));
 #endif
+#if JVET_AC0089_NNVC_USE_BPM_INFO
+          m_cVideoIOYuvBpmFile[pcPic->layerId].write(
+            pcPic->getBlockPredModeBuf().get(COMPONENT_Y).width, pcPic->getBlockPredModeBuf().get(COMPONENT_Y).height,
+            pcPic->getBlockPredModeBuf(), m_outputColourSpaceConvert, m_packedYUVMode,
+            conf.getWindowLeftOffset() * SPS::getWinUnitX(chromaFormatIDC),
+            conf.getWindowRightOffset() * SPS::getWinUnitX(chromaFormatIDC),
+            conf.getWindowTopOffset() * SPS::getWinUnitY(chromaFormatIDC),
+            conf.getWindowBottomOffset() * SPS::getWinUnitY(chromaFormatIDC), NUM_CHROMA_FORMAT,
+            m_bClipOutputVideoToRec709Range);
+#endif
         }
 #endif
         writeLineToOutputLog(pcPic);
@@ -1093,6 +1114,16 @@ void DecApp::xFlushOutput( PicList* pcListPic, const int layerId )
 #if NNVC_USE_SLICETYPE
             int st = pcPic->cs->slice->getSliceType();
             m_sliceTypeFile.write((const char *) &st, sizeof(st));
+#endif
+#if JVET_AC0089_NNVC_USE_BPM_INFO
+            m_cVideoIOYuvBpmFile[pcPic->layerId].write(
+              pcPic->getBlockPredModeBuf().get(COMPONENT_Y).width, pcPic->getBlockPredModeBuf().get(COMPONENT_Y).height,
+              pcPic->getBlockPredModeBuf(), m_outputColourSpaceConvert, m_packedYUVMode,
+              conf.getWindowLeftOffset() * SPS::getWinUnitX(chromaFormatIDC),
+              conf.getWindowRightOffset() * SPS::getWinUnitX(chromaFormatIDC),
+              conf.getWindowTopOffset() * SPS::getWinUnitY(chromaFormatIDC),
+              conf.getWindowBottomOffset() * SPS::getWinUnitY(chromaFormatIDC), NUM_CHROMA_FORMAT,
+              m_bClipOutputVideoToRec709Range);
 #endif
           }
 #endif

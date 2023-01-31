@@ -74,6 +74,7 @@ using TypeSadl = float;
 #define NNVC_USE_PARTITION_AS_CU_AVERAGE                  1 // average on the CU
 #define NNVC_USE_QP                                       1 // QP slice
 #define NNVC_USE_SLICETYPE                                1 // slice type
+#define JVET_AC0089_NNVC_USE_BPM_INFO                     1 // JVET-AC0089: dump Block Prediction Mode
 
 
 // nn filter set 0
@@ -93,6 +94,9 @@ using TypeSadl = float;
 #define FUSE_NN_AND_LF                                    1
 #define JVET_AB0053_NO_PART_NO_ATTN                       1
 #define BYPASS_INTER_SLICE                                0 // only used for training data generation
+
+#define JVET_AC0089_COMBINE_INTRA_INTER                   1 // JVET-AC0089: EE1-1.5.3 Use combined inter/intra models. Luma model uses IPB input. Chroma model does not use IPB input.
+
 #endif
 
 
@@ -488,7 +492,12 @@ enum NNInputType
   NN_INPUT_GLOBAL_QP = 4,
   NN_INPUT_LOCAL_QP = 5,
   NN_INPUT_SLICE_TYPE = 6,
+#if JVET_AC0089_NNVC_USE_BPM_INFO
+  NN_INPUT_IPB = 7,
+  MAX_NUM_NN_INPUT  = 8
+#else
   MAX_NUM_NN_INPUT  = 7
+#endif
 };
 #endif
 

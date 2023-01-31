@@ -1807,7 +1807,9 @@ void EncSlice::encodeCtus( Picture* pcPic, const bool bCompressEntireSlice, cons
 #if NNVC_USE_PARTITION_AS_CU_AVERAGE
   pcPic->dumpPicCuAverage();
 #endif
-  
+#if JVET_AC0089_NNVC_USE_BPM_INFO
+  pcPic->dumpPicBpmInfo();
+#endif
   // this is wpp exclusive section
 
 //  m_uiPicTotalBits += actualBits;
