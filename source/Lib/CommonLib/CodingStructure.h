@@ -77,6 +77,9 @@ enum PictureType
 #if NNVC_USE_REC_AFTER_DBF
   PIC_REC_AFTER_DBF,
 #endif
+#if JVET_AC0089_NNVC_USE_BPM_INFO
+  PIC_BLOCK_PRED_MODE,
+#endif
   NUM_PIC_TYPES
 };
 extern XUCache g_globalUnitCache;
@@ -250,6 +253,9 @@ private:
 #if NNVC_USE_PRED
   PelStorage m_predCustom;
 #endif
+#if JVET_AC0089_NNVC_USE_BPM_INFO
+  PelStorage m_block_pred_mode;
+#endif
   PelStorage m_resi;
   PelStorage m_reco;
   PelStorage m_orgr;
@@ -347,6 +353,14 @@ public:
   const CPelBuf       getRecoBuf(const ComponentID compID)   const { return m_reco.get(compID); }
          PelUnitBuf   getRecoBuf()                                 { return m_reco; }
   const CPelUnitBuf   getRecoBuf()                           const { return m_reco; }
+
+#if JVET_AC0089_NNVC_USE_BPM_INFO
+  // block prediction mode buffer
+  PelBuf            getBlockPredModeBuf(const ComponentID compID) { return m_block_pred_mode.get(compID); }
+  const CPelBuf     getBlockPredModeBuf(const ComponentID compID) const { return m_block_pred_mode.get(compID); }
+  PelUnitBuf        getBlockPredModeBuf() { return m_block_pred_mode; }
+  const CPelUnitBuf getBlockPredModeBuf() const { return m_block_pred_mode; }
+#endif
 
 private:
 

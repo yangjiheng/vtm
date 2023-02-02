@@ -296,6 +296,9 @@ void DecSlice::decompressSlice( Slice* slice, InputBitstream* bitstream, int deb
 #if NNVC_USE_PARTITION_AS_CU_AVERAGE
   pic->dumpPicCuAverage();
 #endif
+#if JVET_AC0089_NNVC_USE_BPM_INFO
+  pic->dumpPicBpmInfo();
+#endif
   // deallocate all created substreams, including internal buffers.
   for( auto substr: ppcSubstreams )
   {

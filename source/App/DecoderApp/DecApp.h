@@ -86,6 +86,9 @@ private:
 #if NNVC_USE_SLICETYPE
   std::ofstream                            m_sliceTypeFile;    ///< slice type
 #endif
+#if JVET_AC0089_NNVC_USE_BPM_INFO
+  std::unordered_map<int, VideoIOYuv> m_cVideoIOYuvBpmFile;   ///< Block prediction mode
+#endif
 #endif
 
   // for output control

@@ -174,6 +174,15 @@ const   CPelBuf     getBsMapBuf(const CompArea &blk) const;
          PelUnitBuf getRecAfterDbfBuf(const UnitArea &unit);
   const CPelUnitBuf getRecAfterDbfBuf(const UnitArea &unit) const;
 #endif
+#if JVET_AC0089_NNVC_USE_BPM_INFO
+  PelUnitBuf        getBlockPredModeBuf();
+  const CPelUnitBuf getBlockPredModeBuf() const;
+  PelUnitBuf        getBlockPredModeBuf(const UnitArea &unit);
+  const CPelUnitBuf getBlockPredModeBuf(const UnitArea &unit) const;
+  PelBuf            getBlockPredModeBuf(const CompArea &blk);
+  const CPelBuf     getBlockPredModeBuf(const CompArea &blk) const;
+  void              dumpPicBpmInfo();
+#endif
   
          PelBuf     getRecoBuf(const ComponentID compID, bool wrap=false);
   const CPelBuf     getRecoBuf(const ComponentID compID, bool wrap=false) const;

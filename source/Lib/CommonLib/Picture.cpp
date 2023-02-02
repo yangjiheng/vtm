@@ -39,7 +39,9 @@
 #include "SEI.h"
 #include "ChromaFormat.h"
 #include "CommonLib/InterpolationFilter.h"
-
+#if JVET_AC0089_NNVC_USE_BPM_INFO
+#include "CommonLib/UnitTools.h"
+#endif
 
 #if ENABLE_SPLIT_PARALLELISM
 
@@ -219,7 +221,9 @@ void Picture::create( const ChromaFormat &_chromaFormat, const Size &size, const
 #if NNVC_USE_REC_AFTER_DBF
   M_BUFS( 0, PIC_REC_AFTER_DBF ).create( _chromaFormat, a, _maxCUSize, margin, MEMORY_ALIGN_DEF_SIZE );
 #endif
-
+#if JVET_AC0089_NNVC_USE_BPM_INFO
+  M_BUFS(0, PIC_BLOCK_PRED_MODE).create(_chromaFormat, a, _maxCUSize, margin, MEMORY_ALIGN_DEF_SIZE);
+#endif
   if( !_decoder )
   {
     M_BUFS( 0, PIC_ORIGINAL ).    create( _chromaFormat, a );
@@ -417,6 +421,17 @@ const CPelBuf     Picture::getPredBufCustom(const CompArea &blk)  const { return
 const CPelUnitBuf Picture::getPredBufCustom(const UnitArea &unit) const { return getBuf(unit, PIC_PREDICTION_CUSTOM);}
 #endif
 
+#if JVET_AC0089_NNVC_USE_BPM_INFO
+       //PelBuf     Picture::getBlockPredModeBuf(const ComponentID compID, bool /*wrap*/)       { return getBuf(compID,               PIC_BLOCK_PRED_MODE); }
+       //PelUnitBuf Picture::getBlockPredModeBuf(bool /*wrap*/)                                 { return M_BUFS(scheduler.getSplitPicId(), PIC_BLOCK_PRED_MODE); }
+       PelUnitBuf Picture::getBlockPredModeBuf()                                 { return M_BUFS(0, PIC_BLOCK_PRED_MODE); }
+const CPelUnitBuf Picture::getBlockPredModeBuf()                           const { return M_BUFS(0, PIC_BLOCK_PRED_MODE); }
+       PelUnitBuf Picture::getBlockPredModeBuf(const UnitArea &unit)             { return getBuf(unit, PIC_BLOCK_PRED_MODE); }
+const CPelUnitBuf Picture::getBlockPredModeBuf(const UnitArea &unit)       const { return getBuf(unit, PIC_BLOCK_PRED_MODE); }
+       PelBuf     Picture::getBlockPredModeBuf(const CompArea &blk)              { return getBuf(blk, PIC_BLOCK_PRED_MODE); }
+const CPelBuf     Picture::getBlockPredModeBuf(const CompArea &blk)        const { return getBuf(blk, PIC_BLOCK_PRED_MODE); }
+#endif
+
        PelBuf     Picture::getRecoBuf(const ComponentID compID, bool wrap)       { return getBuf(compID,                    wrap ? PIC_RECON_WRAP : PIC_RECONSTRUCTION); }
 const CPelBuf     Picture::getRecoBuf(const ComponentID compID, bool wrap) const { return getBuf(compID,                    wrap ? PIC_RECON_WRAP : PIC_RECONSTRUCTION); }
        PelBuf     Picture::getRecoBuf(const CompArea &blk, bool wrap)            { return getBuf(blk,                       wrap ? PIC_RECON_WRAP : PIC_RECONSTRUCTION); }
@@ -525,6 +540,97 @@ void Picture::dumpPicCuAverage()
   }
 }
 #endif
+
+#if JVET_AC0089_NNVC_USE_BPM_INFO
+void Picture::dumpPicBpmInfo()
+{
+  CodingStructure     &cs  = *(this->cs);
+  const PreCalcValues &pcv = *cs.pcv;
+  // Defining a scanning area that covers the picture
+  const UnitArea PICarea(cs.area.chromaFormat, Area(0, 0, pcv.lumaWidth, pcv.lumaHeight));
+  // Traversing the CUs in the picture and filling a buffer with extracted block pred mode info
+  for (int y = 0; y < pcv.heightInCtus; y++)
+  {
+    for (int x = 0; x < pcv.widthInCtus; x++)
+    {
+      const UnitArea ctuArea(pcv.chrFormat,
+                             Area(x << pcv.maxCUWidthLog2, y << pcv.maxCUHeightLog2, pcv.maxCUWidth, pcv.maxCUWidth));
+      for (auto &currCU: cs.traverseCUs(CS::getArea(cs, ctuArea, CH_L), CH_L))
+      {
+        // Extracting if the current block is an inter coded block, an intra coded block or an IBC block
+        // MODE_INTER   = 0,   ///< inter-prediction mode
+        // MODE_INTRA   = 1,   ///< intra-prediction mode
+        // MODE_IBC     = 2,   ///< ibc-prediction mode
+        bool isInter = (currCU.predMode == MODE_INTER) ? true : false;
+        bool isIntra = (currCU.predMode == MODE_INTRA) ? true : false;
+        bool isIBC   = (currCU.predMode == MODE_IBC) ? true : false;
+
+        // Extracting if the current block is a uni-prediction block
+        // interDir     = 1    /// only L0 is used for the current block
+        // interDir     = 2    /// only L1 is used for the current block
+        // interDir     = 3    /// both L0 and L1 are used for the current block
+        bool isUniPred = ((&currCU)->firstPU->interDir == 1 || (&currCU)->firstPU->interDir == 2) ? true : false;
+        // For some reason the encoder has set currCU.firstPU->interDir to -1 if the mode is GEO.
+        // So we have to check for GEO as well. Every GEO-predicted block is per definition
+        // uni-predicted (see JVET-L0124). In the decoder this is not a problem, but for the
+        // encoder we need the line below.
+        isUniPred = (isUniPred || currCU.geoFlag);
+
+        // Extracting if the current block is a bi-prediction block
+        bool isBiPred = ((&currCU)->firstPU->interDir == 3) ? true : false;
+
+        Pel to_fill = 0;
+
+        if (isIntra == true)   // if an intra block
+        {
+          to_fill = 0;
+        }
+        if (isIBC == true && currCU.skip == false)   // if a non-skipped IBC block
+        {
+          to_fill = 2;
+        }
+        if (isIBC == true && currCU.skip == true)   // if a skipped IBC block
+        {
+          to_fill = 3;
+        }
+        if ((isInter == true && currCU.skip == false) && (isUniPred == true))   // if a non-skipped uni-prediction block
+        {
+          to_fill = 4;
+        }
+        if ((isInter == true && currCU.skip == true) && (isUniPred == true))   // if a skipped uni-prediction block
+        {
+          to_fill = 5;
+        }
+        if ((isInter == true && currCU.skip == false) && (isBiPred == true))   // if a non-skipped bi-prediction block
+        {
+          to_fill = 6;
+        }
+        if ((isInter == true && currCU.skip == true) && (isBiPred == true))   // if a skipped bi-prediction block
+        {
+          to_fill = 7;
+        }
+
+        // Filling all three components of the buffer with extracted value
+        CompArea y_area(COMPONENT_Y, cs.area.chromaFormat, currCU.lx(), currCU.ly(), currCU.lwidth(), currCU.lheight(),
+                        true);
+        auto     target_buff = currCU.slice->getPic()->getBlockPredModeBuf(y_area);
+        target_buff.fill(to_fill);
+
+        CompArea cb_area(COMPONENT_Cb, cs.area.chromaFormat, currCU.lx(), currCU.ly(), currCU.lwidth(),
+                         currCU.lheight(), true);
+        target_buff = currCU.slice->getPic()->getBlockPredModeBuf(cb_area);
+        target_buff.fill(to_fill);
+
+        CompArea cr_area(COMPONENT_Cr, cs.area.chromaFormat, currCU.lx(), currCU.ly(), currCU.lwidth(),
+                         currCU.lheight(), true);
+        target_buff = currCU.slice->getPic()->getBlockPredModeBuf(cr_area);
+        target_buff.fill(to_fill);
+      }
+    }
+  }
+}
+#endif
+
 void Picture::allocateNewSlice()
 {
   slices.push_back(new Slice);

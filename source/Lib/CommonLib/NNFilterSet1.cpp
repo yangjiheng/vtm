@@ -164,7 +164,11 @@ static ModelData<T> &getModel(int ver, int hor, bool luma, bool inter, const str
         t.resize(dims);
       }
     }
+#if JVET_AC0089_COMBINE_INTRA_INTER
+    else
+#else
     else if (inter) // inter chroma
+#endif
     {
       int inputId = 0;
       for(auto &t: m.inputs)
@@ -187,6 +191,7 @@ static ModelData<T> &getModel(int ver, int hor, bool luma, bool inter, const str
         inputId ++;
       }
     }
+#if !JVET_AC0089_COMBINE_INTRA_INTER
     else // intra chroma
     {
       int inputId = 0;
@@ -210,6 +215,7 @@ static ModelData<T> &getModel(int ver, int hor, bool luma, bool inter, const str
         inputId ++;
       }
     }
+#endif
     if (!m.model.init(m.inputs))
     {
       cerr << "[ERROR] issue during initialization" << endl;
@@ -363,6 +369,18 @@ void NNFilterSet1::cnnFilterLumaBlock(Picture* pic, UnitArea inferArea, int extL
   int qp = inter ? seqQp - delta : sliceQp - delta;
   
   std::vector<InputData> listInputData;
+#if JVET_AC0089_COMBINE_INTRA_INTER
+  InputData inputRec  = { NN_INPUT_REC, 0, inputScale, NN_INPUT_PRECISION - log2InputScale, true, false };
+  InputData inputPred = { NN_INPUT_PRED, 1, inputScale, NN_INPUT_PRECISION - log2InputScale, true, false };
+  InputData inputBs   = { NN_INPUT_BS, 2, inputScale, NN_INPUT_PRECISION - log2InputScale, true, false };
+  InputData inputIpb  = { NN_INPUT_IPB, 3, 1, NN_INPUT_PRECISION, true, false };
+  InputData inputQp   = { NN_INPUT_LOCAL_QP, 4, qpScale, NN_INPUT_PRECISION - log2QpScale, true, false };
+  listInputData.push_back(inputRec);
+  listInputData.push_back(inputPred);
+  listInputData.push_back(inputBs);
+  listInputData.push_back(inputIpb);
+  listInputData.push_back(inputQp);
+#else
   if (inter)
   {
     InputData inputRec = {NN_INPUT_REC, 0, inputScale, NN_INPUT_PRECISION - log2InputScale, true, false};
@@ -395,6 +413,7 @@ void NNFilterSet1::cnnFilterLumaBlock(Picture* pic, UnitArea inferArea, int extL
     listInputData.push_back(inputBs);
     listInputData.push_back(inputQp);
   }
+#endif
   NNInference::prepareInputs<T>(pic, inferArea, inputs, -1, qp, -1, listInputData);
   NNInference::infer<T>(model, inputs);
   
@@ -434,9 +453,11 @@ void NNFilterSet1::cnnFilterChromaBlock(Picture* pic, UnitArea inferArea, int ex
   int qp = inter ? seqQp - delta : sliceQp - delta;
   
   std::vector<InputData> listInputData;
-  
+
+#if !JVET_AC0089_COMBINE_INTRA_INTER
   if (inter)
   {
+#endif
     InputData inputRecCrossComponent = {NN_INPUT_REC, 0, inputScale, NN_INPUT_PRECISION - log2InputScale, true, false};
     InputData inputRec = {NN_INPUT_REC, 1, inputScale, NN_INPUT_PRECISION - log2InputScale, false, true};
     InputData inputPred = {NN_INPUT_PRED, 2, inputScale, NN_INPUT_PRECISION - log2InputScale, false, true};
@@ -447,6 +468,7 @@ void NNFilterSet1::cnnFilterChromaBlock(Picture* pic, UnitArea inferArea, int ex
     listInputData.push_back(inputPred);
     listInputData.push_back(inputBs);
     listInputData.push_back(inputQp);
+#if !JVET_AC0089_COMBINE_INTRA_INTER
   }
   else
   {
@@ -463,6 +485,8 @@ void NNFilterSet1::cnnFilterChromaBlock(Picture* pic, UnitArea inferArea, int ex
     listInputData.push_back(inputBs);
     listInputData.push_back(inputQp);
   }
+#endif
+
   NNInference::prepareInputs<T>(pic, inferArea, inputs, -1, qp, -1, listInputData);
   NNInference::infer<T>(model, inputs);
   
