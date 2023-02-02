@@ -47,6 +47,12 @@
 #include <memory.h>
 
 #include "CommonLib/InterpolationFilter.h"
+#if JVET_AB0149_INTRA_PRED || JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+#if JVET_AB0149_INTRA_PRED
+#include "intra_pred_extraction_context.h"
+#endif
+#include "intra_pred_utils.h"
+#endif
 
 //! \ingroup CommonLib
 //! \{
@@ -74,6 +80,13 @@ const uint8_t IntraPrediction::m_aucIntraFilter[MAX_INTRA_FILTER_DEPTHS] =
 
 IntraPrediction::IntraPrediction()
 :
+#if JVET_AB0149_INTRA_PRED
+  m_mean_context(0),
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  m_heightML(-1),
+  m_widthMA(-1),
+#endif
   m_currChromaFormat( NUM_CHROMA_FORMAT )
 {
   for (uint32_t ch = 0; ch < MAX_NUM_COMPONENT; ch++)
@@ -110,7 +123,12 @@ void IntraPrediction::destroy()
   m_pMdlmTemp = nullptr;
 }
 
-void IntraPrediction::init(ChromaFormat chromaFormatIDC, const unsigned bitDepthY)
+void IntraPrediction::init(ChromaFormat chromaFormatIDC
+#if JVET_AB0149_INTRA_PRED
+                           , const std::string& description_pair_height_width_path_to_graph_output
+                           , const std::string& prefix_absolute_paths_to_graphs_output
+#endif
+                           )
 {
   if (m_yuvExt2[COMPONENT_Y][0] != nullptr && m_currChromaFormat != chromaFormatIDC)
   {
@@ -118,8 +136,26 @@ void IntraPrediction::init(ChromaFormat chromaFormatIDC, const unsigned bitDepth
   }
 
   m_currChromaFormat = chromaFormatIDC;
-
-
+#if JVET_AB0149_INTRA_PRED
+  if (models.empty())
+  {
+    int error_code = 0;
+    error_code = fill_map_height_width_target_vector_tensors_input(tensors,g_vectorPairsHeightWidthPnn);
+    CHECK(error_code < 0,"Error in `fill_map_height_width_target_vector_tensors_input`.");
+    error_code = fill_map_height_width_target_model(models,g_vectorPairsHeightWidthPnn);
+    CHECK(error_code < 0,"Error in `fill_map_height_width_target_model`.");
+    std::string prefix_common = prefix_absolute_paths_to_graphs_output;
+    if (!prefix_common.empty())
+    {
+      prefix_common += "/";
+    }
+    std::map<SizeNn, std::string> map_hw_path;
+    error_code = fill_map_pair_ints_string_from_string(map_hw_path,description_pair_height_width_path_to_graph_output,";",",",prefix_common);
+    CHECK(error_code < 0,"Error in `fill_map_pair_ints_string_from_string`.");
+    error_code = read_graphs_init_models(models,map_hw_path,tensors);
+    CHECK(error_code < 0,"Error in `read_graphs_init_models`.");
+  }
+#endif
   if (m_yuvExt2[COMPONENT_Y][0] == nullptr) // check if first is null (in which case, nothing initialised yet)
   {
     m_yuvExtSize2 = (MAX_CU_SIZE) * (MAX_CU_SIZE);
@@ -212,7 +248,11 @@ void IntraPrediction::setReferenceArrayLengths( const CompArea &area )
   m_topRefLength      = (width << 1);
 }
 
-void IntraPrediction::predIntraAng( const ComponentID compId, PelBuf &piPred, const PredictionUnit &pu)
+void IntraPrediction::predIntraAng( const ComponentID compId, PelBuf &piPred, const PredictionUnit &pu
+#if JVET_AB0149_INTRA_PRED
+                                   , const bool& contextFlag
+#endif
+                                   )
 {
   const ComponentID    compID       = MAP_CHROMA( compId );
   const ChannelType    channelType  = toChannelType( compID );
@@ -230,12 +270,18 @@ void IntraPrediction::predIntraAng( const ComponentID compId, PelBuf &piPred, co
 
   const CPelBuf & srcBuf = CPelBuf(getPredictorPtr(compID), srcStride, srcHStride);
   const ClpRng& clpRng(pu.cu->cs->slice->clpRng(compID));
-
+#if JVET_AB0149_INTRA_PRED
+  const SPS& sps = *pu.cs->sps;
+#endif
   switch (uiDirMode)
   {
     case(PLANAR_IDX): xPredIntraPlanar(srcBuf, piPred); break;
     case(DC_IDX):     xPredIntraDc(srcBuf, piPred, channelType, false); break;
     case(BDPCM_IDX):  xPredIntraBDPCM(srcBuf, piPred, isLuma(compID) ? pu.cu->bdpcmMode : pu.cu->bdpcmModeChroma, clpRng); break;
+#if JVET_AB0149_INTRA_PRED
+    case(PNN_IDX): xPredIntraPnn(contextFlag,piPred,srcBuf,sps.getBitDepth(channelType),compID,*pu.cu);
+      break;
+#endif
     default:          xPredIntraAng(srcBuf, piPred, channelType, clpRng); break;
   }
 
@@ -245,7 +291,11 @@ void IntraPrediction::predIntraAng( const ComponentID compId, PelBuf &piPred, co
     const int scale = ((floorLog2(iWidth) - 2 + floorLog2(iHeight) - 2 + 2) >> 2);
     CHECK(scale < 0 || scale > 31, "PDPC: scale < 0 || scale > 31");
 
-    if (uiDirMode == PLANAR_IDX || uiDirMode == DC_IDX)
+    if (uiDirMode == PLANAR_IDX || uiDirMode == DC_IDX
+#if JVET_AB0149_INTRA_PRED
+        || (uiDirMode == PNN_IDX && !contextFlag)
+#endif
+        )
     {
       for (int y = 0; y < iHeight; y++)
       {
@@ -284,6 +334,124 @@ void IntraPrediction::predIntraChromaLM(const ComponentID compID, PelBuf &piPred
   piPred.copyFrom(Temp);
   piPred.linearTransform(a, iShift, b, true, pu.cs->slice->clpRng(compID));
 }
+
+#if JVET_AB0149_INTRA_PRED
+void IntraPrediction::xPredIntraPnn(const bool& contextFlag,PelBuf& pDst,const CPelBuf& srcBuf,const int& bitDepth,const ComponentID& compID,CodingUnit& cu)
+{
+  const SizeNn pairInit(pDst.height,pDst.width);
+  transformations_context_prediction transfos;
+  const bool is_shape_handled_pnn = find_equivalent_p(g_vectorPairsHeightWidthPnn,pairInit,transfos);
+  CHECK(!is_shape_handled_pnn,"The PNN mode is going to predict a block having a shape it cannot handle.");
+  if (contextFlag)
+  {
+    CHECK(bitDepth != 10,"`bitDepth` is not equal to 10.");
+    int error_code=0;
+    const TypeSadl* ptr_before_u=nullptr;
+    const TypeSadl* ptr_ulog=nullptr;
+#if JVET_AB0149_TM_INF_PNN
+    const TypeSadl* ptr_ut=nullptr;
+#endif
+    const SizeNn block_size = transfos.pair_height_width_after_tr;
+#if INTERNAL_INT32 || INTERNAL_INT16
+    int quantizer_pred=-1;
+#endif
+    if (
+      !inferModel(models[block_size],tensors[block_size],ptr_before_u,ptr_ulog
+#if JVET_AB0149_TM_INF_PNN
+                  , ptr_ut
+#endif
+#if INTERNAL_INT32 || INTERNAL_INT16
+                  , quantizer_pred
+#endif
+                  )
+     )
+    {
+      std::cerr << "Error during inference" << std::endl;
+      exit(-1);
+    }
+    std::vector<uint32_t> vector_argminmaxs;
+#if JVET_AB0149_TM_INF_PNN
+    const TypeSadl* ptr_ut_optionally=NULL;
+    if (transfos.is_transposed)
+    {
+      error_code = fill_systematically(ptr_ut,m_ptr_ulog_sym,NUM_LFNST_NUM_PER_SET - 1,DEPTH_LFNST_GROUP,1);
+      CHECK(error_code < 0,"Error in `fill_systematically`.");
+      ptr_ut_optionally = m_ptr_ulog_sym;
+    }
+    else
+    {
+      ptr_ut_optionally = ptr_ut;
+    }
+    error_code = collect_argminmax_per_row(ptr_ut_optionally,NUM_LFNST_NUM_PER_SET - 1,DEPTH_LFNST_GROUP,vector_argminmaxs,false);
+    CHECK(error_code < 0,"Error in `collect_argminmax_per_row`.");
+    CHECK(vector_argminmaxs.size() != NUM_LFNST_NUM_PER_SET - 1,"`vector_argmins.size()` is not equal to " + std::to_string(NUM_LFNST_NUM_PER_SET - 1) + ".");
+    for (uint32_t i = 0; i < NUM_LFNST_NUM_PER_SET - 1; i++)
+    {
+      cu.arrayIdxPredictedLfnstPnn[compID][i] = vector_argminmaxs[i];
+    }
+    vector_argminmaxs.clear();
+#endif
+    if (isLuma(compID))
+    {
+      error_code = collect_argminmax_per_row(ptr_ulog,1,NUM_LUMA_MODE,vector_argminmaxs,false);
+      CHECK(error_code < 0,"Error in `collect_argminmax_per_row`.");
+      CHECK(vector_argminmaxs.size() != 1,"`vector_argmins.size()` is not equal to 1.");
+      if (transfos.is_transposed)
+      {
+        error_code = changeAdaptively(vector_argminmaxs[0],cu.idxRepresentationPnn);
+        CHECK(error_code < 0,"Error in `changeAdaptively`.");
+      }
+      else
+      {
+        cu.idxRepresentationPnn = vector_argminmaxs[0];
+      }
+    }
+#if INTERNAL_FLOAT
+    const TypeSadl divisor = 1.f/(1 << (bitDepth - 8));
+    const TypeSadl maximum = 1023.f;
+#else
+    const int nb_bitshifts_scaling = quantizer_pred - bitDepth + 8;
+    CHECK(nb_bitshifts_scaling < 0,"`quantizer_pred` is strictly smaller than -`bitDepth` + 8.");
+    const TypeSadl divisor = static_cast<TypeSadl>(1 << nb_bitshifts_scaling);
+    const TypeSadl maximum = 1023;
+#endif
+    const TypeSadl mean_context = static_cast<TypeSadl>(m_mean_context);
+    error_code = change_opt_last(ptr_before_u,m_ptr_intermediate,pDst.buf,srcBuf.buf + srcBuf.stride + 1,srcBuf.buf + 1,pDst.height,pDst.width,block_size.second,block_size.second,pDst.stride,1,transfos.factor_downsampling_vertical,transfos.factor_downsampling_horizontal,divisor,mean_context,maximum,transfos.is_transposed);
+    CHECK(error_code < 0,"Error in `change_opt_last`.");
+  }
+  else
+  {
+    xPredIntraPlanar(srcBuf,pDst);
+#if JVET_AB0149_TM_INF_PNN
+    for (uint32_t i = 0; i < NUM_LFNST_NUM_PER_SET - 1; i++)
+    {
+      cu.arrayIdxPredictedLfnstPnn[compID][i] = 0;
+    }
+#endif
+    if (isLuma(compID))
+    {
+      cu.idxRepresentationPnn = PLANAR_IDX;
+    }
+  }
+}
+
+int IntraPrediction::changeAdaptively(const uint32_t idxIn,uint32_t& idxInT)
+{
+  if (idxIn > VDIA_IDX)
+  {
+    return -1;
+  }
+  if (idxIn <= DC_IDX)
+  {
+    idxInT = idxIn;
+  }
+  else
+  {
+    idxInT = 68 - idxIn;
+  }
+  return 0;
+}
+#endif
 
 /** Function for deriving planar intra prediction. This function derives the prediction samples for planar mode (intra coding).
  */
@@ -364,7 +532,14 @@ void IntraPrediction::initPredIntraParams(const PredictionUnit & pu, const CompA
   const Size   cuSize    = Size( pu.cu->blocks[compId].width, pu.cu->blocks[compId].height );
   const Size   puSize    = Size( area.width, area.height );
   const Size&  blockSize = useISP ? cuSize : puSize;
-  const int      dirMode = PU::getFinalIntraMode(pu, chType);
+  int dirMode = PU::getFinalIntraMode(pu,
+                                      chType);
+#if JVET_AB0149_INTRA_PRED
+  if (dirMode == PNN_IDX)
+  {
+    dirMode = PLANAR_IDX;
+  }
+#endif
   const int     predMode = getModifiedWideAngle( blockSize.width, blockSize.height, dirMode );
 
   m_ipaParam.isModeVer            = predMode >= DIA_IDX;
@@ -743,20 +918,59 @@ void IntraPrediction::geneIntrainterPred(const CodingUnit &cu)
   }
 
   const PredictionUnit* pu = cu.firstPU;
-
-  initIntraPatternChType(cu, pu->Y());
-  predIntraAng(COMPONENT_Y, cu.cs->getPredBuf(*pu).Y(), *pu);
+#if JVET_AB0149_INTRA_PRED
+  bool is_context_extracted = false;
+  bool contextFlag = false;
+#endif
+  initIntraPatternChType(cu, pu->Y()
+#if JVET_AB0149_INTRA_PRED
+                         , contextFlag
+                         , is_context_extracted
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                         , false
+#endif
+                         );
+  predIntraAng(COMPONENT_Y,cu.cs->getPredBuf(*pu).Y(),*pu
+#if JVET_AB0149_INTRA_PRED
+               , contextFlag
+#endif
+               );
   int maxCompID = 1;
   if (isChromaEnabled(pu->chromaFormat))
   {
     maxCompID = MAX_NUM_COMPONENT;
     if (pu->chromaSize().width > 2)
     {
-      initIntraPatternChType(cu, pu->Cb());
-      predIntraAng(COMPONENT_Cb, cu.cs->getPredBuf(*pu).Cb(), *pu);
+      initIntraPatternChType(cu,pu->Cb()
+#if JVET_AB0149_INTRA_PRED
+                             , contextFlag
+                             , is_context_extracted
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                             , false
+#endif
+                             );
+      predIntraAng(COMPONENT_Cb,cu.cs->getPredBuf(*pu).Cb(),*pu
+#if JVET_AB0149_INTRA_PRED
+                   , contextFlag
+#endif
+                   );
 
-      initIntraPatternChType(cu, pu->Cr());
-      predIntraAng(COMPONENT_Cr, cu.cs->getPredBuf(*pu).Cr(), *pu);
+      initIntraPatternChType(cu,pu->Cr()
+#if JVET_AB0149_INTRA_PRED
+                             , contextFlag
+                             , is_context_extracted
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                             , false
+#endif
+                             );
+      predIntraAng(COMPONENT_Cr,cu.cs->getPredBuf(*pu).Cr(),*pu
+#if JVET_AB0149_INTRA_PRED
+                   , contextFlag
+#endif
+                   );
     }
   }
   for (int currCompID = 0; currCompID < maxCompID; currCompID++)
@@ -777,7 +991,194 @@ inline int  isLeftAvailable       ( const CodingUnit &cu, const ChannelType &chT
 inline int  isAboveRightAvailable ( const CodingUnit &cu, const ChannelType &chType, const Position &posRT, const uint32_t uiNumUnitsInPU, const uint32_t unitHeight, bool *validFlags );
 inline int  isBelowLeftAvailable  ( const CodingUnit &cu, const ChannelType &chType, const Position &posLB, const uint32_t uiNumUnitsInPU, const uint32_t unitHeight, bool *validFlags );
 
-void IntraPrediction::initIntraPatternChType(const CodingUnit &cu, const CompArea &area, const bool forceRefFilterFlag)
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+int get_dim_mask_in_units_from_neighboring_flags(const bool* const ptr_neighboring_flags,const int& nb_units_border,const int& dim_cb_in_units,const bool& is_indexing_flags_reversed,int& dim_mask_in_units)
+{
+    int index_first_true{-1};
+    bool flag_neighboring{false};
+    for (int i = 0; i < nb_units_border; i++)
+    {
+        flag_neighboring = ptr_neighboring_flags[is_indexing_flags_reversed ? -i : i];
+        if (index_first_true != -1 && !flag_neighboring)
+        {
+            return -1;
+        }
+        if (flag_neighboring)
+        {
+            if (index_first_true == -1)
+            {
+                index_first_true = i;
+            }
+        }
+    }
+    if (index_first_true > nb_units_border - dim_cb_in_units)
+    {
+        if (index_first_true != -1)
+        {
+            return -1;
+        }
+        dim_mask_in_units = -1;
+    }
+    else
+    {
+        dim_mask_in_units = index_first_true;
+    }
+    return 0;
+}
+
+int get_dim_mask_in_pixels_from_neighboring_flags(const bool* const ptr_neighboring_flags,const int& dim_unit,const int& nb_units_border,const int& dim_cb_in_units,const bool& is_indexing_flags_reversed,int& dim_mask_in_pixels)
+{
+    int dim_mask_in_units{0};
+    const int error_code = get_dim_mask_in_units_from_neighboring_flags(ptr_neighboring_flags,nb_units_border,dim_cb_in_units,is_indexing_flags_reversed,dim_mask_in_units);
+    if (error_code < 0)
+    {
+        return -1;
+    }
+    if (dim_mask_in_units == -1)
+    {
+        dim_mask_in_pixels = -1;
+    }
+    else
+    {
+        dim_mask_in_pixels = dim_unit*dim_mask_in_units;
+    }
+    return 0;
+}
+
+int get_width_height_masks_nn_in_pixels_from_neighboring_flags(const bool* const ptr_neighboring_flags,const int& height_unit,const int& width_unit,const int& nb_units_above,const int& nb_units_left,const int& height_cb_in_units,const int& width_cb_in_units,int& height_mask_left_nn_in_pixels,int& width_mask_above_nn_in_pixels)
+{
+    int error_code = get_dim_mask_in_pixels_from_neighboring_flags(ptr_neighboring_flags,height_unit,nb_units_left,height_cb_in_units,false,height_mask_left_nn_in_pixels);
+    if (error_code < 0)
+    {
+        return -1;
+    }
+    error_code = get_dim_mask_in_pixels_from_neighboring_flags(ptr_neighboring_flags + nb_units_left + nb_units_above,width_unit,nb_units_above,width_cb_in_units,true,width_mask_above_nn_in_pixels);
+    if (error_code < 0)
+    {
+        return -1;
+    }
+    return 0;
+}
+#endif
+
+#if JVET_AB0149_INTRA_PRED || JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+void IntraPrediction::collectContext(const CompArea& area,const CodingUnit& cu,const int unitHeight,const int unitWidth
+#if JVET_AB0149_INTRA_PRED
+                                     , const Pel* const piRoiOrigin,const int iPicStride,const Pel* const refBufUnfiltered,const int bitdepth,bool& contextFlag,const bool is_context_extracted
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                                     , const bool& isComputedHeightWidthMasks,int& heightMaskLeft,int& widthMaskAbove
+#endif
+                                     )
+{
+  const ChannelType chType = toChannelType(area.compID);
+  const int tuHeight = static_cast<int>(area.height);
+  const int tuWidth = static_cast<int>(area.width);
+  const SizeNn pair0(tuHeight,tuWidth);
+  SizeNn pairSizesCtxBorders(0,0);
+  get_sizes_context_borders(pair0,pairSizesCtxBorders);
+  const int totalAboveUnits{static_cast<int>(pairSizesCtxBorders.second)/unitWidth};
+  const int totalLeftUnits{static_cast<int>(pairSizesCtxBorders.first)/unitHeight};
+  const int totalUnits{totalAboveUnits + totalLeftUnits + 1};
+  const int numAboveUnits{tuWidth/unitWidth};
+  const int numLeftUnits{tuHeight/unitHeight};
+  const int numAboveRightUnits{totalAboveUnits - numAboveUnits};
+  const int numLeftBelowUnits{totalLeftUnits - numLeftUnits};
+  const Position posLT(area);
+  const Position posRT(area.topRight());
+  const Position posLB(area.bottomLeft());
+  bool arrayNeighborFlags[4*MAX_NUM_PART_IDXS_IN_CTU_WIDTH + 1];
+  int numIntraNeighbor = 0;
+  memset(arrayNeighborFlags,0,totalUnits);
+  arrayNeighborFlags[totalLeftUnits] = isAboveLeftAvailable(cu,chType,posLT);
+  numIntraNeighbor += arrayNeighborFlags[totalLeftUnits] ? 1 : 0;
+  numIntraNeighbor += isAboveAvailable(cu,chType,posLT,numAboveUnits,unitWidth,arrayNeighborFlags + totalLeftUnits + 1);
+  numIntraNeighbor += isAboveRightAvailable(cu,chType,posRT,numAboveRightUnits,unitWidth,arrayNeighborFlags + totalLeftUnits + 1 + numAboveUnits);
+  numIntraNeighbor += isLeftAvailable(cu, chType,posLT,numLeftUnits,unitHeight,arrayNeighborFlags + totalLeftUnits - 1);
+  numIntraNeighbor += isBelowLeftAvailable(cu,chType,posLB,numLeftBelowUnits,unitHeight,arrayNeighborFlags + totalLeftUnits - 1 - numLeftUnits);
+  int error_code{0};
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  if (isComputedHeightWidthMasks)
+  {
+    error_code = get_width_height_masks_nn_in_pixels_from_neighboring_flags(&arrayNeighborFlags[0],unitHeight,unitWidth,totalAboveUnits,totalLeftUnits,numLeftUnits,numAboveUnits,heightMaskLeft,widthMaskAbove);
+    CHECK(error_code < 0,"Error in `get_width_height_masks_nn_in_pixels_from_neighboring_flags`.");
+  }
+#endif
+#if JVET_AB0149_INTRA_PRED
+  contextFlag = false;
+  if (is_context_extracted)
+  {
+    transformations_context_prediction transfos;
+    const bool is_shape_handled_pnn = find_equivalent_p(g_vectorPairsHeightWidthPnn,pair0,transfos);
+    if (is_shape_handled_pnn)
+    {
+      SizeNn pairNbLines(0, 0);
+      error_code = get_nb_lines(pair0,pairNbLines);
+      CHECK(error_code < 0,"Error in `get_nb_lines`.");
+      const int nbLinesAbove = static_cast<int>(pairNbLines.first);
+      const int nbLinesLeft = static_cast<int>(pairNbLines.second);
+      contextFlag = is_context_available(cu,chType,posLT,nbLinesAbove,nbLinesLeft);
+      if (contextFlag)
+      {
+        CHECK(bitdepth != 10,"`bitdepth` is not equal to 10.");
+        const auto& pair1{transfos.pair_height_width_after_tr};
+        const int nbLinesAboveTr = transfos.is_transposed ? nbLinesLeft/transfos.factor_downsampling_horizontal : nbLinesAbove/transfos.factor_downsampling_vertical;
+        const int nbLinesLeftTr = transfos.is_transposed ? nbLinesAbove/transfos.factor_downsampling_vertical : nbLinesLeft/transfos.factor_downsampling_horizontal;
+        const int sizeCtxWidthTr = transfos.is_transposed ? static_cast<int>(pairSizesCtxBorders.first)/transfos.factor_downsampling_vertical : static_cast<int>(pairSizesCtxBorders.second)/transfos.factor_downsampling_horizontal;
+        TypeSadl* piPortionAbove{NULL};
+        TypeSadl* piPortionLeft{NULL};
+        std::vector<sadl::Tensor<TypeSadl>>& vector_tensors_input{tensors.at(pair1)};
+        bool is_fully_connected = false;
+        error_code = decide_fully_connected(pair1,is_fully_connected);
+        CHECK(error_code < 0,"Error in `decide_fully_connected`.");
+        if (is_fully_connected)
+        {
+          piPortionAbove = vector_tensors_input.at(0).data();
+          piPortionLeft = piPortionAbove + nbLinesAboveTr*(nbLinesLeftTr + sizeCtxWidthTr);
+        }
+        else
+        {
+          piPortionAbove = vector_tensors_input.at(0).data();
+          piPortionLeft = vector_tensors_input.at(1).data();
+        }
+#if INTERNAL_FLOAT
+        const TypeSadl scaleQuantizer = 1.f/(1 << (bitdepth - 8));
+        const TypeSadl maskValue = 0;
+#else
+        const int input_quantizer_tf2cpp{
+#if INTERNAL_INT32
+                                         23
+#else
+                                         7
+#endif
+                                         };
+        const int nb_bitshifts_scaling = input_quantizer_tf2cpp - bitdepth + 8;
+        const TypeSadl scaleQuantizer = static_cast<TypeSadl>(1 << nb_bitshifts_scaling);
+        const TypeSadl maskValue = 0;
+        for (auto it = vector_tensors_input.begin(); it != vector_tensors_input.end(); it++)
+        {
+          it->quantizer = input_quantizer_tf2cpp;
+        }
+#endif
+        error_code = extract_pre_cin_optionally(piRoiOrigin,piPortionAbove,piPortionLeft,&arrayNeighborFlags[0],NULL,unitWidth,unitHeight,totalAboveUnits,totalLeftUnits,nbLinesAbove,nbLinesLeft,transfos.factor_downsampling_vertical,transfos.factor_downsampling_horizontal,iPicStride,-1,-1,scaleQuantizer,maskValue,transfos.is_transposed,is_fully_connected,m_mean_context);
+        CHECK(error_code < 0,"Error in `extract_pre_cin_optionally`.");
+      }
+    }
+  }
+#endif
+}
+#endif
+
+void IntraPrediction::initIntraPatternChType(const CodingUnit &cu, const CompArea &area,
+
+#if JVET_AB0149_INTRA_PRED
+                                             bool& contextFlag,
+                                             const bool& is_context_extracted,
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                                             const bool& isComputedHeightWidthMasks,
+#endif
+                                             const bool forceRefFilterFlag)
 {
   CHECK(area.width == 2, "Width of 2 is not supported");
   const CodingStructure& cs   = *cu.cs;
@@ -793,7 +1194,15 @@ void IntraPrediction::initIntraPatternChType(const CodingUnit &cu, const CompAre
   setReferenceArrayLengths( area );
 
   // ----- Step 1: unfiltered reference samples -----
-  xFillReferenceSamples( cs.picture->getRecoBuf( area ), refBufUnfiltered, area, cu );
+  xFillReferenceSamples( cs.picture->getRecoBuf( area ), refBufUnfiltered, area, cu
+#if JVET_AB0149_INTRA_PRED
+                        , contextFlag
+                        , is_context_extracted
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                        , isComputedHeightWidthMasks
+#endif
+                        );
   // ----- Step 2: filtered reference samples -----
   if( m_ipaParam.refFilterFlag || forceRefFilterFlag )
   {
@@ -801,7 +1210,11 @@ void IntraPrediction::initIntraPatternChType(const CodingUnit &cu, const CompAre
   }
 }
 
-void IntraPrediction::initIntraPatternChTypeISP(const CodingUnit& cu, const CompArea& area, PelBuf& recBuf, const bool forceRefFilterFlag)
+void IntraPrediction::initIntraPatternChTypeISP(const CodingUnit& cu, const CompArea& area, PelBuf& recBuf,
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                                                const bool& isComputedHeightWidthMasks,
+#endif
+                                                const bool forceRefFilterFlag)
 {
   const CodingStructure& cs = *cu.cs;
 
@@ -828,9 +1241,18 @@ void IntraPrediction::initIntraPatternChTypeISP(const CodingUnit& cu, const Comp
       m_leftRefLength = cu.Y().height + area.height;
       m_topRefLength = cu.Y().width << 1;
     }
-
-
-    xFillReferenceSamples(cs.picture->getRecoBuf(cu.Y()), refBufUnfiltered, cu.Y(), cu);
+#if JVET_AB0149_INTRA_PRED
+    bool contextFlag = false;
+#endif
+    xFillReferenceSamples(cs.picture->getRecoBuf(cu.Y()), refBufUnfiltered, cu.Y(), cu
+#if JVET_AB0149_INTRA_PRED
+                          , contextFlag
+                          , false
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                          , isComputedHeightWidthMasks
+#endif
+                          );
 
     // After having retrieved all the CU reference samples, the number of reference samples is now adjusted for the current subpartition
     m_topRefLength = cu.blocks[area.compID].width + area.width;
@@ -918,7 +1340,15 @@ void IntraPrediction::initIntraPatternChTypeISP(const CodingUnit& cu, const Comp
 }
 
 
-void IntraPrediction::xFillReferenceSamples( const CPelBuf &recoBuf, Pel* refBufUnfiltered, const CompArea &area, const CodingUnit &cu )
+void IntraPrediction::xFillReferenceSamples( const CPelBuf &recoBuf, Pel* refBufUnfiltered, const CompArea &area, const CodingUnit &cu
+#if JVET_AB0149_INTRA_PRED
+                                            , bool& contextFlag
+                                            , const bool& is_context_extracted
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                                            , const bool& isComputedHeightWidthMasks
+#endif
+                                            )
 {
   const ChannelType      chType = toChannelType( area.compID );
   const CodingStructure &cs     = *cu.cs;
@@ -1166,6 +1596,16 @@ void IntraPrediction::xFillReferenceSamples( const CPelBuf &recoBuf, Pel* refBuf
       currUnit++;
     }
   }
+#if JVET_AB0149_INTRA_PRED || JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  collectContext(area,cu,unitHeight,unitWidth
+#if JVET_AB0149_INTRA_PRED
+                 ,srcBuf,srcStride,refBufUnfiltered,sps.getBitDepth(chType),contextFlag,is_context_extracted
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                 , isComputedHeightWidthMasks,m_heightML,m_widthMA
+#endif
+                 );
+#endif
 }
 
 void IntraPrediction::xFilterReferenceSamples(const Pel *refBufUnfiltered, Pel *refBufFiltered, const CompArea &area,
@@ -1202,6 +1642,15 @@ void IntraPrediction::xFilterReferenceSamples(const Pel *refBufUnfiltered, Pel *
   }
   refBufFiltered[predHSize] = refBufUnfiltered[predHSize];
 }
+
+#if JVET_AB0149_INTRA_PRED
+bool is_context_available(const CodingUnit& cu,const ChannelType& chType,const Position& posLT,const int& nbLinesAbove,const int& nbLinesLeft)
+{
+  const CodingStructure& cs = *cu.cs;
+  const Position refPos = posLT.offset(-nbLinesLeft, -nbLinesAbove);
+  return cs.getCURestricted(refPos, cu, chType) != NULL;
+}
+#endif
 
 bool isAboveLeftAvailable(const CodingUnit &cu, const ChannelType &chType, const Position &posLT)
 {

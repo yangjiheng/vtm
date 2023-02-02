@@ -49,6 +49,8 @@
 
 #include "DepQuant.h"
 //! \ingroup CommonLib
+
+//! \ingroup CommonLib
 //! \{
 
 typedef void FwdTrans(const TCoeff*, TCoeff*, int, int, int, int);
@@ -93,8 +95,16 @@ protected:
 public:
 
   void invTransformNxN  (TransformUnit &tu, const ComponentID &compID, PelBuf &pResi, const QpParam &cQPs);
-  void transformNxN     ( TransformUnit& tu, const ComponentID& compID, const QpParam& cQP, std::vector<TrMode>* trModes, const int maxCand );
-  void transformNxN     ( TransformUnit& tu, const ComponentID& compID, const QpParam& cQP, TCoeff& uiAbsSum, const Ctx& ctx, const bool loadTr = false );
+  void transformNxN     ( TransformUnit& tu, const ComponentID& compID, const QpParam& cQP, std::vector<TrMode>* trModes, const int maxCand
+#if JVET_AB0149_INTRA_PRED
+                        , const bool& isAllowedSavingLoadingTrPnn
+#endif
+                        );
+  void transformNxN     ( TransformUnit& tu, const ComponentID& compID, const QpParam& cQP, TCoeff& uiAbsSum, const Ctx& ctx
+#if JVET_AB0149_INTRA_PRED
+                         , const bool& isAllowedSavingLoadingTrPnn
+#endif
+                         , const bool loadTr = false );
 
   void transformSkipQuantOneSample(TransformUnit &tu, const ComponentID &compID, const TCoeff &resiDiff, TCoeff &coeff,    const uint32_t &uiPos, const QpParam &cQP, const bool bUseHalfRoundingPoint);
   void invTrSkipDeQuantOneSample  (TransformUnit &tu, const ComponentID &compID, const TCoeff &pcCoeff,  Pel &reconSample, const uint32_t &uiPos, const QpParam &cQP);
@@ -118,6 +128,17 @@ public:
 #if ENABLE_SPLIT_PARALLELISM
   void    copyState( const TrQuant& other );
 #endif
+#if JVET_AB0149_INTRA_PRED
+  bool getIsAlreadyComputedTrPnn(const ComponentID& compID) const
+  {
+    return m_isAlreadyComputedTrPnn[compID];
+  }
+  
+  void setIsAlreadyComputedTrPnn(const bool& isAlreadyComputedTrPnn,const ComponentID& compID)
+  {
+    m_isAlreadyComputedTrPnn[compID] = isAlreadyComputedTrPnn;
+  }
+#endif
 
 protected:
   TCoeff   m_tempCoeff[MAX_TB_SIZEY * MAX_TB_SIZEY];
@@ -125,6 +146,10 @@ protected:
 private:
   DepQuant *m_quant;          //!< Quantizer
   TCoeff    m_mtsCoeffs[NUM_TRAFO_MODES_MTS][MAX_TB_SIZEY * MAX_TB_SIZEY];
+#if JVET_AB0149_INTRA_PRED
+  TCoeff* m_memoryTrCoeffsPnn[MAX_NUM_COMPONENT];
+  bool m_isAlreadyComputedTrPnn[MAX_NUM_COMPONENT];
+#endif
   TCoeff   m_tempInMatrix [ 48 ];
   TCoeff   m_tempOutMatrix[ 48 ];
   static const int maxAbsIctMode = 3;
@@ -166,6 +191,10 @@ private:
                        double*        diagRatio,
                        double*        horVerRatio );
 };// END CLASS DEFINITION TrQuant
+
+#if JVET_AB0149_INTRA_PRED
+int copy_with_partial_zero_out_lfnst(const CoeffBuf& memoryTrCoeffsPnn,CoeffBuf& tempCoeff,const uint32_t& lfnstIdx);
+#endif
 
 //! \}
 

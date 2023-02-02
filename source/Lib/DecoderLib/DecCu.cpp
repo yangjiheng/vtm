@@ -60,6 +60,9 @@
 // ====================================================================================================================
 
 DecCu::DecCu()
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  : m_ptrOfstreamQuadtree(NULL)
+#endif
 {
   m_tmpStorageLCU = NULL;
 }
@@ -68,11 +71,18 @@ DecCu::~DecCu()
 {
 }
 
-void DecCu::init( TrQuant* pcTrQuant, IntraPrediction* pcIntra, InterPrediction* pcInter)
+void DecCu::init( TrQuant* pcTrQuant, IntraPrediction* pcIntra, InterPrediction* pcInter
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                 , std::ofstream* const ptrOfstreamQuadtree
+#endif
+                )
 {
   m_pcTrQuant       = pcTrQuant;
   m_pcIntraPred     = pcIntra;
   m_pcInterPred     = pcInter;
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  m_ptrOfstreamQuadtree = ptrOfstreamQuadtree;
+#endif
 }
 void DecCu::initDecCuReshaper  (Reshape* pcReshape, ChromaFormat chromaFormatIDC)
 {
@@ -148,7 +158,11 @@ void DecCu::decompressCtu( CodingStructure& cs, const UnitArea& ctuArea )
         break;
       case MODE_PLT:
       case MODE_INTRA:
-        xReconIntraQT( currCU );
+        xReconIntraQT( currCU
+#if JVET_AB0149_INTRA_PRED
+                      , false
+#endif
+                      );
         break;
       default:
         THROW( "Invalid prediction mode" );
@@ -165,11 +179,68 @@ void DecCu::decompressCtu( CodingStructure& cs, const UnitArea& ctuArea )
 #endif
 }
 
+#if JVET_AB0149_INTRA_PRED
+void DecCu::interpretMpmsLuminance(CodingUnit& cu)
+{
+  PredictionUnit& pu = *cu.firstPU;
+  if (cu.bdpcmMode || pu.intraDir[CHANNEL_TYPE_LUMA] == PNN_IDX || cu.mipFlag){return;}
+  const CompArea& area = cu.Y();
+  const bool is_shape_handled_pnn = decideShapeHandledPnn(area.height,area.width);
+  unsigned arrayMpms[NUM_MOST_PROBABLE_MODES];
+  PU::getIntraMPMs(pu, arrayMpms, is_shape_handled_pnn);
+  if (pu.multiRefIdx || !is_shape_handled_pnn)
+  {
+    CHECK(arrayMpms[0] != PLANAR_IDX, "`PLANAR` is not the first MPM.");
+  }
+  if (pu.mpmFlagReading)
+  {
+    pu.intraDir[CHANNEL_TYPE_LUMA] = arrayMpms[pu.idxMpmReading];
+  }
+  else
+  {
+    std::sort(arrayMpms, arrayMpms + NUM_MOST_PROBABLE_MODES);
+    for (uint32_t i = 0; i < NUM_MOST_PROBABLE_MODES; i++)
+    {
+      pu.idxMpmReading += pu.idxMpmReading >= arrayMpms[i];
+    }
+    pu.intraDir[CHANNEL_TYPE_LUMA] = pu.idxMpmReading;
+  }
+}
+
+void DecCu::interpretCandidatesChrominance(CodingUnit& cu)
+{
+  PredictionUnit& pu = *cu.firstPU;
+  if (cu.bdpcmModeChroma || pu.intraDir[CHANNEL_TYPE_CHROMA] == LM_CHROMA_IDX || pu.intraDir[CHANNEL_TYPE_CHROMA] == MDLM_L_IDX || pu.intraDir[CHANNEL_TYPE_CHROMA] == MDLM_T_IDX || pu.intraDir[CHANNEL_TYPE_CHROMA] == PNN_IDX || pu.intraDir[CHANNEL_TYPE_CHROMA] == DM_CHROMA_IDX)
+  {
+    return;
+  }
+  unsigned arrayCandidates[NUM_CHROMA_MODE];
+  PU::getIntraChromaCandModes(pu, arrayCandidates);
+  pu.intraDir[CHANNEL_TYPE_CHROMA] = arrayCandidates[pu.idxCandidateReading];
+}
+#endif
+
 // ====================================================================================================================
 // Protected member functions
 // ====================================================================================================================
 
-void DecCu::xIntraRecBlk( TransformUnit& tu, const ComponentID compID )
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+int convert_dim_mask_from_cb_to_tb_isp(const int& coord_top_left_cb,const int& coord_top_left_tb,const unsigned int& dim_cb_in_pixels,const unsigned int& dim_tb_in_pixels,const int& dim_mask_cb_in_pixels,int& dim_mask_tb_in_pixels)
+{
+    const int size_ctx_border_cb = get_size_context_border(dim_cb_in_pixels);
+    const int size_ctx_border_tb = get_size_context_border(dim_tb_in_pixels);
+    if (size_ctx_border_tb > size_ctx_border_cb)
+    {
+        return -1;
+    }
+    const int distance_top_left = coord_top_left_tb - coord_top_left_cb;
+    dim_mask_tb_in_pixels = std::max(0, dim_mask_cb_in_pixels - size_ctx_border_cb + size_ctx_border_tb + distance_top_left);
+    return 0;
+}
+#endif
+
+void DecCu::xIntraRecBlk( TransformUnit& tu, const ComponentID compID
+                         )
 {
   if( !tu.blocks[ compID ].valid() )
   {
@@ -190,6 +261,19 @@ void DecCu::xIntraRecBlk( TransformUnit& tu, const ComponentID compID )
   const PredictionUnit &pu  = *tu.cs->getPU( area.pos(), chType );
   const uint32_t uiChFinalMode  = PU::getFinalIntraMode( pu, chType );
   PelBuf pReco              = cs.getRecoBuf(area);
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  int widthMaskAboveModified = -2;
+  int heightMaskLeftModified = -2;
+  bool isComputedHeightWidthMasks = false;
+  if (m_ptrOfstreamQuadtree)
+  {
+    isComputedHeightWidthMasks = m_ptrOfstreamQuadtree->is_open();
+  }
+#endif
+#if JVET_AB0149_INTRA_PRED
+  bool contextFlag = false;
+  const bool is_context_extracted = uiChFinalMode == PNN_IDX;
+#endif
 
   //===== init availability pattern =====
   bool predRegDiffFromTB = CU::isPredRegDiffFromTB(*tu.cu, compID);
@@ -197,23 +281,113 @@ void DecCu::xIntraRecBlk( TransformUnit& tu, const ComponentID compID )
   CompArea areaPredReg(COMPONENT_Y, tu.chromaFormat, area);
   if (tu.cu->ispMode && isLuma(compID))
   {
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+    const bool firstTbInPb = CU::isFirstTbInPb(*tu.cu,compID,area);
+    const bool lastTbInPb = CU::isLastTbInPb(*tu.cu,compID,area);
+    CHECK(firstTbInPb && lastTbInPb, "Error.");
+#endif
     if (predRegDiffFromTB)
     {
       if (firstTBInPredReg)
       {
         CU::adjustPredArea(areaPredReg);
-        m_pcIntraPred->initIntraPatternChTypeISP(*tu.cu, areaPredReg, pReco);
+        m_pcIntraPred->initIntraPatternChTypeISP(*tu.cu, areaPredReg, pReco
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                                                 , isComputedHeightWidthMasks
+#endif
+                                                 );
       }
     }
     else
     {
-      m_pcIntraPred->initIntraPatternChTypeISP(*tu.cu, area, pReco);
+      m_pcIntraPred->initIntraPatternChTypeISP(*tu.cu, area, pReco
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                                               , isComputedHeightWidthMasks
+#endif
+                                               );
     }
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+    int error_code{0};
+    if (firstTbInPb)
+    {
+      if ((*tu.cu).ispMode == VER_INTRA_SUBPARTITIONS)
+      {
+        if (m_pcIntraPred->getWidthMaskAbove() == -1)
+        {
+          widthMaskAboveModified = -1;
+        }
+        else
+        {
+          error_code = convert_dim_mask_from_cb_to_tb_isp((*tu.cu).lx(),area.x,(*tu.cu).lwidth(),area.width,m_pcIntraPred->getWidthMaskAbove(),widthMaskAboveModified);
+          CHECK(error_code < 0, "Error in `convert_dim_mask_from_cb_to_tb_isp`.");
+        }
+        heightMaskLeftModified = m_pcIntraPred->getHeightMaskLeft();
+      }
+      else
+      {
+        widthMaskAboveModified = m_pcIntraPred->getWidthMaskAbove();
+        if (m_pcIntraPred->getHeightMaskLeft() == -1)
+        {
+          heightMaskLeftModified = -1;
+        }
+        else
+        {
+          error_code = convert_dim_mask_from_cb_to_tb_isp((*tu.cu).ly(),area.y,(*tu.cu).lheight(),area.height,m_pcIntraPred->getHeightMaskLeft(),heightMaskLeftModified);
+          CHECK(error_code < 0, "Error in `convert_dim_mask_from_cb_to_tb_isp`.");
+        }
+      }
+    }
+    else
+    {
+      if ((*tu.cu).ispMode == VER_INTRA_SUBPARTITIONS)
+      {
+        if (m_pcIntraPred->getWidthMaskAbove() == -1)
+        {
+          widthMaskAboveModified = -1;
+        }
+        else
+        {
+          error_code = convert_dim_mask_from_cb_to_tb_isp((*tu.cu).lx(),area.x,(*tu.cu).lwidth(),area.width,m_pcIntraPred->getWidthMaskAbove(),widthMaskAboveModified);
+          CHECK(error_code < 0,"Error in `convert_dim_mask_from_cb_to_tb_isp`.");
+        }
+        heightMaskLeftModified = get_size_context_border(area.height) - area.height;
+      }
+      else
+      {
+        widthMaskAboveModified = get_size_context_border(area.width) - area.width;
+        if (m_pcIntraPred->getHeightMaskLeft() == -1)
+        {
+          heightMaskLeftModified = -1;
+        }
+        else
+        {
+          error_code = convert_dim_mask_from_cb_to_tb_isp((*tu.cu).ly(),area.y,(*tu.cu).lheight(),area.height,m_pcIntraPred->getHeightMaskLeft(),heightMaskLeftModified);
+          CHECK(error_code < 0,"Error in `convert_dim_mask_from_cb_to_tb_isp`.");
+        }
+      }
+    }
+#endif
   }
   else
   {
-    m_pcIntraPred->initIntraPatternChType(*tu.cu, area);
+    m_pcIntraPred->initIntraPatternChType(*tu.cu, area
+#if JVET_AB0149_INTRA_PRED
+                                          , contextFlag
+                                          , is_context_extracted
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                                          , isComputedHeightWidthMasks
+#endif
+                                          );
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+    widthMaskAboveModified = m_pcIntraPred->getWidthMaskAbove();
+    heightMaskLeftModified = m_pcIntraPred->getHeightMaskLeft();
+#endif
   }
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  CHECK(widthMaskAboveModified == -2, "`widthMaskAboveModified` is equal to -2.");
+  CHECK(heightMaskLeftModified == -2, "`heightMaskLeftModified` is equal to -2.");
+#endif
 
   //===== get prediction signal =====
   if( compID != COMPONENT_Y && PU::isLMCMode( uiChFinalMode ) )
@@ -236,13 +410,48 @@ void DecCu::xIntraRecBlk( TransformUnit& tu, const ComponentID compID )
         if (firstTBInPredReg)
         {
           PelBuf piPredReg = cs.getPredBuf(areaPredReg);
-          m_pcIntraPred->predIntraAng(compID, piPredReg, pu);
+          m_pcIntraPred->predIntraAng(compID, piPredReg, pu
+#if JVET_AB0149_INTRA_PRED
+                                      , contextFlag
+#endif
+                                      );
         }
       }
       else
-        m_pcIntraPred->predIntraAng(compID, piPred, pu);
+        m_pcIntraPred->predIntraAng(compID, piPred, pu
+#if JVET_AB0149_INTRA_PRED
+                                    , contextFlag
+#endif
+                                    );
     }
   }
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  if (isComputedHeightWidthMasks)
+  {
+    std::ofstream& refOfstreamQuadtree = *m_ptrOfstreamQuadtree;
+    refOfstreamQuadtree << "channel index " << compID << "; ";
+    if (isLuma(chType))
+    {
+      refOfstreamQuadtree << "block size " << tu.lwidth() << "x" << tu.lheight() << "; ";
+      refOfstreamQuadtree << "block position (" << tu.lx() << ", " << tu.ly() << "); ";
+    }
+    else
+    {
+      refOfstreamQuadtree << "block size " << tu.Cb().width << "x" << tu.Cb().height << "; ";
+      refOfstreamQuadtree << "block position (" << tu.Cb().x << ", " << tu.Cb().y << "); ";
+    }
+    refOfstreamQuadtree << "intra prediction mode index " << uiChFinalMode << "; ";
+    if (isLuma(chType))
+    {
+      refOfstreamQuadtree << "MIP flag " << (*tu.cu).mipFlag << "; ";
+    }
+    refOfstreamQuadtree << "depth of the TB relatively to its CB " << ((*tu.cu).firstTU != (*tu.cu).lastTU) << "; ";
+    refOfstreamQuadtree << "flag of splitting the CB into 4 PBs 0; ";
+    refOfstreamQuadtree << "width mask above " << widthMaskAboveModified << "; ";
+    refOfstreamQuadtree << "height mask left " << heightMaskLeftModified << "; ";
+    refOfstreamQuadtree << std::endl;
+  }
+#endif
   const Slice           &slice = *cs.slice;
   bool flag = slice.getLmcsEnabledFlag() && (slice.isIntra() || (!slice.isIntra() && m_pcReshape->getCTUFlag()));
   if (flag && slice.getPicHeader()->getLmcsChromaResidualScaleFlag() && (compID != COMPONENT_Y) && (tu.cbf[COMPONENT_Cb] || tu.cbf[COMPONENT_Cr]))
@@ -372,7 +581,18 @@ void DecCu::xIntraRecACTBlk(TransformUnit& tu)
     const ChannelType    chType = toChannelType(compID);
 
     PelBuf piPred = cs.getPredBuf(area);
-    m_pcIntraPred->initIntraPatternChType(*tu.cu, area);
+#if JVET_AB0149_INTRA_PRED
+    bool contextFlag = false;
+#endif
+    m_pcIntraPred->initIntraPatternChType(*tu.cu, area
+#if JVET_AB0149_INTRA_PRED
+                                          , contextFlag
+                                          , false
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                                          , false
+#endif
+                                          );
     if (PU::isMIP(pu, chType))
     {
       m_pcIntraPred->initIntraMip(pu, area);
@@ -380,7 +600,11 @@ void DecCu::xIntraRecACTBlk(TransformUnit& tu)
     }
     else
     {
-      m_pcIntraPred->predIntraAng(compID, piPred, pu);
+      m_pcIntraPred->predIntraAng(compID, piPred, pu
+#if JVET_AB0149_INTRA_PRED
+                                  , contextFlag
+#endif
+                                  );
     }
 
     PelBuf piResi = cs.getResiBuf(area);
@@ -460,7 +684,11 @@ void DecCu::xIntraRecACTBlk(TransformUnit& tu)
   }
 }
 
-void DecCu::xReconIntraQT( CodingUnit &cu )
+void DecCu::xReconIntraQT( CodingUnit &cu
+#if JVET_AB0149_INTRA_PRED
+                          , const bool& isEncoderCall
+#endif
+                          )
 {
 
   if (CU::isPLT(cu))
@@ -502,7 +730,21 @@ void DecCu::xReconIntraQT( CodingUnit &cu )
   {
     if( cu.blocks[chType].valid() )
     {
-      xIntraRecQT( cu, ChannelType( chType ) );
+#if JVET_AB0149_INTRA_PRED
+      if (!isEncoderCall)
+      {
+        if (chType == CHANNEL_TYPE_LUMA)
+        {
+          interpretMpmsLuminance(cu);
+        }
+        else
+        {
+          interpretCandidatesChrominance(cu);
+        }
+      }
+#endif
+      xIntraRecQT( cu, ChannelType( chType )
+                  );
     }
   }
   }
@@ -595,13 +837,15 @@ void DecCu::xReconPLT(CodingUnit &cu, ComponentID compBegin, uint32_t numComp)
 */
 
 void
-DecCu::xIntraRecQT(CodingUnit &cu, const ChannelType chType)
+DecCu::xIntraRecQT(CodingUnit &cu, const ChannelType chType
+                   )
 {
   for( auto &currTU : CU::traverseTUs( cu ) )
   {
     if( isLuma( chType ) )
     {
-      xIntraRecBlk( currTU, COMPONENT_Y );
+      xIntraRecBlk( currTU, COMPONENT_Y
+                   );
     }
     else
     {
@@ -609,7 +853,8 @@ DecCu::xIntraRecQT(CodingUnit &cu, const ChannelType chType)
 
       for( uint32_t compID = COMPONENT_Cb; compID < numValidComp; compID++ )
       {
-        xIntraRecBlk( currTU, ComponentID( compID ) );
+        xIntraRecBlk( currTU, ComponentID( compID )
+                     );
       }
     }
   }

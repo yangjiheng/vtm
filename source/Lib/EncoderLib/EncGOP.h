@@ -61,7 +61,9 @@
 #include "RateCtrl.h"
 #include <vector>
 #include "EncHRD.h"
-
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+#include "Utilities/VideoIOYuv.h"
+#endif
 #if JVET_O0756_CALCULATE_HDRMETRICS
 #include "HDRLib/inc/ConvertColorFormat.H"
 #include "HDRLib/inc/Convert.H"
@@ -199,6 +201,10 @@ private:
   bool                    m_bInitAMaxBT;
 
   AUWriterIf*             m_AUWriterIf;
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  VideoIOYuv m_fileLOriginal;
+  VideoIOYuv m_fileLReconstructed;
+#endif
 
 #if JVET_O0756_CALCULATE_HDRMETRICS
 

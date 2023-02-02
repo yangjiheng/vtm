@@ -197,6 +197,13 @@ TrQuant::TrQuant() : m_quant( nullptr )
     m_fwdICT[ 3]  = fwdTransformCbCr< 3>;
     m_fwdICT[-3]  = fwdTransformCbCr<-3>;
   }
+#if JVET_AB0149_INTRA_PRED
+  for (int i = 0; i < MAX_NUM_COMPONENT; i++)
+  {
+    m_memoryTrCoeffsPnn[i] = nullptr;
+    m_isAlreadyComputedTrPnn[i] = false;
+  }
+#endif
 }
 
 TrQuant::~TrQuant()
@@ -206,6 +213,16 @@ TrQuant::~TrQuant()
     delete m_quant;
     m_quant = nullptr;
   }
+#if JVET_AB0149_INTRA_PRED
+  for (int i = 0; i < MAX_NUM_COMPONENT; i++)
+  {
+    if (m_memoryTrCoeffsPnn[i])
+    {
+      delete[] m_memoryTrCoeffsPnn[i];
+      m_memoryTrCoeffsPnn[i] = nullptr;
+    }
+  }
+#endif
 }
 
 #if ENABLE_SPLIT_PARALLELISM
@@ -242,6 +259,15 @@ void TrQuant::init( const Quant* otherQuant,
   {
     m_quant->init( uiMaxTrSize, bUseRDOQ, bUseRDOQTS, useSelectiveRDOQ );
   }
+#if JVET_AB0149_INTRA_PRED
+  for (int i = 0; i < MAX_NUM_COMPONENT; i++)
+  {
+    if (!m_memoryTrCoeffsPnn[i])
+    {
+      m_memoryTrCoeffsPnn[i] = new TCoeff[MAX_TB_SIZEY*MAX_TB_SIZEY];
+    }
+  }
+#endif
 }
 
 void TrQuant::fwdLfnstNxN( TCoeff* src, TCoeff* dst, const uint32_t mode, const uint32_t index, const uint32_t size, int zeroOutSize )
@@ -328,6 +354,11 @@ void TrQuant::xInvLfnst( const TransformUnit &tu, const ComponentID compID )
   const uint32_t  lfnstIdx = tu.cu->lfnstIdx;
   if( lfnstIdx && tu.mtsIdx[compID] != MTS_SKIP && (tu.cu->isSepTree() ? true : isLuma(compID)) )
   {
+#if JVET_AB0149_INTRA_PRED && (JVET_AB0149_SEARCH_PNN || JVET_AB0149_TM_INF_PNN)
+    int idxLfnstPnnUsed=-1;
+#endif
+    bool transposeFlag(false);
+    uint8_t modeLfnst(0);
     const bool whge3 = width >= 8 && height >= 8;
     const ScanElement * scan = whge3 ? g_coefTopLeftDiagScan8x8[ gp_sizeIdxInfo->idxFrom( width ) ] : g_scanOrder[ SCAN_GROUPED_4x4 ][ SCAN_DIAG ][ gp_sizeIdxInfo->idxFrom( width ) ][ gp_sizeIdxInfo->idxFrom( height ) ];
     uint32_t intraMode = PU::getFinalIntraMode( *tu.cs->getPU( area.pos(), toChannelType( compID ) ), toChannelType( compID ) );
@@ -335,20 +366,83 @@ void TrQuant::xInvLfnst( const TransformUnit &tu, const ComponentID compID )
     if( PU::isLMCMode( tu.cs->getPU( area.pos(), toChannelType( compID ) )->intraDir[ toChannelType( compID ) ] ) )
     {
       intraMode = PU::getCoLocatedIntraLumaMode( *tu.cs->getPU( area.pos(), toChannelType( compID ) ) );
+#if JVET_AB0149_INTRA_PRED
+      if (intraMode == PNN_IDX)
+      {
+#if JVET_AB0149_TM_INF_PNN
+        idxLfnstPnnUsed = PU::getCoLocatedIdxLfnstPnn(*tu.cs->getPU(area.pos(), toChannelType(compID)),tu.cu->lfnstIdx);
+#else
+        intraMode = PLANAR_IDX;
+#endif
+      }
+#endif
     }
-    if (PU::isMIP(*tu.cs->getPU(area.pos(), toChannelType(compID)), toChannelType(compID)))
+#if JVET_AB0149_INTRA_PRED
+    else if (intraMode == PNN_IDX)
+    {
+#if JVET_AB0149_SEARCH_PNN
+      CHECK(tu.cu->idxLfnstPnn > MAX_INT,"`tu.cu->idxLfnstPnn` is strictly larger than `MAX_INT`.");
+      idxLfnstPnnUsed = static_cast<int>(tu.cu->idxLfnstPnn);
+#elif JVET_AB0149_TM_INF_PNN
+      ComponentID compIdEffective(!isLuma(compID) && tu.jointCbCr ? COMPONENT_Cb : compID);
+      const uint32_t& idxLfnstPnn(tu.cu->arrayIdxPredictedLfnstPnn[compIdEffective][tu.cu->lfnstIdx - 1]);
+      CHECK(idxLfnstPnn > MAX_INT,"`idxLfnstPnn` is strictly larger than `MAX_INT`.");
+      idxLfnstPnnUsed = static_cast<int>(idxLfnstPnn);
+#else
+      intraMode = PLANAR_IDX;
+#endif
+    }
+#endif
+    else if (PU::isMIP(*tu.cs->getPU(area.pos(), toChannelType(compID)), toChannelType(compID)))
     {
       intraMode = PLANAR_IDX;
     }
-    CHECK( intraMode >= NUM_INTRA_MODE - 1, "Invalid intra mode" );
-
-    if( lfnstIdx < 3 )
+#if JVET_AB0149_INTRA_PRED
+    CHECK(intraMode >= NUM_INTRA_MODE - 1 && intraMode != PNN_IDX,"`intraMode` is larger than `NUM_INTRA_MODE` - 1 and is not equal to `PNN_IDX`");
+#if JVET_AB0149_SEARCH_PNN || JVET_AB0149_TM_INF_PNN
+    if (idxLfnstPnnUsed != -1)
     {
-      intraMode = getLFNSTIntraMode( PU::getWideAngle( tu, intraMode, compID ) );
-#if RExt__DECODER_DEBUG_TOOL_STATISTICS
-      CodingStatistics::IncrementStatisticTool( CodingStatisticsClassType { STATS__TOOL_LFNST, width, height, compID } );
+      switch (idxLfnstPnnUsed)
+      {
+        case 0:
+          break;
+        case 1:
+          modeLfnst = 1;
+          break;
+        case 2:
+          modeLfnst = 2;
+          break;
+        case 3:
+          modeLfnst = 3;
+          break;
+        case 4:
+          transposeFlag = true;
+          modeLfnst = 3;
+          break;
+        case 5:
+          transposeFlag = true;
+          modeLfnst = 2;
+          break;
+        case 6:
+          transposeFlag = true;
+          modeLfnst = 1;
+          break;
+        default: CHECK(true, "`idxLfnstPnnUsed` does not belong to [|0, 6|].");
+      }
+    }
+    else
+    {
 #endif
-      bool          transposeFlag   = getTransposeFlag( intraMode );
+#else
+    CHECK( intraMode >= NUM_INTRA_MODE - 1, "Invalid intra mode" );
+#endif
+      intraMode = getLFNSTIntraMode(PU::getWideAngle(tu,intraMode, compID));
+      transposeFlag = getTransposeFlag(intraMode);
+      modeLfnst = g_lfnstLut[intraMode];
+#if JVET_AB0149_INTRA_PRED && (JVET_AB0149_SEARCH_PNN || JVET_AB0149_TM_INF_PNN)
+    }
+#endif
+    CHECK(!modeLfnst && transposeFlag, "`modeLfnst` is equal to 0 and `transposeFlag` is true.");
       const int     sbSize          = whge3 ? 8 : 4;
       bool          tu4x4Flag       = ( width == 4 && height == 4 );
       bool          tu8x8Flag       = ( width == 8 && height == 8 );
@@ -366,7 +460,7 @@ void TrQuant::xInvLfnst( const TransformUnit &tu, const ComponentID compID )
         scanPtr++;
       }
 
-      invLfnstNxN(m_tempInMatrix, m_tempOutMatrix, g_lfnstLut[intraMode], lfnstIdx - 1, sbSize,
+    invLfnstNxN(m_tempInMatrix, m_tempOutMatrix, modeLfnst, lfnstIdx - 1, sbSize,
                   (tu4x4Flag || tu8x8Flag) ? 8 : 16, maxLog2TrDynamicRange);
       lfnstTemp = m_tempOutMatrix;   // inverse spectral rearrangement
 
@@ -412,7 +506,6 @@ void TrQuant::xInvLfnst( const TransformUnit &tu, const ComponentID compID )
           ::memcpy(coeffTemp, lfnstTemp, uiStride * sizeof(TCoeff));
           lfnstTemp += uiStride;
           coeffTemp += width;
-        }
       }
     }
   }
@@ -426,6 +519,11 @@ void TrQuant::xFwdLfnst( const TransformUnit &tu, const ComponentID compID, cons
   const uint32_t  lfnstIdx = tu.cu->lfnstIdx;
   if( lfnstIdx && tu.mtsIdx[compID] != MTS_SKIP && (tu.cu->isSepTree() ? true : isLuma(compID)) )
   {
+#if JVET_AB0149_INTRA_PRED && (JVET_AB0149_SEARCH_PNN || JVET_AB0149_TM_INF_PNN)
+    int idxLfnstPnnUsed=-1;
+#endif
+    bool transposeFlag(false);
+    uint8_t modeLfnst(0);
     const bool whge3 = width >= 8 && height >= 8;
     const ScanElement * scan = whge3 ? g_coefTopLeftDiagScan8x8[ gp_sizeIdxInfo->idxFrom( width ) ] : g_scanOrder[ SCAN_GROUPED_4x4 ][ SCAN_DIAG ][ gp_sizeIdxInfo->idxFrom( width ) ][ gp_sizeIdxInfo->idxFrom( height ) ];
     uint32_t intraMode = PU::getFinalIntraMode( *tu.cs->getPU( area.pos(), toChannelType( compID ) ), toChannelType( compID ) );
@@ -433,21 +531,87 @@ void TrQuant::xFwdLfnst( const TransformUnit &tu, const ComponentID compID, cons
     if( PU::isLMCMode( tu.cs->getPU( area.pos(), toChannelType( compID ) )->intraDir[ toChannelType( compID ) ] ) )
     {
       intraMode = PU::getCoLocatedIntraLumaMode( *tu.cs->getPU( area.pos(), toChannelType( compID ) ) );
+#if JVET_AB0149_INTRA_PRED
+      if (intraMode == PNN_IDX)
+      {
+#if JVET_AB0149_TM_INF_PNN
+        idxLfnstPnnUsed = PU::getCoLocatedIdxLfnstPnn(*tu.cs->getPU(area.pos(), toChannelType(compID)),tu.cu->lfnstIdx);
+#else
+        intraMode = PLANAR_IDX;
+#endif
+      }
+#endif
     }
-    if (PU::isMIP(*tu.cs->getPU(area.pos(), toChannelType(compID)), toChannelType(compID)))
+#if JVET_AB0149_INTRA_PRED
+    else if (intraMode == PNN_IDX)
+    {
+#if JVET_AB0149_SEARCH_PNN
+      CHECK(tu.cu->idxLfnstPnn > MAX_INT,"`tu.cu->idxLfnstPnn` is strictly larger than `MAX_INT`.");
+      idxLfnstPnnUsed = static_cast<int>(tu.cu->idxLfnstPnn);
+#elif JVET_AB0149_TM_INF_PNN
+      ComponentID compIdEffective(!isLuma(compID) && tu.jointCbCr ? COMPONENT_Cb : compID);
+      const uint32_t& idxLfnstPnn(tu.cu->arrayIdxPredictedLfnstPnn[compIdEffective][tu.cu->lfnstIdx - 1]);
+      CHECK(idxLfnstPnn > MAX_INT,"`idxLfnstPnn` is strictly larger than `MAX_INT`.");
+      idxLfnstPnnUsed = static_cast<int>(idxLfnstPnn);
+#else
+      intraMode = PLANAR_IDX;
+#endif
+    }
+#endif
+    else if (PU::isMIP(*tu.cs->getPU(area.pos(), toChannelType(compID)), toChannelType(compID)))
     {
       intraMode = PLANAR_IDX;
     }
-    CHECK( intraMode >= NUM_INTRA_MODE - 1, "Invalid intra mode" );
-
-    if( lfnstIdx < 3 )
+#if JVET_AB0149_INTRA_PRED
+    CHECK(intraMode >= NUM_INTRA_MODE - 1 && intraMode != PNN_IDX,"`intraMode` is larger than `NUM_INTRA_MODE` - 1 and is not equal to `PNN_IDX`");
+#if JVET_AB0149_SEARCH_PNN || JVET_AB0149_TM_INF_PNN
+    if (idxLfnstPnnUsed != -1)
     {
-      intraMode = getLFNSTIntraMode( PU::getWideAngle( tu, intraMode, compID ) );
-
-      bool            transposeFlag   = getTransposeFlag( intraMode );
+      switch (idxLfnstPnnUsed)
+      {
+        case 0:
+          break;
+        case 1:
+          modeLfnst = 1;
+          break;
+        case 2:
+          modeLfnst = 2;
+          break;
+        case 3:
+          modeLfnst = 3;
+          break;
+        case 4:
+          transposeFlag = true;
+          modeLfnst = 3;
+          break;
+        case 5:
+          transposeFlag = true;
+          modeLfnst = 2;
+          break;
+        case 6:
+          transposeFlag = true;
+          modeLfnst = 1;
+          break;
+        default: CHECK(true,"`idxLfnstPnnUsed` does not belong to [|0, 6|].");
+      }
+    }
+    else
+    {
+#endif
+#else
+    CHECK( intraMode >= NUM_INTRA_MODE - 1, "Invalid intra mode" );
+#endif
+      intraMode = getLFNSTIntraMode(PU::getWideAngle(tu,intraMode, compID));
+      transposeFlag = getTransposeFlag(intraMode);
+      modeLfnst = g_lfnstLut[intraMode];
+#if JVET_AB0149_INTRA_PRED && (JVET_AB0149_SEARCH_PNN || JVET_AB0149_TM_INF_PNN)
+    }
+#endif
+    CHECK(!modeLfnst && transposeFlag, "`modeLfnst` is equal to 0 and `transposeFlag` is true.");
       const int       sbSize          = whge3 ? 8 : 4;
       bool            tu4x4Flag       = ( width == 4 && height == 4 );
       bool            tu8x8Flag       = ( width == 8 && height == 8 );
+    
       TCoeff*         lfnstTemp;
       TCoeff*         coeffTemp;
       TCoeff *        tempCoeff = loadTr ? m_mtsCoeffs[tu.mtsIdx[compID]] : m_tempCoeff;
@@ -501,7 +665,7 @@ void TrQuant::xFwdLfnst( const TransformUnit &tu, const ComponentID compID, cons
         }
       }
 
-      fwdLfnstNxN(m_tempInMatrix, m_tempOutMatrix, g_lfnstLut[intraMode], lfnstIdx - 1, sbSize,
+    fwdLfnstNxN(m_tempInMatrix, m_tempOutMatrix, modeLfnst, lfnstIdx - 1, sbSize,
                   (tu4x4Flag || tu8x8Flag) ? 8 : 16);
 
       lfnstTemp         = m_tempOutMatrix;   // forward spectral rearrangement
@@ -514,7 +678,6 @@ void TrQuant::xFwdLfnst( const TransformUnit &tu, const ComponentID compID, cons
       {
         coeffTemp[scanPtr->idx] = *lfnstTemp++;
         scanPtr++;
-      }
     }
   }
 }
@@ -901,7 +1064,11 @@ void TrQuant::xQuant(TransformUnit &tu, const ComponentID &compID, const CCoeffB
   m_quant->quant( tu, compID, pSrc, uiAbsSum, cQP, ctx );
 }
 
-void TrQuant::transformNxN( TransformUnit& tu, const ComponentID& compID, const QpParam& cQP, std::vector<TrMode>* trModes, const int maxCand )
+void TrQuant::transformNxN( TransformUnit& tu, const ComponentID& compID, const QpParam& cQP, std::vector<TrMode>* trModes, const int maxCand
+#if JVET_AB0149_INTRA_PRED
+                           , const bool& isAllowedSavingLoadingTrPnn
+#endif
+                           )
 {
         CodingStructure &cs = *tu.cs;
   const CompArea &rect      = tu.blocks[compID];
@@ -919,7 +1086,9 @@ void TrQuant::transformNxN( TransformUnit& tu, const ComponentID& compID, const 
   while( it != trModes->end() )
   {
     tu.mtsIdx[compID] = it->first;
+#if !JVET_AB0149_INTRA_PRED
     CoeffBuf tempCoeff( m_mtsCoeffs[tu.mtsIdx[compID]], rect);
+#endif
     if( tu.noResidual )
     {
       int sumAbs = 0;
@@ -927,7 +1096,24 @@ void TrQuant::transformNxN( TransformUnit& tu, const ComponentID& compID, const 
       it++;
       continue;
     }
-
+#if JVET_AB0149_INTRA_PRED
+    int default0Save1Load2Switch = 0;
+    if (isAllowedSavingLoadingTrPnn && tu.mtsIdx[compID] == MTS_DCT2_DCT2)
+    {
+      if ((tu.cu)->isSepTree())
+      {
+        CHECK(getIsAlreadyComputedTrPnn(compID),"The primary transform coefficients resulting from the application of the DCT-2 horizontally and the DCT-2 vertically to the residue of the prediction via the PNN mode should not be already computed.");
+      }
+      else
+      {
+        CHECK(isLuma(compID) && getIsAlreadyComputedTrPnn(compID),"The primary transform coefficients resulting from the application of the DCT-2 horizontally and the DCT-2 vertically to the residue of the prediction via the PNN mode should not be already computed.");
+      }
+      default0Save1Load2Switch = getIsAlreadyComputedTrPnn(compID) ? 2 : 1;
+    }
+    CoeffBuf tempCoeff(default0Save1Load2Switch == 2 ? m_memoryTrCoeffsPnn[compID] : m_mtsCoeffs[tu.mtsIdx[compID]],rect);
+    if (default0Save1Load2Switch != 2)
+    {
+#endif
     if ( tu.mtsIdx[compID] == MTS_SKIP )
     {
       xTransformSkip( tu, compID, resiBuf, tempCoeff.buf );
@@ -936,7 +1122,15 @@ void TrQuant::transformNxN( TransformUnit& tu, const ComponentID& compID, const 
     {
       xT( tu, compID, resiBuf, tempCoeff, width, height );
     }
-
+#if JVET_AB0149_INTRA_PRED
+    }
+    if (default0Save1Load2Switch == 1)
+    {
+      CoeffBuf memoryTrCoeffsPnn(m_memoryTrCoeffsPnn[compID],rect);
+      memoryTrCoeffsPnn.copyFrom(tempCoeff);
+      setIsAlreadyComputedTrPnn(true,compID);
+    }
+#endif
     TCoeff sumAbs = 0;
     for( int pos = 0; pos < width*height; pos++ )
     {
@@ -973,7 +1167,11 @@ void TrQuant::transformNxN( TransformUnit& tu, const ComponentID& compID, const 
   }
 }
 
-void TrQuant::transformNxN( TransformUnit& tu, const ComponentID& compID, const QpParam& cQP, TCoeff& uiAbsSum, const Ctx& ctx, const bool loadTr )
+void TrQuant::transformNxN( TransformUnit& tu, const ComponentID& compID, const QpParam& cQP, TCoeff& uiAbsSum, const Ctx& ctx
+#if JVET_AB0149_INTRA_PRED
+                           , const bool& isAllowedSavingLoadingTrPnn
+#endif
+                           , const bool loadTr)
 {
         CodingStructure &cs = *tu.cs;
   const SPS &sps            = *cs.sps;
@@ -999,12 +1197,34 @@ void TrQuant::transformNxN( TransformUnit& tu, const ComponentID& compID, const 
 
   // transform and quantize
   CHECK(cs.sps->getMaxTbSize() < uiWidth, "Unsupported transformation size");
-
-  CoeffBuf tempCoeff(loadTr ? m_mtsCoeffs[tu.mtsIdx[compID]] : m_tempCoeff, rect);
-
-  DTRACE_PEL_BUF(D_RESIDUALS, resiBuf, tu, tu.cu->predMode, compID);
-
-  if (!loadTr)
+#if JVET_AB0149_INTRA_PRED
+  int default0Save1Load2Switch = 0;
+  if (isAllowedSavingLoadingTrPnn)
+  {
+    default0Save1Load2Switch = getIsAlreadyComputedTrPnn(compID) ? 2 : 1;
+  }
+#endif
+  bool areMtsCoeffsLoaded(loadTr);
+#if JVET_AB0149_INTRA_PRED
+  if (default0Save1Load2Switch == 2)
+  {
+    areMtsCoeffsLoaded = false;
+  }
+#endif
+  CoeffBuf tempCoeff(areMtsCoeffsLoaded ? m_mtsCoeffs[tu.mtsIdx[compID]] : m_tempCoeff, rect);
+#if JVET_AB0149_INTRA_PRED
+  if (default0Save1Load2Switch == 2)
+  {
+    CoeffBuf memoryTrCoeffsPnn(m_memoryTrCoeffsPnn[compID], rect);
+    const int error_code = copy_with_partial_zero_out_lfnst(memoryTrCoeffsPnn,tempCoeff,(tu.cu)->lfnstIdx);
+     CHECK(error_code < 0,"Error in `copy_with_partial_zero_out_lfnst`.");
+  }
+#endif
+  if (!loadTr
+#if JVET_AB0149_INTRA_PRED
+      && default0Save1Load2Switch != 2
+#endif
+      )
   {
     if (tu.mtsIdx[compID] == MTS_SKIP)
     {
@@ -1015,7 +1235,14 @@ void TrQuant::transformNxN( TransformUnit& tu, const ComponentID& compID, const 
       xT(tu, compID, resiBuf, tempCoeff, uiWidth, uiHeight);
     }
   }
-
+#if JVET_AB0149_INTRA_PRED
+  if (default0Save1Load2Switch == 1)
+  {
+    CoeffBuf memoryTrCoeffsPnn(m_memoryTrCoeffsPnn[compID],rect);
+    memoryTrCoeffsPnn.copyFrom(tempCoeff);
+    setIsAlreadyComputedTrPnn(true,compID);
+  }
+#endif
   if (sps.getUseLFNST())
   {
     xFwdLfnst(tu, compID, loadTr);
@@ -1046,5 +1273,49 @@ void TrQuant::xTransformSkip(const TransformUnit &tu, const ComponentID &compID,
     }
   }
 }
+
+#if JVET_AB0149_INTRA_PRED
+int copy_with_partial_zero_out_lfnst(const CoeffBuf& memoryTrCoeffsPnn,CoeffBuf& tempCoeff,const uint32_t& lfnstIdx)
+{
+    if (lfnstIdx)
+    {
+        SizeType keepHeight = tempCoeff.height, keepWidth = tempCoeff.width;
+        if ((tempCoeff.width == 4 && tempCoeff.height > 4) || (tempCoeff.width > 4 && tempCoeff.height == 4))
+        {
+          keepHeight = 4;
+          keepWidth = 4;
+        }
+        else if (tempCoeff.width >= 8 && tempCoeff.height >= 8)
+        {
+          keepHeight = 8;
+          keepWidth = 8;
+        }
+        for (unsigned i = 0; i < keepHeight; i++)
+        {
+            for (unsigned j = 0; j < tempCoeff.width; j++)
+            {
+                if (j < keepWidth)
+                {
+                    tempCoeff.at(j, i) = memoryTrCoeffsPnn.at(j, i);
+                }
+                else
+                {
+                    tempCoeff.at(j, i) = 0;
+                }
+            }
+        }
+        if (tempCoeff.height > keepHeight)
+        {
+            const SizeType nbRemaining = tempCoeff.height - keepHeight;
+            memset(tempCoeff.buf + keepHeight*tempCoeff.stride,0,sizeof(TCoeff)*nbRemaining*tempCoeff.stride);
+        }
+    }
+    else
+    {
+        tempCoeff.copyFrom(memoryTrCoeffsPnn);
+    }
+    return 0;
+}
+#endif
 
 //! \}

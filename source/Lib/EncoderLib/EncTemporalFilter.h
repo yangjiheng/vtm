@@ -121,7 +121,12 @@ public:
     const InputColourSpaceConversion colorSpaceConv,
     const int qp,
     const std::map<int, double> &temporalFilterStrengths,
-    const bool gopBasedTemporalFilterFutureReference);
+    const bool gopBasedTemporalFilterFutureReference
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+    , const bool& areOriginalFv
+    , const bool& areOriginalFh
+#endif
+    );
 
   bool filter(PelStorage *orgPic, int frame);
 
@@ -156,6 +161,10 @@ private:
   InputColourSpaceConversion m_inputColourSpaceConvert;
   Area m_area;
   bool m_gopBasedTemporalFilterFutureReference;
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  bool m_areOriginalFv;
+  bool m_areOriginalFh;
+#endif
 
   // Private functions
   void subsampleLuma(const PelStorage &input, PelStorage &output, const int factor = 2) const;

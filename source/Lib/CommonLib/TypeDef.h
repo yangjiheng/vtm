@@ -50,6 +50,28 @@
 #include <assert.h>
 #include <cassert>
 
+#define JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS 1
+
+// Below is the default set of macros for rate-distortion tests.
+#if !defined(JVET_AB0149_INTRA_PRED) && !defined(JVET_AB0149_SEARCH_PNN) && !defined(JVET_AB0149_TM_INF_PNN) && !defined(NN_FIXED_POINT_IMPLEMENTATION)
+#define JVET_AB0149_INTRA_PRED 1
+#define JVET_AB0149_SEARCH_PNN 0
+#define JVET_AB0149_TM_INF_PNN 1
+#define NN_FIXED_POINT_IMPLEMENTATION 1
+#define SPARSE_SUPPORT 1
+#else
+#if !defined(JVET_AB0149_INTRA_PRED) || !defined(JVET_AB0149_SEARCH_PNN) || !defined(JVET_AB0149_TM_INF_PNN) || !defined(NN_FIXED_POINT_IMPLEMENTATION)
+#error "The default set of macros is not used and `JVET_AB0149_INTRA_PRED` or `JVET_AB0149_SEARCH_PNN` or `JVET_AB0149_TM_INF_PNN` or `NN_FIXED_POINT_IMPLEMENTATION` is not defined."
+#endif
+#endif
+
+#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN && JVET_AB0149_TM_INF_PNN
+#error "`JVET_AB0149_SEARCH_PNN` is equal to 1 and `JVET_AB0149_TM_INF_PNN` is equal to 1."
+#endif
+#if JVET_AB0149_INTRA_PRED || JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+using SizeNn = std::pair<unsigned int, unsigned int>;
+#endif
+
 // clang-format off
 
 // used by both nn filter sets
@@ -57,12 +79,16 @@
 #define NN_COMMON_API                                     1
 #define NNVC_INFO_ENCODER                                 1 // add some info in encoder logs necessary to extract data
 #define NNVC_DUMP_DATA                                    1
-#define NN_FIXED_POINT_IMPLEMENTATION                     1
-
 
 #if NN_FIXED_POINT_IMPLEMENTATION
+#if JVET_AB0149_INTRA_PRED
+#define INTERNAL_INT16 1
+#endif
 using TypeSadl = int16_t;
 #else
+#if JVET_AB0149_INTRA_PRED
+#define INTERNAL_FLOAT 1
+#endif
 using TypeSadl = float;
 #endif
 

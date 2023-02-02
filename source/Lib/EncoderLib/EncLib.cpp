@@ -453,6 +453,10 @@ void EncLib::init( bool isFieldCoding, AUWriterIf* auWriterIf )
 
   // initialize encoder search class
   CABACWriter* cabacEstimator = m_CABACEncoder.getCABACEstimator(&sps0);
+#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  cabacEstimator->setAreCostsWritten(m_areCostsWritten);
+  m_CABACEncoder.getCABACWriter(&sps0)->setAreCostsWritten(m_areCostsWritten);
+#endif
   m_cIntraSearch.init( this,
                        &m_cTrQuant,
                        &m_cRdCost,

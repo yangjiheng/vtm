@@ -261,6 +261,12 @@ static const int MULTI_REF_LINE_IDX[4] =               { 0, 1, 2, 0 };
 static const int PRED_REG_MIN_WIDTH =                               4;  // Minimum prediction region width for ISP subblocks
 
 static const int NUM_LUMA_MODE =                                   67; ///< Planar + DC + 65 directional mode (4*16 + 1)
+
+#if JVET_AB0149_INTRA_PRED
+static const int OFFSET_LUMA = NUM_LUMA_MODE - 6;
+static const int MODULO_LUMA = OFFSET_LUMA + 3;
+#endif
+
 static const int NUM_LMC_MODE =                                    1 + 2; ///< LMC + MDLM_T + MDLM_L
 static const int NUM_INTRA_MODE = (NUM_LUMA_MODE + NUM_LMC_MODE);
 
@@ -281,6 +287,12 @@ static const int LM_CHROMA_IDX = NUM_LUMA_MODE; ///< chroma mode index for deriv
 static const int MDLM_L_IDX =                          LM_CHROMA_IDX + 1; ///< MDLM_L
 static const int MDLM_T_IDX =                          LM_CHROMA_IDX + 2; ///< MDLM_T
 static const int DM_CHROMA_IDX =                       NUM_INTRA_MODE; ///< chroma mode index for derived from luma intra mode
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+static const uint8_t NB_INTRA_MODES_STATS = 6;
+#endif
+#if JVET_AB0149_INTRA_PRED
+static const int PNN_IDX = 71;
+#endif
 
 static const uint32_t  NUM_TRAFO_MODES_MTS =                            6; ///< Max Intra CU size applying EMT, supported values: 8, 16, 32, 64, 128
 static const uint32_t  MTS_INTRA_MAX_CU_SIZE =                         32; ///< Max Intra CU size applying EMT, supported values: 8, 16, 32, 64, 128
@@ -297,7 +309,9 @@ static const int LFNST_LAST_SIG_LUMA =                              1;
 static const int LFNST_LAST_SIG_CHROMA =                            1;
 
 static const int NUM_LFNST_NUM_PER_SET =                            3;
-
+#if JVET_AB0149_INTRA_PRED && (JVET_AB0149_SEARCH_PNN || JVET_AB0149_TM_INF_PNN)
+static const int DEPTH_LFNST_GROUP = 7;
+#endif
 static const int LOG2_MAX_NUM_COLUMNS_MINUS1 =                      7;
 static const int LOG2_MAX_NUM_ROWS_MINUS1 =                         7;
 

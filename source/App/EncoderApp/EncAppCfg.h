@@ -780,7 +780,20 @@ protected:
   CfgVPSParameters m_cfgVPSParameters;
   Level::Name m_levelPtl[MAX_NUM_OLSS];
   int         m_olsPtlIdx[MAX_NUM_OLSS];
-
+#if JVET_AB0149_INTRA_PRED
+  std::string m_descriptionPairHeightWidthPathToGraphOutput;
+  std::string m_prefixAbsolutePathsToGraphsOutput;
+#if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  bool m_areCostsWritten;
+#endif
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  std::string m_pathToQuadtreeRecords;
+  bool m_areOriginalFv;
+  bool m_areOriginalFh;
+  std::string m_pathToFileLOriginal;
+  std::string m_pathToFileLReconstructed;
+#endif
 #if EXTENSION_360_VIDEO
   TExt360AppEncCfg m_ext360;
   friend class TExt360AppEncCfg;
