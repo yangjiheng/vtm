@@ -36,12 +36,17 @@
 */
 
 #include "NNFilterSet0.h"
+#define HAVE_INTTYPES_H 1
+#define __STDC_FORMAT_MACROS
+#include <sadl/model.h>
+#include "NNInference.h"
 
 #if NN_FILTERING_SET_0
 #include "CodingStructure.h"
 #include "Picture.h"
+using namespace std;
 
-NNFilterSet0::NNFilterSet0()
+NNFilterSet0::NNFilterSet0():m_Module(std::make_unique<sadl::Model<TypeSadl>>())
 {
   for( int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++ )
   {
@@ -49,6 +54,9 @@ NNFilterSet0::NNFilterSet0()
   }
   m_initFlag = false;
 }
+
+
+NNFilterSet0::~NNFilterSet0() {}
 
 void NNFilterSet0::PreCNNLFProcess(Picture* pic, CodingStructure& cs, CnnlfSliceParam& cnnlfSliceParam)
 {
@@ -363,7 +371,7 @@ void NNFilterSet0::runCNNLF(Picture* pic, PelUnitBuf& cnnUnitBuf, const int base
       const UnitArea inferBlock(cs.area.chromaFormat, Area(st_w, st_h, actualPatchSizeW, actualPatchSizeH));
       initPatch(actualPatchSizeW, actualPatchSizeH);
       NNInference::prepareInputs<TypeSadl>(pic, inferBlock, m_Input, baseQPFinal, sliceQp, slice_type, listInputData);
-      NNInference::infer<TypeSadl>(m_Module, m_Input);
+      NNInference::infer<TypeSadl>(*m_Module, m_Input);
 
       // extract the results
 #if JVET_AB0083_QPADJ
@@ -423,7 +431,7 @@ void NNFilterSet0::extractOutputs(Picture* pic, int pix_x, int pix_y, int pix_x_
         int id_y = pix_y + (yy << 1) + kk / 2;
 
 #if NN_FIXED_POINT_IMPLEMENTATION
-        cnnUnitBuf.get(COMPONENT_Y).at(id_x, id_y) = Pel(Clip3<int>(0, out_maxValue, int(m_Module.result(0)(0, (id_y - st_h) >> 1, (id_x - st_w) >> 1, kk) + (recUnitBuf.get(COMPONENT_Y).at(id_x, id_y) << in_left_shift)) << out_left_shift));
+        cnnUnitBuf.get(COMPONENT_Y).at(id_x, id_y) = Pel(Clip3<int>(0, out_maxValue, int(m_Module->result(0)(0, (id_y - st_h) >> 1, (id_x - st_w) >> 1, kk) + (recUnitBuf.get(COMPONENT_Y).at(id_x, id_y) << in_left_shift)) << out_left_shift));
 #else
         cnnUnitBuf.get(COMPONENT_Y).at(id_x, id_y) = Pel(Clip3<int>(0, out_maxValue, int((m_Module.result(0)(0, (id_y - st_h) >> 1, (id_x - st_w)>>1, kk) + (recUnitBuf.get(COMPONENT_Y).at(id_x, id_y) / in_maxValue)) * out_maxValue + 0.5)));
 #endif
@@ -455,7 +463,7 @@ void NNFilterSet0::extractOutputs(Picture* pic, int pix_x, int pix_y, int pix_x_
         {
           int pos_x = ((pix_x - st_w) >> 1) + xx;
           int pos_y = ((pix_y - st_h) >> 1) + yy;
-          sample = sample + m_Module.result(0)(0, pos_y, pos_x, compID*4 + kk);
+          sample = sample + m_Module->result(0)(0, pos_y, pos_x, compID*4 + kk);
         }
         sample = sample / 4;
 
@@ -528,7 +536,7 @@ void NNFilterSet0::scaleResidue(CodingStructure& cs, PelUnitBuf recUnitBuf, PelU
 
 void NNFilterSet0::initPatch(const int PatchWidth, const int PatchHeight)
 {
-  m_Input                 = m_Module.getInputsTemplate();
+  m_Input                 = m_Module->getInputsTemplate();
   unsigned int m_Input_id = 0;
   for (auto &t: m_Input)
   {
@@ -542,7 +550,7 @@ void NNFilterSet0::initPatch(const int PatchWidth, const int PatchHeight)
     }
     m_Input_id++;
   }
-  if (!m_Module.init(m_Input))
+  if (!m_Module->init(m_Input))
   {
     cerr << "[ERROR] issue during initialization" << endl;
     exit(-1);
@@ -565,14 +573,14 @@ void NNFilterSet0::initCnnModel()
 #endif
 
   ifstream file(ModelPath, ios::binary);
-  if (!m_Module.load(file)) {
+  if (!m_Module->load(file)) {
     cerr << "[ERROR] Unable to read model " << ModelPath << endl;
     exit(-1);
   }
 
-  m_Input = m_Module.getInputsTemplate();
+  m_Input = m_Module->getInputsTemplate();
 
-  if (!m_Module.init(m_Input)) {
+  if (!m_Module->init(m_Input)) {
     cerr << "[ERROR] issue during initialization" << endl;
     exit(-1);
   }

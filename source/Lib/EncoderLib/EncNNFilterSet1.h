@@ -44,10 +44,14 @@
 #include "Reshape.h"
 #include "CABACWriter.h"
 #include "CommonLib/NNFilterSet1.h"
-#include <sadl/model.h>
 //! \ingroup CommonLib
 //! \{
 
+// fwd
+namespace sadl {
+template<typename T> class Model;
+template<typename T> class Tensor;
+}
 
 class EncNNFilterSet1 : public NNFilterSet1
 {
