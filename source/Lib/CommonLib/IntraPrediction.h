@@ -43,7 +43,9 @@
 #include "Unit.h"
 #include "Buffer.h"
 #include "Picture.h"
-
+#if JVET_AB0149_INTRA_PRED
+#include "intra_pred_sadl.h"
+#endif
 #include "MatrixIntraPrediction.h"
 
 //! \ingroup CommonLib
@@ -107,14 +109,30 @@ private:
   Pel* m_piTemp;
   Pel* m_pMdlmTemp; // for MDLM mode
   MatrixIntraPrediction m_matrixIntraPred;
-
-
+#if JVET_AB0149_INTRA_PRED
+  std::map<SizeNn, sadl::Model<TypeSadl>> models;
+  std::map<SizeNn, std::vector<sadl::Tensor<TypeSadl>>> tensors;
+#if JVET_AB0149_TM_INF_PNN
+  TypeSadl m_ptr_ulog_sym[(NUM_LFNST_NUM_PER_SET - 1)*DEPTH_LFNST_GROUP];
+#endif
+  Pel m_mean_context;
+  Pel m_ptr_intermediate[64*64];
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  int m_heightML;
+  int m_widthMA;
+#endif
 
 protected:
   ChromaFormat  m_currChromaFormat;
 
   int m_topRefLength;
   int m_leftRefLength;
+#if JVET_AB0149_INTRA_PRED
+  void xPredIntraPnn(const bool& contextFlag,PelBuf& pDst,const CPelBuf& srcBuf,const int& bitDepth,const ComponentID& compID,CodingUnit& cu);
+  int changeAdaptively(const uint32_t idxIn,uint32_t& idxInT);
+#endif
+  
   ScanElement* m_scanOrder;
   bool         m_bestScanRotationMode;
   // prediction
@@ -129,7 +147,26 @@ protected:
   void xPredIntraBDPCM            ( const CPelBuf &pSrc, PelBuf &pDst, const uint32_t dirMode, const ClpRng& clpRng );
   Pel  xGetPredValDc              ( const CPelBuf &pSrc, const Size &dstSize );
 
-  void xFillReferenceSamples      ( const CPelBuf &recoBuf,      Pel* refBufUnfiltered, const CompArea &area, const CodingUnit &cu );
+#if JVET_AB0149_INTRA_PRED || JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+void collectContext(const CompArea& area,const CodingUnit& cu,const int unitHeight,const int unitWidth
+#if JVET_AB0149_INTRA_PRED
+                    ,const Pel* const piRoiOrigin,const int iPicStride,const Pel* const refBufUnfiltered,const int bitdepth,bool& contextFlag,const bool is_context_extracted
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                    , const bool& isComputedHeightWidthMasks,int& heightMaskLeft,int& widthMaskAbove
+#endif
+                    );
+#endif
+
+  void xFillReferenceSamples      ( const CPelBuf &recoBuf,      Pel* refBufUnfiltered, const CompArea &area, const CodingUnit &cu
+#if JVET_AB0149_INTRA_PRED
+                                   , bool& contextFlag
+                                   , const bool& is_context_extracted
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                                    , const bool& isComputedHeightWidthMasks
+#endif
+                                   );
   void xFilterReferenceSamples(const Pel *refBufUnfiltered, Pel *refBufFiltered, const CompArea &area, const SPS &sps,
                                int multiRefIdx
   );
@@ -144,10 +181,19 @@ public:
   IntraPrediction();
   virtual ~IntraPrediction();
 
-  void init                       (ChromaFormat chromaFormatIDC, const unsigned bitDepthY);
+  void init                       (ChromaFormat chromaFormatIDC
+#if JVET_AB0149_INTRA_PRED
+                                   , const std::string& description_pair_height_width_path_to_graph_output
+                                   , const std::string& prefix_absolute_paths_to_graphs_output
+#endif
+                                   );
 
   // Angular Intra
-  void predIntraAng               ( const ComponentID compId, PelBuf &piPred, const PredictionUnit &pu);
+  void predIntraAng               ( const ComponentID compId, PelBuf &piPred, const PredictionUnit &pu
+#if JVET_AB0149_INTRA_PRED
+                                   , const bool& contextFlag
+#endif
+                                   );
   Pel *getPredictorPtr(const ComponentID compId)
   {
     return m_refBuffer[compId][m_ipaParam.refFilterFlag ? PRED_BUF_FILTERED : PRED_BUF_UNFILTERED];
@@ -157,8 +203,19 @@ public:
   void predIntraChromaLM(const ComponentID compID, PelBuf &piPred, const PredictionUnit &pu, const CompArea& chromaArea, int intraDir);
   void xGetLumaRecPixels(const PredictionUnit &pu, CompArea chromaArea);
   /// set parameters from CU data for accessing intra data
-  void initIntraPatternChType     (const CodingUnit &cu, const CompArea &area, const bool forceRefFilterFlag = false); // use forceRefFilterFlag to get both filtered and unfiltered buffers
-  void initIntraPatternChTypeISP  (const CodingUnit& cu, const CompArea& area, PelBuf& piReco, const bool forceRefFilterFlag = false); // use forceRefFilterFlag to get both filtered and unfiltered buffers
+  void initIntraPatternChType     (const CodingUnit &cu, const CompArea &area,
+#if JVET_AB0149_INTRA_PRED
+                                   bool& contextFlag,const bool& is_context_extracted,
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                                   const bool& isComputedHeightWidthMasks,
+#endif
+                                   const bool forceRefFilterFlag = false);
+  void initIntraPatternChTypeISP  (const CodingUnit& cu, const CompArea& area, PelBuf& piReco,
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                                   const bool& isComputedHeightWidthMasks,
+#endif
+                                   const bool forceRefFilterFlag = false); // use forceRefFilterFlag to get both filtered and unfiltered buffers
 
   // Matrix-based intra prediction
   void initIntraMip               (const PredictionUnit &pu, const CompArea &area);
@@ -169,8 +226,14 @@ public:
   void switchBuffer               (const PredictionUnit &pu, ComponentID compID, PelBuf srcBuff, Pel *dst);
   void geneIntrainterPred         (const CodingUnit &cu);
   void reorderPLT                 (CodingStructure& cs, Partitioner& partitioner, ComponentID compBegin, uint32_t numComp);
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  int getHeightMaskLeft() const {return m_heightML;}
+  int getWidthMaskAbove() const {return m_widthMA;}
+#endif
 };
 
+#if JVET_AB0149_INTRA_PRED
 //! \}
-
+bool is_context_available(const CodingUnit& cu,const ChannelType& chType,const Position& posLT,const int& nbLinesAbove,const int& nbLinesLeft);
+#endif
 #endif // __INTRAPREDICTION__

@@ -1045,7 +1045,24 @@ void CABACWriter::intra_luma_pred_modes( const CodingUnit& cu )
     cu.firstPU->intraDir[0] = cu.bdpcmMode == 2? VER_IDX : HOR_IDX;
     return;
   }
-
+  const PredictionUnit* pu = cu.firstPU;
+#if JVET_AB0149_INTRA_PRED
+  const CompArea& area = pu->Y();
+  const bool is_shape_handled_pnn = decideShapeHandledPnn(area.height,area.width);
+  if (is_shape_handled_pnn)
+  {
+    const uint16_t ctxId = DeriveCtx::CtxPnnLFlag(cu);
+    if (pu->intraDir[CHANNEL_TYPE_LUMA] == PNN_IDX)
+    {
+      m_BinEncoder.encodeBin(1,Ctx::PnnLuminanceFlag(ctxId));
+      return;
+    }
+    else
+    {
+      m_BinEncoder.encodeBin(0,Ctx::PnnLuminanceFlag(ctxId));
+    }
+  }
+#endif
   mip_flag(cu);
   if (cu.mipFlag)
   {
@@ -1058,11 +1075,11 @@ void CABACWriter::intra_luma_pred_modes( const CodingUnit& cu )
 
   const int numMPMs   = NUM_MOST_PROBABLE_MODES;
   const int numBlocks = CU::getNumPUs( cu );
+  CHECK(numBlocks != 1,
+        "There are more than one PU in the current CU.");
   unsigned  mpm_preds   [4][numMPMs];
   unsigned  mpm_idxs    [4];
   unsigned  ipred_modes [4];
-
-  const PredictionUnit* pu = cu.firstPU;
 
   // prev_intra_luma_pred_flag
   for( int k = 0; k < numBlocks; k++ )
@@ -1071,8 +1088,19 @@ void CABACWriter::intra_luma_pred_modes( const CodingUnit& cu )
     unsigned&  mpm_idx    = mpm_idxs[k];
     unsigned&  ipred_mode = ipred_modes[k];
 
-    PU::getIntraMPMs( *pu, mpm_pred );
-
+    PU::getIntraMPMs( *pu, mpm_pred
+#if JVET_AB0149_INTRA_PRED 
+                     , is_shape_handled_pnn
+#endif
+                     );
+#if JVET_AB0149_INTRA_PRED 
+    if (pu->multiRefIdx || !is_shape_handled_pnn)
+    {
+#endif
+      CHECK(mpm_pred[0] != PLANAR_IDX, "`PLANAR` is not the the first MPM.");
+#if JVET_AB0149_INTRA_PRED 
+    }
+#endif
     ipred_mode = pu->intraDir[0];
     mpm_idx    = numMPMs;
     for( unsigned idx = 0; idx < numMPMs; idx++ )
@@ -1104,9 +1132,14 @@ void CABACWriter::intra_luma_pred_modes( const CodingUnit& cu )
     if( mpm_idx < numMPMs )
     {
       {
-        unsigned ctx = (pu->cu->ispMode == NOT_INTRA_SUBPARTITIONS ? 1 : 0);
         if (pu->multiRefIdx == 0)
-          m_BinEncoder.encodeBin(mpm_idx > 0, Ctx::IntraLumaPlanarFlag(ctx));
+        {
+#if JVET_AB0149_INTRA_PRED 
+          m_BinEncoder.encodeBinEP(mpm_idx > 0);
+#else
+          m_BinEncoder.encodeBin(mpm_idx > 0, Ctx::IntraLumaPlanarFlag(pu->cu->ispMode == NOT_INTRA_SUBPARTITIONS ? 1 : 0));
+#endif
+        }
         if( mpm_idx )
         {
           m_BinEncoder.encodeBinEP( mpm_idx > 1 );
@@ -1156,6 +1189,30 @@ void CABACWriter::intra_luma_pred_mode( const PredictionUnit& pu )
 {
 
   if( pu.cu->bdpcmMode ) return;
+  unsigned ipred_mode = pu.intraDir[CHANNEL_TYPE_LUMA];
+#if JVET_AB0149_INTRA_PRED
+  const CompArea& area(pu.Y());
+  const bool is_shape_handled_pnn(
+    decideShapeHandledPnn(area.height, area.width)
+  );
+  if (is_shape_handled_pnn)
+  {
+    const uint16_t ctxId = DeriveCtx::CtxPnnLFlag(*pu.cu);
+    if (ipred_mode == PNN_IDX)
+    {
+      m_BinEncoder.encodeBin(1, Ctx::PnnLuminanceFlag(ctxId));
+      return;
+    }
+    else
+    {
+      m_BinEncoder.encodeBin(0, Ctx::PnnLuminanceFlag(ctxId));
+    }
+  }
+  else
+  {
+    CHECK(ipred_mode == PNN_IDX,"`ipred_mode` is equal to `PNN_IDX`.");
+  }
+#endif
   mip_flag(*pu.cu);
   if (pu.cu->mipFlag)
   {
@@ -1169,9 +1226,19 @@ void CABACWriter::intra_luma_pred_mode( const PredictionUnit& pu )
   const int numMPMs  = NUM_MOST_PROBABLE_MODES;
   unsigned  mpm_pred[numMPMs];
 
-  PU::getIntraMPMs( pu, mpm_pred );
-
-  unsigned ipred_mode = pu.intraDir[0];
+  PU::getIntraMPMs( pu, mpm_pred
+#if JVET_AB0149_INTRA_PRED 
+                   , is_shape_handled_pnn
+#endif
+                   );
+#if JVET_AB0149_INTRA_PRED 
+  if (pu.multiRefIdx || !is_shape_handled_pnn)
+  {
+#endif
+    CHECK(mpm_pred[0] != PLANAR_IDX, "`PLANAR` is not the first MPM.");
+#if JVET_AB0149_INTRA_PRED 
+  }
+#endif
   unsigned mpm_idx = numMPMs;
 
   for( int idx = 0; idx < numMPMs; idx++ )
@@ -1195,9 +1262,14 @@ void CABACWriter::intra_luma_pred_mode( const PredictionUnit& pu )
   if( mpm_idx < numMPMs )
   {
     {
-      unsigned ctx = (pu.cu->ispMode == NOT_INTRA_SUBPARTITIONS ? 1 : 0);
       if (pu.multiRefIdx == 0)
-        m_BinEncoder.encodeBin( mpm_idx > 0, Ctx::IntraLumaPlanarFlag(ctx) );
+      {
+#if JVET_AB0149_INTRA_PRED 
+        m_BinEncoder.encodeBinEP(mpm_idx > 0);
+#else
+        m_BinEncoder.encodeBin(mpm_idx > 0, Ctx::IntraLumaPlanarFlag(pu.cu->ispMode == NOT_INTRA_SUBPARTITIONS ? 1 : 0));
+#endif
+      }
       if( mpm_idx )
       {
         m_BinEncoder.encodeBinEP( mpm_idx > 1 );
@@ -1294,8 +1366,28 @@ void CABACWriter::intra_chroma_pred_mode(const PredictionUnit& pu)
       return;
     }
   }
-
-  const bool     isDerivedMode = intraDir == DM_CHROMA_IDX;
+#if JVET_AB0149_INTRA_PRED 
+  const bool is_shape_handled_pnn(
+    decideShapeHandledPnn(pu.Cb().height,pu.Cb().width)
+  );
+  const bool is_dm_pnn(
+  getIntraDirLumaSubstitutePnn(
+    PU::getCoLocatedIntraLumaMode(pu), pu.Cb().height, pu.Cb().width) == PNN_IDX
+  );
+  if (is_shape_handled_pnn && !is_dm_pnn)
+  {
+    if (pu.intraDir[CHANNEL_TYPE_CHROMA] == PNN_IDX)
+    {
+      m_BinEncoder.encodeBin(1, Ctx::PnnChrominanceFlag(0));
+      return;
+    }
+    else
+    {
+      m_BinEncoder.encodeBin(0, Ctx::PnnChrominanceFlag(0));
+    }
+  }
+#endif
+  const bool isDerivedMode = intraDir == DM_CHROMA_IDX;
   m_BinEncoder.encodeBin(isDerivedMode ? 0 : 1, Ctx::IntraChromaPredMode(0));
   if (isDerivedMode)
   {
@@ -2819,10 +2911,22 @@ void CABACWriter::residual_lfnst_mode( const CodingUnit& cu, CUCtx& cuCtx )
         }
       }
     }
+#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+    bool isReturnedSpecial = nonZeroCoeffNonTsCorner8x8 || isTrSkip;
+    if (!m_areCostsWritten)
+    {
+      isReturnedSpecial |= !cuCtx.lfnstLastScanPos && !cu.ispMode;
+    }
+    if (isReturnedSpecial)
+    {
+      return;
+    }
+#else
     if( (!cuCtx.lfnstLastScanPos && !cu.ispMode) || nonZeroCoeffNonTsCorner8x8 || isTrSkip )
     {
       return;
     }
+#endif
   }
   else
   {
@@ -2840,6 +2944,20 @@ void CABACWriter::residual_lfnst_mode( const CodingUnit& cu, CUCtx& cuCtx )
   if( idxLFNST )
   {
     m_BinEncoder.encodeBin( (idxLFNST - 1) ? 1 : 0, Ctx::LFNSTIdx(2));
+#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN
+    const uint32_t intraMode = PU::getFinalIntraMode(*cu.firstPU, cu.chType);
+    if (intraMode == PNN_IDX) {
+      CHECK(cu.idxLfnstPnn < 0 || cu.idxLfnstPnn > DEPTH_LFNST_GROUP - 1, "`cu.idxLfnstPnn` does not belong to [|0, 6|].");
+      uint32_t maxSymbol = DEPTH_LFNST_GROUP;
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+      if (m_areCostsWritten)
+      {
+        maxSymbol = 8;
+      }
+#endif
+      xWriteTruncBinCode(cu.idxLfnstPnn, maxSymbol);
+    }
+#endif
   }
 
   DTRACE( g_trace_ctx, D_SYNTAX, "residual_lfnst_mode() etype=%d pos=(%d,%d) mode=%d\n", COMPONENT_Y, cu.lx(), cu.ly(), ( int ) cu.lfnstIdx );

@@ -195,6 +195,26 @@ class IntraSearch : public IntraPrediction
 private:
   EncModeCtrl    *m_modeCtrl;
   Pel*            m_pSharedPredTransformSkip[MAX_NUM_TBLOCKS];
+#if JVET_AB0149_INTRA_PRED
+  Pel* m_pSharedPredPnn[MAX_NUM_COMPONENT];
+  bool m_isAlreadyComputedPnnRd[MAX_NUM_CHANNEL_TYPE];
+#if JVET_AB0149_TM_INF_PNN
+  uint32_t m_arrayIdxPredictedLfnstPnn[MAX_NUM_COMPONENT][NUM_LFNST_NUM_PER_SET - 1];
+#endif
+  uint32_t m_idxRepresentationPnn;
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  std::array<std::pair<int8_t, uint64_t>, NB_INTRA_MODES_STATS> m_arrayPairsIdxSsdLumaRegular;
+  std::array<std::pair<int8_t, uint64_t>, NB_INTRA_MODES_STATS> m_arrayPairsIdxSatdLumaRegular;
+#if JVET_AB0149_INTRA_PRED
+  uint64_t m_ssdLumaPnn;
+  uint64_t m_satdLumaPnn;
+  double m_arrayMeasuresLumaPnn[2];
+#if JVET_AB0149_SEARCH_PNN
+  double m_arrayCostsLfnstPnn[NUM_LFNST_NUM_PER_SET - 1][DEPTH_LFNST_GROUP];
+#endif
+#endif
+#endif
 
   XUCache         m_unitCache;
 
@@ -356,6 +376,10 @@ private:
   double     m_modeCostStore[ NUM_LFNST_NUM_PER_SET ][ NUM_LUMA_MODE ];                   // RD cost of each mode for each PU using DCT2
   ModeInfo   m_savedRdModeList[ NUM_LFNST_NUM_PER_SET ][ NUM_LUMA_MODE ];
   int32_t    m_savedNumRdModes[ NUM_LFNST_NUM_PER_SET ];
+#if JVET_AB0149_INTRA_PRED
+  bool m_modeIsEnable[NUM_INTRA_MODE + 1];
+  bool m_isModeIsEnableUpdated;
+#endif
 
   ModeInfo                                           m_savedRdModeFirstColorSpace[4 * NUM_LFNST_NUM_PER_SET * 2][FAST_UDI_MAX_RDMODE_NUM];
   char                                               m_savedBDPCMModeFirstColorSpace[4 * NUM_LFNST_NUM_PER_SET * 2][FAST_UDI_MAX_RDMODE_NUM];
@@ -371,6 +395,12 @@ private:
 
   PelStorage      m_tmpStorageLCU;
   PelStorage      m_colorTransResiBuf;
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  void computeSsdsSatdsLumaRegular(const PelBuf& piOrg,const PelBuf& piPred,const uint32_t& uiMode,const int& bitDepth);
+#if JVET_AB0149_INTRA_PRED
+  int computeSsdSatdMeasuresConstrastStructureLumaPnn(const PelBuf& piOrg,const PelBuf& piPred,const int& bitDepth);
+#endif
+#endif
 protected:
   // interface to option
   EncCfg*         m_pcEncCfg;
@@ -428,10 +458,52 @@ public:
   void saveCuAreaCostInSCIPU      ( Area area, double cost );
   void initCuAreaCostInSCIPU      ();
   double findInterCUCost          ( CodingUnit &cu );
+#if JVET_AB0149_INTRA_PRED
+  bool getIsAlreadyComputedPnnRd(const ChannelType& chType) const
+  {
+    return m_isAlreadyComputedPnnRd[chType];
+  }
+  void setIsAlreadyComputedPnnRd(const bool& isAlreadyComputedPnnRd, const ChannelType& chType)
+  {
+    m_isAlreadyComputedPnnRd[chType] = isAlreadyComputedPnnRd;
+  }
+#if JVET_AB0149_TM_INF_PNN
+  void resetIdxPredictedLfnstPnnMemories();
+  void transferIdxPredictedLfnstPnnMemories(CodingUnit& cu,const ComponentID& compID,const bool& isFromMemoryToCu);
+#endif
+  void resetIdxRepresentationPnnMemories();
+  void transferIdxRepresentationPnnMemories(CodingUnit& cu, const bool& isFromMemoryToCu);
+  void setIsModeIsEnableUpdated(const bool& value) {m_isModeIsEnableUpdated = value;}
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  void resetSsdsLumaMemories();
+  void transferSsdsLumaMemories(PredictionUnit& pu) const;
+  void resetSatdsLumaMemories();
+  void transferSatdsLumaMemories(PredictionUnit& pu) const;
+#if JVET_AB0149_INTRA_PRED
+  void resetMeasuresLumaPnnMemories();
+  void transferMeasuresLumaPnnMemories(PredictionUnit& pu) const;
+#if JVET_AB0149_SEARCH_PNN
+  void resetCostsLfnstPnnMemories();
+  void transferCostsLfnstPnnMemories(PredictionUnit& pu) const;
+#endif
+#endif
+#endif
 
 public:
-  bool estIntraPredLumaQT(CodingUnit &cu, Partitioner& pm, const double bestCostSoFar = MAX_DOUBLE, bool mtsCheckRangeFlag = false, int mtsFirstCheckId = 0, int mtsLastCheckId = 0, bool moreProbMTSIdxFirst = false, CodingStructure* bestCS = NULL);
-  void estIntraPredChromaQT       ( CodingUnit &cu, Partitioner& pm, const double maxCostAllowed = MAX_DOUBLE );
+  bool estIntraPredLumaQT(CodingUnit &cu,
+                          Partitioner& pm
+#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN
+                         , bool& isTriggeredHeuristicInter
+#endif
+                          , const double bestCostSoFar=MAX_DOUBLE, bool mtsCheckRangeFlag=false, int mtsFirstCheckId=0, int mtsLastCheckId=0, bool moreProbMTSIdxFirst=false, CodingStructure* bestCS=NULL);
+
+#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN
+  bool
+#else
+  void
+#endif
+  estIntraPredChromaQT(CodingUnit& cu, Partitioner& pm, const double maxCostAllowed=MAX_DOUBLE);
   void PLTSearch                  ( CodingStructure &cs, Partitioner& partitioner, ComponentID compBegin, uint32_t numComp);
   uint64_t xFracModeBitsIntra     (PredictionUnit &pu, const uint32_t &uiMode, const ChannelType &compID);
   void invalidateBestModeCost     () { for( int i = 0; i < NUM_LFNST_NUM_PER_SET; i++ ) m_bestModeCostValid[ i ] = false; };

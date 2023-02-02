@@ -93,7 +93,10 @@ private:
   std::ofstream   m_seiMessageFileStream;         ///< Used for outputing SEI messages.
 
   std::ofstream   m_oplFileStream;                ///< Used to output log file for confomance testing
-
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  std::ofstream m_ofstreamQuadtree;
+  VideoIOYuv m_fileLDecoded;
+#endif
   bool            m_newCLVS[MAX_NUM_LAYER_IDS];   ///< used to record a new CLVSS
 
 

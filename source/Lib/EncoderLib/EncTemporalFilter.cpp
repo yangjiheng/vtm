@@ -99,6 +99,10 @@ EncTemporalFilter::EncTemporalFilter() :
   m_QP(0),
   m_clipInputVideoToRec709Range(false),
   m_inputColourSpaceConvert(NUMBER_INPUT_COLOUR_SPACE_CONVERSIONS)
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  , m_areOriginalFv(false)
+  , m_areOriginalFh(false)
+#endif
 {}
 
 void EncTemporalFilter::init(const int frameSkip,
@@ -114,7 +118,12 @@ void EncTemporalFilter::init(const int frameSkip,
   const InputColourSpaceConversion colorSpaceConv,
   const int qp,
   const std::map<int, double> &temporalFilterStrengths,
-  const bool gopBasedTemporalFilterFutureReference)
+  const bool gopBasedTemporalFilterFutureReference
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  , const bool& areOriginalFv
+  , const bool& areOriginalFh
+#endif
+  )
 {
   m_FrameSkip = frameSkip;
   for (int i = 0; i < MAX_NUM_CHANNEL_TYPE; i++)
@@ -138,6 +147,10 @@ void EncTemporalFilter::init(const int frameSkip,
   m_QP   = qp;
   m_temporalFilterStrengths = temporalFilterStrengths;
   m_gopBasedTemporalFilterFutureReference = gopBasedTemporalFilterFutureReference;
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  m_areOriginalFv = areOriginalFv;
+  m_areOriginalFh = areOriginalFh;
+#endif
 }
 
 // ====================================================================================================================
@@ -210,7 +223,12 @@ bool EncTemporalFilter::filter(PelStorage *orgPic, int receivedPoc)
       PelStorage dummyPicBufferTO; // Only used temporary in yuvFrames.read
       srcPic.picBuffer.create(m_chromaFormatIDC, m_area, 0, m_padding);
       dummyPicBufferTO.create(m_chromaFormatIDC, m_area, 0, m_padding);
-      if (!yuvFrames.read(srcPic.picBuffer, dummyPicBufferTO, m_inputColourSpaceConvert, m_pad, m_chromaFormatIDC, m_clipInputVideoToRec709Range))
+      if (!yuvFrames.read(srcPic.picBuffer, dummyPicBufferTO, m_inputColourSpaceConvert, m_pad
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                        , m_areOriginalFv
+                        , m_areOriginalFh
+#endif
+                        , m_chromaFormatIDC, m_clipInputVideoToRec709Range))
       {
         return false; // eof or read fail
       }

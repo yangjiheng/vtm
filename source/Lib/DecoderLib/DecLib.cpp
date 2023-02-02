@@ -467,6 +467,16 @@ DecLib::DecLib()
   , m_vps( nullptr )
   , m_maxDecSubPicIdx(0)
   , m_maxDecSliceAddrInSubPic(-1)
+#if JVET_AB0149_INTRA_PRED
+  , m_descriptionPairHeightWidthPathToGraphOutput("")
+  , m_prefixAbsolutePathsToGraphsOutput("")
+#if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  , m_areCostsWritten(false)
+#endif
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  , m_ptrOfstreamQuadtree(NULL)
+#endif
   , m_clsVPSid(0)
   , m_targetSubPicIdx(0)
   , m_dci(NULL)
@@ -1651,8 +1661,15 @@ void DecLib::xActivateParameterSets( const InputNALUnit nalu )
                    maxDepth,
                    log2SaoOffsetScaleLuma, log2SaoOffsetScaleChroma );
     m_cLoopFilter.create(maxDepth);
-    m_cIntraPred.init( sps->getChromaFormatIdc(), sps->getBitDepth( CHANNEL_TYPE_LUMA ) );
+    m_cIntraPred.init( sps->getChromaFormatIdc()
+#if JVET_AB0149_INTRA_PRED
+                      ,m_descriptionPairHeightWidthPathToGraphOutput,m_prefixAbsolutePathsToGraphsOutput
+#endif
+                      );
     m_cInterPred.init( &m_cRdCost, sps->getChromaFormatIdc(), sps->getMaxCUHeight() );
+#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+    m_CABACDecoder.getCABACReader(0)->setAreCostsWritten(m_areCostsWritten);
+#endif
     if (sps->getUseLmcs())
     {
       m_cReshaper.createDec(sps->getBitDepth(CHANNEL_TYPE_LUMA));
@@ -1692,7 +1709,11 @@ void DecLib::xActivateParameterSets( const InputNALUnit nalu )
     m_SEIs.clear();
 
     // Recursive structure
-    m_cCuDecoder.init( &m_cTrQuant, &m_cIntraPred, &m_cInterPred );
+    m_cCuDecoder.init( &m_cTrQuant, &m_cIntraPred, &m_cInterPred
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                      , m_ptrOfstreamQuadtree
+#endif
+                      );
     if (sps->getUseLmcs())
     {
       m_cCuDecoder.initDecCuReshaper(&m_cReshaper, sps->getChromaFormatIdc());
@@ -2782,10 +2803,27 @@ bool DecLib::xDecodeSlice(InputNALUnit &nalu, int &iSkipFrame, int iPOCLastDispl
     m_cReshaper.setCTUFlag(false);
     m_cReshaper.setRecReshaped(false);
   }
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  if (m_ptrOfstreamQuadtree)
+  {
+    if (m_ptrOfstreamQuadtree->is_open())
+    {
+      *m_ptrOfstreamQuadtree << "GOP of index " << pcSlice->getPOC() << " - Frame of index " << m_apcSlicePilot->getIndependentSliceIdx() << " - Beginning of the partitioning" << std::endl;
+    }
+  }
+#endif
 
   //  Decode a picture
   m_cSliceDecoder.decompressSlice( pcSlice, &( nalu.getBitstream() ), ( m_pcPic->poc == getDebugPOC() ? getDebugCTU() : -1 ) );
-
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  if (m_ptrOfstreamQuadtree)
+  {
+    if (m_ptrOfstreamQuadtree->is_open())
+    {
+      *m_ptrOfstreamQuadtree << "GOP of index " << pcSlice->getPOC() << " - Frame of index " << m_apcSlicePilot->getIndependentSliceIdx() << " - End of the partitioning" << std::endl;
+    }
+  }
+#endif
   m_bFirstSliceInPicture = false;
   m_uiSliceSegmentIdx++;
 

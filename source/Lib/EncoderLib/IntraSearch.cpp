@@ -49,6 +49,14 @@
 
 #include <math.h>
 #include <limits>
+
+#if JVET_AB0149_INTRA_PRED
+#include "intra_pred_extraction_context.h"
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+#include <fstream>
+#endif
+
  //! \ingroup EncoderLib
  //! \{
 #define PLTCtx(c) SubCtx( Ctx::Palette, c )
@@ -56,6 +64,9 @@ IntraSearch::IntraSearch()
   : m_pSplitCS      (nullptr)
   , m_pFullCS       (nullptr)
   , m_pBestCS       (nullptr)
+#if JVET_AB0149_INTRA_PRED
+  , m_isModeIsEnableUpdated(false)
+#endif
   , m_pcEncCfg      (nullptr)
   , m_pcTrQuant     (nullptr)
   , m_pcRdCost      (nullptr)
@@ -79,6 +90,34 @@ IntraSearch::IntraSearch()
   {
     m_statePtRDOQ[i] = nullptr;
   }
+#if JVET_AB0149_INTRA_PRED
+  for (unsigned int i = 0; i < MAX_NUM_CHANNEL_TYPE; i++)
+  {
+    m_isAlreadyComputedPnnRd[i] = false;
+  }
+  for (unsigned int i = 0; i < MAX_NUM_COMPONENT; i++)
+  {
+    m_pSharedPredPnn[i] = nullptr;
+  }
+#if JVET_AB0149_TM_INF_PNN
+  resetIdxPredictedLfnstPnnMemories();
+#endif
+  resetIdxRepresentationPnnMemories();
+  for (unsigned int i = 0; i < NUM_INTRA_MODE + 1; i++)
+  {
+    m_modeIsEnable[i] = true;
+  }
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  resetSsdsLumaMemories();
+  resetSatdsLumaMemories();
+#if JVET_AB0149_INTRA_PRED
+  resetMeasuresLumaPnnMemories();
+#if JVET_AB0149_SEARCH_PNN
+  resetCostsLfnstPnnMemories();
+#endif
+#endif
+#endif
 }
 
 
@@ -199,6 +238,13 @@ void IntraSearch::destroy()
       m_statePtRDOQ[i] = nullptr;
     }
   }
+#if JVET_AB0149_INTRA_PRED
+  for (uint32_t i = 0; i < MAX_NUM_COMPONENT; i++)
+  {
+    delete[] m_pSharedPredPnn[i];
+    m_pSharedPredPnn[i] = nullptr;
+  }
+#endif
 }
 
 IntraSearch::~IntraSearch()
@@ -208,6 +254,136 @@ IntraSearch::~IntraSearch()
     destroy();
   }
 }
+
+#if JVET_AB0149_INTRA_PRED
+#if JVET_AB0149_TM_INF_PNN
+void IntraSearch::resetIdxPredictedLfnstPnnMemories()
+{
+  for (uint32_t i{0}; i < MAX_NUM_COMPONENT; i++)
+  {
+    for (uint32_t j{0}; j < NUM_LFNST_NUM_PER_SET - 1; j++)
+    {
+      m_arrayIdxPredictedLfnstPnn[i][j] = MAX_INT;
+    }
+  }
+}
+
+void IntraSearch::transferIdxPredictedLfnstPnnMemories(CodingUnit& cu,const ComponentID& compID,const bool& isFromMemoryToCu)
+{
+  for (uint32_t i{0}; i < NUM_LFNST_NUM_PER_SET - 1; i++)
+  {
+    if (isFromMemoryToCu)
+    {
+      cu.arrayIdxPredictedLfnstPnn[compID][i] = m_arrayIdxPredictedLfnstPnn[compID][i];
+    }
+    else
+    {
+      m_arrayIdxPredictedLfnstPnn[compID][i] = cu.arrayIdxPredictedLfnstPnn[compID][i];
+    }
+  }
+}
+#endif
+void IntraSearch::resetIdxRepresentationPnnMemories()
+{
+  m_idxRepresentationPnn = MAX_INT;
+}
+
+void IntraSearch::transferIdxRepresentationPnnMemories(CodingUnit& cu,
+                                                       const bool& isFromMemoryToCu)
+{
+  if (isFromMemoryToCu)
+  {
+    cu.idxRepresentationPnn = m_idxRepresentationPnn;
+  }
+  else
+  {
+    m_idxRepresentationPnn = cu.idxRepresentationPnn;
+  }
+}
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+void IntraSearch::resetSsdsLumaMemories()
+{
+  for (auto it = m_arrayPairsIdxSsdLumaRegular.begin(); it != m_arrayPairsIdxSsdLumaRegular.end(); it++)
+  {
+    it->first = -1;
+    it->second = MAX_UINT64;
+  }
+#if JVET_AB0149_INTRA_PRED
+  m_ssdLumaPnn = MAX_UINT64;
+#endif
+}
+
+void IntraSearch::transferSsdsLumaMemories(PredictionUnit& pu) const
+{
+  pu.arrayPairsIdxSsdLumaRegular = m_arrayPairsIdxSsdLumaRegular;
+#if JVET_AB0149_INTRA_PRED
+  pu.ssdLumaPnn = m_ssdLumaPnn;
+#endif
+}
+
+void IntraSearch::resetSatdsLumaMemories()
+{
+  for (auto it = m_arrayPairsIdxSatdLumaRegular.begin(); it != m_arrayPairsIdxSatdLumaRegular.end(); it++)
+  {
+    it->first = -1;
+    it->second = MAX_UINT64;
+  }
+#if JVET_AB0149_INTRA_PRED
+  m_satdLumaPnn = MAX_UINT64;
+#endif
+}
+
+void IntraSearch::transferSatdsLumaMemories(PredictionUnit& pu) const
+{
+  pu.arrayPairsIdxSatdLumaRegular = m_arrayPairsIdxSatdLumaRegular;
+#if JVET_AB0149_INTRA_PRED
+  pu.satdLumaPnn = m_satdLumaPnn;
+#endif
+}
+
+#if JVET_AB0149_INTRA_PRED
+void IntraSearch::resetMeasuresLumaPnnMemories()
+{
+  for (uint32_t i = 0; i < 2; i++)
+  {
+    m_arrayMeasuresLumaPnn[i] = MAX_DOUBLE;
+  }
+}
+
+void IntraSearch::transferMeasuresLumaPnnMemories(PredictionUnit& pu) const
+{
+  for (uint32_t i{0}; i < 2; i++)
+  {
+    pu.arrayMeasuresLumaPnn[i] = m_arrayMeasuresLumaPnn[i];
+  }
+}
+
+#if JVET_AB0149_SEARCH_PNN
+void IntraSearch::resetCostsLfnstPnnMemories()
+{
+  for (uint32_t i{0}; i < NUM_LFNST_NUM_PER_SET - 1; i++)
+  {
+    for (uint32_t j{0}; j < DEPTH_LFNST_GROUP; j++)
+    {
+      m_arrayCostsLfnstPnn[i][j] = MAX_DOUBLE;
+    }
+  }
+}
+
+void IntraSearch::transferCostsLfnstPnnMemories(PredictionUnit& pu) const
+{
+  for (uint32_t i{0}; i < NUM_LFNST_NUM_PER_SET - 1; i++)
+  {
+    for (uint32_t j{0}; j < DEPTH_LFNST_GROUP; j++)
+    {
+      pu.arrayCostsLfnstPnn[i][j] = m_arrayCostsLfnstPnn[i][j];
+    }
+  }
+}
+#endif
+#endif
+#endif
 
 void IntraSearch::init( EncCfg*        pcEncCfg,
                         TrQuant*       pcTrQuant,
@@ -231,8 +407,18 @@ void IntraSearch::init( EncCfg*        pcEncCfg,
 
   const ChromaFormat cform = pcEncCfg->getChromaFormatIdc();
 
-  IntraPrediction::init( cform, pcEncCfg->getBitDepth( CHANNEL_TYPE_LUMA ) );
+  IntraPrediction::init( cform
+#if JVET_AB0149_INTRA_PRED
+                        , pcEncCfg->getDescriptionPairHeightWidthPathToGraphOutput(), pcEncCfg->getPrefixAbsolutePathsToGraphsOutput()
+#endif
+                        );
   m_tmpStorageLCU.create(UnitArea(cform, Area(0, 0, MAX_CU_SIZE, MAX_CU_SIZE)));
+#if JVET_AB0149_INTRA_PRED
+  for (uint32_t i = 0; i < MAX_NUM_COMPONENT; i++)
+  {
+    m_pSharedPredPnn[i] = new Pel[MAX_CU_SIZE*MAX_CU_SIZE];
+  }
+#endif
   m_colorTransResiBuf.create(UnitArea(cform, Area(0, 0, MAX_CU_SIZE, MAX_CU_SIZE)));
 
   for( uint32_t ch = 0; ch < MAX_NUM_TBLOCKS; ch++ )
@@ -367,8 +553,12 @@ double IntraSearch::findInterCUCost( CodingUnit &cu )
   return COST_UNKNOWN;
 }
 
-bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner, const double bestCostSoFar, bool mtsCheckRangeFlag, int mtsFirstCheckId, int mtsLastCheckId, bool moreProbMTSIdxFirst, CodingStructure* bestCS)
-{
+bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner,
+#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN
+                                     bool& isTriggeredHeuristicInter,
+#endif
+                                     const double bestCostSoFar, bool mtsCheckRangeFlag, int mtsFirstCheckId, int mtsLastCheckId,
+                                     bool moreProbMTSIdxFirst, CodingStructure *bestCS) {
   CodingStructure       &cs            = *cu.cs;
   const SPS             &sps           = *cs.sps;
   const uint32_t             uiWidthBit    = floorLog2(partitioner.currArea().lwidth() );
@@ -381,8 +571,13 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner, c
 
   const TempCtx ctxStart          ( m_CtxCache, m_CABACEstimator->getCtx() );
   const TempCtx ctxStartMipFlag    ( m_CtxCache, SubCtx( Ctx::MipFlag,          m_CABACEstimator->getCtx() ) );
+#if JVET_AB0149_INTRA_PRED
+  const TempCtx ctxStartPnnLuminanceFlag(m_CtxCache, SubCtx(Ctx::PnnLuminanceFlag, m_CABACEstimator->getCtx()));
+#endif
   const TempCtx ctxStartIspMode    ( m_CtxCache, SubCtx( Ctx::ISPMode,          m_CABACEstimator->getCtx() ) );
-  const TempCtx ctxStartPlanarFlag ( m_CtxCache, SubCtx( Ctx::IntraLumaPlanarFlag, m_CABACEstimator->getCtx() ) );
+#if !JVET_AB0149_INTRA_PRED
+  const TempCtx ctxStartPlanarFlag(m_CtxCache, SubCtx( Ctx::IntraLumaPlanarFlag, m_CABACEstimator->getCtx()));
+#endif
   const TempCtx ctxStartIntraMode(m_CtxCache, SubCtx(Ctx::IntraLumaMpmFlag, m_CABACEstimator->getCtx()));
   const TempCtx ctxStartMrlIdx      ( m_CtxCache, SubCtx( Ctx::MultiRefLineIdx,        m_CABACEstimator->getCtx() ) );
 
@@ -468,10 +663,19 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner, c
     const bool supportedMipBlkSize = pu.lwidth() <= MIP_MAX_WIDTH && pu.lheight() <= MIP_MAX_HEIGHT;
 
     static_vector<ModeInfo, FAST_UDI_MAX_RDMODE_NUM> uiRdModeList;
-
+#if JVET_AB0149_INTRA_PRED
+    int numModesForFullRD = 0;
+#if JVET_AB0149_SEARCH_PNN
+    if (!cu.idxLfnstPnn)
+    {
+#endif
+#else
     int numModesForFullRD = 3;
+#endif
     numModesForFullRD = g_aucIntraModeNumFast_UseMPM_2D[uiWidthBit - MIN_CU_LOG2][uiHeightBit - MIN_CU_LOG2];
-
+#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN
+    }
+#endif
 #if INTRA_FULL_SEARCH
     numModesForFullRD = numModesAvailable;
 #endif
@@ -493,20 +697,32 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner, c
     }
     else
     {
+      const CompArea& area = pu.Y();
+#if JVET_AB0149_INTRA_PRED
+      const bool is_shape_handled_pnn = decideShapeHandledPnn(area.height,area.width);
+#if JVET_AB0149_SEARCH_PNN
+      if (!cu.idxLfnstPnn)
+      {
+#endif
+#endif
       if (mtsUsageFlag != 2)
       {
-        // this should always be true
-        CHECK(!pu.Y().valid(), "PU is not valid");
         bool isFirstLineOfCtu     = (((pu.block(COMPONENT_Y).y) & ((pu.cs->sps)->getMaxCUWidth() - 1)) == 0);
         int  numOfPassesExtendRef = ((!sps.getUseMRL() || isFirstLineOfCtu) ? 1 : MRL_NUM_REF_LINES);
         pu.multiRefIdx            = 0;
-
+#if JVET_AB0149_INTRA_PRED
+        bool contextFlag = false, is_context_extracted = false;
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+        const bool is_written_first_test = (m_pcEncCfg->getOfstreamQuadtree()).is_open() && cu.mtsFlag == 0 && cu.lfnstIdx == 0;
+#if JVET_AB0149_INTRA_PRED
+        is_context_extracted = is_written_first_test && is_shape_handled_pnn;
+        int error_code = 0;
+#endif
+#endif
         if (numModesForFullRD != numModesAvailable)
         {
           CHECK(numModesForFullRD >= numModesAvailable, "Too many modes for full RD search");
-
-          const CompArea &area = pu.Y();
-
           PelBuf piOrg  = cs.getOrgBuf(area);
           PelBuf piPred = cs.getPredBuf(area);
 
@@ -546,7 +762,14 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner, c
           cu.mipFlag = false;
 
           //===== init pattern for luma prediction =====
-          initIntraPatternChType(cu, pu.Y(), true);
+          initIntraPatternChType(cu, pu.Y(),
+#if JVET_AB0149_INTRA_PRED
+                                 contextFlag, is_context_extracted,
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                                 false,
+#endif
+                                true);
           bool bSatdChecked[NUM_INTRA_MODE];
           memset(bSatdChecked, 0, sizeof(bSatdChecked));
 
@@ -558,25 +781,44 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner, c
               Distortion minSadHad = 0;
 
               // Skip checking extended Angular modes in the first round of SATD
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+              const bool isDirectionalOdd(uiMode > DC_IDX && (uiMode & 1));
+              if (isDirectionalOdd && !is_written_first_test)
+#else
               if (uiMode > DC_IDX && (uiMode & 1))
+#endif
               {
                 continue;
               }
-
+#if !JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
               bSatdChecked[uiMode] = true;
-
+#endif
               pu.intraDir[0] = modeIdx;
 
               initPredIntraParams(pu, pu.Y(), sps);
-              predIntraAng(COMPONENT_Y, piPred, pu);
+              predIntraAng(COMPONENT_Y, piPred, pu
+#if JVET_AB0149_INTRA_PRED
+                           , contextFlag
+#endif
+                           );
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+              if (!isDirectionalOdd)
+              {
+              bSatdChecked[uiMode] = true;
+#endif
               // Use the min between SAD and HAD as the cost criterion
               // SAD is scaled by 2 to align with the scaling of HAD
               minSadHad += std::min(distParamSad.distFunc(distParamSad) * 2, distParamHad.distFunc(distParamHad));
 
               // NB xFracModeBitsIntra will not affect the mode for chroma that may have already been pre-estimated.
               m_CABACEstimator->getCtx() = SubCtx( Ctx::MipFlag, ctxStartMipFlag );
+#if JVET_AB0149_INTRA_PRED
+              m_CABACEstimator->getCtx() = SubCtx(Ctx::PnnLuminanceFlag, ctxStartPnnLuminanceFlag);
+#endif
               m_CABACEstimator->getCtx() = SubCtx( Ctx::ISPMode, ctxStartIspMode );
+#if !JVET_AB0149_INTRA_PRED
               m_CABACEstimator->getCtx() = SubCtx(Ctx::IntraLumaPlanarFlag, ctxStartPlanarFlag);
+#endif
               m_CABACEstimator->getCtx() = SubCtx(Ctx::IntraLumaMpmFlag, ctxStartIntraMode);
               m_CABACEstimator->getCtx() = SubCtx( Ctx::MultiRefLineIdx, ctxStartMrlIdx );
 
@@ -590,7 +832,32 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner, c
                              CandCostList, numModesForFullRD);
               updateCandList(ModeInfo(false, false, 0, NOT_INTRA_SUBPARTITIONS, uiMode), double(minSadHad),
                              uiHadModeList, CandHadList, numHadCand);
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+              }
+              if (is_written_first_test)
+              {
+                computeSsdsSatdsLumaRegular(piOrg,piPred,uiMode,sps.getBitDepth(CHANNEL_TYPE_LUMA));
+              }
+#endif
             }
+#if JVET_AB0149_INTRA_PRED && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+            if (is_context_extracted)
+            {
+              pu.intraDir[CHANNEL_TYPE_LUMA] = PNN_IDX;
+              initPredIntraParams(pu,area,sps);
+              predIntraAng(COMPONENT_Y,piPred,pu,contextFlag);
+              error_code = computeSsdSatdMeasuresConstrastStructureLumaPnn(piOrg,piPred,sps.getBitDepth(CHANNEL_TYPE_LUMA));
+              CHECK(error_code < 0,"Error in `computeLumaSsdSatdMeasuresConstrastStructurePnn`.");
+              PelBuf sharedPredPnn(m_pSharedPredPnn[COMPONENT_Y],area);
+              CHECK(getIsAlreadyComputedPnnRd(CHANNEL_TYPE_LUMA),"The prediction of the neural network mode should not be already computed.");
+              sharedPredPnn.copyFrom(piPred);
+              setIsAlreadyComputedPnnRd(true,CHANNEL_TYPE_LUMA);
+#if JVET_AB0149_TM_INF_PNN
+              transferIdxPredictedLfnstPnnMemories(cu,COMPONENT_Y,false);
+#endif
+              transferIdxRepresentationPnnMemories(cu,false);
+            }
+#endif
             if (!sps.getUseMIP() && LFNSTSaveFlag)
             {
               // save found best modes
@@ -633,7 +900,11 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner, c
                     pu.intraDir[0] = mode;
 
                     initPredIntraParams(pu, pu.Y(), sps);
-                    predIntraAng(COMPONENT_Y, piPred, pu);
+                    predIntraAng(COMPONENT_Y, piPred, pu
+#if JVET_AB0149_INTRA_PRED
+                                 , contextFlag
+#endif
+                                 );
 
                     // Use the min between SAD and SATD as the cost criterion
                     // SAD is scaled by 2 to align with the scaling of HAD
@@ -643,8 +914,13 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner, c
                     // NB xFracModeBitsIntra will not affect the mode for chroma that may have already been
                     // pre-estimated.
                     m_CABACEstimator->getCtx() = SubCtx(Ctx::MipFlag, ctxStartMipFlag);
+#if JVET_AB0149_INTRA_PRED
+                  m_CABACEstimator->getCtx() = SubCtx(Ctx::PnnLuminanceFlag,  ctxStartPnnLuminanceFlag);
+#endif
                     m_CABACEstimator->getCtx() = SubCtx(Ctx::ISPMode, ctxStartIspMode);
+#if !JVET_AB0149_INTRA_PRED
                     m_CABACEstimator->getCtx() = SubCtx(Ctx::IntraLumaPlanarFlag, ctxStartPlanarFlag);
+#endif
                     m_CABACEstimator->getCtx() = SubCtx(Ctx::IntraLumaMpmFlag, ctxStartIntraMode);
                     m_CABACEstimator->getCtx() = SubCtx(Ctx::MultiRefLineIdx, ctxStartMrlIdx);
 
@@ -670,14 +946,25 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner, c
             pu.multiRefIdx    = 1;
             const int numMPMs = NUM_MOST_PROBABLE_MODES;
             unsigned  multiRefMPM[numMPMs];
-            PU::getIntraMPMs(pu, multiRefMPM);
+            PU::getIntraMPMs(pu, multiRefMPM
+#if JVET_AB0149_INTRA_PRED
+                             , is_shape_handled_pnn
+#endif
+                             );
             for (int mRefNum = 1; mRefNum < numOfPassesExtendRef; mRefNum++)
             {
               int multiRefIdx = MULTI_REF_LINE_IDX[mRefNum];
 
               pu.multiRefIdx = multiRefIdx;
               {
-                initIntraPatternChType(cu, pu.Y(), true);
+                initIntraPatternChType(cu, pu.Y(),
+#if JVET_AB0149_INTRA_PRED
+                                       contextFlag,false,
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                                       false,
+#endif
+                                       true);
               }
               for (int x = 1; x < numMPMs; x++)
               {
@@ -686,7 +973,11 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner, c
                   pu.intraDir[0] = mode;
                   initPredIntraParams(pu, pu.Y(), sps);
 
-                  predIntraAng(COMPONENT_Y, piPred, pu);
+                  predIntraAng(COMPONENT_Y, piPred, pu
+#if JVET_AB0149_INTRA_PRED
+                               , contextFlag
+#endif
+                               );
 
                   // Use the min between SAD and SATD as the cost criterion
                   // SAD is scaled by 2 to align with the scaling of HAD
@@ -695,8 +986,13 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner, c
 
                   // NB xFracModeBitsIntra will not affect the mode for chroma that may have already been pre-estimated.
                   m_CABACEstimator->getCtx() = SubCtx(Ctx::MipFlag, ctxStartMipFlag);
+#if JVET_AB0149_INTRA_PRED
+                  m_CABACEstimator->getCtx() = SubCtx(Ctx::PnnLuminanceFlag, ctxStartPnnLuminanceFlag);
+#endif
                   m_CABACEstimator->getCtx() = SubCtx(Ctx::ISPMode, ctxStartIspMode);
+#if !JVET_AB0149_INTRA_PRED
                   m_CABACEstimator->getCtx() = SubCtx(Ctx::IntraLumaPlanarFlag, ctxStartPlanarFlag);
+#endif
                   m_CABACEstimator->getCtx() = SubCtx(Ctx::IntraLumaMpmFlag, ctxStartIntraMode);
                   m_CABACEstimator->getCtx() = SubCtx(Ctx::MultiRefLineIdx, ctxStartMrlIdx);
 
@@ -753,7 +1049,14 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner, c
 
               double mipHadCost[MAX_NUM_MIP_MODE] = { MAX_DOUBLE };
 
-              initIntraPatternChType(cu, pu.Y());
+              initIntraPatternChType(cu, pu.Y()
+#if JVET_AB0149_INTRA_PRED
+                                     , contextFlag, false
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                                     , false
+#endif
+                                     );
               initIntraMip(pu, pu.Y());
 
               const int transpOff    = getNumModesMip(pu.Y());
@@ -773,7 +1076,9 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner, c
                   std::min(distParamSad.distFunc(distParamSad) * 2, distParamHad.distFunc(distParamHad));
 
                 m_CABACEstimator->getCtx() = SubCtx(Ctx::MipFlag, ctxStartMipFlag);
-
+#if JVET_AB0149_INTRA_PRED
+                m_CABACEstimator->getCtx() = SubCtx( Ctx::PnnLuminanceFlag,   ctxStartPnnLuminanceFlag );
+#endif
                 uint64_t fracModeBits = xFracModeBitsIntra(pu, uiMode, CHANNEL_TYPE_LUMA);
 
                 double cost            = double(minSadHad) + double(fracModeBits) * sqrtLambdaForFirstPass;
@@ -821,8 +1126,11 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner, c
 
             pu.multiRefIdx = 0;
 
-            const int numCand = PU::getIntraMPMs(pu, uiPreds);
-
+            const int numCand = PU::getIntraMPMs(pu, uiPreds
+#if JVET_AB0149_INTRA_PRED
+                                                 , is_shape_handled_pnn
+#endif
+                                                 );
             for (int j = 0; j < numCand; j++)
             {
               bool     mostProbableModeIncluded = false;
@@ -876,6 +1184,12 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner, c
         {
           numModesForFullRD = 0;
 
+          /*
+          `cu.lfnstIdx` is always equal to 0 as, at this point,
+          `cu.mtsFlag` is equal to 1.
+          */
+          CHECK(cu.lfnstIdx != 0,
+                "`cu.lfnstIdx` is expected to be equal to 0.");
           double thresholdSkipMode = 1.0 + ((cu.lfnstIdx > 0) ? 0.1 : 1.0) * (1.4 / sqrt((double) (width * height)));
 
           // Skip checking the modes with much larger R-D cost than the best mode
@@ -905,7 +1219,11 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner, c
 
       // PBINTRA fast
       if (m_pcEncCfg->getUsePbIntraFast() && !cs.slice->isIntra() && uiRdModeList.size() < numModesAvailable
-          && !cs.slice->getDisableSATDForRD() && (mtsUsageFlag != 2 || lfnstIdx > 0))
+          && !cs.slice->getDisableSATDForRD() && (mtsUsageFlag != 2 || lfnstIdx > 0)
+#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+          && !m_pcEncCfg->getAreCostsWritten()
+#endif
+          )
       {
         double   pbintraRatio = (lfnstIdx > 0) ? 1.25 : PBINTRA_RATIO;
         int      maxSize      = -1;
@@ -931,10 +1249,12 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner, c
         if (maxSize > 0)
         {
           uiRdModeList.resize(std::min<size_t>(uiRdModeList.size(), maxSize));
+          numModesForFullRD = (int)uiRdModeList.size();
           if (bestMipIdx >= 0)
           {
             if (uiRdModeList.size() <= bestMipIdx)
             {
+              numModesForFullRD++;
               uiRdModeList.push_back(bestMipMode);
             }
           }
@@ -950,14 +1270,43 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner, c
 
           //===== reset context models =====
           m_CABACEstimator->getCtx() = SubCtx(Ctx::MipFlag, ctxStartMipFlag);
+#if JVET_AB0149_INTRA_PRED
+          m_CABACEstimator->getCtx() = SubCtx( Ctx::PnnLuminanceFlag,   ctxStartPnnLuminanceFlag );
+#endif
           m_CABACEstimator->getCtx() = SubCtx(Ctx::ISPMode, ctxStartIspMode);
+#if !JVET_AB0149_INTRA_PRED
           m_CABACEstimator->getCtx() = SubCtx(Ctx::IntraLumaPlanarFlag, ctxStartPlanarFlag);
+#endif
           m_CABACEstimator->getCtx() = SubCtx(Ctx::IntraLumaMpmFlag, ctxStartIntraMode);
           m_CABACEstimator->getCtx() = SubCtx(Ctx::MultiRefLineIdx, ctxStartMrlIdx);
-
+#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN
+          isTriggeredHeuristicInter = true;
+#endif
           return false;
         }
       }
+#if JVET_AB0149_INTRA_PRED
+#if JVET_AB0149_SEARCH_PNN
+      }
+#endif
+    if (is_shape_handled_pnn)
+    {
+      numModesForFullRD++;
+      uiRdModeList.push_back(
+        ModeInfo(false,
+                 false,
+                 0,
+                 NOT_INTRA_SUBPARTITIONS,
+                 PNN_IDX)
+      );
+    }
+#if JVET_AB0149_SEARCH_PNN
+    if (!numModesForFullRD)
+    {
+      return false;
+    }
+#endif
+#endif
     }
 
     int numNonISPModes = (int)uiRdModeList.size();
@@ -969,9 +1318,11 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner, c
       m_curIspLfnstIdx = 0;
       for (int i = 0; i < maxNumRDModesISP; i++)
       {
+        numModesForFullRD++;
         uiRdModeList.push_back( ModeInfo( false, false, 0, INTRA_SUBPARTITIONS_RESERVED, 0 ) );
       }
     }
+    CHECK(numModesForFullRD != uiRdModeList.size(), "`uiRdModeList.size()` is different from its expected value.");
 
     //===== check modes (using r-d costs) =====
     ModeInfo       uiBestPUMode;
@@ -987,9 +1338,6 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner, c
     csBest->initStructData();
     csTemp->picture = cs.picture;
     csBest->picture = cs.picture;
-
-    // just to be sure
-    numModesForFullRD = ( int ) uiRdModeList.size();
     TUIntraSubPartitioner subTuPartitioner( partitioner );
     if ( testISP )
     {
@@ -1090,7 +1438,11 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner, c
         }
       }
 
-      if (!cu.ispMode && !cu.mtsFlag && !cu.lfnstIdx && !cu.bdpcmMode && !pu.multiRefIdx && !cu.mipFlag && testISP)
+      if (!cu.ispMode && !cu.mtsFlag && !cu.lfnstIdx && !cu.bdpcmMode && !pu.multiRefIdx && !cu.mipFlag && testISP
+#if JVET_AB0149_INTRA_PRED
+        && uiOrgMode.modeId != PNN_IDX
+#endif
+          )
       {
         m_regIntraRDListWithCosts.push_back( ModeInfoWithCost( cu.mipFlag, pu.mipTransposedFlag, pu.multiRefIdx, cu.ispMode, uiOrgMode.modeId, csTemp->cost ) );
       }
@@ -1107,7 +1459,15 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner, c
       {
         m_modeCostStore[lfnstIdx][mode] = tmpValidReturn ? csTemp->cost : (MAX_DOUBLE / 2.0); //(MAX_DOUBLE / 2.0) ??
       }
-
+#if JVET_AB0149_INTRA_PRED
+      if (uiOrgMode.modeId == PNN_IDX)
+      {
+#if JVET_AB0149_TM_INF_PNN
+        transferIdxPredictedLfnstPnnMemories(cu,COMPONENT_Y,true);
+#endif
+        transferIdxRepresentationPnnMemories(cu,true);
+      }
+#endif
       DTRACE(g_trace_ctx, D_INTRA_COST, "IntraCost T [x=%d,y=%d,w=%d,h=%d] %f (%d,%d,%d,%d,%d,%d) \n", cu.blocks[0].x,
              cu.blocks[0].y, (int) width, (int) height, csTemp->cost, uiOrgMode.modeId, uiOrgMode.ispMod,
              pu.multiRefIdx, cu.mipFlag, cu.lfnstIdx, cu.mtsFlag);
@@ -1121,7 +1481,15 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner, c
             sortRdModeListFirstColorSpace(uiOrgMode, csTemp->cost, cu.bdpcmMode, m_savedRdModeFirstColorSpace[m_savedRdModeIdx], m_savedRdCostFirstColorSpace[m_savedRdModeIdx], m_savedBDPCMModeFirstColorSpace[m_savedRdModeIdx], m_numSavedRdModeFirstColorSpace[m_savedRdModeIdx]);
           }
         }
-        // check r-d cost
+#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+        if (m_pcEncCfg->getAreCostsWritten())
+        {
+          if (uiOrgMode.modeId == PNN_IDX && cu.lfnstIdx)
+          {
+            m_arrayCostsLfnstPnn[cu.lfnstIdx - 1][cu.idxLfnstPnn] = csTemp->cost;
+          }
+        }
+#endif
         if( csTemp->cost < csBest->cost )
         {
           std::swap( csTemp, csBest );
@@ -1154,6 +1522,10 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner, c
       }
 
       csTemp->releaseIntermediateData();
+#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+      if (!m_pcEncCfg->getAreCostsWritten())
+      {
+#endif
       if( m_pcEncCfg->getFastLocalDualTreeMode() )
       {
         if( cu.isConsIntra() && !cu.slice->isIntra() && csBest->cost != MAX_DOUBLE && costInterCU != COST_UNKNOWN && mode >= 0 )
@@ -1172,6 +1544,9 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner, c
           }
         }
       }
+#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+      }
+#endif
       if (sps.getUseColorTrans() && !CS::isDualITree(cs))
       {
         if ((m_pcEncCfg->getRGBFormatFlag() && !cu.colorTransform) && csBest->cost != MAX_DOUBLE && bestCS->cost != MAX_DOUBLE && mode >= 0)
@@ -1220,7 +1595,55 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner, c
   return validReturn;
 }
 
-void IntraSearch::estIntraPredChromaQT( CodingUnit &cu, Partitioner &partitioner, const double maxCostAllowed )
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+template<typename T, typename U, std::size_t SIZE>
+void insert_pair_index_cost(std::array<std::pair<T, U>, SIZE>& array_pairs_index_cost,const std::pair<T, U>& pair_index_cost)
+{
+    std::size_t shift = 0;
+    while (shift < SIZE && pair_index_cost.second < array_pairs_index_cost[SIZE - 1 - shift].second)
+    {
+        shift++;
+    }
+    if (shift)
+    {
+        for (int i = 1; i < shift; i++)
+        {
+            array_pairs_index_cost[SIZE - i] = array_pairs_index_cost[SIZE - 1 - i];
+        }
+        array_pairs_index_cost[SIZE - shift] = pair_index_cost;
+    }
+}
+
+void IntraSearch::computeSsdsSatdsLumaRegular(const PelBuf& piOrg,const PelBuf& piPred,const uint32_t& uiMode,const int& bitDepth)
+{
+  std::pair<int8_t, uint64_t> pairIndexCost(uiMode, MAX_UINT64);
+  pairIndexCost.second = m_pcRdCost->getDistPart(piOrg,piPred,bitDepth,COMPONENT_Y,DF_SSE);
+  insert_pair_index_cost(m_arrayPairsIdxSsdLumaRegular,pairIndexCost);
+  pairIndexCost.second = m_pcRdCost->getDistPart(piOrg,piPred,bitDepth,COMPONENT_Y,DF_HAD);
+  insert_pair_index_cost(m_arrayPairsIdxSatdLumaRegular,pairIndexCost);
+}
+
+#if JVET_AB0149_INTRA_PRED
+int IntraSearch::computeSsdSatdMeasuresConstrastStructureLumaPnn(const PelBuf& piOrg,const PelBuf& piPred,const int& bitDepth)
+{
+  m_ssdLumaPnn = m_pcRdCost->getDistPart(piOrg,piPred,bitDepth,COMPONENT_Y,DF_SSE);
+  m_satdLumaPnn = m_pcRdCost->getDistPart(piOrg,piPred,bitDepth,COMPONENT_Y,DF_HAD);
+  const int error_code = compare_contrast_structure_globally(piOrg.buf,piPred.buf,piOrg.height,piOrg.width,piOrg.stride,piPred.stride,(1 << bitDepth) - 1,&m_arrayMeasuresLumaPnn[0]);
+  if (error_code < 0)
+  {
+    return -1;
+  }
+  return 0;
+}
+#endif
+#endif
+
+#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN
+bool
+#else
+void
+#endif
+IntraSearch::estIntraPredChromaQT( CodingUnit &cu, Partitioner &partitioner, const double maxCostAllowed )
 {
   const ChromaFormat format   = cu.chromaFormat;
   const uint32_t    numberValidComponents = getNumberValidComponents(format);
@@ -1235,17 +1658,33 @@ void IntraSearch::estIntraPredChromaQT( CodingUnit &cu, Partitioner &partitioner
   CHECK( cu.ispMode && bestCostSoFar < 0, "bestCostSoFar must be positive!" );
 
   auto &pu = *cu.firstPU;
-
+#if JVET_AB0149_INTRA_PRED
+  const bool is_shape_handled_pnn = decideShapeHandledPnn(pu.Cb().height, pu.Cb().width);
+  const bool is_dm_pnn(
+    getIntraDirLumaSubstitutePnn(PU::getCoLocatedIntraLumaMode(pu), pu.Cb().height, pu.Cb().width) == PNN_IDX
+  );
+#if JVET_AB0149_SEARCH_PNN
+  if (cu.isSepTree() && cu.idxLfnstPnn)
   {
+    if (!is_shape_handled_pnn) {
+      return false;
+    }
+  }
+#endif
+#endif
+  {
+    double dCost = MAX_DOUBLE;
+    double dBestCost = MAX_DOUBLE;
     uint32_t       uiBestMode = 0;
     Distortion uiBestDist = 0;
-    double     dBestCost = MAX_DOUBLE;
     int32_t bestBDPCMMode = 0;
 
     //----- init mode list ----
     {
-      int32_t  uiMinMode = 0;
-      int32_t  uiMaxMode = NUM_CHROMA_MODE;
+      
+      // `const` are added for safety.
+      const int32_t  uiMinMode = 0;
+      const int32_t  uiMaxMode = NUM_CHROMA_MODE;
       //----- check chroma modes -----
       uint32_t chromaCandModes[ NUM_CHROMA_MODE ];
       PU::getIntraChromaCandModes( pu, chromaCandModes );
@@ -1305,7 +1744,21 @@ void IntraSearch::estIntraPredChromaQT( CodingUnit &cu, Partitioner &partitioner
       {
         saveCS.clearCUs();
       }
+#if JVET_AB0149_INTRA_PRED
       // SATD pre-selecting.
+      if (!cu.isSepTree() || !m_isModeIsEnableUpdated)
+      {
+#else
+      bool modeIsEnable[NUM_INTRA_MODE + 1];
+#endif
+      for (int i = 0; i < NUM_INTRA_MODE + 1; i++)
+      {
+#if JVET_AB0149_INTRA_PRED
+        m_modeIsEnable[i] = true;
+#else
+        modeIsEnable[i] = true;
+#endif
+      }
       int satdModeList[NUM_CHROMA_MODE];
       int64_t satdSortedCost[NUM_CHROMA_MODE];
       for (int i = 0; i < NUM_CHROMA_MODE; i++)
@@ -1313,17 +1766,29 @@ void IntraSearch::estIntraPredChromaQT( CodingUnit &cu, Partitioner &partitioner
         satdSortedCost[i] = 0; // for the mode not pre-select by SATD, do RDO by default, so set the initial value 0.
         satdModeList[i] = 0;
       }
-      bool modeIsEnable[NUM_INTRA_MODE + 1]; // use intra mode idx to check whether enable
-      for (int i = 0; i < NUM_INTRA_MODE + 1; i++)
-      {
-        modeIsEnable[i] = 1;
-      }
       DistParam distParamSad;
       DistParam distParamSatd;
       pu.intraDir[1] = MDLM_L_IDX; // temporary assigned, just to indicate this is a MDLM mode. for luma down-sampling operation.
-
-      initIntraPatternChType(cu, pu.Cb());
-      initIntraPatternChType(cu, pu.Cr());
+#if JVET_AB0149_INTRA_PRED
+      bool contextFlagCb = false;
+      bool contextFlagCr = false;
+#endif
+      initIntraPatternChType(cu, pu.Cb()
+#if JVET_AB0149_INTRA_PRED
+                             , contextFlagCb, false
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                             , false
+#endif
+                             );
+      initIntraPatternChType(cu, pu.Cr()
+#if JVET_AB0149_INTRA_PRED
+                             , contextFlagCr, false
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                             , false
+#endif
+                             );
       xGetLumaRecPixels(pu, pu.Cb());
 
       for (int idx = uiMinMode; idx <= uiMaxMode - 1; idx++)
@@ -1361,7 +1826,11 @@ void IntraSearch::estIntraPredChromaQT( CodingUnit &cu, Partitioner &partitioner
         else
         {
           initPredIntraParams(pu, pu.Cb(), *pu.cs->sps);
-          predIntraAng(COMPONENT_Cb, predCb, pu);
+          predIntraAng(COMPONENT_Cb, predCb, pu
+#if JVET_AB0149_INTRA_PRED
+                       , contextFlagCb
+#endif
+                       );
         }
         sadCb = distParamSad.distFunc(distParamSad) * 2;
         satdCb = distParamSatd.distFunc(distParamSatd);
@@ -1380,7 +1849,11 @@ void IntraSearch::estIntraPredChromaQT( CodingUnit &cu, Partitioner &partitioner
         else
         {
           initPredIntraParams(pu, pu.Cr(), *pu.cs->sps);
-          predIntraAng(COMPONENT_Cr, predCr, pu);
+          predIntraAng(COMPONENT_Cr, predCr, pu
+#if JVET_AB0149_INTRA_PRED
+                       , contextFlagCr
+#endif
+                       );
         }
         sadCr = distParamSad.distFunc(distParamSad) * 2;
         satdCr = distParamSatd.distFunc(distParamSatd);
@@ -1407,47 +1880,110 @@ void IntraSearch::estIntraPredChromaQT( CodingUnit &cu, Partitioner &partitioner
           }
         }
       }
-      int reducedModeNumber = 2; // reduce the number of chroma modes
-      for (int i = 0; i < reducedModeNumber; i++)
+#if JVET_AB0149_INTRA_PRED
+      std::vector<uint32_t> vector_indices;
+      const int error_code = collect_indices_non_zeros(satdSortedCost,NUM_CHROMA_MODE,vector_indices);
+      CHECK(error_code < 0, "Error in `collect_indices_non_zeros`.");
+      if (vector_indices.empty())
       {
-        modeIsEnable[satdModeList[uiMaxMode - 1 - i]] = 0; // disable the last reducedModeNumber modes
+        m_modeIsEnable[chromaCandModes[1]] = false;m_modeIsEnable[chromaCandModes[2]] = false;
       }
+      else if (vector_indices.size() == 1)
+      {
+        CHECK(vector_indices.at(0) != NUM_CHROMA_MODE - 1,"The index in `satdSortedCost` of the unique chrominance candidate intra prediction mode with non-zero SATD cost is not equal to `NUM_CHROMA_MODE - 1`.");
+        m_modeIsEnable[satdModeList[NUM_CHROMA_MODE - 1]] = false;
+        if (satdModeList[NUM_CHROMA_MODE - 1] == chromaCandModes[1])
+        {
+          m_modeIsEnable[chromaCandModes[2]] = false;
+        }
+        else
+        {
+           m_modeIsEnable[chromaCandModes[1]] = false;
+        }
+      }
+      else
+      {
+#endif
+        for (int i = 0; i < 2; i++)
+        {
+#if JVET_AB0149_INTRA_PRED
+          m_modeIsEnable[satdModeList[NUM_CHROMA_MODE - 1 - i]] = false;
+#else
+          modeIsEnable[satdModeList[NUM_CHROMA_MODE - 1 - i]] = false;
+#endif
+        }
+#if JVET_AB0149_INTRA_PRED
+      }
+      m_isModeIsEnableUpdated = true;
+      }
+      CHECK(!m_isModeIsEnableUpdated,"For the current call to `EncCu::xCheckRDCostIntra`, the fast search in chrominance was not run before starting the rate-distortion tests in chrominance.");
+      CHECK(!m_modeIsEnable[PLANAR_IDX] || !m_modeIsEnable[LM_CHROMA_IDX] || !m_modeIsEnable[DM_CHROMA_IDX],"PLANAR or LM or DM is rejected during the fast search in chrominance.");
+#endif
+      int32_t numModesForFullRD(NUM_CHROMA_MODE);
+#if JVET_AB0149_INTRA_PRED
+      if (is_shape_handled_pnn && !is_dm_pnn)
+      {
+        numModesForFullRD++;
+      }
+#endif
 
       // save the dist
       Distortion baseDist = cs.dist;
       bool testBDPCM = true;
       testBDPCM = testBDPCM && CU::bdpcmAllowed(cu, COMPONENT_Cb) && cu.ispMode == 0 && cu.mtsFlag == 0 && cu.lfnstIdx == 0;
-      for (int32_t uiMode = uiMinMode - (2 * int(testBDPCM)); uiMode < uiMaxMode; uiMode++)
+      for (int32_t uiMode = uiMinMode - (2 * int(testBDPCM)); uiMode < numModesForFullRD; uiMode++)
       {
-        int chromaIntraMode;
-
+        int chromaIntraMode(
+#if JVET_AB0149_INTRA_PRED
+                            uiMode == NUM_CHROMA_MODE ? PNN_IDX : chromaCandModes[uiMode]
+#else
+                            chromaCandModes[uiMode]
+#endif
+                            );
+        pu.intraDir[CHANNEL_TYPE_CHROMA] = chromaIntraMode;
+#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN
+        if (cu.isSepTree()&& cu.idxLfnstPnn && PU::getFinalIntraMode(pu, CHANNEL_TYPE_CHROMA) != PNN_IDX)
+        {
+          continue;
+        }
+#endif
         if (uiMode < 0)
         {
             cu.bdpcmModeChroma = -uiMode;
             chromaIntraMode = cu.bdpcmModeChroma == 2 ? chromaCandModes[1] : chromaCandModes[2];
+          
+          // As `chromaIntraMode` is modified, `pu.intraDir[CHANNEL_TYPE_CHROMA]` is updated.
+          pu.intraDir[CHANNEL_TYPE_CHROMA] = chromaIntraMode;
         }
         else
         {
-          chromaIntraMode = chromaCandModes[uiMode];
-
           cu.bdpcmModeChroma = 0;
+#if JVET_AB0149_INTRA_PRED
+          if (chromaIntraMode != PNN_IDX)
+          {
+#endif
           if( PU::isLMCMode( chromaIntraMode ) && ! PU::isLMCModeEnabled( pu, chromaIntraMode ) )
           {
             continue;
           }
-          if (!modeIsEnable[chromaIntraMode] && PU::isLMCModeEnabled(pu, chromaIntraMode)) // when CCLM is disable, then MDLM is disable. not use satd checking
+          if (PU::isLMCModeEnabled(pu, chromaIntraMode)
+#if JVET_AB0149_INTRA_PRED
+              && !m_modeIsEnable[chromaIntraMode]
+#else
+              && !modeIsEnable[chromaIntraMode]
+#endif
+              )
           {
             continue;
           }
+#if JVET_AB0149_INTRA_PRED
+          }
+#endif
         }
         cs.setDecomp( pu.Cb(), false );
         cs.dist = baseDist;
         //----- restore context models -----
         m_CABACEstimator->getCtx() = ctxStart;
-
-        //----- chroma coding -----
-        pu.intraDir[1] = chromaIntraMode;
-
         xRecurIntraChromaCodingQT( cs, partitioner, bestCostSoFar, ispType );
         if( lumaUsesISP && cs.dist == MAX_UINT )
         {
@@ -1458,10 +1994,18 @@ void IntraSearch::estIntraPredChromaQT( CodingUnit &cu, Partitioner &partitioner
         {
           m_CABACEstimator->getCtx() = ctxStart;
         }
-
-        uint64_t fracBits   = xGetIntraFracBitsQT( cs, partitioner, false, true, -1, ispType );
+#if JVET_AB0149_INTRA_PRED
+        CUCtx cuCtx;
+        cuCtx.isDQPCoded = true;
+        cuCtx.isChromaQpAdjCoded = true;
+#endif
+        uint64_t fracBits   = xGetIntraFracBitsQT( cs, partitioner, false, true, -1, ispType
+#if JVET_AB0149_INTRA_PRED
+                                                  , &cuCtx
+#endif
+                                                  );
         Distortion uiDist = cs.dist;
-        double    dCost   = m_pcRdCost->calcRdCost( fracBits, uiDist - baseDist );
+        dCost   = m_pcRdCost->calcRdCost( fracBits, uiDist - baseDist );
 
         //----- compare -----
         if( dCost < dBestCost )
@@ -1528,6 +2072,9 @@ void IntraSearch::estIntraPredChromaQT( CodingUnit &cu, Partitioner &partitioner
   {
     cu.ispMode = 0;
   }
+#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN
+  return true;
+#endif
 }
 
 
@@ -2908,7 +3455,11 @@ void IntraSearch::xEncCoeffQT( CodingStructure &cs, Partitioner &partitioner, co
         }
         else
         {
-          m_CABACEstimator->residual_coding(currTU, compID);
+          m_CABACEstimator->residual_coding(currTU, compID
+#if JVET_AB0149_INTRA_PRED
+                                            , cuCtx
+#endif
+                                            );
         }
       }
     }
@@ -2928,12 +3479,29 @@ uint64_t IntraSearch::xGetIntraFracBitsQT( CodingStructure &cs, Partitioner &par
   }
   if( bChroma )
   {
-    xEncCoeffQT( cs, partitioner, COMPONENT_Cb, subTuIdx, ispType );
-    xEncCoeffQT( cs, partitioner, COMPONENT_Cr, subTuIdx, ispType );
+    xEncCoeffQT( cs, partitioner, COMPONENT_Cb, subTuIdx, ispType
+#if JVET_AB0149_INTRA_PRED
+                , cuCtx
+#endif
+                );
+    xEncCoeffQT( cs, partitioner, COMPONENT_Cr, subTuIdx, ispType
+#if JVET_AB0149_INTRA_PRED
+                , cuCtx
+#endif
+                );
   }
 
   CodingUnit& cu = *cs.getCU(partitioner.chType);
-  if ( cuCtx && bLuma && cu.isSepTree() && ( !cu.ispMode || ( cu.lfnstIdx && subTuIdx == 0 ) || ( !cu.lfnstIdx && subTuIdx == m_ispTestedModes[cu.lfnstIdx].numTotalParts[cu.ispMode - 1] - 1 ) ) )
+  
+  // In 4:0:0, for a I-slice, `cu.isSepTree()` returns false.
+  if (cuCtx
+#if JVET_AB0149_INTRA_PRED
+      && (cs.slice->isIntra() || cu.isSepTree())
+#else
+      && bLuma
+      && cu.isSepTree()
+#endif
+      && (!cu.ispMode || (cu.lfnstIdx && subTuIdx == 0) || (!cu.lfnstIdx && subTuIdx == m_ispTestedModes[cu.lfnstIdx].numTotalParts[cu.ispMode - 1] - 1)))
   {
     m_CABACEstimator->residual_lfnst_mode(cu, *cuCtx);
   }
@@ -3051,8 +3619,24 @@ void IntraSearch::xIntraCodingTUBlock(TransformUnit &tu, const ComponentID &comp
   if (compID == COMPONENT_Y)
   {
     PelBuf sharedPredTS( m_pSharedPredTransformSkip[compID], area );
+#if JVET_AB0149_INTRA_PRED
+    int default0Save1Load2Switch(default0Save1Load2);
+    PelBuf& sharedPredSwitch(sharedPredTS);
+    PelBuf sharedPredPnn(m_pSharedPredPnn[compID],area);
+    const bool is_context_extracted = uiChFinalMode == PNN_IDX;
+    if (is_context_extracted)
+    {
+      default0Save1Load2Switch = getIsAlreadyComputedPnnRd(CHANNEL_TYPE_LUMA) ? 2 : 1;
+      sharedPredSwitch = sharedPredPnn;
+      setIsAlreadyComputedPnnRd(true, CHANNEL_TYPE_LUMA);
+    }
+    if (default0Save1Load2Switch != 2)
+    {
+      bool contextFlag(false);
+#else
     if( default0Save1Load2 != 2 )
     {
+#endif
       bool predRegDiffFromTB = CU::isPredRegDiffFromTB(*tu.cu, compID);
       bool firstTBInPredReg = CU::isFirstTBInPredReg(*tu.cu, compID, area);
       CompArea areaPredReg(COMPONENT_Y, tu.chromaFormat, area);
@@ -3063,17 +3647,32 @@ void IntraSearch::xIntraCodingTUBlock(TransformUnit &tu, const ComponentID &comp
           if (firstTBInPredReg)
           {
             CU::adjustPredArea(areaPredReg);
-            initIntraPatternChTypeISP(*tu.cu, areaPredReg, piReco);
+            initIntraPatternChTypeISP(*tu.cu, areaPredReg, piReco
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                                      , false
+#endif
+                                      );
           }
         }
         else
         {
-          initIntraPatternChTypeISP(*tu.cu, area, piReco);
+          initIntraPatternChTypeISP(*tu.cu, area, piReco
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                                    , false
+#endif
+                                    );
         }
       }
       else
       {
-        initIntraPatternChType(*tu.cu, area);
+        initIntraPatternChType(*tu.cu, area
+#if JVET_AB0149_INTRA_PRED
+                               , contextFlag, is_context_extracted
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                               , false
+#endif
+                               );
       }
 
       //===== get prediction signal =====
@@ -3096,17 +3695,48 @@ void IntraSearch::xIntraCodingTUBlock(TransformUnit &tu, const ComponentID &comp
             if (firstTBInPredReg)
             {
               PelBuf piPredReg = cs.getPredBuf(areaPredReg);
-              predIntraAng(compID, piPredReg, pu);
+              predIntraAng(compID, piPredReg, pu
+#if JVET_AB0149_INTRA_PRED
+                           , contextFlag
+#endif
+                           );
             }
           }
           else
           {
-            predIntraAng(compID, piPred, pu);
+            predIntraAng(compID, piPred, pu
+#if JVET_AB0149_INTRA_PRED
+                         , contextFlag
+#endif
+                         );
           }
         }
       }
-
-      // save prediction
+#if JVET_AB0149_INTRA_PRED
+      if (default0Save1Load2Switch == 1)
+      {
+        sharedPredSwitch.copyFrom(piPred);
+        if (is_context_extracted)
+        {
+#if JVET_AB0149_TM_INF_PNN
+          transferIdxPredictedLfnstPnnMemories(*tu.cu,compID,false);
+#endif
+          transferIdxRepresentationPnnMemories(*tu.cu, false);
+        }
+      }
+    }
+    else
+    {
+      piPred.copyFrom(sharedPredSwitch);
+      if (is_context_extracted)
+      {
+#if JVET_AB0149_TM_INF_PNN
+        transferIdxPredictedLfnstPnnMemories(*tu.cu,compID,true);
+#endif
+        transferIdxRepresentationPnnMemories(*tu.cu, true);
+      }
+    }
+#else
       if( default0Save1Load2 == 1 )
       {
         sharedPredTS.copyFrom( piPred );
@@ -3117,6 +3747,7 @@ void IntraSearch::xIntraCodingTUBlock(TransformUnit &tu, const ComponentID &comp
       // load prediction
       piPred.copyFrom( sharedPredTS );
     }
+#endif
   }
 
 
@@ -3192,12 +3823,20 @@ void IntraSearch::xIntraCodingTUBlock(TransformUnit &tu, const ComponentID &comp
   {
     if (trModes)
     {
-      m_pcTrQuant->transformNxN(tu, compID, cQP, trModes, m_pcEncCfg->getMTSIntraMaxCand());
+      m_pcTrQuant->transformNxN(tu, compID, cQP, trModes, m_pcEncCfg->getMTSIntraMaxCand()
+#if JVET_AB0149_INTRA_PRED
+                                , uiChFinalMode == PNN_IDX
+#endif
+                                );
       tu.mtsIdx[compID] = trModes->at(0).first;
     }
     if (!(m_pcEncCfg->getCostMode() == COST_LOSSLESS_CODING && slice.isLossless() && tu.mtsIdx[compID] == 0) || tu.cu->bdpcmMode != 0)
     {
-      m_pcTrQuant->transformNxN(tu, compID, cQP, uiAbsSum, m_CABACEstimator->getCtx(), loadTr);
+      m_pcTrQuant->transformNxN(tu, compID, cQP, uiAbsSum, m_CABACEstimator->getCtx()
+#if JVET_AB0149_INTRA_PRED
+                                , uiChFinalMode == PNN_IDX && tu.mtsIdx[compID] == MTS_DCT2_DCT2
+#endif
+                                , loadTr);
     }
 
     DTRACE(g_trace_ctx, D_TU_ABS_SUM, "%d: comp=%d, abssum=%d\n", DTRACE_GET_COUNTER(g_trace_ctx, D_TU_ABS_SUM), compID,
@@ -3241,10 +3880,16 @@ void IntraSearch::xIntraCodingTUBlock(TransformUnit &tu, const ComponentID &comp
     }
     PelBuf& codeResi = ( codeCompId == COMPONENT_Cr ? crResi : piResi );
     uiAbsSum = 0;
-
+#if JVET_AB0149_INTRA_PRED
+    const bool isNotSepTreeIspLfnst = !(tu.cu)->isSepTree() && (tu.cu)->ispMode && (tu.cu)->lfnstIdx;
+#endif
     if (trModes)
     {
-      m_pcTrQuant->transformNxN(tu, codeCompId, qpCbCr, trModes, m_pcEncCfg->getMTSIntraMaxCand());
+      m_pcTrQuant->transformNxN(tu, codeCompId, qpCbCr, trModes, m_pcEncCfg->getMTSIntraMaxCand()
+#if JVET_AB0149_INTRA_PRED
+                                , uiChFinalMode == PNN_IDX && !tu.jointCbCr && !isNotSepTreeIspLfnst
+#endif
+                                );
       tu.mtsIdx[codeCompId] = trModes->at(0).first;
       if (tu.jointCbCr)
       {
@@ -3254,7 +3899,11 @@ void IntraSearch::xIntraCodingTUBlock(TransformUnit &tu, const ComponentID &comp
     // encoder bugfix: Set loadTr to aovid redundant transform process
     if (!(m_pcEncCfg->getCostMode() == COST_LOSSLESS_CODING && slice.isLossless() && tu.mtsIdx[compID] == 0) || tu.cu->bdpcmModeChroma != 0)
     {
-        m_pcTrQuant->transformNxN(tu, codeCompId, qpCbCr, uiAbsSum, m_CABACEstimator->getCtx(), loadTr);
+        m_pcTrQuant->transformNxN(tu, codeCompId, qpCbCr, uiAbsSum, m_CABACEstimator->getCtx()
+#if JVET_AB0149_INTRA_PRED
+                                  , uiChFinalMode == PNN_IDX && tu.mtsIdx[compID] == MTS_DCT2_DCT2 && !tu.jointCbCr && !isNotSepTreeIspLfnst
+#endif
+                                  , loadTr);
     }
     if ((m_pcEncCfg->getCostMode() == COST_LOSSLESS_CODING && slice.isLossless() && tu.mtsIdx[compID] == 0) && 0 == tu.cu->bdpcmModeChroma)
     {
@@ -3414,12 +4063,20 @@ void IntraSearch::xIntraCodingACTTUBlock(TransformUnit &tu, const ComponentID &c
 
     if (trModes)
     {
-      m_pcTrQuant->transformNxN(tu, compID, cQP, trModes, m_pcEncCfg->getMTSIntraMaxCand());
+      m_pcTrQuant->transformNxN(tu, compID, cQP, trModes, m_pcEncCfg->getMTSIntraMaxCand()
+#if JVET_AB0149_INTRA_PRED
+                                , false
+#endif
+                                );
       tu.mtsIdx[compID] = trModes->at(0).first;
     }
     if (!(m_pcEncCfg->getCostMode() == COST_LOSSLESS_CODING && slice.isLossless() && tu.mtsIdx[compID] == 0) || tu.cu->bdpcmMode != 0)
     {
-      m_pcTrQuant->transformNxN(tu, compID, cQP, uiAbsSum, m_CABACEstimator->getCtx(), loadTr);
+      m_pcTrQuant->transformNxN(tu, compID, cQP, uiAbsSum, m_CABACEstimator->getCtx()
+#if JVET_AB0149_INTRA_PRED
+                                , false
+#endif
+                                , loadTr);
     }
     if ((m_pcEncCfg->getCostMode() == COST_LOSSLESS_CODING && slice.isLossless() && tu.mtsIdx[compID] == 0) && tu.cu->bdpcmMode == 0)
     {
@@ -3454,7 +4111,11 @@ void IntraSearch::xIntraCodingACTTUBlock(TransformUnit &tu, const ComponentID &c
     uiAbsSum = 0;
     if (trModes)
     {
-      m_pcTrQuant->transformNxN(tu, codeCompId, qpCbCr, trModes, m_pcEncCfg->getMTSIntraMaxCand());
+      m_pcTrQuant->transformNxN(tu, codeCompId, qpCbCr, trModes, m_pcEncCfg->getMTSIntraMaxCand()
+#if JVET_AB0149_INTRA_PRED
+                                , false
+#endif
+                                );
       tu.mtsIdx[codeCompId] = trModes->at(0).first;
       if (tu.jointCbCr)
       {
@@ -3463,7 +4124,11 @@ void IntraSearch::xIntraCodingACTTUBlock(TransformUnit &tu, const ComponentID &c
     }
     if (!(m_pcEncCfg->getCostMode() == COST_LOSSLESS_CODING && slice.isLossless() && tu.mtsIdx[codeCompId] == 0) || tu.cu->bdpcmModeChroma != 0)
     {
-      m_pcTrQuant->transformNxN(tu, codeCompId, qpCbCr, uiAbsSum, m_CABACEstimator->getCtx(), loadTr);
+      m_pcTrQuant->transformNxN(tu, codeCompId, qpCbCr, uiAbsSum, m_CABACEstimator->getCtx()
+#if JVET_AB0149_INTRA_PRED
+                                , false
+#endif
+                                , loadTr);
     }
     if (uiAbsSum > 0)
     {
@@ -4201,8 +4866,17 @@ bool IntraSearch::xRecurIntraCodingACTQT(CodingStructure &cs, Partitioner &parti
       PelBuf         piOrg = orgBuf.bufs[compID];
       PelBuf         piPred = predBuf.bufs[compID];
       PelBuf         piResi = resiBuf.bufs[compID];
-
-      initIntraPatternChType(*tu.cu, area);
+#if JVET_AB0149_INTRA_PRED
+      bool contextFlag = false;
+#endif
+      initIntraPatternChType(*tu.cu, area
+#if JVET_AB0149_INTRA_PRED
+                             , contextFlag, false
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                             , false
+#endif
+                             );
       if (PU::isMIP(pu, chType))
       {
         initIntraMip(pu, area);
@@ -4210,7 +4884,11 @@ bool IntraSearch::xRecurIntraCodingACTQT(CodingStructure &cs, Partitioner &parti
       }
       else
       {
-        predIntraAng(compID, piPred, pu);
+        predIntraAng(compID, piPred, pu
+#if JVET_AB0149_INTRA_PRED
+                     , contextFlag
+#endif
+                     );
       }
 
       piResi.copyFrom(piOrg);
@@ -4992,29 +5670,94 @@ ChromaCbfs IntraSearch::xRecurIntraChromaCodingQT( CodingStructure &cs, Partitio
 
     PelBuf piPredCb = cs.getPredBuf(cbArea);
     PelBuf piPredCr = cs.getPredBuf(crArea);
-
-    initIntraPatternChType( *currTU.cu, cbArea);
-    initIntraPatternChType( *currTU.cu, crArea);
-
+#if JVET_AB0149_INTRA_PRED
+    const bool is_context_extracted = predMode == PNN_IDX;
+    bool contextFlagCb = false, contextFlagCr = false;
+    PelBuf sharedPredPnnCb(m_pSharedPredPnn[COMPONENT_Cb],cbArea);
+    PelBuf sharedPredPnnCr(m_pSharedPredPnn[COMPONENT_Cr],crArea);
+    int default0Save1Load2Switch = 0;
+    if (is_context_extracted)
+    {
+      default0Save1Load2Switch = getIsAlreadyComputedPnnRd(CHANNEL_TYPE_CHROMA) ? 2 : 1;
+      setIsAlreadyComputedPnnRd(true, CHANNEL_TYPE_CHROMA);
+    }
+    if (default0Save1Load2Switch != 2)
+    {
+#endif
+      initIntraPatternChType(*currTU.cu,
+                             cbArea
+#if JVET_AB0149_INTRA_PRED
+                             , contextFlagCb, is_context_extracted
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                             , false
+#endif
+                             );
     if( PU::isLMCMode( predMode ) )
     {
-      xGetLumaRecPixels( pu, cbArea );
-      predIntraChromaLM( COMPONENT_Cb, piPredCb, pu, cbArea, predMode );
-      predIntraChromaLM( COMPONENT_Cr, piPredCr, pu, crArea, predMode );
+        xGetLumaRecPixels(pu, cbArea);
+        predIntraChromaLM(COMPONENT_Cb, piPredCb, pu, cbArea, predMode);
     }
     else if (PU::isMIP(pu, CHANNEL_TYPE_CHROMA))
     {
-      initIntraMip(pu, cbArea);
-      predIntraMip(COMPONENT_Cb, piPredCb, pu);
-
-      initIntraMip(pu, crArea);
-      predIntraMip(COMPONENT_Cr, piPredCr, pu);
+        initIntraMip(pu, cbArea);
+        predIntraMip(COMPONENT_Cb, piPredCb, pu);
+      }
+      else
+      {
+        predIntraAng(COMPONENT_Cb,
+                     piPredCb,
+                     pu
+#if JVET_AB0149_INTRA_PRED
+                     , contextFlagCb
+#endif
+                     );
+      }
+      initIntraPatternChType(*currTU.cu,
+                             crArea
+#if JVET_AB0149_INTRA_PRED
+                             , contextFlagCr, is_context_extracted
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                             , false
+#endif
+                             );
+      if (PU::isLMCMode(predMode))
+      {
+        predIntraChromaLM(COMPONENT_Cr, piPredCr, pu, crArea, predMode);
+      }
+      else if (PU::isMIP(pu, CHANNEL_TYPE_CHROMA))
+      {
+        initIntraMip(pu, crArea);
+        predIntraMip(COMPONENT_Cr, piPredCr, pu);
+      }
+      else
+      {
+        predIntraAng(COMPONENT_Cr,
+                     piPredCr,
+                     pu
+#if JVET_AB0149_INTRA_PRED
+                     , contextFlagCr
+#endif
+                     );
+      }
+#if JVET_AB0149_INTRA_PRED
+      if (default0Save1Load2Switch == 1)
+      {
+        sharedPredPnnCb.copyFrom(piPredCb);sharedPredPnnCr.copyFrom(piPredCr);
+#if JVET_AB0149_TM_INF_PNN
+        transferIdxPredictedLfnstPnnMemories(*currTU.cu,COMPONENT_Cb,false);transferIdxPredictedLfnstPnnMemories(*currTU.cu,COMPONENT_Cr,false);
+#endif
+      }
     }
     else
     {
-      predIntraAng( COMPONENT_Cb, piPredCb, pu);
-      predIntraAng( COMPONENT_Cr, piPredCr, pu);
+      piPredCb.copyFrom(sharedPredPnnCb);piPredCr.copyFrom(sharedPredPnnCr);
+#if JVET_AB0149_TM_INF_PNN
+      transferIdxPredictedLfnstPnnMemories(*currTU.cu,COMPONENT_Cb,true);transferIdxPredictedLfnstPnnMemories(*currTU.cu,COMPONENT_Cr,true);
+#endif
     }
+#endif
 
     // determination of chroma residuals including reshaping and cross-component prediction
     //----- get chroma residuals -----

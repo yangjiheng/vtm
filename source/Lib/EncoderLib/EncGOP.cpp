@@ -2910,10 +2910,31 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
           clipMv = clipMvInPic;
           m_pcEncLib->getInterSearch()->setClipMvInSubPic(false);
         }
-
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+        const std::string pathToFileLOriginal = m_pcEncLib->getPathToFileLOriginal();
+        if (!pathToFileLOriginal.empty() && pcSlice->getPOC() == 0)
+        {
+          m_fileLOriginal.open(pathToFileLOriginal,true,m_pcEncLib->getBitDepth(),m_pcEncLib->getBitDepth(),m_pcEncLib->getBitDepth());
+          const Window& conf = pcPic->getConformanceWindow();
+          m_fileLOriginal.write(pcPic->getOrigBuf(COMPONENT_Y).width,pcPic->getOrigBuf(COMPONENT_Y).height,pcPic->getOrigBuf(),IPCOLOURSPACE_UNCHANGED,false,conf.getWindowLeftOffset()*SPS::getWinUnitX(pcPic->cs->sps->getChromaFormatIdc()),conf.getWindowRightOffset()*SPS::getWinUnitX(pcPic->cs->sps->getChromaFormatIdc()),conf.getWindowTopOffset()*SPS::getWinUnitY(pcPic->cs->sps->getChromaFormatIdc()),conf.getWindowBottomOffset()*SPS::getWinUnitY(pcPic->cs->sps->getChromaFormatIdc()),NUM_CHROMA_FORMAT,false);
+          m_fileLOriginal.close();
+        }
+#endif
         m_pcSliceEncoder->precompressSlice( pcPic );
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+        std::ofstream& refOfstreamQuadtree = m_pcCfg->getOfstreamQuadtree();
+        if (refOfstreamQuadtree.is_open())
+        {
+          refOfstreamQuadtree << "GOP of index " << pcSlice->getPOC() << " - Frame of index " << sliceIdx << " - Beginning of the partitioning" << std::endl;
+        }
+#endif
         m_pcSliceEncoder->compressSlice   ( pcPic, false, false );
-
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+        if (refOfstreamQuadtree.is_open())
+        {
+          refOfstreamQuadtree << "GOP of index " << pcSlice->getPOC() << " - Frame of index " << sliceIdx << " - End of the partitioning" << std::endl;
+        }
+#endif
         if(sliceIdx < pcPic->cs->pps->getNumSlicesInPic() - 1)
         {
           uint32_t independentSliceIdx = pcSlice->getIndependentSliceIdx();
@@ -2934,7 +2955,16 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
 
       CodingStructure& cs = *pcPic->cs;
       pcSlice = pcPic->slices[0];
-
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+      const std::string pathToFileLReconstructed = m_pcEncLib->getPathToFileLReconstructed();
+      if (!pathToFileLReconstructed.empty() && pcSlice->getPOC() == 0)
+      {
+        m_fileLReconstructed.open(pathToFileLReconstructed,true,m_pcEncLib->getBitDepth(),m_pcEncLib->getBitDepth(),m_pcEncLib->getBitDepth());
+        const Window& conf = pcPic->getConformanceWindow();
+        m_fileLReconstructed.write(pcPic->getRecoBuf(COMPONENT_Y).width,pcPic->getRecoBuf(COMPONENT_Y).height,pcPic->getRecoBuf(),IPCOLOURSPACE_UNCHANGED,false,conf.getWindowLeftOffset()*SPS::getWinUnitX(pcPic->cs->sps->getChromaFormatIdc()),conf.getWindowRightOffset()*SPS::getWinUnitX(pcPic->cs->sps->getChromaFormatIdc()),conf.getWindowTopOffset()*SPS::getWinUnitY(pcPic->cs->sps->getChromaFormatIdc()),conf.getWindowBottomOffset()*SPS::getWinUnitY(pcPic->cs->sps->getChromaFormatIdc()),NUM_CHROMA_FORMAT,false);
+        m_fileLReconstructed.close();
+      }
+#endif
       if (cs.sps->getUseLmcs() && m_pcReshaper->getSliceReshaperInfo().getUseSliceReshaper())
       {
         picHeader->setLmcsEnabledFlag(true);

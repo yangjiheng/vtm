@@ -43,6 +43,11 @@
 #include "ContextModelling.h"
 #include "InterPrediction.h"
 
+#if JVET_AB0149_INTRA_PRED
+#include "intra_pred_downsampling_interpolation.h"
+extern const std::vector<SizeNn> g_vectorPairsHeightWidthPnn;
+#endif
+
 // CS tools
 namespace CS
 {
@@ -81,6 +86,10 @@ namespace CU
   uint32_t getNumNonZeroCoeffNonTsCorner8x8( const CodingUnit& cu, const bool lumaFlag = true, const bool chromaFlag = true );
   bool  isPredRegDiffFromTB(const CodingUnit& cu, const ComponentID compID);
   bool  isFirstTBInPredReg(const CodingUnit& cu, const ComponentID compID, const CompArea &area);
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  bool isFirstTbInPb(const CodingUnit& cu,const ComponentID& compID,const CompArea& area);
+  bool isLastTbInPb(const CodingUnit& cu,const ComponentID& compID,const CompArea& area);
+#endif
   bool  isMinWidthPredEnabledForBlkSize(const int w, const int h);
   void  adjustPredArea(CompArea &area);
   bool  isBcwIdxCoded                 (const CodingUnit& cu);
@@ -127,7 +136,11 @@ namespace CU
 namespace PU
 {
   int  getLMSymbolList(const PredictionUnit &pu, int *modeList);
-  int  getIntraMPMs(const PredictionUnit &pu, unsigned *mpm, const ChannelType &channelType = CHANNEL_TYPE_LUMA);
+  int  getIntraMPMs(const PredictionUnit &pu, unsigned *mpm
+#if JVET_AB0149_INTRA_PRED
+                   , const bool& is_shape_handled_pnn
+#endif
+                   , const ChannelType &channelType = CHANNEL_TYPE_LUMA);
   bool          isMIP                 (const PredictionUnit &pu, const ChannelType &chType = CHANNEL_TYPE_LUMA);
   bool          isDMChromaMIP         (const PredictionUnit &pu);
   uint32_t      getIntraDirLuma       (const PredictionUnit &pu);
@@ -135,6 +148,9 @@ namespace PU
   const PredictionUnit &getCoLocatedLumaPU(const PredictionUnit &pu);
   uint32_t getFinalIntraMode              (const PredictionUnit &pu, const ChannelType &chType);
   uint32_t getCoLocatedIntraLumaMode      (const PredictionUnit &pu);
+#if JVET_AB0149_INTRA_PRED && JVET_AB0149_TM_INF_PNN
+  uint32_t getCoLocatedIdxLfnstPnn(const PredictionUnit& pu,const uint32_t& lfnstIdx);
+#endif
   int  getWideAngle                   ( const TransformUnit &tu, const uint32_t dirMode, const ComponentID compID );
   void getInterMergeCandidates        (const PredictionUnit &pu, MergeCtx& mrgCtx,
     int mmvdList,
@@ -249,5 +265,12 @@ uint32_t updateCandList(T uiMode, double uiCost, static_vector<T, N>& candModeLi
   }
   return 0;
 }
+
+#if JVET_AB0149_INTRA_PRED
+uint32_t getIntraDirLumaSubstitutePnn(const uint32_t& indexModeLuma,const uint32_t& heightChroma,const uint32_t& widthChroma);
+bool decideShapeHandledPnn(const uint32_t& height,const uint32_t& width);
+int fillListMPMs(unsigned* const mpm,const int& leftIntraDir,const int& aboveIntraDir,const int& multiRefIdx,const bool& is_shape_handled_pnn);
+int fillListMPMsWithoutInitialization(unsigned* const mpm,const int& leftIntraDir,const int& aboveIntraDir,const int& multiRefIdx,const bool& is_shape_handled_pnn);
+#endif
 
 #endif

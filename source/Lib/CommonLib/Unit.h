@@ -43,6 +43,9 @@
 #include "Mv.h"
 #include "MotionInfo.h"
 #include "ChromaFormat.h"
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+#include <array>
+#endif
 
 
 // ---------------------------------------------------------------------------
@@ -318,6 +321,15 @@ struct CodingUnit : public UnitArea
   uint32_t           tileIdx;
   uint8_t         mtsFlag;
   uint32_t        lfnstIdx;
+#if JVET_AB0149_INTRA_PRED
+#if JVET_AB0149_SEARCH_PNN
+  uint32_t idxLfnstPnn;
+#endif
+#if JVET_AB0149_TM_INF_PNN
+  uint32_t arrayIdxPredictedLfnstPnn[MAX_NUM_COMPONENT][NUM_LFNST_NUM_PER_SET - 1];
+#endif
+  uint32_t idxRepresentationPnn;
+#endif
   uint8_t         BcwIdx;
   int             refIdxBi[2];
   bool           mipFlag;
@@ -377,6 +389,25 @@ struct IntraPredictionData
   uint32_t  intraDir[MAX_NUM_CHANNEL_TYPE];
   bool      mipTransposedFlag;
   int       multiRefIdx;
+
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  std::array<std::pair<int8_t, uint64_t>, NB_INTRA_MODES_STATS> arrayPairsIdxSsdLumaRegular;
+  std::array<std::pair<int8_t, uint64_t>, NB_INTRA_MODES_STATS> arrayPairsIdxSatdLumaRegular;
+#if JVET_AB0149_INTRA_PRED
+  uint64_t ssdLumaPnn;
+  uint64_t satdLumaPnn;
+  double arrayMeasuresLumaPnn[2];
+#if JVET_AB0149_SEARCH_PNN
+  double arrayCostsLfnstPnn[NUM_LFNST_NUM_PER_SET - 1][DEPTH_LFNST_GROUP];
+#endif
+#endif
+#endif
+#if JVET_AB0149_INTRA_PRED
+  bool mpmFlagReading;
+  uint32_t idxMpmReading;
+  uint32_t idxCandidateReading;
+#endif
+
 };
 
 struct InterPredictionData
@@ -439,6 +470,10 @@ struct PredictionUnit : public UnitArea, public IntraPredictionData, public Inte
 
   int64_t cacheId;
   bool    cacheUsed;
+#endif
+#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  bool isFilledArrayCostsLfnstPnnMaxDouble() const;
+  bool isInArrayCostsLfnstPnnMaxDouble() const;
 #endif
 };
 

@@ -275,6 +275,21 @@ CodingUnit& CodingUnit::operator=( const CodingUnit& other )
   sbtInfo           = other.sbtInfo;
   mtsFlag           = other.mtsFlag;
   lfnstIdx          = other.lfnstIdx;
+#if JVET_AB0149_INTRA_PRED
+#if JVET_AB0149_SEARCH_PNN
+  idxLfnstPnn = other.idxLfnstPnn;
+#endif
+#if JVET_AB0149_TM_INF_PNN
+  for (uint32_t i = 0; i < MAX_NUM_COMPONENT; i++)
+  {
+    for (uint32_t j = 0; j < NUM_LFNST_NUM_PER_SET - 1; j++)
+    {
+      arrayIdxPredictedLfnstPnn[i][j] = other.arrayIdxPredictedLfnstPnn[i][j];
+    }
+  }
+#endif
+  idxRepresentationPnn = other.idxRepresentationPnn;
+#endif
   tileIdx           = other.tileIdx;
   imv               = other.imv;
   imvNumCand        = other.imvNumCand;
@@ -335,6 +350,21 @@ void CodingUnit::initData()
   sbtInfo           = 0;
   mtsFlag           = 0;
   lfnstIdx          = 0;
+#if JVET_AB0149_INTRA_PRED
+#if JVET_AB0149_SEARCH_PNN
+  idxLfnstPnn = MAX_INT;
+#endif
+#if JVET_AB0149_TM_INF_PNN
+  for (uint32_t i = 0; i < MAX_NUM_COMPONENT; i++)
+  {
+    for (uint32_t j = 0; j < NUM_LFNST_NUM_PER_SET - 1; j++)
+    {
+      arrayIdxPredictedLfnstPnn[i][j] = MAX_INT;
+    }
+  }
+#endif
+  idxRepresentationPnn = MAX_INT;
+#endif
   tileIdx           = 0;
   imv               = 0;
   imvNumCand        = 0;
@@ -525,6 +555,41 @@ void PredictionUnit::initData()
   mipTransposedFlag = false;
   multiRefIdx = 0;
 
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  for (auto it{arrayPairsIdxSsdLumaRegular.begin()}; it != arrayPairsIdxSsdLumaRegular.end(); it++)
+  {
+    it->first = -1;
+    it->second = MAX_UINT64;
+  }
+  for (auto it{arrayPairsIdxSatdLumaRegular.begin()}; it != arrayPairsIdxSatdLumaRegular.end(); it++)
+  {
+    it->first = -1;
+    it->second = MAX_UINT64;
+  }
+#if JVET_AB0149_INTRA_PRED
+  ssdLumaPnn = MAX_UINT64;
+  satdLumaPnn = MAX_UINT64;
+  for (uint32_t i = 0; i < 2; i++)
+  {
+    arrayMeasuresLumaPnn[i] = MAX_DOUBLE;
+  }
+#if JVET_AB0149_SEARCH_PNN
+  for (uint32_t i = 0; i < NUM_LFNST_NUM_PER_SET - 1; i++)
+  {
+    for (uint32_t j = 0; j < DEPTH_LFNST_GROUP; j++)
+    {
+      arrayCostsLfnstPnn[i][j] = MAX_DOUBLE;
+    }
+  }
+#endif
+#endif
+#endif
+#if JVET_AB0149_INTRA_PRED
+  mpmFlagReading = false;
+  idxMpmReading = MAX_UINT;
+  idxCandidateReading = MAX_UINT;
+#endif
+
   // inter data
   mergeFlag   = false;
   regularMergeFlag = false;
@@ -563,6 +628,38 @@ void PredictionUnit::initData()
   mmvdEncOptMode = 0;
 }
 
+#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+bool PredictionUnit::isFilledArrayCostsLfnstPnnMaxDouble() const
+{
+  for (uint32_t i = 0; i < NUM_LFNST_NUM_PER_SET - 1; i++)
+  {
+    for (uint32_t j = 0; j < DEPTH_LFNST_GROUP; j++)
+    {
+      if (arrayCostsLfnstPnn[i][j] != MAX_DOUBLE)
+      {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+bool PredictionUnit::isInArrayCostsLfnstPnnMaxDouble() const
+{
+  for (uint32_t i = 0; i < NUM_LFNST_NUM_PER_SET - 1; i++)
+  {
+    for (uint32_t j = 0; j < DEPTH_LFNST_GROUP; j++)
+    {
+      if (arrayCostsLfnstPnn[i][j] == MAX_DOUBLE)
+      {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+#endif
+
 PredictionUnit& PredictionUnit::operator=(const IntraPredictionData& predData)
 {
   for (uint32_t i = 0; i < MAX_NUM_CHANNEL_TYPE; i++)
@@ -571,6 +668,33 @@ PredictionUnit& PredictionUnit::operator=(const IntraPredictionData& predData)
   }
   mipTransposedFlag = predData.mipTransposedFlag;
   multiRefIdx = predData.multiRefIdx;
+
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  arrayPairsIdxSsdLumaRegular = predData.arrayPairsIdxSsdLumaRegular;
+  arrayPairsIdxSatdLumaRegular = predData.arrayPairsIdxSatdLumaRegular;
+#if JVET_AB0149_INTRA_PRED
+  ssdLumaPnn = predData.ssdLumaPnn;
+  satdLumaPnn = predData.satdLumaPnn;
+  for (uint32_t i = 0; i < 2; i++)
+  {
+    arrayMeasuresLumaPnn[i] = predData.arrayMeasuresLumaPnn[i];
+  }
+#if JVET_AB0149_SEARCH_PNN
+  for (uint32_t i = 0; i < NUM_LFNST_NUM_PER_SET - 1; i++)
+  {
+    for (uint32_t j = 0; j < DEPTH_LFNST_GROUP; j++)
+    {
+      arrayCostsLfnstPnn[i][j] = predData.arrayCostsLfnstPnn[i][j];
+    }
+  }
+#endif
+#endif
+#endif
+#if JVET_AB0149_INTRA_PRED
+  mpmFlagReading = predData.mpmFlagReading;
+  idxMpmReading = predData.idxMpmReading;
+  idxCandidateReading = predData.idxCandidateReading;
+#endif
 
   return *this;
 }
@@ -622,6 +746,33 @@ PredictionUnit& PredictionUnit::operator=( const PredictionUnit& other )
   }
   mipTransposedFlag = other.mipTransposedFlag;
   multiRefIdx = other.multiRefIdx;
+
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  arrayPairsIdxSsdLumaRegular = other.arrayPairsIdxSsdLumaRegular;
+  arrayPairsIdxSatdLumaRegular = other.arrayPairsIdxSatdLumaRegular;
+#if JVET_AB0149_INTRA_PRED
+  ssdLumaPnn = other.ssdLumaPnn;
+  satdLumaPnn = other.satdLumaPnn;
+  for (uint32_t i = 0; i < 2; i++)
+  {
+    arrayMeasuresLumaPnn[i] = other.arrayMeasuresLumaPnn[i];
+  }
+#if JVET_AB0149_SEARCH_PNN
+  for (uint32_t i = 0; i < NUM_LFNST_NUM_PER_SET - 1; i++)
+  {
+    for (uint32_t j = 0; j < DEPTH_LFNST_GROUP; j++)
+    {
+      arrayCostsLfnstPnn[i][j] = other.arrayCostsLfnstPnn[i][j];
+    }
+  }
+#endif
+#endif
+#endif
+#if JVET_AB0149_INTRA_PRED
+  mpmFlagReading = other.mpmFlagReading;
+  idxMpmReading = other.idxMpmReading;
+  idxCandidateReading = other.idxCandidateReading;
+#endif
 
   mergeFlag   = other.mergeFlag;
   regularMergeFlag = other.regularMergeFlag;

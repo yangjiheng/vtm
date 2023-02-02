@@ -102,6 +102,18 @@ protected:
 
   int          m_upscaledOutput;                     ////< Output upscaled (2), decoded but in full resolution buffer (1) or decoded cropped (0, default) picture for RPR.
   int           m_targetSubPicIdx;                    ///< Specify which subpicture shall be write to output, using subpicture index
+#if JVET_AB0149_INTRA_PRED
+  std::string m_descriptionPairHeightWidthPathToGraphOutput;
+  std::string m_prefixAbsolutePathsToGraphsOutput;
+#if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  bool m_areCostsWritten;
+#endif
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  std::string m_pathToQuadtreeRecords;
+  std::string m_pathToFileLDecoded;
+#endif
+
 public:
   DecAppCfg();
   virtual ~DecAppCfg();

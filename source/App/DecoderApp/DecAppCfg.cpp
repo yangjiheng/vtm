@@ -140,6 +140,17 @@ bool DecAppCfg::parseCfg( int argc, char* argv[] )
   ("MCTSCheck",                m_mctsCheck,                           false,       "If enabled, the decoder checks for violations of mc_exact_sample_value_match_flag in Temporal MCTS ")
   ("targetSubPicIdx",          m_targetSubPicIdx,                     0,           "Specify which subpicture shall be written to output, using subpic index, 0: disabled, subpicIdx=m_targetSubPicIdx-1 \n" )
   ( "UpscaledOutput",          m_upscaledOutput,                          0,       "Upscaled output for RPR" )
+#if JVET_AB0149_INTRA_PRED
+  ("DescriptionPairHeightWidthPathToGraphOutput", m_descriptionPairHeightWidthPathToGraphOutput, string(""), "Description of each pair of block height and width being a map key and the path to the output graph of the prediction neural network being its string value.")
+  ("PrefixAbsolutePathsToGraphsOutput", m_prefixAbsolutePathsToGraphsOutput, string(""), "Prefix of the absolute path to the output graph of each prediction neural network.")
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS && JVET_AB0149_SEARCH_PNN
+  ("AreCostsWritten", m_areCostsWritten, false, "Flag indicating whether the costs are written to file.")
+#endif
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  ("PathToQuadtreeRecords", m_pathToQuadtreeRecords, string(""), "Path to the text file containing the part.")
+  ("PathToFileLDecoded", m_pathToFileLDecoded, string(""), "Path to the binary file to which the decoded picture is written.")
+#endif
   ;
 
   po::setDefaults(opts);
@@ -258,6 +269,13 @@ bool DecAppCfg::parseCfg( int argc, char* argv[] )
     m_targetOlsIdx = -1;
   }
 #endif
+#if JVET_AB0149_INTRA_PRED
+  if (m_descriptionPairHeightWidthPathToGraphOutput.empty())
+  {
+    fprintf(stderr,"The description of each pair of block height and width being a map key and the path to the output graph of the prediction neural network being its string value has to be provided.");
+    return false;
+  }
+#endif
   return true;
 }
 
@@ -286,6 +304,17 @@ DecAppCfg::DecAppCfg()
 , m_packedYUVMode(false)
 , m_statMode(0)
 , m_mctsCheck(false)
+#if JVET_AB0149_INTRA_PRED
+, m_descriptionPairHeightWidthPathToGraphOutput("")
+, m_prefixAbsolutePathsToGraphsOutput("")
+#if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+, m_areCostsWritten(false)
+#endif
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+, m_pathToQuadtreeRecords("")
+, m_pathToFileLDecoded("")
+#endif
 {
   for (uint32_t channelTypeIndex = 0; channelTypeIndex < MAX_NUM_CHANNEL_TYPE; channelTypeIndex++)
   {

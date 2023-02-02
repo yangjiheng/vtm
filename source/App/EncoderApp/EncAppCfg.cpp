@@ -87,6 +87,20 @@ EncAppCfg::EncAppCfg()
 #if EXTENSION_360_VIDEO
 , m_ext360(*this)
 #endif
+#if JVET_AB0149_INTRA_PRED
+, m_descriptionPairHeightWidthPathToGraphOutput("")
+, m_prefixAbsolutePathsToGraphsOutput("")
+#if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+, m_areCostsWritten(false)
+#endif
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+, m_pathToQuadtreeRecords("")
+, m_areOriginalFv(false)
+, m_areOriginalFh(false)
+, m_pathToFileLOriginal("")
+, m_pathToFileLReconstructed("")
+#endif
 {
   m_aidQP = NULL;
 }
@@ -1480,9 +1494,22 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 #endif
     ("TemporalFilter",                                m_gopBasedTemporalFilterEnabled,          false,            "Enable GOP based temporal filter. Disabled per default")
     ("TemporalFilterFutureReference",                 m_gopBasedTemporalFilterFutureReference,   true,            "Enable referencing of future frames in the GOP based temporal filter. This is typically disabled for Low Delay configurations.")
-    ("TemporalFilterStrengthFrame*",                  m_gopBasedTemporalFilterStrengths, std::map<int, double>(), "Strength for every * frame in GOP based temporal filter, where * is an integer."
-                                                                                                                  " E.g. --TemporalFilterStrengthFrame8 0.95 will enable GOP based temporal filter at every 8th frame with strength 0.95");
-  // clang-format on
+    ("TemporalFilterStrengthFrame*",                  m_gopBasedTemporalFilterStrengths, std::map<int, double>(), "Strength for every * frame in GOP based temporal filter, where * is an integer. E.g. --TemporalFilterStrengthFrame8 0.95 will enable GOP based temporal filter at every 8th frame with strength 0.95.")
+#if JVET_AB0149_INTRA_PRED
+  ("DescriptionPairHeightWidthPathToGraphOutput", m_descriptionPairHeightWidthPathToGraphOutput, string(""), "Description of each pair of block height and width being a map key and the path to the output graph of the prediction neural network being its string value.")
+  ("PrefixAbsolutePathsToGraphsOutput", m_prefixAbsolutePathsToGraphsOutput, string(""), "Prefix of the absolute path to the output graph of each prediction neural network.")
+#if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  ("AreCostsWritten", m_areCostsWritten, false, "Flag indicating whether the costs are written to file.")
+#endif
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  ("PathToQuadtreeRecords", m_pathToQuadtreeRecords, string(""), "Path to the text file containing the part.")
+  ("AreOriginalFv", m_areOriginalFv, false, "")
+  ("AreOriginalFh", m_areOriginalFh, false, "")
+  ("PathToFileLOriginal", m_pathToFileLOriginal, string(""), "Path to the binary file to which the original picture is written.")
+  ("PathToFileLReconstructed", m_pathToFileLReconstructed, string(""), "Path to the binary file to which the reconstructed picture is written.")
+#endif
+  ;
 
 #if EXTENSION_360_VIDEO
   TExt360AppEncCfg::TExt360AppEncCfgContext ext360CfgContext;
@@ -3682,6 +3709,9 @@ bool EncAppCfg::xCheckParameter()
   }
 
   xConfirmPara( m_sariAspectRatioIdc < 0 || m_sariAspectRatioIdc > 255, "SEISARISampleAspectRatioIdc must be in the range of 0 to 255");
+#if JVET_AB0149_INTRA_PRED
+  xConfirmPara(m_descriptionPairHeightWidthPathToGraphOutput.empty(),"The description of each pair of block height and width being a map key and the path to the output graph of the prediction neural network being its string has to be provided.");
+#endif
 
   if ( m_RCEnableRateControl )
   {

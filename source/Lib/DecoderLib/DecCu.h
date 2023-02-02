@@ -49,6 +49,9 @@
 #include "CommonLib/IntraPrediction.h"
 #include "CommonLib/Unit.h"
 #include "CommonLib/Reshape.h"
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+#include "intra_pred_utils.h"
+#endif
 //! \ingroup DecoderLib
 //! \{
 
@@ -64,7 +67,11 @@ public:
   virtual ~DecCu();
 
   /// initialize access channels
-  void  init              ( TrQuant* pcTrQuant, IntraPrediction* pcIntra, InterPrediction* pcInter );
+  void  init              ( TrQuant* pcTrQuant, IntraPrediction* pcIntra, InterPrediction* pcInter
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                           , std::ofstream* const ptrOfstreamQuadtree
+#endif
+                           );
 
   /// destroy internal buffers
   void  decompressCtu     ( CodingStructure& cs, const UnitArea& ctuArea );
@@ -75,20 +82,31 @@ public:
 
   /// reconstruct Ctu information
 protected:
-  void xIntraRecQT        ( CodingUnit&      cu, const ChannelType chType );
+  void xIntraRecQT        ( CodingUnit&      cu, const ChannelType chType
+                           );
   void xIntraRecACTQT(CodingUnit&      cu);
 
   void xReconInter        ( CodingUnit&      cu );
   void xDecodeInterTexture( CodingUnit&      cu );
-  void xReconIntraQT      ( CodingUnit&      cu );
+  void xReconIntraQT      ( CodingUnit&      cu
+#if JVET_AB0149_INTRA_PRED
+                           , const bool& isEncoderCall
+#endif
+                           );
   void xFillPCMBuffer     ( CodingUnit&      cu );
 
-  void xIntraRecBlk       ( TransformUnit&   tu, const ComponentID compID );
+  void xIntraRecBlk       ( TransformUnit&   tu, const ComponentID compID
+                           );
   void xIntraRecACTBlk(TransformUnit&   tu);
   void xDecodeInterTU     ( TransformUnit&   tu, const ComponentID compID );
 
   void xDeriveCUMV        ( CodingUnit&      cu );
   void xReconPLT          ( CodingUnit&      cu,       ComponentID compBegin, uint32_t numComp );
+  
+#if JVET_AB0149_INTRA_PRED
+  void interpretMpmsLuminance(CodingUnit& cu);
+  void interpretCandidatesChrominance(CodingUnit& cu);
+#endif
   PelStorage        *m_tmpStorageLCU;
 private:
   TrQuant*          m_pcTrQuant;
@@ -99,6 +117,9 @@ private:
   MotionInfo        m_SubPuMiBuf[(MAX_CU_SIZE * MAX_CU_SIZE) >> (MIN_CU_LOG2 << 1)];
 
   MergeCtx          m_geoMrgCtx;
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  std::ofstream* m_ptrOfstreamQuadtree;
+#endif
 };
 
 //! \}

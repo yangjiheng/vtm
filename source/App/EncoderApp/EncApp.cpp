@@ -1132,6 +1132,18 @@ void EncApp::xInitLibCfg()
   m_cEncLib.setNumRefLayers                                       ( m_numRefLayers );
 
   m_cEncLib.setVPSParameters(m_cfgVPSParameters);
+#if JVET_AB0149_INTRA_PRED
+  m_cEncLib.setDescriptionPairHeightWidthPathToGraphOutput(m_descriptionPairHeightWidthPathToGraphOutput);
+  m_cEncLib.setPrefixAbsolutePathsToGraphsOutput(m_prefixAbsolutePathsToGraphsOutput);
+#if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  m_cEncLib.setAreCostsWritten(m_areCostsWritten);
+#endif
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  m_cEncLib.setPtrOfstreamQuadtree(m_ofstreamQuadtree);
+  m_cEncLib.setPathToFileLOriginal(m_pathToFileLOriginal);
+  m_cEncLib.setPathToFileLReconstructed(m_pathToFileLReconstructed);
+#endif
 }
 
 void EncApp::xCreateLib( std::list<PelUnitBuf*>& recBufList, const int layerId )
@@ -1204,6 +1216,15 @@ void EncApp::xInitLib(bool isFieldCoding)
 
 void EncApp::createLib( const int layerIdx )
 {
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  if (!m_pathToQuadtreeRecords.empty())
+  {
+    std::ifstream file_test(m_pathToQuadtreeRecords);
+    CHECK(file_test.is_open(), "A file already exists at \"" + m_pathToQuadtreeRecords + "\".");
+    m_ofstreamQuadtree.open(m_pathToQuadtreeRecords.c_str(), std::ios::out);
+    CHECK(m_ofstreamQuadtree.fail(), "The file at \"" + m_pathToQuadtreeRecords + "\" cannot be opened.");
+  }
+#endif
   const int sourceHeight = m_isField ? m_iSourceHeightOrg : m_iSourceHeight;
   UnitArea unitArea( m_chromaFormatIDC, Area( 0, 0, m_iSourceWidth, sourceHeight ) );
 
@@ -1243,7 +1264,12 @@ void EncApp::createLib( const int layerIdx )
     m_temporalFilter.init( m_FrameSkip, m_inputBitDepth, m_MSBExtendedBitDepth, m_internalBitDepth, m_iSourceWidth, sourceHeight,
       m_aiPad, m_bClipInputVideoToRec709Range, m_inputFileName, m_chromaFormatIDC,
       m_inputColourSpaceConvert, m_iQP, m_gopBasedTemporalFilterStrengths,
-      m_gopBasedTemporalFilterFutureReference );
+      m_gopBasedTemporalFilterFutureReference
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+      , m_areOriginalFv
+      , m_areOriginalFh
+#endif
+      );
   }
 }
 
@@ -1283,6 +1309,12 @@ void EncApp::destroyLib()
 #endif
 
   printRateSummary();
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  if (!m_pathToQuadtreeRecords.empty())
+  {
+    m_ofstreamQuadtree.close();
+  }
+#endif
 }
 
 bool EncApp::encodePrep( bool& eos )
@@ -1302,7 +1334,12 @@ bool EncApp::encodePrep( bool& eos )
     m_cVideoIOYuvInputFile.read( *m_orgPic, *m_trueOrgPic, ipCSC, m_aiPad, m_InputChromaFormatIDC, m_bClipInputVideoToRec709Range );
   }
 #else
-  m_cVideoIOYuvInputFile.read( *m_orgPic, *m_trueOrgPic, ipCSC, m_aiPad, m_InputChromaFormatIDC, m_bClipInputVideoToRec709Range );
+  m_cVideoIOYuvInputFile.read( *m_orgPic, *m_trueOrgPic, ipCSC, m_aiPad
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                              , m_areOriginalFv
+                              , m_areOriginalFh
+#endif
+                              , m_InputChromaFormatIDC, m_bClipInputVideoToRec709Range );
 #endif
 
   if( m_gopBasedTemporalFilterEnabled )

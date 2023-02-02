@@ -568,6 +568,33 @@ unsigned DeriveCtx::CtxMipFlag( const CodingUnit& cu )
   return ctxId;
 }
 
+#if JVET_AB0149_INTRA_PRED
+uint16_t DeriveCtx::CtxPnnLFlag(const CodingUnit& cu)
+{
+  const CodingStructure* cs = cu.cs;
+  uint16_t ctxId = 0;
+  const CodingUnit* cuLeft = cs->getCURestricted(cu.lumaPos().offset(-1, 0),cu,CHANNEL_TYPE_LUMA);
+  if (cuLeft)
+  {
+    const uint32_t indexModeLeft = PU::getFinalIntraMode(*cuLeft->firstPU,CHANNEL_TYPE_LUMA);
+    if (indexModeLeft == PNN_IDX)
+    {
+      ctxId = 1;
+    }
+  }
+  const CodingUnit* cuAbove = cs->getCURestricted(cu.lumaPos().offset(0, -1),cu,CHANNEL_TYPE_LUMA);
+  if (cuAbove)
+  {
+    const uint32_t indexModeAbove = PU::getFinalIntraMode(*cuAbove->firstPU,CHANNEL_TYPE_LUMA);
+    if (indexModeAbove == PNN_IDX)
+    {
+      ctxId = 1;
+    }
+  }
+  return ctxId;
+}
+#endif
+
 unsigned DeriveCtx::CtxPltCopyFlag( const unsigned prevRunType, const unsigned dist )
 {
   uint8_t *ucCtxLut = (prevRunType == PLT_RUN_INDEX) ? g_paletteRunLeftLut : g_paletteRunTopLut;

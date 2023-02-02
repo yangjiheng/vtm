@@ -219,6 +219,16 @@ private:
   VPS*                    m_vps;
   int                     m_maxDecSubPicIdx;
   int                     m_maxDecSliceAddrInSubPic;
+#if JVET_AB0149_INTRA_PRED
+  std::string m_descriptionPairHeightWidthPathToGraphOutput;
+  std::string m_prefixAbsolutePathsToGraphsOutput;
+#if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  bool m_areCostsWritten;
+#endif
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  std::ofstream* m_ptrOfstreamQuadtree;
+#endif
   int                     m_clsVPSid;
 
 public:
@@ -314,7 +324,17 @@ public:
   {
     m_cTrQuantScalingList.init(nullptr, MAX_TB_SIZEY, false, false, false, false);
   }
-
+#if JVET_AB0149_INTRA_PRED
+  void setDescriptionPairHeightWidthPathToGraphOutput(const std::string& description) {m_descriptionPairHeightWidthPathToGraphOutput = description;}
+  void setPrefixAbsolutePathsToGraphsOutput(const std::string& prefix) {m_prefixAbsolutePathsToGraphsOutput = prefix;}
+#if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  void setAreCostsWritten(const bool& areCostsWritten) {m_areCostsWritten = areCostsWritten;}
+#endif
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  void setPtrOfstreamQuadtree(std::ofstream& ofstreamQuadtree) {m_ptrOfstreamQuadtree = &ofstreamQuadtree;}
+  const Picture* getPicture() const {return m_pcPic;}
+#endif
   void  setAPSMapEnc( ParameterSetMap<APS>* apsMap ) { m_apsMapEnc = apsMap;  }
   bool  isNewPicture( std::ifstream *bitstreamFile, class InputByteStream *bytestream );
   bool  isNewAccessUnit( bool newPicture, std::ifstream *bitstreamFile, class InputByteStream *bytestream );

@@ -103,6 +103,9 @@ private:
 #endif
   EncTemporalFilter      m_temporalFilter;
   bool m_flush;
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  std::ofstream m_ofstreamQuadtree;
+#endif
 
 public:
   EncApp( fstream& bitStream, EncLibCommon* encLibCommon );

@@ -873,6 +873,30 @@ static bool writeField(ostream& fd, const Pel* top, const Pel* bottom,
   return true;
 }
 
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+template<typename T>
+int mirror_array_in_place(T* const ptr_src,const int& height,const int& width,const int& stride,const bool& is_mirrored_horizontally)
+{
+  const int limit_height = is_mirrored_horizontally ? height/2 : height;
+  const int limit_width = is_mirrored_horizontally ? width : width/2;
+  T* ptr_src_temp_0 = ptr_src;
+  T* ptr_src_temp_1 = is_mirrored_horizontally ? ptr_src + (height - 1)*stride : NULL;
+  for (int i = 0; i < limit_height; i++)
+  {
+      for (int j = 0; j < limit_width; j++)
+      {
+          std::swap(ptr_src_temp_0[j],is_mirrored_horizontally ? ptr_src_temp_1[j] : ptr_src_temp_0[width - 1 - j]);
+      }
+      ptr_src_temp_0 += stride;
+      if (is_mirrored_horizontally)
+      {
+        ptr_src_temp_1 -= stride;
+      }
+  }
+  return 0;
+}
+#endif
+
 /**
  * Read one Y'CbCr frame, performing any required input scaling to change
  * from the bitdepth of the input file to the internal bit-depth.
@@ -889,7 +913,12 @@ static bool writeField(ostream& fd, const Pel* top, const Pel* bottom,
  * @param format           chroma format
  * @return true for success, false in case of error
  */
-bool VideoIOYuv::read ( PelUnitBuf& pic, PelUnitBuf& picOrg, const InputColourSpaceConversion ipcsc, int aiPad[2], ChromaFormat format, const bool bClipToRec709 )
+bool VideoIOYuv::read ( PelUnitBuf& pic, PelUnitBuf& picOrg, const InputColourSpaceConversion ipcsc, int aiPad[2]
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                      , const bool& areOriginalFv
+                      , const bool& areOriginalFh
+#endif
+                      , ChromaFormat format, const bool bClipToRec709 )
 {
   // check end-of-file
   if ( isEof() )
@@ -960,6 +989,24 @@ bool VideoIOYuv::read ( PelUnitBuf& pic, PelUnitBuf& picOrg, const InputColourSp
 #endif
       scalePlane( picOrg.get(compID), m_bitdepthShift[chType], minval, maxval);
     }
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+    if (areOriginalFv || areOriginalFh)
+    {
+      CHECK(pad_h444 != 0,"`pad_h444` is not equal to 0.");
+      CHECK(pad_v444 != 0,"`pad_v444` is not equal to 0.");
+      int error_code{0};
+      if (areOriginalFv)
+      {
+        error_code = mirror_array_in_place(dst,height_full444 >> getComponentScaleY(compID, picOrg.chromaFormat),width_full444 >> getComponentScaleX(compID, picOrg.chromaFormat),stride444 >> getComponentScaleX(compID, picOrg.chromaFormat),false);
+        CHECK(error_code < 0,"Error in `mirror_array_in_place`.");
+      }
+      if (areOriginalFh)
+      {
+        error_code = mirror_array_in_place(dst,height_full444 >> getComponentScaleY(compID, picOrg.chromaFormat),width_full444 >> getComponentScaleX(compID, picOrg.chromaFormat),stride444 >> getComponentScaleX(compID, picOrg.chromaFormat),true);
+        CHECK(error_code < 0,"Error in `mirror_array_in_place`.");
+      }
+    }
+#endif
   }
 
 #if EXTENSION_360_VIDEO

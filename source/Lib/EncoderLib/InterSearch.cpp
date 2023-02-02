@@ -6656,17 +6656,29 @@ void InterSearch::xEstimateInterResidualQT(CodingStructure &cs, Partitioner &par
           {
             if( transformMode == 0 )
             {
-              m_pcTrQuant->transformNxN( tu, compID, cQP, &trModes, m_pcEncCfg->getMTSInterMaxCand() );
+              m_pcTrQuant->transformNxN( tu, compID, cQP, &trModes, m_pcEncCfg->getMTSInterMaxCand()
+#if JVET_AB0149_INTRA_PRED
+                                        , false
+#endif
+                                        );
               tu.mtsIdx[compID] = trModes[0].first;
             }
             if (!(m_pcEncCfg->getCostMode() == COST_LOSSLESS_CODING && slice.isLossless() && tu.mtsIdx[compID] == 0))
             {
-              m_pcTrQuant->transformNxN( tu, compID, cQP, currAbsSum, m_CABACEstimator->getCtx(), true );
+              m_pcTrQuant->transformNxN( tu, compID, cQP, currAbsSum, m_CABACEstimator->getCtx()
+#if JVET_AB0149_INTRA_PRED
+                                        , false
+#endif
+                                        , true );
             }
           }
           else
           {
-            m_pcTrQuant->transformNxN( tu, compID, cQP, currAbsSum, m_CABACEstimator->getCtx() );
+            m_pcTrQuant->transformNxN( tu, compID, cQP, currAbsSum, m_CABACEstimator->getCtx()
+#if JVET_AB0149_INTRA_PRED
+                                      , false
+#endif
+                                      );
           }
 
           if (isFirstMode || (currAbsSum == 0))
@@ -6965,14 +6977,26 @@ void InterSearch::xEstimateInterResidualQT(CodingStructure &cs, Partitioner &par
         {
           if (modeId == 0)
           {
-            m_pcTrQuant->transformNxN(tu, codeCompId, qpCbCr, &trModes, m_pcEncCfg->getMTSInterMaxCand());
+            m_pcTrQuant->transformNxN(tu, codeCompId, qpCbCr, &trModes, m_pcEncCfg->getMTSInterMaxCand()
+#if JVET_AB0149_INTRA_PRED
+                                      , false
+#endif
+                                      );
             tu.mtsIdx[codeCompId] = trModes[modeId].first;
             tu.mtsIdx[otherCompId] = MTS_DCT2_DCT2;
           }
-          m_pcTrQuant->transformNxN(tu, codeCompId, qpCbCr, compAbsSum, m_CABACEstimator->getCtx(), true);
+          m_pcTrQuant->transformNxN(tu, codeCompId, qpCbCr, compAbsSum, m_CABACEstimator->getCtx()
+#if JVET_AB0149_INTRA_PRED
+                                    , false
+#endif
+                                    , true);
         }
         else
-        m_pcTrQuant->transformNxN(tu, codeCompId, qpCbCr, compAbsSum, m_CABACEstimator->getCtx());
+        m_pcTrQuant->transformNxN(tu, codeCompId, qpCbCr, compAbsSum, m_CABACEstimator->getCtx()
+#if JVET_AB0149_INTRA_PRED
+                                  , false
+#endif
+                                  );
         if (compAbsSum > 0)
         {
           m_pcTrQuant->invTransformNxN(tu, codeCompId, codeResi, qpCbCr);

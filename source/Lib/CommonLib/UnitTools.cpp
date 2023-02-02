@@ -46,7 +46,10 @@
 #include <utility>
 #include <algorithm>
 
-// CS tools
+#if JVET_AB0149_INTRA_PRED
+const std::vector<SizeNn> g_vectorPairsHeightWidthPnn = {std::make_pair(4, 4),std::make_pair(4, 8),std::make_pair(4, 16),std::make_pair(4, 32),std::make_pair(8, 8),std::make_pair(8, 16),std::make_pair(16, 16)};
+const unsigned array_mpms_default[NUM_MOST_PROBABLE_MODES] = {PLANAR_IDX,DC_IDX,VER_IDX,HOR_IDX,VER_IDX - 4,VER_IDX + 4};
+#endif
 
 
 uint64_t CS::getEstBits(const CodingStructure &cs)
@@ -536,6 +539,197 @@ bool CU::allLumaCBFsAreZero(const CodingUnit& cu)
   }
 }
 
+#if JVET_AB0149_INTRA_PRED
+uint32_t getIntraDirLumaSubstitutePnn(const uint32_t& indexModeLuma,const uint32_t& heightChroma,const uint32_t& widthChroma)
+{
+  uint32_t indexSubstitution(indexModeLuma);
+  if (indexModeLuma == PNN_IDX)
+  {
+    const bool is_shape_handled_pnn = decideShapeHandledPnn(heightChroma,widthChroma);
+    if (!is_shape_handled_pnn)
+    {
+      indexSubstitution = PLANAR_IDX;
+    }
+  }
+  return indexSubstitution;
+}
+
+bool decideShapeHandledPnn(const uint32_t& height,const uint32_t& width)
+{
+  const SizeNn pairHeightWidthBeforeTr(height,width);
+  transformations_context_prediction transfos;
+  return find_equivalent_p(g_vectorPairsHeightWidthPnn,pairHeightWidthBeforeTr,transfos);
+}
+
+int fillListMPMs(unsigned* const mpm,const int& leftIntraDir,const int& aboveIntraDir,const int& multiRefIdx,const bool& is_shape_handled_pnn)
+{
+  CHECK(!mpm, "`mpm` is NULL.");
+  CHECK(leftIntraDir == PNN_IDX || aboveIntraDir == PNN_IDX, "`leftIntraDir` is equal to `PNN_IDX` or `aboveIntraDir` is equal to `PNN_IDX`.");
+  int i = 0;
+  for (i = 0; i < NUM_MOST_PROBABLE_MODES; i++)
+  {
+    mpm[i] = array_mpms_default[i];
+  }
+  const int numCand = fillListMPMsWithoutInitialization(mpm,leftIntraDir,aboveIntraDir,multiRefIdx,is_shape_handled_pnn);
+  for (i = 0; i < NUM_MOST_PROBABLE_MODES; i++)
+  {
+    CHECK(mpm[i] >= NUM_LUMA_MODE, "`mpm[" << std::to_string(i) + "]` is larger than " + std::to_string(NUM_LUMA_MODE) + ".");
+  }
+  return numCand;
+}
+
+int fillListMPMsWithoutInitialization(unsigned* const mpm,const int& leftIntraDir,const int& aboveIntraDir,const int& multiRefIdx,const bool& is_shape_handled_pnn)
+{
+  int numCand{0};
+  if (leftIntraDir == aboveIntraDir)
+  {
+    numCand = 1;
+    if (leftIntraDir > DC_IDX && leftIntraDir < PNN_IDX)
+    {
+      if (multiRefIdx || !is_shape_handled_pnn)
+      {
+        mpm[0] = PLANAR_IDX;
+        mpm[1] = leftIntraDir;
+        mpm[2] = ((leftIntraDir + OFFSET_LUMA) % MODULO_LUMA) + 2;
+        mpm[3] = ((leftIntraDir - 1) % MODULO_LUMA) + 2;
+        mpm[4] = ((leftIntraDir + OFFSET_LUMA - 1) % MODULO_LUMA) + 2;
+        mpm[5] = (leftIntraDir % MODULO_LUMA) + 2;
+      }
+      else
+      {
+        mpm[0] = leftIntraDir;
+        mpm[1] = ((leftIntraDir + OFFSET_LUMA) % MODULO_LUMA) + 2;
+        mpm[2] = ((leftIntraDir - 1) % MODULO_LUMA) + 2;
+        mpm[3] = ((leftIntraDir + OFFSET_LUMA - 1) % MODULO_LUMA) + 2;
+        mpm[4] = (leftIntraDir % MODULO_LUMA) + 2;
+        mpm[5] = PLANAR_IDX;
+      }
+    }
+  }
+  else
+  {
+    numCand = 2;
+    if (leftIntraDir == PNN_IDX || aboveIntraDir == PNN_IDX)
+    {
+      if (leftIntraDir == PNN_IDX && aboveIntraDir > DC_IDX)
+      {
+        if (multiRefIdx || !is_shape_handled_pnn)
+        {
+          mpm[0] = PLANAR_IDX;
+          mpm[1] = aboveIntraDir;
+          mpm[2] = ((aboveIntraDir + OFFSET_LUMA) % MODULO_LUMA) + 2;
+          mpm[3] = ((aboveIntraDir - 1) % MODULO_LUMA) + 2;
+          mpm[4] = ((aboveIntraDir + OFFSET_LUMA - 1) % MODULO_LUMA) + 2;
+          mpm[5] = (aboveIntraDir % MODULO_LUMA) + 2;
+        }
+        else
+        {
+          mpm[0] = aboveIntraDir;
+          mpm[1] = ((aboveIntraDir + OFFSET_LUMA) % MODULO_LUMA) + 2;
+          mpm[2] = ((aboveIntraDir - 1) % MODULO_LUMA) + 2;
+          mpm[3] = ((aboveIntraDir + OFFSET_LUMA - 1) % MODULO_LUMA) + 2;
+          mpm[4] = (aboveIntraDir % MODULO_LUMA) + 2;
+          mpm[5] = PLANAR_IDX;
+        }
+      }
+      else if (aboveIntraDir == PNN_IDX && leftIntraDir > DC_IDX)
+      {
+        if (multiRefIdx || !is_shape_handled_pnn)
+        {
+          mpm[0] = PLANAR_IDX;
+          mpm[1] = leftIntraDir;
+          mpm[2] = ((leftIntraDir + OFFSET_LUMA) % MODULO_LUMA) + 2;
+          mpm[3] = ((leftIntraDir - 1) % MODULO_LUMA) + 2;
+          mpm[4] = ((leftIntraDir + OFFSET_LUMA - 1) % MODULO_LUMA) + 2;
+          mpm[5] = (leftIntraDir % MODULO_LUMA) + 2;
+        }
+        else
+        {
+          mpm[0] = leftIntraDir;
+          mpm[1] = ((leftIntraDir + OFFSET_LUMA) % MODULO_LUMA) + 2;
+          mpm[2] = ((leftIntraDir - 1) % MODULO_LUMA) + 2;
+          mpm[3] = ((leftIntraDir + OFFSET_LUMA - 1) % MODULO_LUMA) + 2;
+          mpm[4] = (leftIntraDir % MODULO_LUMA) + 2;
+          mpm[5] = PLANAR_IDX;
+        }
+      }
+    }
+    else
+    {
+      if (leftIntraDir > DC_IDX && aboveIntraDir > DC_IDX)
+      {
+        int maxCandModeIdx{0};
+        int minCandModeIdx{0};
+        int idx_incremented{0};
+        if (multiRefIdx || !is_shape_handled_pnn)
+        {
+          mpm[0] = PLANAR_IDX;
+          mpm[1] = leftIntraDir;
+          mpm[2] = aboveIntraDir;
+          maxCandModeIdx = mpm[1] > mpm[2] ? 1 : 2;
+          minCandModeIdx = mpm[1] > mpm[2] ? 2 : 1;
+          idx_incremented = 3;
+        }
+        else
+        {
+          mpm[0] = leftIntraDir;
+          mpm[1] = aboveIntraDir;
+          maxCandModeIdx = mpm[0] > mpm[1] ? 0 : 1;
+          minCandModeIdx = mpm[0] > mpm[1] ? 1 : 0;
+          idx_incremented = 2;
+          mpm[5] = PLANAR_IDX;
+        }
+        if (mpm[maxCandModeIdx] - mpm[minCandModeIdx] == 1)
+        {
+          mpm[idx_incremented++] = ((mpm[minCandModeIdx] + OFFSET_LUMA) % MODULO_LUMA) + 2;
+          mpm[idx_incremented++] = ((mpm[maxCandModeIdx] - 1) % MODULO_LUMA) + 2;
+          mpm[idx_incremented++] = ((mpm[minCandModeIdx] + OFFSET_LUMA - 1) % MODULO_LUMA) + 2;
+        }
+        else if (mpm[maxCandModeIdx] - mpm[minCandModeIdx] >= 62)
+        {
+          mpm[idx_incremented++] = ((mpm[minCandModeIdx] - 1) % MODULO_LUMA) + 2;
+          mpm[idx_incremented++] = ((mpm[maxCandModeIdx] + OFFSET_LUMA) % MODULO_LUMA) + 2;
+          mpm[idx_incremented++] = (mpm[minCandModeIdx] % MODULO_LUMA) + 2;
+        }
+        else if (mpm[maxCandModeIdx] - mpm[minCandModeIdx] == 2)
+        {
+          mpm[idx_incremented++] = ((mpm[minCandModeIdx] - 1) % MODULO_LUMA) + 2;
+          mpm[idx_incremented++] = ((mpm[minCandModeIdx] + OFFSET_LUMA) % MODULO_LUMA) + 2;
+          mpm[idx_incremented++] = ((mpm[maxCandModeIdx] - 1) % MODULO_LUMA) + 2;
+        }
+        else
+        {
+          mpm[idx_incremented++] = ((mpm[minCandModeIdx] + OFFSET_LUMA) % MODULO_LUMA) + 2;
+          mpm[idx_incremented++] = ((mpm[minCandModeIdx] - 1) % MODULO_LUMA) + 2;
+          mpm[idx_incremented++] = ((mpm[maxCandModeIdx] + OFFSET_LUMA) % MODULO_LUMA) + 2;
+        }
+      }
+      else if (leftIntraDir + aboveIntraDir >= 2)
+      {
+        if (multiRefIdx || !is_shape_handled_pnn)
+        {
+          mpm[0] = PLANAR_IDX;
+          mpm[1] = leftIntraDir < aboveIntraDir ? aboveIntraDir : leftIntraDir;
+          mpm[2] = ((mpm[1] + OFFSET_LUMA) % MODULO_LUMA) + 2;
+          mpm[3] = ((mpm[1] - 1) % MODULO_LUMA) + 2;
+          mpm[4] = ((mpm[1] + OFFSET_LUMA - 1) % MODULO_LUMA) + 2;
+          mpm[5] = (mpm[1] % MODULO_LUMA) + 2;
+        }
+        else
+        {
+          mpm[0] = leftIntraDir < aboveIntraDir ? aboveIntraDir : leftIntraDir;
+          mpm[1] = ((mpm[0] + OFFSET_LUMA) % MODULO_LUMA) + 2;
+          mpm[2] = ((mpm[0] - 1) % MODULO_LUMA) + 2;
+          mpm[3] = ((mpm[0] + OFFSET_LUMA - 1) % MODULO_LUMA) + 2;
+          mpm[4] = (mpm[0] % MODULO_LUMA) + 2;
+          mpm[5] = PLANAR_IDX;
+        }
+      }
+    }
+  }
+  return numCand;
+}
+#endif
 
 PUTraverser CU::traversePUs( CodingUnit& cu )
 {
@@ -559,6 +753,38 @@ cTUTraverser CU::traverseTUs( const CodingUnit& cu )
 
 // PU tools
 
+#if JVET_AB0149_INTRA_PRED
+int PU::getIntraMPMs(const PredictionUnit& pu,unsigned* const mpm,const bool& is_shape_handled_pnn,const ChannelType& channelType)
+{
+  CHECK(isChroma(channelType),"In `PU::getIntraMPMs`, `isChroma(channelType)` returns true.");
+  int leftIntraDir = PLANAR_IDX;
+  int aboveIntraDir = PLANAR_IDX;
+  const CompArea& area = pu.block(getFirstComponentOfChannel(channelType));
+  const Position posRT = area.topRight();
+  const Position posLB = area.bottomLeft();
+  const PredictionUnit* const puLeft = pu.cs->getPURestricted(posLB.offset(-1, 0),pu,channelType);
+  if (puLeft && CU::isIntra(*puLeft->cu))
+  {
+    leftIntraDir = PU::getIntraDirLuma( *puLeft );
+    if (leftIntraDir == PNN_IDX)
+    {
+      leftIntraDir = (*puLeft->cu).idxRepresentationPnn;
+      CHECK(leftIntraDir < 0 || leftIntraDir >= NUM_LUMA_MODE,"`leftIntraDir` does not belong to [|0, " + std::to_string(NUM_LUMA_MODE - 1) + "|].");
+    }
+  }
+  const PredictionUnit* const puAbove = pu.cs->getPURestricted(posRT.offset(0, -1), pu, channelType);
+  if (puAbove && CU::isIntra(*puAbove->cu) && CU::isSameCtu(*pu.cu, *puAbove->cu))
+  {
+    aboveIntraDir = PU::getIntraDirLuma(*puAbove);
+    if (aboveIntraDir == PNN_IDX)
+    {
+      aboveIntraDir = (*puAbove->cu).idxRepresentationPnn;
+      CHECK(aboveIntraDir < 0 || aboveIntraDir >= NUM_LUMA_MODE,"`aboveIntraDir` does not belong to [|0, " + std::to_string(NUM_LUMA_MODE - 1) + "|].");
+    }
+  }
+  return fillListMPMs(mpm,leftIntraDir,aboveIntraDir,pu.multiRefIdx,is_shape_handled_pnn);
+}
+#else
 int PU::getIntraMPMs( const PredictionUnit &pu, unsigned* mpm, const ChannelType &channelType /*= CHANNEL_TYPE_LUMA*/ )
 {
   const int numMPMs = NUM_MOST_PROBABLE_MODES;
@@ -666,6 +892,7 @@ int PU::getIntraMPMs( const PredictionUnit &pu, unsigned* mpm, const ChannelType
     return numCand;
   }
 }
+#endif
 
 bool PU::isMIP(const PredictionUnit &pu, const ChannelType &chType)
 {
@@ -714,8 +941,12 @@ void PU::getIntraChromaCandModes( const PredictionUnit &pu, unsigned modeList[NU
   {
     return;
   }
-
+#if JVET_AB0149_INTRA_PRED
+  const uint32_t lumaMode(getIntraDirLumaSubstitutePnn(getCoLocatedIntraLumaMode(pu),pu.Cb().height,pu.Cb().width)
+  );
+#else
   const uint32_t lumaMode = getCoLocatedIntraLumaMode(pu);
+#endif
   for (int i = 0; i < 4; i++)
   {
     if (lumaMode == modeList[i])
@@ -761,7 +992,11 @@ uint32_t PU::getFinalIntraMode( const PredictionUnit &pu, const ChannelType &chT
 
   if( uiIntraMode == DM_CHROMA_IDX && !isLuma( chType ) )
   {
+#if JVET_AB0149_INTRA_PRED
+    uiIntraMode = getIntraDirLumaSubstitutePnn(getCoLocatedIntraLumaMode(pu),pu.Cb().height,pu.Cb().width);
+#else
     uiIntraMode = getCoLocatedIntraLumaMode(pu);
+#endif
   }
   if( pu.chromaFormat == CHROMA_422 && !isLuma( chType ) && uiIntraMode < NUM_LUMA_MODE ) // map directional, planar and dc
   {
@@ -785,6 +1020,18 @@ uint32_t PU::getCoLocatedIntraLumaMode(const PredictionUnit &pu)
 {
   return PU::getIntraDirLuma(PU::getCoLocatedLumaPU(pu));
 }
+
+#if JVET_AB0149_INTRA_PRED && JVET_AB0149_TM_INF_PNN
+uint32_t PU::getCoLocatedIdxLfnstPnn(const PredictionUnit& pu,const uint32_t& lfnstIdx)
+{
+  CHECK(lfnstIdx != 1 && lfnstIdx != 2,"`lfnstIdx` does not belong to {1, 2}.");
+  Position topLeftPos(pu.blocks[pu.chType].lumaPos());
+  Position refPos(topLeftPos.offset(pu.blocks[pu.chType].lumaSize().width >> 1,pu.blocks[pu.chType].lumaSize().height >> 1));
+  const PredictionUnit& lumaPU(pu.cu->isSepTree() ? *pu.cs->picture->cs->getPU(refPos, CHANNEL_TYPE_LUMA) : *pu.cs->getPU(topLeftPos, CHANNEL_TYPE_LUMA));
+  CHECK(PU::getIntraDirLuma(lumaPU) != PNN_IDX,"The selected intra prediction mode of the colocated luminance CB is not the PNN mode.");
+  return (lumaPU.cu)->arrayIdxPredictedLfnstPnn[COMPONENT_Y][lfnstIdx - 1];
+}
+#endif
 
 int PU::getWideAngle( const TransformUnit &tu, const uint32_t dirMode, const ComponentID compID )
 {
@@ -3657,6 +3904,31 @@ bool CU::isFirstTBInPredReg(const CodingUnit& cu, const ComponentID compID, cons
 {
   return (compID == COMPONENT_Y) && cu.ispMode && ((area.topLeft().x - cu.Y().topLeft().x) % PRED_REG_MIN_WIDTH == 0);
 }
+
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+bool CU::isFirstTbInPb(const CodingUnit& cu,const ComponentID& compID,const CompArea& area)
+{
+    return isLuma(compID) && cu.ispMode && area.topLeft() == cu.Y().topLeft();
+}
+
+bool CU::isLastTbInPb(const CodingUnit& cu,const ComponentID& compID,const CompArea& area)
+{
+    bool isCommonLast(false);
+    if (cu.ispMode == VER_INTRA_SUBPARTITIONS)
+    {
+      isCommonLast = area.topRight() == cu.Y().topRight();
+    }
+    else if (cu.ispMode == HOR_INTRA_SUBPARTITIONS)
+    {
+      isCommonLast = area.bottomLeft() == cu.Y().bottomLeft();
+    }
+    else
+    {
+      return false;
+    }
+    return isLuma(compID) && isCommonLast;
+}
+#endif
 
 void CU::adjustPredArea(CompArea &area)
 {

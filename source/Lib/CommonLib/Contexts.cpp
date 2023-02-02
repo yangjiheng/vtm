@@ -305,6 +305,7 @@ const CtxSet ContextSetCfg::IntraLumaMpmFlag = ContextSetCfg::addCtxSet
   {   6, },
 });
 
+#if !JVET_AB0149_INTRA_PRED
 const CtxSet ContextSetCfg::IntraLumaPlanarFlag = ContextSetCfg::addCtxSet
 ({
   {  13,   6, },
@@ -312,6 +313,7 @@ const CtxSet ContextSetCfg::IntraLumaPlanarFlag = ContextSetCfg::addCtxSet
   {  13,  28, },
   {   1,   5, },
 });
+#endif
 
 const CtxSet ContextSetCfg::CclmModeFlag = ContextSetCfg::addCtxSet
 ({
@@ -337,6 +339,16 @@ const CtxSet ContextSetCfg::IntraChromaPredMode = ContextSetCfg::addCtxSet
   {   5, },
 });
 
+#if JVET_AB0149_INTRA_PRED
+const CtxSet ContextSetCfg::PnnChrominanceFlag = ContextSetCfg::addCtxSet
+({
+  {11},
+  {11},
+  {CNU},
+  {5},
+});
+#endif
+
 const CtxSet ContextSetCfg::MipFlag = ContextSetCfg::addCtxSet
 ({
   {  56,  57,  50,  26, },
@@ -344,6 +356,16 @@ const CtxSet ContextSetCfg::MipFlag = ContextSetCfg::addCtxSet
   {  33,  49,  50,  25, },
   {   9,  10,   9,   6, },
 });
+
+#if JVET_AB0149_INTRA_PRED
+const CtxSet ContextSetCfg::PnnLuminanceFlag = ContextSetCfg::addCtxSet
+({
+  {CNU, CNU},
+  {CNU, CNU},
+  {CNU, CNU},
+  {5, 5}
+});
+#endif
 
 const CtxSet ContextSetCfg::DeltaQP = ContextSetCfg::addCtxSet
 ({
@@ -655,6 +677,7 @@ const CtxSet ContextSetCfg::LFNSTIdx = ContextSetCfg::addCtxSet
   {  28,  52,  42, },
   {   9,   9,  10, },
 });
+
 
 const CtxSet ContextSetCfg::PLTFlag = ContextSetCfg::addCtxSet
 ({

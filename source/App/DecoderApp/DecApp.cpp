@@ -81,7 +81,15 @@ uint32_t DecApp::decode()
 {
   int                 poc;
   PicList* pcListPic = NULL;
-
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  if (!m_pathToQuadtreeRecords.empty())
+  {
+    std::ifstream file_test(m_pathToQuadtreeRecords);
+    CHECK(file_test.is_open(),"A file already exists at \"" + m_pathToQuadtreeRecords + "\".");
+    m_ofstreamQuadtree.open(m_pathToQuadtreeRecords.c_str(), std::ios::out);
+    CHECK(m_ofstreamQuadtree.fail(), "The file at \"" + m_pathToQuadtreeRecords + "\" cannot be opened.");
+  }
+#endif
   ifstream bitstreamFile(m_bitstreamFileName.c_str(), ifstream::in | ifstream::binary);
   if (!bitstreamFile)
   {
@@ -127,7 +135,9 @@ uint32_t DecApp::decode()
   bool loopFiltered[MAX_VPS_LAYERS] = { false };
 
   bool bPicSkipped = false;
-
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  bool isLmcsMappedDecodedWritten = false;
+#endif
   bool isEosPresentInPu = false;
 #if JVET_S0078_NOOUTPUTPRIORPICFLAG
   bool firstSliceInAU = true;
@@ -269,6 +279,23 @@ uint32_t DecApp::decode()
     {
       if (!loopFiltered[nalu.m_nuhLayerId] || bitstreamFile)
       {
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+        if (!m_pathToFileLDecoded.empty() && !isLmcsMappedDecodedWritten)
+        {
+          CHECK(m_upscaledOutput,"`m_upscaledOutput` is true.");
+          CHECK(m_outputColourSpaceConvert != IPCOLOURSPACE_UNCHANGED,"`m_outputColourSpaceConvert` is not equal to `IPCOLOURSPACE_UNCHANGED`.");
+          CHECK(m_packedYUVMode,"`m_packedYUVMode` is true.");
+          CHECK(m_bClipOutputVideoToRec709Range,"`m_bClipOutputVideoToRec709Range` is true.");
+          isLmcsMappedDecodedWritten = true;
+          const Picture* ptrPicture = m_cDecLib.getPicture();
+          const SPS* sps = ptrPicture->cs->sps;
+          const BitDepths& bitDepthInternal = sps->getBitDepths();
+          m_fileLDecoded.open(m_pathToFileLDecoded,true,bitDepthInternal.recon,bitDepthInternal.recon,bitDepthInternal.recon);
+          const Window& conf = ptrPicture->getConformanceWindow();
+          m_fileLDecoded.write(ptrPicture->getRecoBuf().get(COMPONENT_Y).width,ptrPicture->getRecoBuf().get(COMPONENT_Y).height,ptrPicture->getRecoBuf(),IPCOLOURSPACE_UNCHANGED,false,conf.getWindowLeftOffset()*SPS::getWinUnitX(sps->getChromaFormatIdc()),conf.getWindowRightOffset()*SPS::getWinUnitX(sps->getChromaFormatIdc()),conf.getWindowTopOffset()*SPS::getWinUnitY(sps->getChromaFormatIdc()),conf.getWindowBottomOffset()*SPS::getWinUnitY(sps->getChromaFormatIdc()),NUM_CHROMA_FORMAT,false);
+          m_fileLDecoded.close();
+        }
+#endif
         m_cDecLib.executeLoopFilters();
         m_cDecLib.finishPicture(poc, pcListPic, INFO, m_newCLVS[nalu.m_nuhLayerId]);
       }
@@ -525,7 +552,12 @@ uint32_t DecApp::decode()
 #endif
 
   destroyROM();
-
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  if (!m_pathToQuadtreeRecords.empty())
+  {
+	  m_ofstreamQuadtree.close();
+  }
+#endif
   return nRet;
 }
 
@@ -598,6 +630,16 @@ void DecApp::xCreateDecLib()
 #endif
   m_cDecLib.m_targetSubPicIdx = this->m_targetSubPicIdx;
   m_cDecLib.initScalingList();
+#if JVET_AB0149_INTRA_PRED
+  m_cDecLib.setDescriptionPairHeightWidthPathToGraphOutput(m_descriptionPairHeightWidthPathToGraphOutput);
+  m_cDecLib.setPrefixAbsolutePathsToGraphsOutput(m_prefixAbsolutePathsToGraphsOutput);
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS && JVET_AB0149_SEARCH_PNN
+  m_cDecLib.setAreCostsWritten(m_areCostsWritten);
+#endif
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  m_cDecLib.setPtrOfstreamQuadtree(m_ofstreamQuadtree);
+#endif
 }
 
 void DecApp::xDestroyDecLib()

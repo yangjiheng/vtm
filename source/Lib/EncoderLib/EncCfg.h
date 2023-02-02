@@ -799,9 +799,34 @@ protected:
   int         m_upscaledOutput;
   int         m_numRefLayers[MAX_VPS_LAYERS];
   bool        m_avoidIntraInDepLayer;
+#if JVET_AB0149_INTRA_PRED
+  std::string m_descriptionPairHeightWidthPathToGraphOutput;
+  std::string m_prefixAbsolutePathsToGraphsOutput;
+#if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  bool m_areCostsWritten;
+#endif
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  std::ofstream* m_ptrOfstreamQuadtree;
+  std::string m_pathToFileLOriginal;
+  std::string m_pathToFileLReconstructed;
+#endif
 
 public:
-  EncCfg()
+  EncCfg() :
+    m_intraSmoothingDisabledFlag(false)
+#if JVET_AB0149_INTRA_PRED
+    , m_descriptionPairHeightWidthPathToGraphOutput("")
+    , m_prefixAbsolutePathsToGraphsOutput("")
+#if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+    , m_areCostsWritten(false)
+#endif
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+    , m_ptrOfstreamQuadtree(NULL)
+    , m_pathToFileLOriginal("")
+    , m_pathToFileLReconstructed("")
+#endif
   {
   }
 
@@ -2062,6 +2087,24 @@ public:
 
   const CfgVPSParameters& getVPSParameters() const                                  { return m_cfgVPSParameters; }
   void                    setVPSParameters(const CfgVPSParameters& cfg)             { m_cfgVPSParameters = cfg; }
+#if JVET_AB0149_INTRA_PRED
+  void setDescriptionPairHeightWidthPathToGraphOutput(const std::string& description) {m_descriptionPairHeightWidthPathToGraphOutput = description;}
+  void setPrefixAbsolutePathsToGraphsOutput(const std::string& prefix) {m_prefixAbsolutePathsToGraphsOutput = prefix;}
+  std::string getDescriptionPairHeightWidthPathToGraphOutput() const {return m_descriptionPairHeightWidthPathToGraphOutput;}
+  std::string getPrefixAbsolutePathsToGraphsOutput() const {return m_prefixAbsolutePathsToGraphsOutput;}
+#if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  void setAreCostsWritten(const bool& areCostsWritten) {m_areCostsWritten = areCostsWritten;}
+  bool getAreCostsWritten() const {return m_areCostsWritten;}
+#endif
+#endif
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  void setPtrOfstreamQuadtree(std::ofstream& ofstreamQuadtree) {m_ptrOfstreamQuadtree = &ofstreamQuadtree;}
+  std::ofstream& getOfstreamQuadtree() const {return *m_ptrOfstreamQuadtree;}
+  void setPathToFileLOriginal(const std::string& pathToFileLOriginal) {m_pathToFileLOriginal = pathToFileLOriginal;}
+  std::string getPathToFileLOriginal() const {return m_pathToFileLOriginal;}
+  void setPathToFileLReconstructed(const std::string& pathToFileLReconstructed) {m_pathToFileLReconstructed = pathToFileLReconstructed;}
+  std::string getPathToFileLReconstructed() const {return m_pathToFileLReconstructed;}
+#endif
 };
 
 //! \}

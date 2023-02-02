@@ -407,3 +407,47 @@ To activate NN-based loop filter encoder optimization, use --EncNnlfOpt=1. Note 
 To specify model paths, use e.g. following command lines. Note that model paths should be specified at encoder.
 --RdoCnnlfInterLumaModel="models/RdNnlfSet1_LumaCNNFilter_InterSlice_int16.sadl"
 --RdoCnnlfIntraLumaModel="models/RdNnlfSet1_LumaCNNFilter_IntraSlice_int16.sadl"
+
+
+Low-complexity version of the neural network-based intra prediction mode
+------------------------------------------------------------------------
+
+Below, it is assumed that the current directory is the root directory of the VTM-11-NNVC repository.
+
+1. Initialize and update SADL if not already done.
+
+```sh
+git submodule init
+git submodule update
+```
+
+2. Download the models of the low-complexity version of the neural network-based intra prediction mode.
+
+```sh
+curl  --user "ri-nextgen_r:0Hl5X4yy" -o "models_ee1_2023_january.tgz"  "sftp://sftp.interdigital.com/JVET-EE1-3.2/models_ee1_2023_january.tgz"
+```
+
+If the above command does not work, perhaps because of the `curl` version, please try the command below.
+
+```sh
+sftp ri-nextgen_r@sftp:JVET-EE1-3.2/models_ee1_2023_january.tgz ./
+```
+
+using "0Hl5X4yy" as password.
+
+3. Uncompress the obtained "models_ee1_2023_january.tgz".
+
+```sh
+tar -xvf models_ee1_2023_january.tgz && mv models_ee2_2023_january models_intra_prediction
+```
+
+4. Rate-distortion tests with the low-complexity version of the neural network-based intra prediction mode in 16-bit signed integer.
+    * VTM-11-NNVC can be compiled as usual, i.e. without any additional macro passed as argument to `cmake`.
+    * To run VTM-11-NNVC with the low-complexity version of the neural network-based intra prediction mode, the neural networks being in 16-bit signed integer, please provide the following two arguments to the encoder and the decoder:
+        * --DescriptionPairHeightWidthPathToGraphOutput=4,4,graph_output_4_4_int16.sadl;4,8,graph_output_4_8_int16.sadl;4,16,graph_output_4_16_int16.sadl;4,32,graph_output_4_32_int16.sadl;8,8,graph_output_8_8_int16.sadl;8,16,graph_output_8_16_int16.sadl;16,16,graph_output_16_16_int16.sadl;
+        * --PrefixAbsolutePathsToGraphsOutput=models_intra_prediction
+
+Note that, in 4., `--PrefixAbsolutePathsToGraphsOutput` gives the encoder and the decoder the path
+to the directory storing the neural network models, i.e. the files ".sadl".
+
+

@@ -1440,103 +1440,185 @@ void CABACReader::extend_ref_line(CodingUnit& cu)
   }
 }
 
-void CABACReader::intra_luma_pred_modes( CodingUnit &cu )
+void CABACReader::intra_luma_pred_modes(CodingUnit& cu)
 {
-  if( !cu.Y().valid() )
+  if (!cu.Y().valid())
   {
     return;
   }
-
-  if( cu.bdpcmMode )
+  if (cu.bdpcmMode)
   {
-    cu.firstPU->intraDir[0] = cu.bdpcmMode == 2? VER_IDX : HOR_IDX;
+    cu.firstPU->intraDir[CHANNEL_TYPE_LUMA] = cu.bdpcmMode == 2 ? VER_IDX : HOR_IDX;
     return;
   }
-
+  PredictionUnit* pu(cu.firstPU);
+#if JVET_AB0149_INTRA_PRED
+  const CompArea& area = pu->Y();
+  const bool is_shape_handled_pnn = decideShapeHandledPnn(area.height, area.width);
+  if (is_shape_handled_pnn)
+  {
+    const uint16_t ctxId = DeriveCtx::CtxPnnLFlag(cu);
+    if (m_BinDecoder.decodeBin(Ctx::PnnLuminanceFlag(ctxId)))
+    {
+      pu->intraDir[CHANNEL_TYPE_LUMA] = PNN_IDX;
+      return;
+    }
+  }
+#endif
   mip_flag(cu);
   if (cu.mipFlag)
   {
     mip_pred_modes(cu);
     return;
   }
-  extend_ref_line( cu );
-  isp_mode( cu );
+  extend_ref_line(cu);
+  isp_mode(cu);
+  RExt__DECODER_DEBUG_BIT_STATISTICS_CREATE_SET_SIZE2(STATS__CABAC_BITS__INTRA_DIR_ANG, cu.lumaSize(), CHANNEL_TYPE_LUMA);
+  const int numBlocks(CU::getNumPUs(cu));
+  CHECK(numBlocks != 1, "There are more than one PU in the current CU.");
 
-  RExt__DECODER_DEBUG_BIT_STATISTICS_CREATE_SET_SIZE2( STATS__CABAC_BITS__INTRA_DIR_ANG, cu.lumaSize(), CHANNEL_TYPE_LUMA );
+#if !JVET_AB0149_INTRA_PRED
+  bool mpmFlag = false;
+#endif
 
-  // prev_intra_luma_pred_flag
-  int numBlocks = CU::getNumPUs( cu );
-  int mpmFlag[4];
-  for( int k = 0; k < numBlocks; k++ )
+  if (pu->multiRefIdx)
   {
-    CHECK(numBlocks != 1, "not supported yet");
-    if ( cu.firstPU->multiRefIdx )
-    {
-      mpmFlag[0] = true;
-    }
-    else
-    {
-      mpmFlag[k] = m_BinDecoder.decodeBin(Ctx::IntraLumaMpmFlag());
-    }
+
+#if JVET_AB0149_INTRA_PRED
+    pu->mpmFlagReading = true;
+#else
+    mpmFlag = true;
+#endif
+
+  }
+  else
+  {
+
+#if JVET_AB0149_INTRA_PRED
+    pu->mpmFlagReading = m_BinDecoder.decodeBin(Ctx::IntraLumaMpmFlag());
+#else
+    mpmFlag = m_BinDecoder.decodeBin(Ctx::IntraLumaMpmFlag());
+#endif
+
   }
 
-  PredictionUnit *pu = cu.firstPU;
+#if !JVET_AB0149_INTRA_PRED
+  unsigned mpm_pred[NUM_MOST_PROBABLE_MODES];
+  PU::getIntraMPMs(*pu, mpm_pred);
+  CHECK(mpm_pred[0] != PLANAR_IDX, "`PLANAR` is not the first MPM.");
+#endif
 
-  unsigned mpm_pred[NUM_MOST_PROBABLE_MODES];  // mpm_idx / rem_intra_luma_pred_mode
-  for( int k = 0; k < numBlocks; k++ )
+  if (
+
+#if JVET_AB0149_INTRA_PRED
+      pu->mpmFlagReading
+#else
+      mpmFlag
+#endif
+
+      )
   {
-    PU::getIntraMPMs( *pu, mpm_pred );
 
-    if( mpmFlag[k] )
+#if !JVET_AB0149_INTRA_PRED
+    uint32_t ipred_idx(0);
+#endif
+
+    if (pu->multiRefIdx == 0)
     {
-      uint32_t ipred_idx = 0;
-      {
-        unsigned ctx = (pu->cu->ispMode == NOT_INTRA_SUBPARTITIONS ? 1 : 0);
-        if (pu->multiRefIdx == 0)
-        {
-          ipred_idx = m_BinDecoder.decodeBin(Ctx::IntraLumaPlanarFlag(ctx));
-        }
-        else
-        {
-          ipred_idx = 1;
-        }
-        if( ipred_idx )
-        {
-          ipred_idx += m_BinDecoder.decodeBinEP();
-        }
-        if (ipred_idx > 1)
-        {
-          ipred_idx += m_BinDecoder.decodeBinEP();
-        }
-        if (ipred_idx > 2)
-        {
-          ipred_idx += m_BinDecoder.decodeBinEP();
-        }
-        if (ipred_idx > 3)
-        {
-          ipred_idx += m_BinDecoder.decodeBinEP();
-        }
-      }
-      pu->intraDir[0] = mpm_pred[ipred_idx];
+#if JVET_AB0149_INTRA_PRED
+      pu->idxMpmReading = m_BinDecoder.decodeBinEP();
+#else
+      ipred_idx = m_BinDecoder.decodeBin(Ctx::IntraLumaPlanarFlag(pu->cu->ispMode == NOT_INTRA_SUBPARTITIONS ? 1 : 0));
+#endif
     }
     else
     {
-      unsigned ipred_mode = 0;
-
-      xReadTruncBinCode(ipred_mode, NUM_LUMA_MODE - NUM_MOST_PROBABLE_MODES);
-      //postponed sorting of MPMs (only in remaining branch)
-      std::sort( mpm_pred, mpm_pred + NUM_MOST_PROBABLE_MODES );
-
-      for( uint32_t i = 0; i < NUM_MOST_PROBABLE_MODES; i++ )
-      {
-        ipred_mode += (ipred_mode >= mpm_pred[i]);
-      }
-
-      pu->intraDir[0] = ipred_mode;
+#if JVET_AB0149_INTRA_PRED
+      pu->idxMpmReading = 1;
+#else
+      ipred_idx = 1;
+#endif
     }
-
-    DTRACE( g_trace_ctx, D_SYNTAX, "intra_luma_pred_modes() idx=%d pos=(%d,%d) mode=%d\n", k, pu->lumaPos().x, pu->lumaPos().y, pu->intraDir[0] );
-    pu = pu->next;
+    if (
+#if JVET_AB0149_INTRA_PRED
+        pu->idxMpmReading
+#else
+        ipred_idx
+#endif
+        )
+    {
+#if JVET_AB0149_INTRA_PRED
+      pu->idxMpmReading += m_BinDecoder.decodeBinEP();
+#else
+      ipred_idx += m_BinDecoder.decodeBinEP();
+#endif
+    }
+    if (
+#if JVET_AB0149_INTRA_PRED
+        pu->idxMpmReading > 1
+#else
+        ipred_idx > 1
+#endif
+        )
+    {
+#if JVET_AB0149_INTRA_PRED
+      pu->idxMpmReading += m_BinDecoder.decodeBinEP();
+#else
+      ipred_idx += m_BinDecoder.decodeBinEP();
+#endif
+    }
+    if (
+#if JVET_AB0149_INTRA_PRED
+        pu->idxMpmReading > 2
+#else
+        ipred_idx > 2
+#endif
+        )
+    {
+#if JVET_AB0149_INTRA_PRED
+      pu->idxMpmReading += m_BinDecoder.decodeBinEP();
+#else
+      ipred_idx += m_BinDecoder.decodeBinEP();
+#endif
+    }
+    if (
+#if JVET_AB0149_INTRA_PRED
+        pu->idxMpmReading > 3
+#else
+        ipred_idx > 3
+#endif
+        )
+    {
+#if JVET_AB0149_INTRA_PRED
+      pu->idxMpmReading += m_BinDecoder.decodeBinEP();
+#else
+      ipred_idx += m_BinDecoder.decodeBinEP();
+#endif
+    }
+#if !JVET_AB0149_INTRA_PRED
+    pu->intraDir[CHANNEL_TYPE_LUMA] = mpm_pred[ipred_idx];
+#endif
+  }
+  else
+  {
+#if !JVET_AB0149_INTRA_PRED
+    unsigned ipred_idx(0);
+#endif
+    xReadTruncBinCode(
+#if JVET_AB0149_INTRA_PRED
+                      pu->idxMpmReading,
+#else
+                      ipred_idx,
+#endif
+                      NUM_LUMA_MODE - NUM_MOST_PROBABLE_MODES);
+#if !JVET_AB0149_INTRA_PRED
+    std::sort(mpm_pred, mpm_pred + NUM_MOST_PROBABLE_MODES);
+    for (uint32_t i = 0; i < NUM_MOST_PROBABLE_MODES; i++)
+    {
+      ipred_idx += ipred_idx >= mpm_pred[i];
+    }
+    pu->intraDir[CHANNEL_TYPE_LUMA] = ipred_idx;
+#endif
   }
 }
 
@@ -1580,41 +1662,53 @@ bool CABACReader::intra_chroma_lmc_mode(PredictionUnit& pu)
 
 void CABACReader::intra_chroma_pred_mode(PredictionUnit& pu)
 {
-  RExt__DECODER_DEBUG_BIT_STATISTICS_CREATE_SET_SIZE2(STATS__CABAC_BITS__INTRA_DIR_ANG, pu.cu->blocks[pu.chType].lumaSize(), CHANNEL_TYPE_CHROMA);
+  RExt__DECODER_DEBUG_BIT_STATISTICS_CREATE_SET_SIZE2(STATS__CABAC_BITS__INTRA_DIR_ANG,
+                                                      pu.cu->blocks[pu.chType].lumaSize(),
+                                                      CHANNEL_TYPE_CHROMA);
   if (pu.cu->colorTransform)
   {
     pu.intraDir[CHANNEL_TYPE_CHROMA] = DM_CHROMA_IDX;
     return;
   }
-
-  // LM chroma mode
-
   if (pu.cs->sps->getUseLMChroma() && pu.cu->checkCCLMAllowed())
   {
-    bool isLMCMode = m_BinDecoder.decodeBin(Ctx::CclmModeFlag(0)) ? true : false;
+    const bool isLMCMode(m_BinDecoder.decodeBin(Ctx::CclmModeFlag(0)) ? true : false);
     if (isLMCMode)
     {
       intra_chroma_lmc_mode(pu);
       return;
     }
   }
-
-  if (m_BinDecoder.decodeBin(Ctx::IntraChromaPredMode(0)) == 0)
+#if JVET_AB0149_INTRA_PRED
+  const bool is_shape_handled_pnn(
+    decideShapeHandledPnn(pu.Cb().height,pu.Cb().width)
+  );
+  const bool is_dm_pnn(
+    getIntraDirLumaSubstitutePnn(PU::getCoLocatedIntraLumaMode(pu),pu.Cb().height,pu.Cb().width) == PNN_IDX
+  );
+  if (is_shape_handled_pnn && !is_dm_pnn)
   {
-    pu.intraDir[1] = DM_CHROMA_IDX;
+    if (m_BinDecoder.decodeBin(Ctx::PnnChrominanceFlag(0)))
+    {
+      pu.intraDir[CHANNEL_TYPE_CHROMA] = PNN_IDX;
+      return;
+    }
+  }
+#endif
+  if (!m_BinDecoder.decodeBin(Ctx::IntraChromaPredMode(0)))
+  {
+    pu.intraDir[CHANNEL_TYPE_CHROMA] = DM_CHROMA_IDX;
     return;
   }
-
-  unsigned candId = m_BinDecoder.decodeBinsEP(2);
-
+#if JVET_AB0149_INTRA_PRED
+  pu.idxCandidateReading = m_BinDecoder.decodeBinsEP(2);
+#else
   unsigned chromaCandModes[NUM_CHROMA_MODE];
-  PU::getIntraChromaCandModes(pu, chromaCandModes);
-
-  CHECK(candId >= NUM_CHROMA_MODE, "Chroma prediction mode index out of bounds");
-  CHECK(PU::isLMCMode(chromaCandModes[candId]), "The intra dir cannot be LM_CHROMA for this path");
-  CHECK(chromaCandModes[candId] == DM_CHROMA_IDX, "The intra dir cannot be DM_CHROMA for this path");
-
-  pu.intraDir[1] = chromaCandModes[candId];
+  PU::getIntraChromaCandModes(pu,
+                              chromaCandModes);
+  const unsigned candId(m_BinDecoder.decodeBinsEP(2));
+  pu.intraDir[CHANNEL_TYPE_CHROMA] = chromaCandModes[candId];
+#endif
 }
 
 void CABACReader::cu_residual( CodingUnit& cu, Partitioner &partitioner, CUCtx& cuCtx )
@@ -3181,11 +3275,24 @@ void CABACReader::residual_lfnst_mode( CodingUnit& cu,  CUCtx& cuCtx  )
         }
       }
     }
+#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+    bool isReturnedSpecial = nonZeroCoeffNonTsCorner8x8 || isTrSkip;
+    if (!m_areCostsWritten)
+    {
+      isReturnedSpecial |= !cuCtx.lfnstLastScanPos && !cu.ispMode;
+    }
+    if (isReturnedSpecial)
+    {
+      cu.lfnstIdx = 0;
+      return;
+    }
+#else
     if ((!cuCtx.lfnstLastScanPos && !cu.ispMode) || nonZeroCoeffNonTsCorner8x8 || isTrSkip)
     {
       cu.lfnstIdx = 0;
       return;
     }
+#endif
   }
   else
   {
@@ -3200,6 +3307,19 @@ void CABACReader::residual_lfnst_mode( CodingUnit& cu,  CUCtx& cuCtx  )
   if( idxLFNST )
   {
     idxLFNST += m_BinDecoder.decodeBin(Ctx::LFNSTIdx(2));
+#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN
+    const uint32_t intraMode = PU::getFinalIntraMode(*cu.firstPU,cu.chType);
+    if (intraMode == PNN_IDX) {
+      uint32_t maxSymbol = DEPTH_LFNST_GROUP;
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+      if (m_areCostsWritten)
+      {
+        maxSymbol = 8;
+      }
+#endif
+      xReadTruncBinCode(cu.idxLfnstPnn, maxSymbol);
+    }
+#endif
   }
   cu.lfnstIdx = idxLFNST;
 
