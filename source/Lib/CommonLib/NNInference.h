@@ -43,8 +43,7 @@
 #include "Unit.h"
 #include "Picture.h"
 #include "Reshape.h"
-#include <sadl/model.h>
-using namespace std;
+#include <sadl/tensor.h>
 //! \ingroup CommonLib
 //! \{
 
@@ -57,10 +56,13 @@ struct InputData {
   bool chroma;
 };
 
+namespace sadl {
+template<typename T> class Model;
+}
+
 class NNInference
 {
 public:
-  NNInference();
   template<typename T>
   static void fillInputFromBuf (Picture* pic, UnitArea inferArea, sadl::Tensor<T> &input, PelUnitBuf buf, bool luma, bool chroma, double scale, int shift)
   {
@@ -166,7 +168,7 @@ public:
 #endif
   }
   template<typename T>
-  static void prepareInputs (Picture* pic, UnitArea inferArea, vector<sadl::Tensor<T>> &inputs, int globalQp, int localQp, int sliceType, const std::vector<InputData> &listInputData)
+  static void prepareInputs (Picture* pic, UnitArea inferArea, std::vector<sadl::Tensor<T>> &inputs, int globalQp, int localQp, int sliceType, const std::vector<InputData> &listInputData)
   {
     for (auto inputData : listInputData)
     {
@@ -200,15 +202,16 @@ public:
     }
   }
   template<typename T>
-  static void infer(sadl::Model<T> &model, vector<sadl::Tensor<T>> &inputs)
-  {
-    if (!model.apply(inputs))
-    {
-      cerr << "[ERROR] issue during inference" << endl;
-      exit(-1);
-    }
-  }
+  static void infer(sadl::Model<T> &model, std::vector<sadl::Tensor<T>> &inputs);
 };
+
+#if NN_FIXED_POINT_IMPLEMENTATION
+template<>
+void NNInference::infer(sadl::Model<int16_t> &model, std::vector<sadl::Tensor<int16_t>> &inputs);
+#else
+template<>
+void NNInference::infer(sadl::Model<float> &model, std::vector<sadl::Tensor<float>> &inputs);
+#endif
 //! \}
 #endif
 #endif

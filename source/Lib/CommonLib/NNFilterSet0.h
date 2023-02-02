@@ -44,18 +44,20 @@
 
 #include "Unit.h"
 #include "Picture.h"
-#define HAVE_INTTYPES_H 1
-#define __STDC_FORMAT_MACROS
-#include <sadl/model.h>
-#include "NNInference.h"
 #include <fstream>
-using namespace std;
+
+// fwd
+namespace sadl {
+template<typename T> class Model;
+template<typename T> class Tensor;
+}
+
 
 class NNFilterSet0
 {
 public:
   NNFilterSet0();
-  virtual ~NNFilterSet0() {}
+  virtual ~NNFilterSet0();
   void create(const int picWidth, const int picHeight, const ChromaFormat format, const int maxCUWidth, const int maxCUHeight, const int maxCUDepth, const int inputBitDepth[MAX_NUM_CHANNEL_TYPE], std::string path);
   void destroy();
   void PreCNNLFProcess(Picture* pic, CodingStructure& cs, CnnlfSliceParam& cnnlfSliceParam);
@@ -88,8 +90,8 @@ protected:
   bool                         m_initFlag;
 
   std::string m_ModelPath;
-  sadl::Model<TypeSadl> m_Module;
-  vector<sadl::Tensor<TypeSadl>> m_Input;
+  std::unique_ptr<sadl::Model<TypeSadl>> m_Module;
+  std::vector<sadl::Tensor<TypeSadl>> m_Input;
 
   void filterPic(CodingStructure& cs, CnnlfSliceParam& cnnlfSliceParam);
   void filterBlk(PelUnitBuf &recDst, const CPelUnitBuf& recSrc, const Area& blk, const ComponentID compI, const ClpRng& clpRng);
