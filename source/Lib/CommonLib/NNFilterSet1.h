@@ -53,6 +53,9 @@ public:
 
   std::vector<PelStorage> m_tempBuf;
   std::string m_interLuma, m_interChroma, m_intraLuma, m_intraChroma;
+#if JVET_AC0177_MULTI_FRAME
+  std::string m_alternativeInterLuma;
+#endif
 #if SCALE_NN_RESIDUE
   std::vector<PelStorage> m_tempScaledBuf;
 #endif
@@ -63,7 +66,11 @@ public:
   void scaleResidualBlock(Picture *pic, UnitArea inferArea, int paramIdx, ComponentID compID);
 #endif
   void create(const int picWidth, const int picHeight, const ChromaFormat format, const int nnlfSet1NumParams);
+#if JVET_AC0177_MULTI_FRAME
+  void init(std::string interLuma, std::string interChroma, std::string intraLuma, std::string intraChroma, std::string alternativeInterLuma);
+#else
   void init(std::string interLuma, std::string interChroma, std::string intraLuma, std::string intraChroma);
+#endif
   void destroy();
 };
 

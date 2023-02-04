@@ -1748,6 +1748,9 @@ void HLSyntaxReader::parseSPS(SPS* pcSPS)
     pcSPS->setNnlfSet1InferSizeExtension ( uiCode );
     READ_UVLC( uiCode, "sps_nnlf_set1_max_num_params" );
     pcSPS->setNnlfSet1MaxNumParams (uiCode );
+#if JVET_AC0177_MULTI_FRAME
+    READ_FLAG( uiCode, "sps_nnlf_set1_multi_frame_enabled_flag" );      pcSPS->setNnlfSet1MultiframeEnabledFlag ( uiCode ? true : false );
+#endif
   }
 #endif
   

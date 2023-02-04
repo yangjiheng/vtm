@@ -80,12 +80,19 @@ void NNFilterSet1::create( const int picWidth, const int picHeight, const Chroma
   }
 #endif
 }
+#if JVET_AC0177_MULTI_FRAME
+void NNFilterSet1::init(std::string interLuma, std::string interChroma, std::string intraLuma, std::string intraChroma, std::string alternativeInterLuma)
+#else
 void NNFilterSet1::init(std::string interLuma, std::string interChroma, std::string intraLuma, std::string intraChroma)
+#endif
 {
   m_interLuma = interLuma;
   m_interChroma = interChroma;
   m_intraLuma = intraLuma;
   m_intraChroma = intraChroma;
+#if JVET_AC0177_MULTI_FRAME
+  m_alternativeInterLuma = alternativeInterLuma;
+#endif
 }
 void NNFilterSet1::destroy()
 {
@@ -108,6 +115,9 @@ struct ModelData {
   vector<sadl::Tensor<T>> inputs;
   int hor,ver;
   bool luma,inter;
+#if JVET_AC0177_MULTI_FRAME
+  bool alternative;
+#endif
 };
 
 template<typename T>
@@ -120,12 +130,20 @@ static std::vector<ModelData<T>> initSpace() {
 static std::vector<ModelData<TypeSadl>> models=initSpace<TypeSadl>();
 
 template<typename T>
+#if JVET_AC0177_MULTI_FRAME
+static ModelData<T> &getModel(int ver, int hor, bool luma, bool inter, const string modelName, bool alternative=false)
+#else
 static ModelData<T> &getModel(int ver, int hor, bool luma, bool inter, const string modelName)
+#endif
 {
   ModelData<T> *ptr = nullptr;
   for(auto &m: models)
   {
+#if JVET_AC0177_MULTI_FRAME
+    if (m.luma == luma && m.inter == inter && m.alternative == alternative)
+#else
     if (m.luma == luma && m.inter == inter)
+#endif
     {
       ptr = &m;
       break;
@@ -151,6 +169,9 @@ static ModelData<T> &getModel(int ver, int hor, bool luma, bool inter, const str
     m.inter = inter;
     m.ver = 0;
     m.hor = 0;
+#if JVET_AC0177_MULTI_FRAME
+    m.alternative = alternative;
+#endif
   }
   ModelData<T> &m = *ptr;
   if (m.ver != ver || m.hor != hor)
@@ -279,6 +300,60 @@ void extractOutputsLuma (Picture* pic, sadl::Model<T> &m, PelStorage& tempBuf, P
   }
 }
 
+#if JVET_AC0177_FLIP_INPUT
+template<typename T>
+void extractOutputsLuma (Picture* pic, sadl::Model<T> &m, PelStorage& tempBuf, PelStorage& tempScaledBuf, UnitArea inferArea, int extLeft, int extRight, int extTop, int extBottom, bool inter, bool flip)
+{
+#if NN_FIXED_POINT_IMPLEMENTATION
+  int log2InputScale = 10;
+  int log2OutputScale = 10;
+  int shiftInput = NN_OUTPUT_PRECISION - log2InputScale;
+  int shiftOutput = NN_OUTPUT_PRECISION - log2OutputScale;
+  int offset    = (1 << shiftOutput) / 2;
+#else
+  double inputScale = 1024;
+  double outputScale = 1024;
+#endif
+  auto output = m.result(0);
+  PelBuf bufDst = tempBuf.getBuf(inferArea).get(COMPONENT_Y);
+
+#if SCALE_NN_RESIDUE
+  PelBuf bufScaledDst = tempScaledBuf.getBuf(inferArea).get(COMPONENT_Y);
+#endif
+  
+  int hor = inferArea.lwidth();
+  int ver = inferArea.lheight();
+  
+  PelBuf bufRec = pic->getRecBeforeDbfBuf(inferArea).get(COMPONENT_Y);
+  
+  for (int c = 0; c < 4; c++) // output includes 4 sub images
+  {
+    for (int y = 0; y < ver >> 1; y++)
+    {
+      for (int x = 0; x < hor >> 1; x++)
+      {
+        int yy = (y << 1) + c / 2;
+        int xx = (x << 1) + c % 2;
+        NNInference::geometricTransform(ver, hor, yy, xx, flip);
+        if (xx < extLeft || yy < extTop || xx >= hor - extRight || yy >= ver - extBottom)
+        {
+          continue;
+        }
+#if NN_FIXED_POINT_IMPLEMENTATION
+        int out = ( output(0, y, x, c) + (bufRec.at(xx, yy) << shiftInput) + offset) >> shiftOutput;
+#else
+        int out = ( output(0, y, x, c) + bufRec.at(xx, yy) / inputScale ) * outputScale + 0.5;
+#endif
+        bufDst.at(xx, yy) = Pel(Clip3<int>( 0, 1023, out));
+
+  #if SCALE_NN_RESIDUE
+        bufScaledDst.at(xx, yy) = Pel(Clip3<int>(0, 1023 << NN_RESIDUE_ADDITIONAL_SHIFT, out * (1 << NN_RESIDUE_ADDITIONAL_SHIFT) ) );
+  #endif
+      }
+    }
+  }
+}
+#endif
 template<typename T>
 void extractOutputsChroma (Picture* pic, sadl::Model<T> &m, PelStorage& tempBuf, PelStorage& tempScaledBuf, UnitArea inferArea, int extLeft, int extRight, int extTop, int extBottom, bool inter)
 {
@@ -353,12 +428,17 @@ void NNFilterSet1::cnnFilterLumaBlock(Picture* pic, UnitArea inferArea, int extL
   if (border_to_skip>0) sadl::Tensor<float>::skip_border = true;
   
   // get model
+#if JVET_AC0177_MULTI_FRAME
+  bool alternative = pic->slices[0]->getSPS()->getNnlfSet1MultiframeEnabledFlag() && inter && pic->slices[0]->getTLayer() >= MINIMUM_TID_ENABLING_TEMPORAL_INPUTS ? true : false;
+  // get model
+  ModelData<T> &m = getModel<T>(inferArea.lheight(), inferArea.lwidth(), true, inter, inter ? (alternative ? m_alternativeInterLuma : m_interLuma) : m_intraLuma, alternative);
+#else
   ModelData<T> &m = getModel<T>(inferArea.lheight(), inferArea.lwidth(), true, inter, inter ? m_interLuma : m_intraLuma);
+#endif
   sadl::Model<T> &model = m.model;
   
   // get inputs
   vector<sadl::Tensor<T>> &inputs = m.inputs;
-
   int seqQp = pic->slices[0]->getPPS()->getPicInitQPMinus26() + 26;
   int sliceQp = pic->slices[0]->getSliceQp();
   int delta = inter ? paramIdx * 5 : paramIdx * 2;
@@ -366,20 +446,47 @@ void NNFilterSet1::cnnFilterLumaBlock(Picture* pic, UnitArea inferArea, int extL
   {
     delta = 5 - delta;
   }
+#if JVET_AC0177_FLIP_INPUT
+  bool flip = pic->slices[0]->getSPS()->getNnlfSet1MultiframeEnabledFlag() && (paramIdx == 2) ? true : false;
+  if (flip)
+  {
+    delta = 0;
+  }
+#endif
   int qp = inter ? seqQp - delta : sliceQp - delta;
   
   std::vector<InputData> listInputData;
 #if JVET_AC0089_COMBINE_INTRA_INTER
-  InputData inputRec  = { NN_INPUT_REC, 0, inputScale, NN_INPUT_PRECISION - log2InputScale, true, false };
-  InputData inputPred = { NN_INPUT_PRED, 1, inputScale, NN_INPUT_PRECISION - log2InputScale, true, false };
-  InputData inputBs   = { NN_INPUT_BS, 2, inputScale, NN_INPUT_PRECISION - log2InputScale, true, false };
-  InputData inputIpb  = { NN_INPUT_IPB, 3, 1, NN_INPUT_PRECISION, true, false };
-  InputData inputQp   = { NN_INPUT_LOCAL_QP, 4, qpScale, NN_INPUT_PRECISION - log2QpScale, true, false };
-  listInputData.push_back(inputRec);
-  listInputData.push_back(inputPred);
-  listInputData.push_back(inputBs);
-  listInputData.push_back(inputIpb);
-  listInputData.push_back(inputQp);
+#if JVET_AC0177_MULTI_FRAME
+  if (alternative)
+  {
+    InputData inputRec = {NN_INPUT_REC, 0, inputScale, NN_INPUT_PRECISION - log2InputScale, true, false};
+    InputData inputPred = {NN_INPUT_PRED, 1, inputScale, NN_INPUT_PRECISION - log2InputScale, true, false};
+    InputData inputRefList0 = {NN_INPUT_REF_LIST_0, 2, inputScale, NN_INPUT_PRECISION - log2InputScale, true, false};
+    InputData inputRefList1 = {NN_INPUT_REF_LIST_1, 3, inputScale, NN_INPUT_PRECISION - log2InputScale, true, false};
+    InputData inputQp = {NN_INPUT_LOCAL_QP, 4, qpScale, NN_INPUT_PRECISION - log2QpScale, true, false};
+    listInputData.push_back(inputRec);
+    listInputData.push_back(inputPred);
+    listInputData.push_back(inputRefList0);
+    listInputData.push_back(inputRefList1);
+    listInputData.push_back(inputQp);
+  }
+  else
+  {
+#endif
+    InputData inputRec  = { NN_INPUT_REC, 0, inputScale, NN_INPUT_PRECISION - log2InputScale, true, false };
+    InputData inputPred = { NN_INPUT_PRED, 1, inputScale, NN_INPUT_PRECISION - log2InputScale, true, false };
+    InputData inputBs   = { NN_INPUT_BS, 2, inputScale, NN_INPUT_PRECISION - log2InputScale, true, false };
+    InputData inputIpb  = { NN_INPUT_IPB, 3, 1, NN_INPUT_PRECISION, true, false };
+    InputData inputQp   = { NN_INPUT_LOCAL_QP, 4, qpScale, NN_INPUT_PRECISION - log2QpScale, true, false };
+    listInputData.push_back(inputRec);
+    listInputData.push_back(inputPred);
+    listInputData.push_back(inputBs);
+    listInputData.push_back(inputIpb);
+    listInputData.push_back(inputQp);
+#if JVET_AC0177_MULTI_FRAME
+  }
+#endif
 #else
   if (inter)
   {
@@ -414,11 +521,19 @@ void NNFilterSet1::cnnFilterLumaBlock(Picture* pic, UnitArea inferArea, int extL
     listInputData.push_back(inputQp);
   }
 #endif
+#if JVET_AC0177_FLIP_INPUT
+  NNInference::prepareInputs<T>(pic, inferArea, inputs, -1, qp, -1, listInputData, flip);
+#else
   NNInference::prepareInputs<T>(pic, inferArea, inputs, -1, qp, -1, listInputData);
+#endif
   NNInference::infer<T>(model, inputs);
   
   // get outputs
+#if JVET_AC0177_FLIP_INPUT
+  extractOutputsLuma(pic, model, m_tempBuf[paramIdx], m_tempScaledBuf[paramIdx], inferArea, extLeft, extRight, extTop, extBottom, inter, flip);
+#else
   extractOutputsLuma(pic, model, m_tempBuf[paramIdx], m_tempScaledBuf[paramIdx], inferArea, extLeft, extRight, extTop, extBottom, inter);
+#endif
 
 }
 

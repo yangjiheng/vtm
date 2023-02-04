@@ -1492,6 +1492,9 @@ private:
   unsigned          m_nnlfSet1InferSize[MAX_NUM_CNNLF_INFER_GRANULARITY];
   unsigned          m_nnlfSet1InferSizeExtension;
   unsigned          m_nnlfSet1MaxNumParams;
+#if JVET_AC0177_MULTI_FRAME
+  bool              m_nnlfSet1MultiframeEnabledFlag;
+#endif
 #endif
   bool              m_wrapAroundEnabledFlag;
   unsigned          m_IBCFlag;
@@ -1765,6 +1768,10 @@ public:
 #if NN_FILTERING_SET_1
   bool                    getNnlfSet1EnabledFlag() const                                                  { return m_nnlfSet1EnabledFlag; }
   void                    setNnlfSet1EnabledFlag( bool b )                                                { m_nnlfSet1EnabledFlag = b; }
+#if JVET_AC0177_MULTI_FRAME
+  bool                    getNnlfSet1MultiframeEnabledFlag() const                                        { return m_nnlfSet1MultiframeEnabledFlag; }
+  void                    setNnlfSet1MultiframeEnabledFlag( bool b )                                      { m_nnlfSet1MultiframeEnabledFlag = b; }
+#endif
 #endif
   void                    setJointCbCrEnabledFlag(bool bVal)                                              { m_JointCbCrEnabledFlag = bVal; }
   bool                    getJointCbCrEnabledFlag() const                                                 { return m_JointCbCrEnabledFlag; }

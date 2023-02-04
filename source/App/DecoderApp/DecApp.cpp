@@ -620,6 +620,9 @@ void DecApp::xCreateDecLib()
   m_cDecLib.setNnlfSet1InterChromaModelName                         (m_nnlfSet1InterChromaModelName);
   m_cDecLib.setNnlfSet1IntraLumaModelName                           (m_nnlfSet1IntraLumaModelName);
   m_cDecLib.setNnlfSet1IntraChromaModelName                         (m_nnlfSet1IntraChromaModelName);
+#if JVET_AC0177_MULTI_FRAME
+  m_cDecLib.setNnlfSet1AlternativeInterLumaModelName                (m_nnlfSet1AlternativeInterLumaModelName);
+#endif
 #endif
 
   if (!m_outputDecodedSEIMessagesFilename.empty())

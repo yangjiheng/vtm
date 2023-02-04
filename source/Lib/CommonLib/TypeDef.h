@@ -122,9 +122,9 @@ using TypeSadl = float;
 #define BYPASS_INTER_SLICE                                0 // only used for training data generation
 
 #define JVET_AC0089_COMBINE_INTRA_INTER                   1 // JVET-AC0089: EE1-1.5.3 Use combined inter/intra models. Luma model uses IPB input. Chroma model does not use IPB input.
-
+#define JVET_AC0177_MULTI_FRAME                           1 // JVET-AC0177: EE1-1.7: Deep In-Loop Filter with Additional Input Information
+#define JVET_AC0177_FLIP_INPUT                            1 // JVET-AC0177: flip input and output of NN filter model
 #endif
-
 
 #define JVET_AB0068_RD                                    1 // JVET-AB0068: EE1-1.6: RDO Considering Deep In-Loop Filtering
 
@@ -519,8 +519,15 @@ enum NNInputType
   NN_INPUT_LOCAL_QP = 5,
   NN_INPUT_SLICE_TYPE = 6,
 #if JVET_AC0089_NNVC_USE_BPM_INFO
+#if JVET_AC0177_MULTI_FRAME
+  NN_INPUT_IPB = 7,
+  NN_INPUT_REF_LIST_0 = 8,
+  NN_INPUT_REF_LIST_1 = 9,
+  MAX_NUM_NN_INPUT  = 10
+#else
   NN_INPUT_IPB = 7,
   MAX_NUM_NN_INPUT  = 8
+#endif
 #else
   MAX_NUM_NN_INPUT  = 7
 #endif

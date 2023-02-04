@@ -651,7 +651,11 @@ void DecLib::executeLoopFilters()
   if (cs.sps->getNnlfSet1EnabledFlag())
   {
     m_pcNNFilterSet1.create(cs.pcv->lumaWidth, cs.pcv->lumaHeight, cs.pcv->chrFormat, cs.sps->getNnlfSet1MaxNumParams());
+#if JVET_AC0177_MULTI_FRAME
+    m_pcNNFilterSet1.init(getNnlfSet1InterLumaModelName(), getNnlfSet1InterChromaModelName(), getNnlfSet1IntraLumaModelName(), getNnlfSet1IntraChromaModelName(), getNnlfSet1AlternativeInterLumaModelName());
+#else
     m_pcNNFilterSet1.init(getNnlfSet1InterLumaModelName(), getNnlfSet1InterChromaModelName(), getNnlfSet1IntraLumaModelName(), getNnlfSet1IntraChromaModelName());
+#endif
   }
 #endif
 

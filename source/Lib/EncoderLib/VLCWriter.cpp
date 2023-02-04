@@ -1022,6 +1022,9 @@ void HLSWriter::codeSPS( const SPS* pcSPS )
     WRITE_UVLC( pcSPS->getNnlfSet1InferSize(CNNLF_INFER_GRANULARITY_BASE),              "sps_nnlf_set1_infer_size_base" );
     WRITE_UVLC( pcSPS->getNnlfSet1InferSizeExtension(),                                 "sps_nnlf_set1_infer_size_extension" );
     WRITE_UVLC( pcSPS->getNnlfSet1MaxNumParams(),                                       "sps_nnlf_set1_max_num_params" );
+#if JVET_AC0177_MULTI_FRAME
+    WRITE_FLAG( pcSPS->getNnlfSet1MultiframeEnabledFlag(),                              "sps_nnlf_set1_multi_frame_enabled_flag" );
+#endif
   }
 #endif
   
