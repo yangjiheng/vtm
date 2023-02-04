@@ -77,10 +77,13 @@ class DecLib
 {
 private:
 #if NN_FILTERING_SET_1
-  std::string             m_nnlfSet1InterLumaModelName;                      ///<inter luma nnlfSet1 model
-  std::string             m_nnlfSet1InterChromaModelName;                    ///<inter chroma nnlfSet1 model
-  std::string             m_nnlfSet1IntraLumaModelName;                      ///<intra luma nnlfSet1 model
-  std::string             m_nnlfSet1IntraChromaModelName;                    ///<inra chroma nnlfSet1 model
+  std::string             m_nnlfSet1InterLumaModelName;                      ///<inter luma nnlf set1 model
+  std::string             m_nnlfSet1InterChromaModelName;                    ///<inter chroma nnlf set1 model
+  std::string             m_nnlfSet1IntraLumaModelName;                      ///<intra luma nnlf set1 model
+  std::string             m_nnlfSet1IntraChromaModelName;                    ///<inra chroma nnlf set1 model
+#if JVET_AC0177_MULTI_FRAME
+  std::string             m_nnlfSet1AlternativeInterLumaModelName;           ///<alternative inter luma nnlf set1 model
+#endif
 #endif
   int                     m_iMaxRefPicNum;
   bool m_isFirstGeneralHrd;
@@ -252,6 +255,10 @@ public:
   void             setNnlfSet1InterChromaModelName(std::string s) { m_nnlfSet1InterChromaModelName = s;    }
   void             setNnlfSet1IntraLumaModelName(std::string s)   { m_nnlfSet1IntraLumaModelName = s;      }
   void             setNnlfSet1IntraChromaModelName(std::string s) { m_nnlfSet1IntraChromaModelName = s;    }
+#if JVET_AC0177_MULTI_FRAME
+  std::string      getNnlfSet1AlternativeInterLumaModelName()                { return m_nnlfSet1AlternativeInterLumaModelName; }
+  void             setNnlfSet1AlternativeInterLumaModelName(std::string s)   { m_nnlfSet1AlternativeInterLumaModelName = s;    }
+#endif
 #endif
 
   void  setDecodedPictureHashSEIEnabled(int enabled) { m_decodedPictureHashSEIEnabled=enabled; }

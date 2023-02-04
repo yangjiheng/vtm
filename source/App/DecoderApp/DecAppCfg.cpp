@@ -90,6 +90,9 @@ bool DecAppCfg::parseCfg( int argc, char* argv[] )
   ( "NnlfSet1InterChromaModel",                           m_nnlfSet1InterChromaModelName,              string("models/NnlfSet1_ChromaCNNFilter_InterSlice_int16.sadl"), "NnlfSet1 inter chroma model name")
   ( "NnlfSet1IntraLumaModel",                             m_nnlfSet1IntraLumaModelName,                string("models/NnlfSet1_LumaCNNFilter_IntraSlice_int16.sadl"), "NnlfSet1 intra luma model name")
   ( "NnlfSet1IntraChromaModel",                           m_nnlfSet1IntraChromaModelName,              string("models/NnlfSet1_ChromaCNNFilter_IntraSlice_int16.sadl"), "NnlfSet1 intra chroma model name")
+#if JVET_AC0177_MULTI_FRAME
+  ( "NnlfSet1AlternativeInterLumaModel",                  m_nnlfSet1AlternativeInterLumaModelName,     string("models/NnlfSet1_LumaCNNFilter_InterSlice_MultiframePrior_Tid345_int16.sadl"), "NnlfSet1 alternative inter luma model name")
+#endif
 #endif
   
   ("OplFile,-opl",              m_oplFilename ,                        string(""), "opl-file name without extension for conformance testing\n")

@@ -1456,6 +1456,9 @@ void EncLib::xInitSPS( SPS& sps )
     {
       sps.setNnlfSet1MaxNumParams(m_nnlfSet1MaxNumParams);
     }
+#if JVET_AC0177_MULTI_FRAME
+    sps.setNnlfSet1MultiframeEnabledFlag(m_nnlfSet1Multiframe);
+#endif
   }
 #endif
 

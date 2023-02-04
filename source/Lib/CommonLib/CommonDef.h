@@ -198,6 +198,9 @@ static const int NNQPOFFSET[QP_OFFSET_NUM]                = { -5, 5 };
 #if NN_FILTERING_SET_1
 static const int NN_INPUT_PRECISION=                               13;
 static const int NN_OUTPUT_PRECISION=                              13;
+#if JVET_AC0177_MULTI_FRAME
+static const int MINIMUM_TID_ENABLING_TEMPORAL_INPUTS =             3; // JVET-AC0177: minimum temporal layer id enabling temporal inputs
+#endif
 #endif
 
 

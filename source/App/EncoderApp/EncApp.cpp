@@ -248,6 +248,9 @@ void EncApp::xInitLibCfg()
   m_cEncLib.setNnlfSet1InterChromaModelName                      (m_nnlfSet1InterChromaModelName);
   m_cEncLib.setNnlfSet1IntraLumaModelName                        (m_nnlfSet1IntraLumaModelName);
   m_cEncLib.setNnlfSet1IntraChromaModelName                      (m_nnlfSet1IntraChromaModelName);
+#if JVET_AC0177_MULTI_FRAME
+  m_cEncLib.setNnlfSet1AlternativeInterLumaModelName             (m_nnlfSet1AlternativeInterLumaModelName);
+#endif
 #endif
 #if JVET_AB0068_RD
   m_cEncLib.setUseEncNnlfOpt                                        (m_encNnlfOpt);
@@ -1087,6 +1090,9 @@ void EncApp::xInitLibCfg()
   m_cEncLib.setNnlfSet1InferSizeBase                             (m_nnlfSet1InferSizeBase);
   m_cEncLib.setNnlfSet1InferSizeExtension                        (m_nnlfSet1InferSizeExtension);
   m_cEncLib.setNnlfSet1MaxNumParams                              (m_nnlfSet1MaxNumParams);
+#if JVET_AC0177_MULTI_FRAME
+  m_cEncLib.setNnlfSet1UseMultiframe                             (m_nnlfSet1Multiframe);
+#endif
 #endif
   m_cEncLib.setLmcs                                              ( m_lmcsEnabled );
   m_cEncLib.setReshapeSignalType                                 ( m_reshapeSignalType );

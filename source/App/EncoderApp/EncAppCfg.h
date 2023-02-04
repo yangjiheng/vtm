@@ -94,6 +94,9 @@ protected:
   std::string m_nnlfSet1InterChromaModelName;                 ///<inter chroma nnlf set1 model
   std::string m_nnlfSet1IntraLumaModelName;                   ///<intra luma nnlf set1 model
   std::string m_nnlfSet1IntraChromaModelName;                 ///<inra chroma nnlf set1 model
+#if JVET_AC0177_MULTI_FRAME
+  std::string m_nnlfSet1AlternativeInterLumaModelName;        ///<alternative inter luma nnlf set1 model
+#endif
 #endif
 #if JVET_AB0068_RD
   std::string m_rdoCnnlfInterLumaModelName;                      ///<inter luma cnnlf model
@@ -733,6 +736,9 @@ protected:
   unsigned    m_nnlfSet1InferSizeBase;
   unsigned    m_nnlfSet1InferSizeExtension;
   unsigned    m_nnlfSet1MaxNumParams;
+#if JVET_AC0177_MULTI_FRAME
+  bool        m_nnlfSet1Multiframe;
+#endif
 #endif
 
 #if JVET_AB0068_RD

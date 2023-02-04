@@ -163,6 +163,9 @@ protected:
   std::string m_nnlfSet1InterChromaModelName;                    ///<inter chroma nnlf set1 model
   std::string m_nnlfSet1IntraLumaModelName;                      ///<intra luma nnlf set1 model
   std::string m_nnlfSet1IntraChromaModelName;                    ///<inra chroma nnlf set1 model
+#if JVET_AC0177_MULTI_FRAME
+  std::string m_nnlfSet1AlternativeInterLumaModelName;           ///<alternative inter luma nnlf set1 model
+#endif
 #endif
 #if JVET_AB0068_RD
   bool m_encNnlfOpt;
@@ -776,6 +779,9 @@ protected:
   unsigned    m_nnlfSet1InferSizeBase;
   unsigned    m_nnlfSet1InferSizeExtension;
   unsigned    m_nnlfSet1MaxNumParams;
+#if JVET_AC0177_MULTI_FRAME
+  bool        m_nnlfSet1Multiframe;
+#endif
 #endif
 #if JVET_O0756_CALCULATE_HDRMETRICS
   double                       m_whitePointDeltaE[hdrtoolslib::NB_REF_WHITE];
@@ -842,6 +848,10 @@ public:
   void             setNnlfSet1InterChromaModelName(std::string s) { m_nnlfSet1InterChromaModelName = s;    }
   void             setNnlfSet1IntraLumaModelName(std::string s)   { m_nnlfSet1IntraLumaModelName = s;      }
   void             setNnlfSet1IntraChromaModelName(std::string s) { m_nnlfSet1IntraChromaModelName = s;    }
+#if JVET_AC0177_MULTI_FRAME
+  std::string      getNnlfSet1AlternativeInterLumaModelName()                { return m_nnlfSet1AlternativeInterLumaModelName; }
+  void             setNnlfSet1AlternativeInterLumaModelName(std::string s)   { m_nnlfSet1AlternativeInterLumaModelName = s;    }
+#endif
 #endif
 #if JVET_AB0068_RD
   std::string      getRdoCnnlfInterLumaModelName()                { return m_rdoCnnlfInterLumaModelName;   }
@@ -2043,6 +2053,10 @@ public:
   unsigned     getNnlfSet1InferSizeExtension()                  const { return m_nnlfSet1InferSizeExtension; }
   void         setNnlfSet1MaxNumParams( unsigned s )                  { m_nnlfSet1MaxNumParams = s; }
   unsigned     getNnlfSet1MaxNumParams()                        const { return m_nnlfSet1MaxNumParams; }
+#if JVET_AC0177_MULTI_FRAME
+  void         setNnlfSet1UseMultiframe( bool b )                     { m_nnlfSet1Multiframe = b; }
+  bool         getNnlfSet1UseMultiframe()                       const { return m_nnlfSet1Multiframe; }
+#endif
 #endif
 #if JVET_O0756_CALCULATE_HDRMETRICS
   void        setWhitePointDeltaE( uint32_t index, double value )     { m_whitePointDeltaE[ index ] = value; }
