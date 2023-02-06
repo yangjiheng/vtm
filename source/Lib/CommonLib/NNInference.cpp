@@ -34,8 +34,9 @@
 /** \file     NNInference.h
     \brief    neural network-based inference class (header)
 */
-#include <sadl/model.h>
+
 #include "NNInference.h"
+#include <sadl/model.h>
 //! \ingroup CommonLib
 //! \{
 
