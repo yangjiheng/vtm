@@ -39,7 +39,7 @@ from argparse import ArgumentParser
 
 if __name__ == '__main__':
     model = Net()
-    model_name = 'model_1000.pth'
+    model_name = 'model_100.pth'
     model.load_state_dict(torch.load(model_name, map_location=lambda storage, loc: storage)["network"])
     model.eval()
 
@@ -61,4 +61,4 @@ if __name__ == '__main__':
 
     output = model(input0, input0, input1, input1, input1)
     print("Output",output)
-    torch.onnx.export(model, (input0, input0, input1, input1, input1), "./IB_model.onnx") 
+    torch.onnx.export(model, (input0, input0, input1, input1, input1), "./NnlfSet0_model.onnx") 

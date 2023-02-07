@@ -6,13 +6,13 @@ Generation:
 3. Obtain the raw data in **DIV2K_train_valid_HR_YUV**, which is used for the subsequent compression and also as the ground truth
 
 ## [TVD](https://multimedia.tencent.com/resources/tvd)
-All the sequences with 10 bit-depth (74 sequences) are used. (Partial dataset)
+The first 20 sequences with 10 bit-depth are used. (Partial dataset)
 Generation:
 1. Run tvd_to_yuv.py
 2. Obtain the raw data in **TVD_Video_YUV** to be used for the subsequent compression and as the ground truth 
 
 ## [BVI-DVC](https://vilab.blogs.bristol.ac.uk/2020/02/2375/)
-All the 1920x1088 sequences (200 sequences) are used. (Partial dataset)
+All the 1920x1088 sequences, 960x544 sequences and 480x272 (600 sequences) are used. (Partial dataset)
 Generation:
 1. Run bvi_dvc_to_yuv.py
 2. Obtain the raw data in **bvi_dvc_YUV** to be used for the subsequent compression and as the ground truth

@@ -106,6 +106,7 @@ class DataLoader:
             self.normalizer_org8bits = 255.0
             self.normalizer_org10bits = 1023.0
             self.normalizer_qp   = 1023.0
+            self.normalizer_slice_type = 1023.0
         else:
             self.normalizer_rec  = 1024.0
             self.normalizer_pred = 1024.0
@@ -181,11 +182,13 @@ class DataLoader:
                  nb_w=int(w//psize - 2)
                  nb_h=int(h//psize - 2)
                  
-                 id_ra = '_T2RA_'
-                 ra_flag = True if id_ra in d['bsname'] else False
-                 for fidx in range(int(d['data_count'])):
-                    if ra_flag and (fidx == 0 or fidx == 32 or fidx == 64):
-                        continue
+                 frames = range(int(d['data_count']))
+                 if '_T2RA_' in d['bsname']:
+                    if int(d['original_intra_period']) == 32:
+                        frames = [2, 8, 16, 21, 28]
+                    else:
+                        frames = [2, 8, 16, 32, 51, 60]
+                 for fidx in frames:
                     for y0 in range(nb_h):
                         for x0 in range(nb_w):
                             self.patch_info.append(PatchInfo(didx,fidx,1+x0,1+y0))
@@ -296,6 +299,9 @@ class DataLoader:
                 norm=1
                 off=pinfo.frame_index*4
                 v = readOne(psize,bsize,norm,fn,off,'int32')
+                v[v!=2] = self.normalizer_slice_type
+                v[v==2] = 0
+                v/=self.normalizer_slice_type
             else:
                  sys.exit("Unkwown component {}".format(c))
             t[0,:,:,idx]=v

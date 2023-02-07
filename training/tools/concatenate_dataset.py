@@ -61,12 +61,16 @@ if args.input_dir_json is not None:
     flat=[d for d1 in args.input_dir_json for d in d1]
     for d in flat:
         files = sorted(glob.glob(d+'/*.json'))
-        if args.dataset_range:
-            temp = args.dataset_range.split('-')
-            range_start, range_end = list(map(lambda x: int(x), temp))
-            files = files[range_start:range_end]
         print("Processing directory {}: {} files".format(d,len(files)))
         for f in files:
+           if args.dataset_range:
+               temp = args.dataset_range.split('-')
+               range_start, range_end = list(map(lambda x: int(x), temp)) 
+               file_name = f.split('/')[-1]
+               temp = file_name.split('_S')[1]
+               file_idx =int(temp.split('_R')[0])
+               if file_idx < range_start or file_idx > range_end:
+                    continue
            with open(f, "r") as file:
                content = file.read()
                dcontent = json.loads(content)
@@ -116,6 +120,9 @@ if args.input_json is not None:
                   m = re.match("^FrameSkip\s*:\s*([0-9]+)", line)
                   if m:
                       info['FrameSkip']=m.group(1)
+                  m = re.match("^Intra period\s*:\s*([0-9]+)", line)
+                  if m:
+                      info['IntraPeriod']=m.group(1)                  
                   m = re.match("^Input\s+bit\s+depth\s*:\s*\(Y:([0-9]+),", line)
                   if m:
                       info['InputBitDepth']=m.group(1)
@@ -123,7 +130,7 @@ if args.input_json is not None:
                   if m:
                        info['InputBitDepth']=m.group(1)
               if name is not None:
-                  if len(info) != 4:
+                  if len(info) != 5:
                     sys.exit("Not enough information extracted for bitstream {}".format(name))
                   db_logs[name]=info        
     print(db_logs)
@@ -136,6 +143,7 @@ if args.input_json is not None:
               d['original_yuv']=info['InputFile']
               d['original_temporal_subsample']=int(info['TemporalSubsampleRatio'])
               d['original_frame_skip']=int(info['FrameSkip'])
+              d['original_intra_period']=int(info['IntraPeriod'])
 #              d['qp_base']=int(info['QP'])
               d['original_bitdepth']=int(info['InputBitDepth'])
       s = json.dumps(dcontent,indent=1)
