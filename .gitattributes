@@ -19,3 +19,5 @@ models/intra/graph_output_4_8_float.sadl filter=lfs diff=lfs merge=lfs -text
 models/intra/graph_output_8_16_int16.sadl filter=lfs diff=lfs merge=lfs -text
 models/intra/graph_output_8_8_int16.sadl filter=lfs diff=lfs merge=lfs -text
 models/intra/graph_output_16_16_float.sadl filter=lfs diff=lfs merge=lfs -text
+models/NnlfSet0_model_float.sadl filter=lfs diff=lfs merge=lfs -text
+models/NnlfSet0_model_int16.sadl filter=lfs diff=lfs merge=lfs -text

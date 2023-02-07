@@ -31,7 +31,6 @@
 * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF
 * THE POSSIBILITY OF SUCH DAMAGE.
 """
-
 import torch
 import torch.nn as nn
 from torch.optim.adam import Adam
@@ -58,14 +57,14 @@ class Trainer:
         self.L2loss = nn.MSELoss().to("cuda" if self.args.gpu else "cpu")
         
         self.optimizer = Adam(self.net.parameters(), lr = self.args.lr)
-        self.scheduler = MultiStepLR(optimizer=self.optimizer, milestones=[2001, 2002], gamma=0.5)
+        self.scheduler = MultiStepLR(optimizer=self.optimizer, milestones=[501, 502], gamma=0.5)
         
         print("============>loading data")
         self.train_dataset = YUV10bData(self.args, train=True)
         self.eval_dataset = YUV10bData(self.args, train=False)
         
         self.train_dataloader = DataLoader(dataset=self.train_dataset, batch_size=self.args.batch_size, shuffle=True, num_workers=12, pin_memory=False)
-        self.eval_dataloader = DataLoader(dataset=self.eval_dataset, batch_size=self.args.batch_size, shuffle=True, num_workers=12, pin_memory=False)
+        self.eval_dataloader = DataLoader(dataset=self.eval_dataset, batch_size=self.args.batch_size, shuffle=False, num_workers=12, pin_memory=False)
         
         self.train_steps = self.eval_steps = 0
 
@@ -108,11 +107,18 @@ class Trainer:
             loss_pred_Cb = self.L2loss(img_out[:,1,shave:-shave,shave:-shave], img_ori[:, 1,shave:-shave,shave:-shave])
             loss_pred_Cr = self.L2loss(img_out[:,2,shave:-shave,shave:-shave], img_ori[:, 2,shave:-shave,shave:-shave])
             
-            loss_pred = 10*L1_loss_pred_Y + L1_loss_pred_Cb + L1_loss_pred_Cr 
+            loss_pred_l1 = 10 * L1_loss_pred_Y + L1_loss_pred_Cb + L1_loss_pred_Cr
+            loss_pred_l2 = 10 * loss_pred_Y + loss_pred_Cb + loss_pred_Cr
             
             loss_rec_Y  = self.L2loss(img_in[:,0,shave:-shave,shave:-shave], img_ori[:, 0,shave:-shave,shave:-shave])
             loss_rec_Cb = self.L2loss(img_in[:,1,shave:-shave,shave:-shave], img_ori[:, 1,shave:-shave,shave:-shave])
             loss_rec_Cr = self.L2loss(img_in[:,2,shave:-shave,shave:-shave], img_ori[:, 2,shave:-shave,shave:-shave])
+
+            #L1 first, and then L1+L2
+            if self.train_steps // len(self.train_dataloader) > 40:
+                loss_pred = 0.1 * loss_pred_l1 + loss_pred_l2
+            else:
+                loss_pred = loss_pred_l1
     
             # visualization
             self.train_steps += 1
@@ -128,8 +134,9 @@ class Trainer:
                 time = datetime.datetime.now().strftime("%Y-%m-%d_%H:%M")
                 print("[{}/{}]\tY:{:.8f}\tCb:{:.8f}\tCr:{:.8f}\tdelta_Y: {:.8f}------{}".format((self.train_steps % len(self.train_dataloader)), len(self.train_dataloader), 
                                             loss_pred_Y, loss_pred_Cb, loss_pred_Cr, psnr_pred_Y - psnr_input_Y, time))
-                self.logger.info("[{}/{}]\tY:{:.8f}\tCb:{:.8f}\tCr:{:.8f}\tdelta_Y: {:.8f}".format((self.train_steps % len(self.train_dataloader)), len(self.train_dataloader), 
-                                            loss_pred_Y, loss_pred_Cb, loss_pred_Cr, psnr_pred_Y - psnr_input_Y))
+                self.logger.info("[{}/{}]\tY_l1:{:.8f}\tY_l2:{:.8f}\tCb:{:.8f}\tCr:{:.8f}\tdelta_Y: {:.8f}".format((self.train_steps % len(self.train_dataloader)), len(self.train_dataloader),
+                                            L1_loss_pred_Y, loss_pred_Y, loss_pred_Cb, loss_pred_Cr, psnr_pred_Y - psnr_input_Y))
+
 
                 self.tensorboard_all.add_scalars(main_tag="Train/PSNR",
                                             tag_scalar_dict={"input_Y": psnr_input_Y.data,

@@ -29,10 +29,8 @@
 # CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
 # ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF
 # THE POSSIBILITY OF SUCH DAMAGE.
-
-
 python model_conversion.py
-python main.py --input_onnx IB_model.onnx --output NnlfSet0_model_float.sadl
+python main.py --input_onnx NnlfSet0_model.onnx --output NnlfSet0_model_float.sadl
 
 echo "[INFO] WRITE INT16 MODEL"
 tail -n 1 Q.log | ./naive_quantization NnlfSet0_model_float.sadl NnlfSet0_model_int16.sadl

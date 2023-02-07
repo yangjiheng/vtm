@@ -31,7 +31,6 @@
 * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF
 * THE POSSIBILITY OF SUCH DAMAGE.
 """
-
 import argparse
 import datetime
 import logging
@@ -58,8 +57,7 @@ def parse_args():
     path_save = path_cur.joinpath("Experiments")
 
     # for loading data
-    parser.add_argument("--json_train", type=str, default='/path/train/train.json', help="train json.")
-    parser.add_argument("--json_test", type=str, default='/path/test/test.json', help="test json.")
+    parser.add_argument("--root_path", type=str, default='/path', help="the root path of dataset.")
 
     # for loading model
     parser.add_argument("--checkpoints", type=str, help="checkpoints file path")
@@ -67,8 +65,6 @@ def parse_args():
 
     # batch size
     parser.add_argument("--batch_size", type=int, default=64, help="batch size for Fusion stage")
-    # do validation
-    parser.add_argument("--test_every",type=int, default=1200, help="do test per every N batches")
 
     # learning rate
     parser.add_argument("--lr", type=float, default=1e-4, help="learning rate for Fusion stage")
@@ -76,7 +72,7 @@ def parse_args():
     parser.add_argument("--gpu", action='store_true', default=True, help="use gpu or cpu")
 
     # epoch
-    parser.add_argument("--max_epoch", type=int, default=2000, help="max training epochs")
+    parser.add_argument("--max_epoch", type=int, default=500, help="max training epochs")
 
     # patch_size
     parser.add_argument("--patch_size", type=int, default=128, help="train/val patch size")
@@ -85,7 +81,7 @@ def parse_args():
     # for recording
     parser.add_argument("--verbose", action='store_true', default=True, help="use tensorboard and logger")
     parser.add_argument("--save_dir", type=str, default=path_save, help="directory for recording")
-    parser.add_argument("--eval_epochs", type=int, default=2, help="save model after epochs")
+    parser.add_argument("--eval_epochs", type=int, default=1, help="save model after epochs")
 
     args = parser.parse_args()
     return args
@@ -147,26 +143,17 @@ def uv_upsample(img_uv):
     ret = np.concatenate((u_up, v_up), axis=2)
     return ret
    
-def get_patch(data_luma, data_chroma, side_info):
-    data_luma = np.squeeze(data_luma, axis = 0)
-    data_chroma = np.squeeze(data_chroma, axis = 0)
-    side_info = np.squeeze(side_info, axis = 0)
-
-    org_y = data_luma[:,:,0:1]
-    rec_y = data_luma[:,:,1:2]
-    pre_y = data_luma[:,:,2:3]
+def get_patch(data_luma, data_chroma):
+    org_y      = data_luma[:,:,0:1]
+    rec_y      = data_luma[:,:,1:2]
+    pre_y      = data_luma[:,:,2:3]
+    slice_qp   = data_luma[:,:,3:4]
+    base_qp    = data_luma[:,:,4:5]
+    slice_type = data_luma[:,:,5:6]
     
     org_uv = uv_upsample(data_chroma[:,:,0:2])
     rec_uv = uv_upsample(data_chroma[:,:,2:4])
     pre_uv = uv_upsample(data_chroma[:,:,4:6])
-    
-    slice_qp   = side_info[:,:,0:1]
-    base_qp    = side_info[:,:,1:2]
-    slice_type = side_info[:,:,2:3]
-    
-    slice_type[slice_type!=2] = 1023
-    slice_type[slice_type==2] = 0
-    slice_type/=1023.
 
     patch_in = np.concatenate((rec_y, rec_uv, pre_y, pre_uv, slice_qp, base_qp, slice_type), axis=2) 
     patch_org = np.concatenate((org_y, org_uv), axis=2)
