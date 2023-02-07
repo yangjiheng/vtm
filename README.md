@@ -411,43 +411,11 @@ To specify model paths, use e.g. following command lines. Note that model paths 
 
 Low-complexity version of the neural network-based intra prediction mode
 ------------------------------------------------------------------------
-
-Below, it is assumed that the current directory is the root directory of the VTM-11-NNVC repository.
-
-1. Initialize and update SADL if not already done.
-
-```sh
-git submodule init
-git submodule update
-```
-
-2. Download the models of the low-complexity version of the neural network-based intra prediction mode.
-
-```sh
-curl  --user "ri-nextgen_r:0Hl5X4yy" -o "models_ee1_2023_january.tgz"  "sftp://sftp.interdigital.com/JVET-EE1-3.2/models_ee1_2023_january.tgz"
-```
-
-If the above command does not work, perhaps because of the `curl` version, please try the command below.
-
-```sh
-sftp ri-nextgen_r@sftp:JVET-EE1-3.2/models_ee1_2023_january.tgz ./
-```
-
-using "0Hl5X4yy" as password.
-
-3. Uncompress the obtained "models_ee1_2023_january.tgz".
-
-```sh
-tar -xvf models_ee1_2023_january.tgz && mv models_ee2_2023_january models_intra_prediction
-```
-
-4. Rate-distortion tests with the low-complexity version of the neural network-based intra prediction mode in 16-bit signed integer.
-    * VTM-11-NNVC can be compiled as usual, i.e. without any additional macro passed as argument to `cmake`.
-    * To run VTM-11-NNVC with the low-complexity version of the neural network-based intra prediction mode, the neural networks being in 16-bit signed integer, please provide the following two arguments to the encoder and the decoder:
-        * --DescriptionPairHeightWidthPathToGraphOutput=4,4,graph_output_4_4_int16.sadl;4,8,graph_output_4_8_int16.sadl;4,16,graph_output_4_16_int16.sadl;4,32,graph_output_4_32_int16.sadl;8,8,graph_output_8_8_int16.sadl;8,16,graph_output_8_16_int16.sadl;16,16,graph_output_16_16_int16.sadl;
-        * --PrefixAbsolutePathsToGraphsOutput=models_intra_prediction
-
-Note that, in 4., `--PrefixAbsolutePathsToGraphsOutput` gives the encoder and the decoder the path
-to the directory storing the neural network models, i.e. the files ".sadl".
-
+When building VTM-11-NNVC, if the macro `JVET_AB0149_INTRA_PRED` is equal to 1 (default), the low-complexity version of the NN-based
+intra prediction mode is activated. By default, the encoder and decoder parameter `PrefixAbsolutePathsToGraphsOutput` is equal to
+"models/intra" as it is assumed that the VTM-11-NNVC encoder/decoder executable is run from the root directory of the project. If
+the VTM-11-NNVC encoder/decoder executable is run from a directory different from the root directory of the project, please add
+the following argument when running the VTM-11-NNVC encoder/decoder executable: `--PrefixAbsolutePathsToGraphsOutput=path_to_directory_models_intra`,
+where `path_to_directory_models_intra` is the path to the directory "models/intra" relatively to the directory from which the
+VTM-11-NNVC encoder/decoder executable is run.
 

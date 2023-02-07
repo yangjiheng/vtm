@@ -12,6 +12,13 @@ It is assumed that the current directory is the root directory of the VTM-11-NNV
 
 ## I. Setups
 
+If the initialization of the SADL submodule is not already done,
+
+```sh
+git submodule init
+git submodule update
+```
+
 The first setup consists in building three different versions of VTM-11-NNVC. The first version,
 stored in the directory at "training/training_intra_prediction/bin/regular", corresponds to VTM-11-NNVC
 without Filter-Set, without the neural network-based intra prediction mode. It is used to generate
@@ -23,15 +30,68 @@ at "training/training_intra_prediction/bin/tm_inf", corresponds to VTM-11-NNVC w
 in floats, with the neural network-based intra prediction mode in floats. It is used for the final
 rate-distortion tests.
 
-In the file at "training/training_intra_prediction/run_setups_vtm.sh", please set the two variables
-`PATH_TO_GPLUSPLUS` and `PATH_TO_GCC` following the associated comments. Then,
+```sh
+cd training/training_intra_prediction
+```
+
+### I.1. Building the first version of VTM-11-NNVC
+
+In "../../source/Lib/CommonLib/TypeDef.h", please set the first six macros as follows.
 
 ```sh
-git submodule init
-git submodule update
-cd training/training_intra_prediction
-chmod 755 run_setups_vtm.sh
-./run_setups_vtm.sh
+#define JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS 1
+#define JVET_AB0149_INTRA_PRED 0
+#define JVET_AB0149_SEARCH_PNN 0
+#define JVET_AB0149_TM_INF_PNN 0
+#define NN_FIXED_POINT_IMPLEMENTATION 0
+#define SPARSE_SUPPORT 0
+```
+
+Then,
+
+```sh
+chmod 755 run_setups_vtm_regular.sh
+./run_setups_vtm_regular.sh
+```
+
+### I.2. Building the second version of VTM-11-NNVC
+
+In "../../source/Lib/CommonLib/TypeDef.h", please set the first six macros as follows.
+
+```sh
+#define JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS 1
+#define JVET_AB0149_INTRA_PRED 1
+#define JVET_AB0149_SEARCH_PNN 1
+#define JVET_AB0149_TM_INF_PNN 0
+#define NN_FIXED_POINT_IMPLEMENTATION 0
+#define SPARSE_SUPPORT 1
+```
+
+Then,
+
+```sh
+chmod 755 run_setups_vtm_search.sh
+./run_setups_vtm_search.sh
+```
+
+### I.3. Building the third version of VTM-11-NNVC
+
+In "../../source/Lib/CommonLib/TypeDef.h", please set the first six macros as follows.
+
+```sh
+#define JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS 1
+#define JVET_AB0149_INTRA_PRED 1
+#define JVET_AB0149_SEARCH_PNN 0
+#define JVET_AB0149_TM_INF_PNN 1
+#define NN_FIXED_POINT_IMPLEMENTATION 0
+#define SPARSE_SUPPORT 1
+```
+
+Then,
+
+```sh
+chmod 755 run_setups_vtm_tm_inf.sh
+./run_setups_vtm_tm_inf.sh
 ```
 
 ## II. Dispatching the paths to raw data
@@ -231,6 +291,12 @@ The argument `--is_last_cycle` indicates that, at the end of the current trainin
 The neural network graphs used by the low-complexity version of the neural network-based intra prediction mode
 in VTM-11-NNVC are now stored in the directory at "../../models_intra_prediction". Please use these neural network
 graphs for the rate-distortion tests of VTM-11-NNVC with the low-complexity version of the neural network-based
-intra prediction mode, the neural networks being in floats.
+intra prediction mode, the neural networks being in floats. Please use the VTM-11-NNVC encoder and decoder executables
+stored in the directory at "bin/tm_inf" for these rate-distortion tests.
+
+Given the above explanation, when running either the VTM-11-NNVC encoder executable or the VTM-11-NNVC decoder executable,
+the following arguments must be specified: `--PrefixAbsolutePathsToGraphsOutput=models_intra_prediction` and
+`--DescriptionPairHeightWidthPathToGraphOutput=4,4,target_4_4/float/graph_output.pb;4,8,target_4_8/float/graph_output.pb;4,16,target_4_16/float/graph_output.pb;4,32,target_4_32/float/graph_output.pb;8,8,target_8_8/float/graph_output.pb;8,16,target_8_16/float/graph_output.pb;16,16,target_16_16/float/graph_output.pb;`.
+Here, it is assumed that the two executables are run from the root directory of the VTM-11-NNVC project.
 
 
