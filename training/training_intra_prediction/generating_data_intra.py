@@ -336,6 +336,7 @@ class GeneratorDataPart(object):
             args_encoding = [dict_picked['path_to_exe_encoder'],'-c',dict_picked['path_to_cfg'],'-i',dict_chr_own['pbfe'],'-b',dict_picked['path_to_bitstream'],'-wdt',str(width_video),'-hgt',str(height_video),'--InputBitDepth={}'.format(input_bit_depth),'--OutputBitDepth={}'.format(input_bit_depth),'--InputChromaFormat={}'.format(input_chroma_format),'--SEIDecodedPictureHash=1','--ReconFile=','--FramesToBeEncoded={}'.format(nb_frames),'--FrameSkip={}'.format(nb_fixed),'--QP={}'.format(numpy.random.choice(dict_picked['qps_int']).item())]
             if dict_picked['descr_stacked_up']:
                 args_encoding.append('--DescriptionPairHeightWidthPathToGraphOutput={}'.format(dict_picked['descr_stacked_up']))
+                args_encoding.append('--PrefixAbsolutePathsToGraphsOutput=')
             if pcetx:
                 args_encoding += ['-c', pcetx]
             else:
@@ -352,6 +353,7 @@ class GeneratorDataPart(object):
             args_decoding = [dict_picked['path_to_exe_decoder'],'-b',dict_picked['path_to_bitstream'],'-o',dict_picked['path_provided_2'],'--OutputBitDepth={}'.format(input_bit_depth)]
             if dict_picked['descr_stacked_up']:
                 args_decoding.append('--DescriptionPairHeightWidthPathToGraphOutput={}'.format(dict_picked['descr_stacked_up']))
+                args_decoding.append('--PrefixAbsolutePathsToGraphsOutput=')
             if dict_picked['path_provided_1']:
                 args_decoding.append('--PathToQuadtreeRecords={}'.format(dict_picked['path_provided_1']))
             if self._are_csts_mapgsym:
