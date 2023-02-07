@@ -98,11 +98,12 @@ protected:
   std::string m_nnlfSet1AlternativeInterLumaModelName;        ///<alternative inter luma nnlf set1 model
 #endif
 #endif
-#if JVET_AB0068_RD
-  std::string m_rdoCnnlfInterLumaModelName;                      ///<inter luma cnnlf model
-  std::string m_rdoCnnlfInterChromaModelName;                    ///<inter chroma cnnlf model
-  std::string m_rdoCnnlfIntraLumaModelName;                      ///<intra luma cnnlf model
-  std::string m_rdoCnnlfIntraChromaModelName;                    ///<inra chroma cnnlf model
+
+#if JVET_AC0328_NNLF_RDO
+  std::string m_rdoCnnlfInterLumaModelNameNNFilter0;          ///< inter luma nnlf set0 model
+  std::string m_rdoCnnlfIntraLumaModelNameNNFilter0;          ///< intra luma nnlf set0 model
+  std::string m_rdoCnnlfInterLumaModelNameNNFilter1;          ///< inter luma nnlf set1 model
+  std::string m_rdoCnnlfIntraLumaModelNameNNFilter1;          ///< intra luma nnlf set1 model
 #endif
 
   // Lambda modifiers
@@ -741,7 +742,7 @@ protected:
 #endif
 #endif
 
-#if JVET_AB0068_RD
+#if JVET_AC0328_NNLF_RDO
   bool        m_encNnlfOpt;
 #endif
 

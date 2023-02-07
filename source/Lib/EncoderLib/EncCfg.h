@@ -167,13 +167,15 @@ protected:
   std::string m_nnlfSet1AlternativeInterLumaModelName;           ///<alternative inter luma nnlf set1 model
 #endif
 #endif
-#if JVET_AB0068_RD
+
+#if JVET_AC0328_NNLF_RDO
   bool m_encNnlfOpt;
-  std::string m_rdoCnnlfInterLumaModelName;                      ///<inter luma cnnlf model
-  std::string m_rdoCnnlfInterChromaModelName;                    ///<inter chroma cnnlf model
-  std::string m_rdoCnnlfIntraLumaModelName;                      ///<intra luma cnnlf model
-  std::string m_rdoCnnlfIntraChromaModelName;                    ///<inra chroma cnnlf model
+  std::string m_rdoCnnlfInterLumaModelNameNNFilter0;          ///< inter luma nnlf set0 model
+  std::string m_rdoCnnlfIntraLumaModelNameNNFilter0;          ///< intra luma nnlf set0 model
+  std::string m_rdoCnnlfInterLumaModelNameNNFilter1;          ///< inter luma nnlf set1 model
+  std::string m_rdoCnnlfIntraLumaModelNameNNFilter1;          ///< intra luma nnlf set1 model
 #endif
+
   int       m_iFrameRate;
   int       m_FrameSkip;
   uint32_t      m_temporalSubsampleRatio;
@@ -853,19 +855,21 @@ public:
   void             setNnlfSet1AlternativeInterLumaModelName(std::string s)   { m_nnlfSet1AlternativeInterLumaModelName = s;    }
 #endif
 #endif
-#if JVET_AB0068_RD
-  std::string      getRdoCnnlfInterLumaModelName()                { return m_rdoCnnlfInterLumaModelName;   }
-  std::string      getRdoCnnlfInterChromaModelName()              { return m_rdoCnnlfInterChromaModelName; }
-  std::string      getRdoCnnlfIntraLumaModelName()                { return m_rdoCnnlfIntraLumaModelName;   }
-  std::string      getRdoCnnlfIntraChromaModelName()              { return m_rdoCnnlfIntraChromaModelName; }
-  void             setRdoCnnlfInterLumaModelName(std::string s)   { m_rdoCnnlfInterLumaModelName = s;      }
-  void             setRdoCnnlfInterChromaModelName(std::string s) { m_rdoCnnlfInterChromaModelName = s;    }
-  void             setRdoCnnlfIntraLumaModelName(std::string s)   { m_rdoCnnlfIntraLumaModelName = s;      }
-  void             setRdoCnnlfIntraChromaModelName(std::string s) { m_rdoCnnlfIntraChromaModelName = s;    }
+
+#if JVET_AC0328_NNLF_RDO
+  std::string      getRdoCnnlfInterLumaModelNameNNFilter0()                { return m_rdoCnnlfInterLumaModelNameNNFilter0;   }
+  std::string      getRdoCnnlfIntraLumaModelNameNNFilter0()                { return m_rdoCnnlfIntraLumaModelNameNNFilter0;   }
+  void             setRdoCnnlfInterLumaModelNameNNFilter0(std::string s)   { m_rdoCnnlfInterLumaModelNameNNFilter0 = s;      }
+  void             setRdoCnnlfIntraLumaModelNameNNFilter0(std::string s)   { m_rdoCnnlfIntraLumaModelNameNNFilter0 = s;      }
+
+  std::string      getRdoCnnlfInterLumaModelNameNNFilter1()                { return m_rdoCnnlfInterLumaModelNameNNFilter1;   }
+  std::string      getRdoCnnlfIntraLumaModelNameNNFilter1()                { return m_rdoCnnlfIntraLumaModelNameNNFilter1;   }
+  void             setRdoCnnlfInterLumaModelNameNNFilter1(std::string s)   { m_rdoCnnlfInterLumaModelNameNNFilter1 = s;      }
+  void             setRdoCnnlfIntraLumaModelNameNNFilter1(std::string s)   { m_rdoCnnlfIntraLumaModelNameNNFilter1 = s;      }
   bool             getUseEncNnlfOpt()                             { return m_encNnlfOpt;                   };
   void             setUseEncNnlfOpt(bool b)                       { m_encNnlfOpt = b;                      };
 #endif
-  
+
   void setProfile(Profile::Name profile) { m_profile = profile; }
   void setLevel(Level::Tier tier, Level::Name level) { m_levelTier = tier; m_level = level; }
   bool      getFrameOnlyConstraintFlag() const { return m_frameOnlyConstraintFlag; }
@@ -2042,6 +2046,9 @@ public:
 
 #if NN_FILTERING_SET_0
   void         setUseNnlfSet0(bool b)                                 { m_nnlfSet0 = b; }
+#if JVET_AC0328_NNLF_RDO
+  bool         getUseNnlfSet0()                                 const { return m_nnlfSet0; }
+#endif
 #endif
 
 #if NN_FILTERING_SET_1

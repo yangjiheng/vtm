@@ -106,6 +106,7 @@ using TypeSadl = float;
 #define JVET_AB0083_QPADJ                                 1 // JVET-AB0083: EE1-1.8: More refinements on NN based in-loop filter with a single model (Test 1)
 #endif
 
+#define JVET_AC0328_NNLF_RDO                              1 // JVET-AC0328: EE1-1.2: encoder-only optimization for NN based in-loop filter with a single model
 
 // nn filter set 1
 #define NN_FILTERING_SET_1                                1
@@ -120,8 +121,6 @@ using TypeSadl = float;
 #define JVET_AC0177_MULTI_FRAME                           1 // JVET-AC0177: EE1-1.7: Deep In-Loop Filter with Additional Input Information
 #define JVET_AC0177_FLIP_INPUT                            1 // JVET-AC0177: flip input and output of NN filter model
 #endif
-
-#define JVET_AB0068_RD                                    1 // JVET-AB0068: EE1-1.6: RDO Considering Deep In-Loop Filtering
 
 //########### place macros to be removed in next cycle below this line ###############
 

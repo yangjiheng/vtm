@@ -235,8 +235,8 @@ void EncCu::init( EncLib* pcEncLib, const SPS& sps PARL_PARAM( const int tId ) )
   m_pcEncLib           = pcEncLib;
   m_dataId             = tId;
 #endif
-#if JVET_AB0068_RD
-  m_pcCNNFilter        = pcEncLib->getGOPEncoder()->getEncCnnFilter();
+#if JVET_AC0328_NNLF_RDO
+  m_pcCNNLFEncoder     = pcEncLib->getGOPEncoder()->getEncCnnFilter();
 #endif
   m_pcLoopFilter       = pcEncLib->getLoopFilter();
   m_GeoCostList.init(GEO_NUM_PARTITION_MODE, m_pcEncCfg->getMaxNumGeoCand());
@@ -1335,7 +1335,7 @@ void EncCu::xCheckModeSplit(CodingStructure *&tempCS, CodingStructure *&bestCS, 
         tempCS->cost = MAX_DOUBLE;
         tempCS->costDbOffset = 0;
         tempCS->useDbCost = m_pcEncCfg->getUseEncDbOpt();
-#if JVET_AB0068_RD
+#if JVET_AC0328_NNLF_RDO
         tempCS->costNnOffset = 0;
         tempCS->useNnCost = false;
 #endif
@@ -1381,7 +1381,7 @@ void EncCu::xCheckModeSplit(CodingStructure *&tempCS, CodingStructure *&bestCS, 
           tempCS->cost = MAX_DOUBLE;
           tempCS->costDbOffset = 0;
           tempCS->useDbCost = m_pcEncCfg->getUseEncDbOpt();
-#if JVET_AB0068_RD
+#if JVET_AC0328_NNLF_RDO
           tempCS->costNnOffset = 0;
           tempCS->useNnCost = false;
 #endif
@@ -1574,11 +1574,11 @@ void EncCu::xCheckModeSplit(CodingStructure *&tempCS, CodingStructure *&bestCS, 
     }
   }
 
-#if JVET_AB0068_RD
+#if JVET_AC0328_NNLF_RDO
   UnitArea unitArea = clipArea(bestCS->area, *bestCS->picture);
   
   bool useEncNnOpt = false;
-  if (m_pcCNNFilter->m_NumModelsValid > 0 && partitioner.chType == CHANNEL_TYPE_LUMA && bestCS->cost != MAX_DOUBLE && tempCS->cost != MAX_DOUBLE)
+  if (m_pcCNNLFEncoder->m_NumModelsValid > 0 && partitioner.chType == CHANNEL_TYPE_LUMA && bestCS->cost != MAX_DOUBLE && tempCS->cost != MAX_DOUBLE)
   {
     int lumaWidth  = unitArea.lwidth();
     int lumaHeight = unitArea.lheight();
@@ -1672,7 +1672,7 @@ void EncCu::xCheckModeSplit(CodingStructure *&tempCS, CodingStructure *&bestCS, 
   tempCS->prevQP[partitioner.chType] = oldPrevQp;
 }
 
-#if JVET_AB0068_RD
+#if JVET_AC0328_NNLF_RDO
 void EncCu::xCheckCnnlf(CodingStructure& cs, UnitArea unitArea)
 {
   if (cs.useNnCost)
@@ -1684,7 +1684,6 @@ void EncCu::xCheckCnnlf(CodingStructure& cs, UnitArea unitArea)
 
   Picture* pic = cs.picture;
   
-  Distortion orgDistAll = 0;
   Distortion orgDistComp[3] = { 0,0,0 };
   for (uint32_t comp = 0; comp < 1; comp++)
   {
@@ -1694,15 +1693,14 @@ void EncCu::xCheckCnnlf(CodingStructure& cs, UnitArea unitArea)
       continue;
     }
     orgDistComp[comp] = getDistortionDb(cs, cs.getOrgBuf(unitArea.blocks[compID]), cs.getRecoBuf(unitArea.blocks[compID]), compID, unitArea.blocks[compID], false);
-    orgDistAll += orgDistComp[comp];
   }
 
   CompArea tempLumaArea = unitArea.Y();
   tempLumaArea.repositionTo(Position(0, 0));
 
-  PelBuf bufRec = m_pcCNNFilter->m_tempRecBuf    [COMPONENT_Y].getBuf(tempLumaArea);
-  PelBuf bufPred = m_pcCNNFilter->m_tempPredBuf  [COMPONENT_Y].getBuf(tempLumaArea);
-  PelBuf bufSplit = m_pcCNNFilter->m_tempSplitBuf[COMPONENT_Y].getBuf(tempLumaArea);
+  PelBuf bufRec = m_pcCNNLFEncoder->m_tempRecBuf    [COMPONENT_Y].getBuf(tempLumaArea);
+  PelBuf bufPred = m_pcCNNLFEncoder->m_tempPredBuf  [COMPONENT_Y].getBuf(tempLumaArea);
+  PelBuf bufSplit = m_pcCNNLFEncoder->m_tempSplitBuf[COMPONENT_Y].getBuf(tempLumaArea);
   bufRec.copyFrom(cs.getRecoBuf(unitArea.Y()));
   bufPred.copyFrom(cs.getPredBufCustom(unitArea.Y()));
 
@@ -1736,31 +1734,26 @@ void EncCu::xCheckCnnlf(CodingStructure& cs, UnitArea unitArea)
       }
       subBufRec.rspSignal(m_pcReshape->getInvLUT());
     }
-    subBufSplit.fill(subBufRec.computeAvg());
+    if (pic->cs->sps->getNnlfSet1EnabledFlag())
+      subBufSplit.fill(subBufRec.computeAvg());
   }
 
-  for (int modelIdx = 0; modelIdx < min(1, m_pcCNNFilter->m_NumModelsValid); modelIdx++)
+  m_pcCNNLFEncoder->cnnFilterLumaBlockRd_ext(pic, unitArea, pic->slices[0]->getSliceType() != I_SLICE);
+  PelBuf bufDst = m_pcCNNLFEncoder->m_tempBuf.getBuf(unitArea).get(COMPONENT_Y);
+
+  Distortion cnnDistComp[3] = { 0,0,0 };
+  for (uint32_t comp = 0; comp < 1; comp++)
   {
-    m_pcCNNFilter->cnnFilterLumaBlockRd_ext(pic, unitArea, 0, 0, 0, 0, modelIdx, pic->slices[0]->getSliceType() != I_SLICE);
-
-    PelBuf bufDst = m_pcCNNFilter->m_tempBuf[modelIdx].getBuf(unitArea).get(COMPONENT_Y);
-
-    Distortion cnnDistAll = 0;
-    Distortion cnnDistComp[3] = { 0,0,0 };
-    for (uint32_t comp = 0; comp < 1; comp++)
+    const ComponentID compID = ComponentID(comp);
+    if (!cs.cus.at(0)->blocks[comp].valid())
     {
-      const ComponentID compID = ComponentID(comp);
-      if (!cs.cus.at(0)->blocks[comp].valid())
-      {
-        continue;
-      }
-      cnnDistComp[comp] = getDistortionDb(cs, cs.getOrgBuf(unitArea.blocks[compID]), bufDst, compID, unitArea.blocks[compID], true);
-      cnnDistAll += cnnDistComp[comp];
+      continue;
     }
-
-    cs.useNnCost = true;
-    cs.costNnOffset = min(double(cs.costNnOffset), (m_pcRdCost->calcRdCost(0, cnnDistComp[COMPONENT_Y]) - m_pcRdCost->calcRdCost(0, orgDistComp[COMPONENT_Y])));
+    cnnDistComp[comp] = getDistortionDb(cs, cs.getOrgBuf(unitArea.blocks[compID]), bufDst, compID, unitArea.blocks[compID], true);
   }
+
+  cs.useNnCost = true;
+  cs.costNnOffset = min(double(cs.costNnOffset), (m_pcRdCost->calcRdCost(0, cnnDistComp[COMPONENT_Y]) - m_pcRdCost->calcRdCost(0, orgDistComp[COMPONENT_Y])));
 }
 #endif
 
@@ -4530,7 +4523,7 @@ Distortion EncCu::getDistortionDb( CodingStructure &cs, CPelBuf org, CPelBuf rec
   Distortion dist = 0;
 #if WCG_EXT
   m_pcRdCost->setChromaFormat(cs.sps->getChromaFormatIdc());
-#if JVET_AB0068_RD
+#if JVET_AC0328_NNLF_RDO
   CPelBuf orgLuma = cs.picture->getOrigBuf(clipArea(cs.area.blocks[COMPONENT_Y], cs.picture->blocks[COMPONENT_Y]));
 #else
   CPelBuf orgLuma = cs.picture->getOrigBuf( cs.area.blocks[COMPONENT_Y] );
@@ -4869,7 +4862,7 @@ void EncCu::xEncodeInterResidual(   CodingStructure *&tempCS
       if( bestCost == bestCS->cost ) //The first EMT pass didn't become the bestCS, so we clear the TUs generated
       {
         tempCS->clearTUs();
-#if JVET_AB0068_RD
+#if JVET_AC0328_NNLF_RDO
         cu = tempCS->getCU(partitioner.chType);
 #endif
       }
@@ -4895,7 +4888,7 @@ void EncCu::xEncodeInterResidual(   CodingStructure *&tempCS
       tempCS->cost = MAX_DOUBLE;
       cu->skip = false;
 
-#if JVET_AB0068_RD
+#if JVET_AC0328_NNLF_RDO
       tempCS->useNnCost = false;
       tempCS->costNnOffset = 0;
 #endif

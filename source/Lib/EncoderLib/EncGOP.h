@@ -73,6 +73,10 @@
 #include <chrono>
 #endif
 
+#if JVET_AC0328_NNLF_RDO
+#include "EncNNFilter.h"
+#endif
+
 #if NN_FILTERING_SET_0
 #include "EncNNFilterSet0.h"
 #endif
@@ -165,6 +169,9 @@ private:
   EncSampleAdaptiveOffset*  m_pcSAO;
   EncAdaptiveLoopFilter*    m_pcALF;
 
+#if JVET_AC0328_NNLF_RDO
+  EncNNFilter               m_cCNNLFEncoder;
+#endif
 #if NN_FILTERING_SET_0
   EncNNFilterSet0*          m_pcCNNLF;
 #endif
@@ -256,8 +263,8 @@ public:
   void      setLastLTRefPoc(int iLastLTRefPoc) { m_lastLTRefPoc = iLastLTRefPoc; }
   int       getLastLTRefPoc() const { return m_lastLTRefPoc; }
 
-#if JVET_AB0068_RD
-  EncNNFilterSet1* getEncCnnFilter() { return &m_pcNNFilterSet1; }
+#if JVET_AC0328_NNLF_RDO
+  EncNNFilter* getEncCnnFilter() { return &m_cCNNLFEncoder; }
 #endif
 
   void  printOutSummary( uint32_t uiNumAllPicCoded, bool isField, const bool printMSEBasedSNR, const bool printSequenceMSE, 
