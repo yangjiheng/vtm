@@ -78,34 +78,6 @@ public:
 #else
   void                   calcRDCost(Picture *pic,std::vector<PelStorage>& tempBuf, int numParams, double* minCost);
 #endif
-
-#if JVET_AB0068_RD
-  int                    m_NumModelsValid;
-
-  std::string            m_interLumaRd;
-  std::string            m_interChromaRd;
-  std::string            m_intraLumaRd;
-  std::string            m_intraChromaRd;
-
-  PelStorage             m_tempRecBuf[MAX_NUM_COMPONENT];
-  PelStorage             m_tempPredBuf[MAX_NUM_COMPONENT];
-  PelStorage             m_tempSplitBuf[MAX_NUM_COMPONENT];
-  void                   createEnc(const int maxCuWidth, const int maxCuHeight, const ChromaFormat format);
-  void                   destroyEnc();
-  void                   initEnc(int numModels, std::string interLuma, std::string interChroma, std::string intraLuma, std::string intraChroma);
-
-private:
-  template<typename T>
-  void prepareInputsLumaRd(Picture* pic, UnitArea inferArea, std::vector<sadl::Tensor<T>>& inputs, int qp, bool inter);
-  template<typename T>
-  void extractOutputsLumaRd(Picture* pic, sadl::Model<T>& m, PelStorage& tempBuf, UnitArea inferArea, int extLeft, int extRight, int extTop, int extBottom);
-  template<typename T>
-  void cnnFilterLumaBlockRd(Picture* pic, UnitArea inferArea, int extLeft, int extRight, int extTop, int extBottom, int paramIdx, bool inter);
-
-public:
-  void cnnFilterLumaBlockRd_ext(Picture* pic, UnitArea inferArea, int extLeft, int extRight, int extTop, int extBottom, int paramIdx, bool inter);
-#endif
-
 };
 
 //! \}

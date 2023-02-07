@@ -252,12 +252,13 @@ void EncApp::xInitLibCfg()
   m_cEncLib.setNnlfSet1AlternativeInterLumaModelName             (m_nnlfSet1AlternativeInterLumaModelName);
 #endif
 #endif
-#if JVET_AB0068_RD
-  m_cEncLib.setUseEncNnlfOpt                                        (m_encNnlfOpt);
-  m_cEncLib.setRdoCnnlfInterLumaModelName                           (m_rdoCnnlfInterLumaModelName);
-  m_cEncLib.setRdoCnnlfInterChromaModelName                         (m_rdoCnnlfInterChromaModelName);
-  m_cEncLib.setRdoCnnlfIntraLumaModelName                           (m_rdoCnnlfIntraLumaModelName);
-  m_cEncLib.setRdoCnnlfIntraChromaModelName                         (m_rdoCnnlfIntraChromaModelName);
+
+#if JVET_AC0328_NNLF_RDO
+  m_cEncLib.setUseEncNnlfOpt                                     (m_encNnlfOpt);
+  m_cEncLib.setRdoCnnlfInterLumaModelNameNNFilter0               (m_rdoCnnlfInterLumaModelNameNNFilter0);
+  m_cEncLib.setRdoCnnlfIntraLumaModelNameNNFilter0               (m_rdoCnnlfIntraLumaModelNameNNFilter0);
+  m_cEncLib.setRdoCnnlfInterLumaModelNameNNFilter1               (m_rdoCnnlfInterLumaModelNameNNFilter1);
+  m_cEncLib.setRdoCnnlfIntraLumaModelNameNNFilter1               (m_rdoCnnlfIntraLumaModelNameNNFilter1);
 #endif
   m_cEncLib.setProfile                                           ( m_profile);
   m_cEncLib.setLevel                                             ( m_levelTier, m_level);

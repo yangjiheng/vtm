@@ -1448,12 +1448,18 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   ( "NnlfSet1Multiframe",                             m_nnlfSet1Multiframe,                      false, "Input multiple frames in NN-based loop filter set 1" )
 #endif
 #endif
-#if JVET_AB0068_RD
-  ( "EncNnlfOpt",                                      m_encNnlfOpt,                             false, "Encoder optimization with NN-based loop filter")
-  ( "RdoCnnlfInterLumaModel",                          m_rdoCnnlfInterLumaModelName,             string("models/RdNnlfSet1_LumaCNNFilter_InterSlice_int16.sadl"), "NnlfSet1 inter luma model name for RDO")
-  ( "RdoCnnlfInterChromaModel",                        m_rdoCnnlfInterChromaModelName,           string("models/RdNnlfSet1_ChromaCNNFilter_InterSlice_int16.sadl"), "NnlfSet1 inter chroma model name for RDO")
-  ( "RdoCnnlfIntraLumaModel",                          m_rdoCnnlfIntraLumaModelName,             string("models/RdNnlfSet1_LumaCNNFilter_IntraSlice_int16.sadl"), "NnlfSet1 intra luma model name for RDO")
-  ( "RdoCnnlfIntraChromaModel",                        m_rdoCnnlfIntraChromaModelName,           string("models/RdNnlfSet1_ChromaCNNFilter_IntraSlice_int16.sadl"), "NnlfSet1 intra chroma model name for RDO")
+
+#if JVET_AC0328_NNLF_RDO
+  ( "EncNnlfOpt",                                     m_encNnlfOpt,                              false, "Encoder optimization with NN-based loop filter")
+#if NN_FIXED_POINT_IMPLEMENTATION
+  ( "RdoCnnlfInterLumaModelNNFilter0",                m_rdoCnnlfInterLumaModelNameNNFilter0,     default_model_path + string("RDO_B_y_model_int16.sadl"), "Cnnlf inter luma model name")
+  ( "RdoCnnlfIntraLumaModelNNFilter0",                m_rdoCnnlfIntraLumaModelNameNNFilter0,     default_model_path + string("RDO_I_y_model_int16.sadl"), "Cnnlf intra luma model name")
+#else
+  ( "RdoCnnlfInterLumaModelNNFilter0",                m_rdoCnnlfInterLumaModelNameNNFilter0,     default_model_path + string("RDO_B_y_model_float.sadl"), "Cnnlf inter luma model name")
+  ( "RdoCnnlfIntraLumaModelNNFilter0",                m_rdoCnnlfIntraLumaModelNameNNFilter0,     default_model_path + string("RDO_I_y_model_float.sadl"), "Cnnlf intra luma model name")
+#endif
+  ( "RdoCnnlfInterLumaModelNNFilter1",                m_rdoCnnlfInterLumaModelNameNNFilter1,     string("models/RdNnlfSet1_LumaCNNFilter_InterSlice_int16.sadl"), "NnlfSet1 inter luma model name for RDO")
+  ( "RdoCnnlfIntraLumaModelNNFilter1",                m_rdoCnnlfIntraLumaModelNameNNFilter1,     string("models/RdNnlfSet1_LumaCNNFilter_IntraSlice_int16.sadl"), "NnlfSet1 intra luma model name for RDO")
 #endif
   ( "RPR",                                            m_rprEnabledFlag,                          true, "Reference Sample Resolution" )
   ( "ScalingRatioHor",                                m_scalingRatioHor,                          1.0, "Scaling ratio in hor direction" )
@@ -2332,8 +2338,8 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   }
 #endif
 
-#if JVET_AB0068_RD
-  m_encNnlfOpt = m_nnlfSet1 ? m_encNnlfOpt : false;
+#if JVET_AC0328_NNLF_RDO
+  m_encNnlfOpt = (m_nnlfSet0 || m_nnlfSet1) ? m_encNnlfOpt : false;
 #endif
 
   if ( m_alf )
@@ -4085,7 +4091,7 @@ void EncAppCfg::xPrintParameter()
 #if NN_FILTERING_SET_1
   msg( VERBOSE, "NNLFSET1:%d ", (m_nnlfSet1)?(1):(0));
 #endif
-#if JVET_AB0068_RD
+#if JVET_AC0328_NNLF_RDO
   msg( VERBOSE, "EncNnlfOpt:%d ", m_encNnlfOpt ? 1 : 0);
 #endif
   msg( VERBOSE, "SAO:%d ", (m_bUseSAO)?(1):(0));
