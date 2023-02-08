@@ -62,6 +62,10 @@
 #include "EncNNFilterSet0.h"
 #endif
 
+#if JVET_AC0055_NN_POST_FILTERING
+#include "EncNNPostFilter.h"
+#endif
+
 class EncLibCommon;
 
 //! \ingroup EncoderLib
@@ -102,6 +106,10 @@ private:
 
 #if NN_FILTERING_SET_0
   EncNNFilterSet0           m_cEncCNNLF;
+#endif
+
+#if JVET_AC0055_NN_POST_FILTERING
+  EncNNPostFilter           m_cEncNnpf;
 #endif
 
   HLSWriter                 m_HLSWriter;                          ///< CAVLC encoder
@@ -223,6 +231,10 @@ public:
 
 #if NN_FILTERING_SET_0
   EncNNFilterSet0*        getCNNLF              ()              { return  &m_cEncCNNLF; }
+#endif
+
+#if JVET_AC0055_NN_POST_FILTERING
+  EncNNPostFilter*        getNnpf               ()              { return &m_cEncNnpf; }
 #endif
 
   EncGOP*                 getGOPEncoder         ()              { return  &m_cGOPEncoder;          }

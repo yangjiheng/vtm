@@ -62,6 +62,9 @@ private:
   DecLib          m_cDecLib;                     ///< decoder class
   std::unordered_map<int, VideoIOYuv>      m_cVideoIOYuvReconFile;        ///< reconstruction YUV class
 
+#if JVET_AC0055_NN_POST_FILTERING
+  std::unordered_map<int, VideoIOYuv> m_cVideoIOYuvReconPostFile;
+#endif
 #if NNVC_DUMP_DATA
   std::ofstream                            m_jsonFile;
   int                                      m_dumpDataCnt=-1; // counter for data dump

@@ -66,6 +66,9 @@ class Analyze
 private:
   double    m_dPSNRSum[MAX_NUM_COMPONENT];
   double    m_dAddBits;
+#if JVET_AC0055_NN_POST_FILTERING
+  double    m_seiMessagesBits;
+#endif
   uint32_t  m_uiNumPic;
   double    m_dFrmRate; //--CFG_KDY
   double    m_MSEyuvframe[MAX_NUM_COMPONENT]; // sum of MSEs
@@ -82,6 +85,18 @@ private:
 public:
   virtual ~Analyze()  {}
   Analyze() { clear(); }
+
+#if JVET_AC0055_NN_POST_FILTERING
+  void addSEIMessagesBits(double bits)
+  {
+    m_seiMessagesBits += bits;
+  }
+
+  double getSEIMessageBits()
+  {
+    return m_seiMessagesBits;
+  }
+#endif
 
   void  addResult( double psnr[MAX_NUM_COMPONENT], double bits, const double MSEyuvframe[MAX_NUM_COMPONENT],
     const double upscaledPSNR[MAX_NUM_COMPONENT], const double msssim[MAX_NUM_COMPONENT], bool isEncodeLtRef )
@@ -129,6 +144,9 @@ public:
   void    clear()
   {
     m_dAddBits = 0;
+#if JVET_AC0055_NN_POST_FILTERING
+    m_seiMessagesBits = 0;
+#endif
     for(uint32_t i=0; i<MAX_NUM_COMPONENT; i++)
     {
       m_dPSNRSum[i] = 0;
@@ -476,7 +494,11 @@ public:
               msg( e_msg_level, "\tTotal Frames |   "   "Bitrate     "  "Y-WPSNR   "  "U-WPSNR   "  "V-WPSNR   "  "YUV-WPSNR   " );
             } else
 #endif
+#if JVET_AC0055_NN_POST_FILTERING
+            msg( e_msg_level, "\tTotal Frames |   "   "Bitrate     "  "SEI Bitrate     "  "Y-PSNR    "  "U-PSNR    "  "V-PSNR    "  "YUV-PSNR " );
+#else
             msg( e_msg_level, "\tTotal Frames |   "   "Bitrate     "  "Y-PSNR    "  "U-PSNR    "  "V-PSNR    "  "YUV-PSNR   " );
+#endif
 #if JVET_O0756_CALCULATE_HDRMETRICS
             if (printHdrMetrics)
             {
@@ -511,9 +533,16 @@ public:
             }
 
             //msg( e_msg_level, "\t------------ "  " ----------"   " -------- "  " -------- "  " --------\n" );
+#if JVET_AC0055_NN_POST_FILTERING
+            msg( e_msg_level, "\t %8d    %c "          "%12.4lf  "    "%12.4lf  "         "%8.4lf  "   "%8.4lf  "    "%8.4lf  "   "%8.4lf",
+                getNumPic(), cDelim,
+                getBits() * dScale,
+                getSEIMessageBits() * dScale,
+#else
             msg( e_msg_level, "\t %8d    %c "          "%12.4lf  "    "%8.4lf  "   "%8.4lf  "    "%8.4lf  "   "%8.4lf",
                    getNumPic(), cDelim,
                    getBits() * dScale,
+#endif
 #if ENABLE_QPA
                    useWPSNR ? getWPSNR(COMPONENT_Y ) :
 #endif

@@ -94,7 +94,11 @@ bool DecAppCfg::parseCfg( int argc, char* argv[] )
   ( "NnlfSet1AlternativeInterLumaModel",                  m_nnlfSet1AlternativeInterLumaModelName,     string("models/NnlfSet1_LumaCNNFilter_InterSlice_MultiframePrior_Tid345_int16.sadl"), "NnlfSet1 alternative inter luma model name")
 #endif
 #endif
-  
+
+#if JVET_AC0055_NN_POST_FILTERING
+  ("NnpfModelPath", m_nnpfModelPath, string(""), "paths to post-filter models: <path_0>,[<path_1>,...,<path_n>]\n")
+  ("NnpfReconFile",  m_postReconFileName, string(""), "path to post-filtered reconstruction")
+#endif
   ("OplFile,-opl",              m_oplFilename ,                        string(""), "opl-file name without extension for conformance testing\n")
 
 #if ENABLE_SIMD_OPT
@@ -286,6 +290,9 @@ DecAppCfg::DecAppCfg()
 : m_bitstreamFileName()
 , m_reconFileName()
 , m_oplFilename()
+#if JVET_AC0055_NN_POST_FILTERING
+, m_postReconFileName()
+#endif
 , m_iSkipFrame(0)
 // m_outputBitDepth array initialised below
 , m_outputColourSpaceConvert(IPCOLOURSPACE_UNCHANGED)

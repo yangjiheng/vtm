@@ -262,6 +262,10 @@ void EncGOP::init ( EncLib* pcEncLib )
 #endif
   m_pcReshaper = pcEncLib->getReshaper();
 
+#if JVET_AC0055_NN_POST_FILTERING
+  m_nnPostFilter = pcEncLib->getNnpf();
+#endif
+
 #if JVET_O0756_CALCULATE_HDRMETRICS
   const bool calculateHdrMetrics = m_pcEncLib->getCalcluateHdrMetrics();
   if(calculateHdrMetrics)
@@ -679,8 +683,11 @@ void EncGOP::xWriteDuSEIMessages (SEIMessages& duInfoSeiMessages, AccessUnit &ac
   deleteSEIs(duInfoSeiMessages);
 }
 
-
+#if JVET_AC0055_NN_POST_FILTERING
+void EncGOP::xCreateIRAPLeadingSEIMessages (SEIMessages& seiMessages, const SPS *sps, const PPS *pps, int poc)
+#else
 void EncGOP::xCreateIRAPLeadingSEIMessages (SEIMessages& seiMessages, const SPS *sps, const PPS *pps)
+#endif
 {
   OutputNALUnit nalu(NAL_UNIT_PREFIX_SEI);
 
@@ -789,6 +796,18 @@ void EncGOP::xCreateIRAPLeadingSEIMessages (SEIMessages& seiMessages, const SPS 
     m_seiEncoder.initSEIContentColourVolume(seiContentColourVolume);
     seiMessages.push_back(seiContentColourVolume);
   }
+
+#if JVET_AC0055_NN_POST_FILTERING
+  if (m_pcCfg->getUseNnpf() && m_pcCfg->getNNPostFilterSEICharacteristicsEnabled() && poc == 0)
+  {
+    for (int i = 0; i < m_pcCfg->getNNPostFilterSEICharacteristicsNumFilters(); i++)
+    {
+      SEINeuralNetworkPostFilterCharacteristics *seiNNPostFilterCharacteristics = new SEINeuralNetworkPostFilterCharacteristics;
+      m_seiEncoder.initSEINeuralNetworkPostFilterCharacteristics(seiNNPostFilterCharacteristics, i);
+      seiMessages.push_back(seiNNPostFilterCharacteristics);
+    }
+  }
+#endif
 }
 
 void EncGOP::xCreatePerPictureSEIMessages (int picInGOP, SEIMessages& seiMessages, SEIMessages& nestedSeiMessages, Slice *slice)
@@ -2833,6 +2852,11 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
     else
       m_cCNNLFEncoder.initEnc(m_pcEncLib->getUseEncNnlfOpt() ? 1 : 0, m_pcEncLib->getUseNnlfSet0(), m_pcEncLib->getRdoCnnlfInterLumaModelNameNNFilter1(), m_pcEncLib->getRdoCnnlfIntraLumaModelNameNNFilter1());
 #endif
+
+#if JVET_AC0055_NN_POST_FILTERING
+    SEINeuralNetworkPostFilterActivation *nnpfActivation = new SEINeuralNetworkPostFilterActivation();
+    bool activatePostFilter = false;
+#endif
     if( encPic )
     // now compress (trial encode) the various slice segments (slices, and dependent slices)
     {
@@ -3214,6 +3238,54 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
           pcPic->slices[s]->m_ccAlfFilterControl[1] = m_pcALF->getCcAlfControlIdc(COMPONENT_Cr);
         }
       }
+
+#if JVET_AC0055_NN_POST_FILTERING
+      if (m_pcCfg->getUseNnpf())
+      {
+        CPelUnitBuf origBuf =  (pcSlice->getSPS()->getUseLmcs() || m_pcCfg->getGopBasedTemporalFilterEnabled())
+                                   ? pcPic->getTrueOrigBuf()
+                                   : pcPic->getOrigBuf();
+
+        CPelUnitBuf recoBuf = pcPic->getRecoBuf();
+        PelUnitBuf filteredBuf = pcPic->getNnPostFilteredBuf();
+
+        m_nnPostFilter->create(m_pcCfg->getSourceWidth(), m_pcCfg->getSourceHeight(), m_pcCfg->getChromaFormatIdc(), numberOfCtusInFrame);
+
+        double bestPicCost = m_nnPostFilter->calcSSD(origBuf, recoBuf);
+        double currPicCost = MAX_DOUBLE;
+
+        int numFilters = m_pcCfg->getNNPostFilterSEICharacteristicsNumFilters() - 1;
+
+        if (cs.slice->getSliceType() == I_SLICE)
+        {
+          numFilters /= 2;
+        }
+
+        for (int modelIdx = 0; modelIdx < numFilters; modelIdx++)
+        {
+          m_nnPostFilter->filterPicture(recoBuf, filteredBuf, modelIdx, cs.slice->getSliceQp(), cs.slice->getSPS()->getBitDepths(), cs.slice->clpRngs());
+          currPicCost = m_nnPostFilter->calcSSD(origBuf, filteredBuf);
+
+          if (currPicCost < bestPicCost)
+          {
+            bestPicCost = currPicCost;
+            nnpfActivation->m_id = modelIdx;
+            m_nnPostFilter->m_tmpBuffer.copyFrom(filteredBuf);
+            activatePostFilter = true;
+          }
+        }
+
+        if (activatePostFilter)
+        {
+          filteredBuf.copyFrom(m_nnPostFilter->m_tmpBuffer);
+        }
+        else
+        {
+          filteredBuf.copyFrom(recoBuf);
+        }
+      }
+#endif
+
       DTRACE_UPDATE( g_trace_ctx, ( std::make_pair( "final", 1 ) ) );
       if (m_pcCfg->getUseCompositeRef() && getPrepareLTRef())
       {
@@ -3360,7 +3432,11 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
       {
         // create prefix SEI messages at the beginning of the sequence
         CHECK(!(leadingSeiMessages.empty()), "Unspecified error");
+#if JVET_AC0055_NN_POST_FILTERING
+        xCreateIRAPLeadingSEIMessages(leadingSeiMessages, pcSlice->getSPS(), pcSlice->getPPS(), pocCurr);
+#else
         xCreateIRAPLeadingSEIMessages(leadingSeiMessages, pcSlice->getSPS(), pcSlice->getPPS());
+#endif
 
         m_bSeqFirst = false;
       }
@@ -3438,6 +3514,14 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
 
       // reset presence of BP SEI indication
       m_bufferingPeriodSEIPresentInAU = false;
+
+#if JVET_AC0055_NN_POST_FILTERING
+      if (m_pcCfg->getUseNnpf() && m_pcCfg->getNnPostFilterSEIActivationEnabled() && activatePostFilter)
+      {
+        leadingSeiMessages.push_back(nnpfActivation);
+      }
+#endif
+
       // create prefix SEI associated with a picture
       xCreatePerPictureSEIMessages(iGOPid, leadingSeiMessages, nestedSeiMessages, pcSlice);
 
@@ -3660,8 +3744,21 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
       if (m_pcCfg->getDecodedPictureHashSEIType()!=HASHTYPE_NONE)
       {
         SEIDecodedPictureHash *decodedPictureHashSei = new SEIDecodedPictureHash();
-        PelUnitBuf recoBuf = pcPic->cs->getRecoBuf();
-        m_seiEncoder.initDecodedPictureHashSEI(decodedPictureHashSei, recoBuf, digestStr, pcSlice->getSPS()->getBitDepths());
+#if JVET_AC0055_NN_POST_FILTERING
+        if (m_pcCfg->getUseNnpf())
+        {
+          PelUnitBuf nnPostFilteredBuf = pcPic->cs->getNnPostFilteredBuf();
+          m_seiEncoder.initDecodedPictureHashSEI(decodedPictureHashSei, nnPostFilteredBuf, digestStr, pcSlice->getSPS()->getBitDepths());
+        }
+        else
+        {
+#endif
+          PelUnitBuf recoBuf = pcPic->cs->getRecoBuf();
+          m_seiEncoder.initDecodedPictureHashSEI(decodedPictureHashSei, recoBuf, digestStr, pcSlice->getSPS()->getBitDepths());
+#if JVET_AC0055_NN_POST_FILTERING
+        }
+#endif
+
         trailingSeiMessages.push_back(decodedPictureHashSei);
       }
       // create per-subpicture decoded picture hash SEI messages, if more than one subpicture is enabled
@@ -3765,7 +3862,12 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
         xCreateScalableNestingSEI(leadingSeiMessages, nestedSeiMessages, targetOLS, targetLayers, subpicIDs);
       }
 
+#if JVET_AC0055_NN_POST_FILTERING
       xWriteLeadingSEIMessages( leadingSeiMessages, duInfoSeiMessages, accessUnit, pcSlice->getTLayer(), pcSlice->getSPS(), duData );
+      xCalculateAddSeiBits(accessUnit);
+#else
+      xWriteLeadingSEIMessages( leadingSeiMessages, duInfoSeiMessages, accessUnit, pcSlice->getTLayer(), pcSlice->getSPS(), duData );
+#endif
       xWriteDuSEIMessages( duInfoSeiMessages, accessUnit, pcSlice->getTLayer(), duData );
 
       m_AUWriterIf->outputAU( accessUnit );
@@ -4221,13 +4323,51 @@ double EncGOP::xFindDistortionPlaneWPSNR(const CPelBuf& pic0, const CPelBuf& pic
 }
 #endif
 
+#if JVET_AC0055_NN_POST_FILTERING
+void EncGOP::xCalculateAddSeiBits(const AccessUnit &accessUnit)
+{
+  uint32_t numNnpfSeiBytes = 0;
+  for (AccessUnit::const_iterator it = accessUnit.begin(); it != accessUnit.end(); it++)
+  {
+    if ((*it)->m_nalUnitType == NAL_UNIT_PREFIX_SEI)
+    {
+      uint32_t numRBSPBytes_nal = uint32_t((*it)->m_nalUnitData.str().size());
+      numNnpfSeiBytes += numRBSPBytes_nal;
+      if (it == accessUnit.begin())
+      {
+        numNnpfSeiBytes += 4;
+      }
+      else
+      {
+        numNnpfSeiBytes += 3;
+      }
+    }
+  }
+
+  uint32_t uiNnpfBits = numNnpfSeiBytes * 8;
+  m_gcAnalyzeAll.addSEIMessagesBits((double)uiNnpfBits);
+}
+#endif
+
 void EncGOP::xCalculateAddPSNRs( const bool isField, const bool isFieldTopFieldFirst, 
   const int iGOPid, Picture* pcPic, const AccessUnit&accessUnit, PicList &rcListPic, 
   const int64_t dEncTime, const InputColourSpaceConversion snr_conversion, 
   const bool printFrameMSE, const bool printMSSSIM, double* PSNR_Y, bool isEncodeLtRef)
 {
-  xCalculateAddPSNR(pcPic, pcPic->getRecoBuf(), accessUnit, (double)dEncTime, snr_conversion, 
-    printFrameMSE, printMSSSIM, PSNR_Y, isEncodeLtRef);
+#if JVET_AC0055_NN_POST_FILTERING
+  if (m_pcCfg->getUseNnpf())
+  {
+    xCalculateAddPSNR(pcPic, pcPic->getNnPostFilteredBuf(), accessUnit, (double) dEncTime, snr_conversion, printFrameMSE,
+                      printMSSSIM, PSNR_Y, isEncodeLtRef);
+  }
+  else
+  {
+#endif
+    xCalculateAddPSNR(pcPic, pcPic->getRecoBuf(), accessUnit, (double) dEncTime, snr_conversion, printFrameMSE,
+                      printMSSSIM, PSNR_Y, isEncodeLtRef);
+#if JVET_AC0055_NN_POST_FILTERING
+  }
+#endif
 
   //In case of field coding, compute the interlaced PSNR for both fields
   if(isField)

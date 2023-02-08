@@ -193,6 +193,13 @@ const   CPelBuf     getBsMapBuf(const CompArea &blk) const;
          PelUnitBuf getRecoBuf(bool wrap=false);
   const CPelUnitBuf getRecoBuf(bool wrap=false) const;
 
+#if JVET_AC0055_NN_POST_FILTERING
+         PelBuf     getNnPostFilteredBuf(const ComponentID compID);
+  const CPelBuf     getNnPostFilteredBuf(const ComponentID compID)  const;
+         PelUnitBuf getNnPostFilteredBuf();
+  const CPelUnitBuf getNnPostFilteredBuf() const;
+#endif
+
          PelBuf     getBuf(const ComponentID compID, const PictureType &type);
   const CPelBuf     getBuf(const ComponentID compID, const PictureType &type) const;
          PelBuf     getBuf(const CompArea &blk,      const PictureType &type);

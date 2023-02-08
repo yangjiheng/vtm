@@ -422,6 +422,39 @@ uint32_t DecApp::decode()
         }
       }
 #endif
+
+#if JVET_AC0055_NN_POST_FILTERING
+      if (!m_postReconFileName.empty() && !m_cVideoIOYuvReconPostFile[nalu.m_nuhLayerId].isOpen())
+      {
+        std::string reconPostFileName = m_postReconFileName;
+        if( reconPostFileName.compare( "/dev/null" ) && m_cDecLib.getVPS() != nullptr && m_cDecLib.getVPS()->getMaxLayers() > 1 && xIsNaluWithinTargetOutputLayerIdSet( &nalu ) )
+        {
+          size_t pos = reconPostFileName.find_last_of('.');
+          std::string layerString = std::string(".layer") + std::to_string(nalu.m_nuhLayerId);
+          if (pos != string::npos)
+          {
+            reconPostFileName.insert(pos, layerString);
+          }
+          else
+          {
+            reconPostFileName.append(layerString);
+          }
+        }
+        if( ( m_cDecLib.getVPS() != nullptr && ( m_cDecLib.getVPS()->getMaxLayers() == 1 || xIsNaluWithinTargetOutputLayerIdSet( &nalu ) ) ) || m_cDecLib.getVPS() == nullptr )
+        {
+          const BitDepths &bitDepths=pcListPic->front()->cs->sps->getBitDepths();
+          for( uint32_t channelType = 0; channelType < MAX_NUM_CHANNEL_TYPE; channelType++ )
+          {
+            if( m_outputBitDepth[channelType] == 0 )
+            {
+              m_outputBitDepth[channelType] = bitDepths.recon[channelType];
+            }
+          }
+          m_cVideoIOYuvReconPostFile[nalu.m_nuhLayerId].open( reconPostFileName, true, m_outputBitDepth, m_outputBitDepth, bitDepths.recon ); // write mode
+        }
+      }
+#endif
+
       // update file bitdepth shift if recon bitdepth changed between sequences
       for( uint32_t channelType = 0; channelType < MAX_NUM_CHANNEL_TYPE; channelType++ )
       {
@@ -431,6 +464,9 @@ uint32_t DecApp::decode()
         if( fileBitdepth + bitdepthShift != reconBitdepth )
         {
           m_cVideoIOYuvReconFile[nalu.m_nuhLayerId].setBitdepthShift(channelType, reconBitdepth - fileBitdepth);
+#if JVET_AC0055_NN_POST_FILTERING
+          m_cVideoIOYuvReconPostFile[nalu.m_nuhLayerId].setBitdepthShift(channelType, reconBitdepth - fileBitdepth);
+#endif
         }
       }
       // write reconstruction to file
@@ -625,6 +661,10 @@ void DecApp::xCreateDecLib()
 #endif
 #endif
 
+#if JVET_AC0055_NN_POST_FILTERING
+  m_cDecLib.setNnpfModelPath(m_nnpfModelPath);
+#endif
+
   if (!m_outputDecodedSEIMessagesFilename.empty())
   {
     std::ostream &os=m_seiMessageFileStream.is_open() ? m_seiMessageFileStream : std::cout;
@@ -810,6 +850,23 @@ void DecApp::xWriteOutput( PicList* pcListPic, uint32_t tId )
                                           NUM_CHROMA_FORMAT, isTff );
           }
         }
+
+#if JVET_AC0055_NN_POST_FILTERING
+        if (!m_postReconFileName.empty())
+        {
+          const Window &conf = pcPicTop->cs->pps->getConformanceWindow();
+          const bool isTff = pcPicTop->topField;
+          m_cVideoIOYuvReconPostFile[pcPicTop->layerId].write( pcPicTop->getNnPostFilteredBuf(), pcPicBottom->getNnPostFilteredBuf(),
+                                                              m_outputColourSpaceConvert,
+                                                              false, // TODO: m_packedYUVMode,
+                                                              conf.getWindowLeftOffset() * SPS::getWinUnitX( pcPicTop->cs->sps->getChromaFormatIdc() ),
+                                                              conf.getWindowRightOffset() * SPS::getWinUnitX( pcPicTop->cs->sps->getChromaFormatIdc() ),
+                                                              conf.getWindowTopOffset() * SPS::getWinUnitY( pcPicTop->cs->sps->getChromaFormatIdc() ),
+                                                              conf.getWindowBottomOffset() * SPS::getWinUnitY( pcPicTop->cs->sps->getChromaFormatIdc() ),
+                                                              NUM_CHROMA_FORMAT, isTff );
+        }
+#endif
+
         writeLineToOutputLog(pcPicTop);
         writeLineToOutputLog(pcPicBottom);
 
@@ -947,6 +1004,31 @@ void DecApp::xWriteOutput( PicList* pcListPic, uint32_t tId )
 #endif
         }
 #endif
+
+#if JVET_AC0055_NN_POST_FILTERING
+        if (!m_postReconFileName.empty())
+        {
+          const Window &conf = pcPic->getConformanceWindow();
+          const SPS* sps = pcPic->cs->sps;
+          ChromaFormat chromaFormatIDC = sps->getChromaFormatIdc();
+          if( m_upscaledOutput )
+          {
+            m_cVideoIOYuvReconPostFile[pcPic->layerId].writeUpscaledPicture( *sps, *pcPic->cs->pps, pcPic->getNnPostFilteredBuf(), m_outputColourSpaceConvert, m_packedYUVMode, m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
+          }
+          else
+          {
+            m_cVideoIOYuvReconPostFile[pcPic->layerId].write( pcPic->getNnPostFilteredBuf().get( COMPONENT_Y ).width, pcPic->getNnPostFilteredBuf().get( COMPONENT_Y ).height, pcPic->getNnPostFilteredBuf(),
+                                                             m_outputColourSpaceConvert,
+                                                             m_packedYUVMode,
+                                                             conf.getWindowLeftOffset() * SPS::getWinUnitX( chromaFormatIDC ),
+                                                             conf.getWindowRightOffset() * SPS::getWinUnitX( chromaFormatIDC ),
+                                                             conf.getWindowTopOffset() * SPS::getWinUnitY( chromaFormatIDC ),
+                                                             conf.getWindowBottomOffset() * SPS::getWinUnitY( chromaFormatIDC ),
+                                                             NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
+          }
+        }
+#endif
+
         writeLineToOutputLog(pcPic);
 
         // update POC of display order
@@ -1019,6 +1101,22 @@ void DecApp::xFlushOutput( PicList* pcListPic, const int layerId )
                                         conf.getWindowBottomOffset() * SPS::getWinUnitY( pcPicTop->cs->sps->getChromaFormatIdc() ),
                                         NUM_CHROMA_FORMAT, isTff );
           }
+#if JVET_AC0055_NN_POST_FILTERING
+          if ( !m_postReconFileName.empty() )
+          {
+            const Window &conf = pcPicTop->cs->pps->getConformanceWindow();
+            const bool    isTff   = pcPicTop->topField;
+
+            m_cVideoIOYuvReconPostFile[pcPicTop->layerId].write( pcPicTop->getNnPostFilteredBuf(), pcPicBottom->getNnPostFilteredBuf(),
+                                                                m_outputColourSpaceConvert,
+                                                                false, // TODO: m_packedYUVMode,
+                                                                conf.getWindowLeftOffset() * SPS::getWinUnitX( pcPicTop->cs->sps->getChromaFormatIdc() ),
+                                                                conf.getWindowRightOffset() * SPS::getWinUnitX( pcPicTop->cs->sps->getChromaFormatIdc() ),
+                                                                conf.getWindowTopOffset() * SPS::getWinUnitY( pcPicTop->cs->sps->getChromaFormatIdc() ),
+                                                                conf.getWindowBottomOffset() * SPS::getWinUnitY( pcPicTop->cs->sps->getChromaFormatIdc() ),
+                                                                NUM_CHROMA_FORMAT, isTff );
+          }
+#endif
           writeLineToOutputLog(pcPicTop);
           writeLineToOutputLog(pcPicBottom);
 #if JVET_S0078_NOOUTPUTPRIORPICFLAG
@@ -1172,7 +1270,29 @@ void DecApp::xFlushOutput( PicList* pcListPic, const int layerId )
 #endif
           }
 #endif
-
+#if JVET_AC0055_NN_POST_FILTERING
+          if (!m_postReconFileName.empty())
+          {
+            const Window &conf = pcPic->getConformanceWindow();
+            const SPS* sps = pcPic->cs->sps;
+            ChromaFormat chromaFormatIDC = sps->getChromaFormatIdc();
+            if( m_upscaledOutput )
+            {
+              m_cVideoIOYuvReconPostFile[pcPic->layerId].writeUpscaledPicture( *sps, *pcPic->cs->pps, pcPic->getNnPostFilteredBuf(), m_outputColourSpaceConvert, m_packedYUVMode, m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
+            }
+            else
+            {
+              m_cVideoIOYuvReconPostFile[pcPic->layerId].write( pcPic->getNnPostFilteredBuf().get( COMPONENT_Y ).width, pcPic->getNnPostFilteredBuf().get( COMPONENT_Y ).height, pcPic->getNnPostFilteredBuf(),
+                                                               m_outputColourSpaceConvert,
+                                                               m_packedYUVMode,
+                                                               conf.getWindowLeftOffset() * SPS::getWinUnitX( chromaFormatIDC ),
+                                                               conf.getWindowRightOffset() * SPS::getWinUnitX( chromaFormatIDC ),
+                                                               conf.getWindowTopOffset() * SPS::getWinUnitY( chromaFormatIDC ),
+                                                               conf.getWindowBottomOffset() * SPS::getWinUnitY( chromaFormatIDC ),
+                                                               NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
+            }
+          }
+#endif
           writeLineToOutputLog(pcPic);
 #if JVET_S0078_NOOUTPUTPRIORPICFLAG
         }

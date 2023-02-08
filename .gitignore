@@ -16,3 +16,7 @@ deploy
 /out/
 /doc/_minted-software-manual/
 /models_intra_prediction/
+.idea/
+cmake-build-*/
+__pycache__/
+NCTM/

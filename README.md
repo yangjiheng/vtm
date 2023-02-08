@@ -419,3 +419,39 @@ the following argument when running the VTM-11-NNVC encoder/decoder executable: 
 where `path_to_directory_models_intra` is the path to the directory "models/intra" relatively to the directory from which the
 VTM-11-NNVC encoder/decoder executable is run.
 
+
+Content-adaptive post-filter
+------------------------------------------------------------------------
+
+To activate the content-adaptive post-filter use one of the two following config file:
+
+* int16: [cfg/nn-based/nnpf_int16.cfg](cfg/nn-based/nnpf_int16.cfg)
+
+`--SEINNPostFilterCharacteristicsPayloadFilename4` should be replaced with the absolute path of the
+corresponding NNR bitstream:
+
+* float: [models/post_filter/float/nnr_bitstreams_float](models/post_filter/int16/nnr_bitstreams_int16)
+
+For both encoding and decoding, the models are specified with `--NnpfModelPath`. For each test, 3 models are
+pre-trained models and one is the over-fitted model.
+
+The following example applies for BlowingBubbles with QP 44:
+
+```shell
+MODEL0=models/post_filter/int16/base_models_int16/model0.sadl
+MODEL1=models/post_filter/int16/base_models_int16/model1.sadl
+MODEL2=models/post_filter/int16/base_models_int16/model2.sadl
+MODEL3=models/post_filter/int16/overfitted_models_int16/nnr_D_BlowingBubbles_42.sadl
+
+--NnpfModelPath=${MODEL0},${MODEL1},${MODEL2},${MODEL3}
+```
+
+[overfitted_models.json](models/post_filter/overfitted_models.json) indicates which model was over-fitted.
+
+The NNPFC SEI messages are to be signalled **once** for the whole video sequence (poc = 0).
+The bitrate of the SEI messages is computed in the same fashion as the video bitstream. Therefore,
+if split encoding is considered, the overhead of the SEI messages needs to be readjusted to consider the
+length of the whole video sequence (value reported in the encoder log).
+
+Finally, the post-filtered reconstruction can be saved at the decoder side by adding the parameters
+`--ReconFile=reco.yuv --NnpfReconFile=recoPost.yuv`. **Note** Both parameters must be provided.
