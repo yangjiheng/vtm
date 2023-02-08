@@ -412,10 +412,10 @@ To specify model paths, use e.g. following command lines. Note that model paths 
 Low-complexity version of the neural network-based intra prediction mode
 ------------------------------------------------------------------------
 When building VTM-11-NNVC, if the macro `JVET_AB0149_INTRA_PRED` is equal to 1 (default), the low-complexity version of the NN-based
-intra prediction mode is activated. By default, the encoder and decoder parameter `PrefixAbsolutePathsToGraphsOutput` is equal to
-"models/intra" as it is assumed that the VTM-11-NNVC encoder/decoder executable is run from the root directory of the project. If
-the VTM-11-NNVC encoder/decoder executable is run from a directory different from the root directory of the project, please add
-the following argument when running the VTM-11-NNVC encoder/decoder executable: `--PrefixAbsolutePathsToGraphsOutput=path_to_directory_models_intra`,
+intra prediction mode can be controlled using `--NnIntraPred`. By default, the encoder and decoder parameter `PrefixAbsolutePathsToGraphsOutput`
+is equal to "models/intra" as it is assumed that the VTM-11-NNVC encoder/decoder executable is run from the root directory of the
+project. If the VTM-11-NNVC encoder/decoder executable is run from a directory different from the root directory of the project,
+please add the following argument when running the VTM-11-NNVC encoder/decoder executable: `--PrefixAbsolutePathsToGraphsOutput=path_to_directory_models_intra`,
 where `path_to_directory_models_intra` is the path to the directory "models/intra" relatively to the directory from which the
 VTM-11-NNVC encoder/decoder executable is run.
 

@@ -125,6 +125,7 @@ void IntraPrediction::destroy()
 
 void IntraPrediction::init(ChromaFormat chromaFormatIDC
 #if JVET_AB0149_INTRA_PRED
+                           , const bool isNnIntraPredUsed
                            , const std::string& description_pair_height_width_path_to_graph_output
                            , const std::string& prefix_absolute_paths_to_graphs_output
 #endif
@@ -137,7 +138,7 @@ void IntraPrediction::init(ChromaFormat chromaFormatIDC
 
   m_currChromaFormat = chromaFormatIDC;
 #if JVET_AB0149_INTRA_PRED
-  if (models.empty())
+  if (isNnIntraPredUsed && models.empty())
   {
     int error_code = 0;
     error_code = fill_map_height_width_target_vector_tensors_input(tensors,g_vectorPairsHeightWidthPnn);

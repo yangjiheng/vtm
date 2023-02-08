@@ -1697,7 +1697,7 @@ void DecLib::xActivateParameterSets( const InputNALUnit nalu )
     m_cLoopFilter.create(maxDepth);
     m_cIntraPred.init( sps->getChromaFormatIdc()
 #if JVET_AB0149_INTRA_PRED
-                      ,m_descriptionPairHeightWidthPathToGraphOutput,m_prefixAbsolutePathsToGraphsOutput
+                      ,sps->getNnIntraPredEnabledFlag(),m_descriptionPairHeightWidthPathToGraphOutput,m_prefixAbsolutePathsToGraphsOutput
 #endif
                       );
     m_cInterPred.init( &m_cRdCost, sps->getChromaFormatIdc(), sps->getMaxCUHeight() );

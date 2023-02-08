@@ -1178,6 +1178,7 @@ void EncApp::xInitLibCfg()
 
   m_cEncLib.setVPSParameters(m_cfgVPSParameters);
 #if JVET_AB0149_INTRA_PRED
+  m_cEncLib.setUseNnIntraPred(m_nnIntraPred);
   m_cEncLib.setDescriptionPairHeightWidthPathToGraphOutput(m_descriptionPairHeightWidthPathToGraphOutput);
   m_cEncLib.setPrefixAbsolutePathsToGraphsOutput(m_prefixAbsolutePathsToGraphsOutput);
 #if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS

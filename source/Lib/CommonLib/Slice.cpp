@@ -2919,6 +2919,9 @@ SPS::SPS()
 , m_maxNumGeoCand(0)
 , m_scalingMatrixAlternativeColourSpaceDisabledFlag( false )
 , m_scalingMatrixDesignatedColourSpaceFlag( true )
+#if JVET_AB0149_INTRA_PRED
+, m_nnIntraPredEnabledFlag(false)
+#endif
 , m_disableScalingMatrixForLfnstBlks( true)
 {
   for(int ch=0; ch<MAX_NUM_CHANNEL_TYPE; ch++)

@@ -406,10 +406,9 @@ void IntraSearch::init( EncCfg*        pcEncCfg,
   m_pcReshape                    = pcReshape;
 
   const ChromaFormat cform = pcEncCfg->getChromaFormatIdc();
-
   IntraPrediction::init( cform
 #if JVET_AB0149_INTRA_PRED
-                        , pcEncCfg->getDescriptionPairHeightWidthPathToGraphOutput(), pcEncCfg->getPrefixAbsolutePathsToGraphsOutput()
+                        , m_pcEncCfg->getUseNnIntraPred(), pcEncCfg->getDescriptionPairHeightWidthPathToGraphOutput(), pcEncCfg->getPrefixAbsolutePathsToGraphsOutput()
 #endif
                         );
   m_tmpStorageLCU.create(UnitArea(cform, Area(0, 0, MAX_CU_SIZE, MAX_CU_SIZE)));
@@ -575,9 +574,7 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner,
   const TempCtx ctxStartPnnLuminanceFlag(m_CtxCache, SubCtx(Ctx::PnnLuminanceFlag, m_CABACEstimator->getCtx()));
 #endif
   const TempCtx ctxStartIspMode    ( m_CtxCache, SubCtx( Ctx::ISPMode,          m_CABACEstimator->getCtx() ) );
-#if !JVET_AB0149_INTRA_PRED
   const TempCtx ctxStartPlanarFlag(m_CtxCache, SubCtx( Ctx::IntraLumaPlanarFlag, m_CABACEstimator->getCtx()));
-#endif
   const TempCtx ctxStartIntraMode(m_CtxCache, SubCtx(Ctx::IntraLumaMpmFlag, m_CABACEstimator->getCtx()));
   const TempCtx ctxStartMrlIdx      ( m_CtxCache, SubCtx( Ctx::MultiRefLineIdx,        m_CABACEstimator->getCtx() ) );
 
@@ -699,7 +696,7 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner,
     {
       const CompArea& area = pu.Y();
 #if JVET_AB0149_INTRA_PRED
-      const bool is_shape_handled_pnn = decideShapeHandledPnn(area.height,area.width);
+      bool is_shape_handled_pnn = m_pcEncCfg->getUseNnIntraPred() ? decideShapeHandledPnn(area.height,area.width) : false;
 #if JVET_AB0149_SEARCH_PNN
       if (!cu.idxLfnstPnn)
       {
@@ -816,9 +813,7 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner,
               m_CABACEstimator->getCtx() = SubCtx(Ctx::PnnLuminanceFlag, ctxStartPnnLuminanceFlag);
 #endif
               m_CABACEstimator->getCtx() = SubCtx( Ctx::ISPMode, ctxStartIspMode );
-#if !JVET_AB0149_INTRA_PRED
               m_CABACEstimator->getCtx() = SubCtx(Ctx::IntraLumaPlanarFlag, ctxStartPlanarFlag);
-#endif
               m_CABACEstimator->getCtx() = SubCtx(Ctx::IntraLumaMpmFlag, ctxStartIntraMode);
               m_CABACEstimator->getCtx() = SubCtx( Ctx::MultiRefLineIdx, ctxStartMrlIdx );
 
@@ -918,9 +913,7 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner,
                   m_CABACEstimator->getCtx() = SubCtx(Ctx::PnnLuminanceFlag,  ctxStartPnnLuminanceFlag);
 #endif
                     m_CABACEstimator->getCtx() = SubCtx(Ctx::ISPMode, ctxStartIspMode);
-#if !JVET_AB0149_INTRA_PRED
                     m_CABACEstimator->getCtx() = SubCtx(Ctx::IntraLumaPlanarFlag, ctxStartPlanarFlag);
-#endif
                     m_CABACEstimator->getCtx() = SubCtx(Ctx::IntraLumaMpmFlag, ctxStartIntraMode);
                     m_CABACEstimator->getCtx() = SubCtx(Ctx::MultiRefLineIdx, ctxStartMrlIdx);
 
@@ -990,9 +983,7 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner,
                   m_CABACEstimator->getCtx() = SubCtx(Ctx::PnnLuminanceFlag, ctxStartPnnLuminanceFlag);
 #endif
                   m_CABACEstimator->getCtx() = SubCtx(Ctx::ISPMode, ctxStartIspMode);
-#if !JVET_AB0149_INTRA_PRED
                   m_CABACEstimator->getCtx() = SubCtx(Ctx::IntraLumaPlanarFlag, ctxStartPlanarFlag);
-#endif
                   m_CABACEstimator->getCtx() = SubCtx(Ctx::IntraLumaMpmFlag, ctxStartIntraMode);
                   m_CABACEstimator->getCtx() = SubCtx(Ctx::MultiRefLineIdx, ctxStartMrlIdx);
 
@@ -1274,9 +1265,7 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner,
           m_CABACEstimator->getCtx() = SubCtx( Ctx::PnnLuminanceFlag,   ctxStartPnnLuminanceFlag );
 #endif
           m_CABACEstimator->getCtx() = SubCtx(Ctx::ISPMode, ctxStartIspMode);
-#if !JVET_AB0149_INTRA_PRED
           m_CABACEstimator->getCtx() = SubCtx(Ctx::IntraLumaPlanarFlag, ctxStartPlanarFlag);
-#endif
           m_CABACEstimator->getCtx() = SubCtx(Ctx::IntraLumaMpmFlag, ctxStartIntraMode);
           m_CABACEstimator->getCtx() = SubCtx(Ctx::MultiRefLineIdx, ctxStartMrlIdx);
 #if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN
@@ -1659,18 +1648,21 @@ IntraSearch::estIntraPredChromaQT( CodingUnit &cu, Partitioner &partitioner, con
 
   auto &pu = *cu.firstPU;
 #if JVET_AB0149_INTRA_PRED
-  const bool is_shape_handled_pnn = decideShapeHandledPnn(pu.Cb().height, pu.Cb().width);
-  const bool is_dm_pnn(
-    getIntraDirLumaSubstitutePnn(PU::getCoLocatedIntraLumaMode(pu), pu.Cb().height, pu.Cb().width) == PNN_IDX
-  );
-#if JVET_AB0149_SEARCH_PNN
-  if (cu.isSepTree() && cu.idxLfnstPnn)
+  bool is_shape_handled_pnn = false;
+  bool is_dm_pnn = false;
+  if ((cs.sps)->getNnIntraPredEnabledFlag())
   {
-    if (!is_shape_handled_pnn) {
-      return false;
+    is_shape_handled_pnn = decideShapeHandledPnn(pu.Cb().height, pu.Cb().width);
+    is_dm_pnn = getIntraDirLumaSubstitutePnn(PU::getCoLocatedIntraLumaMode(pu), pu.Cb().height, pu.Cb().width) == PNN_IDX;
+#if JVET_AB0149_SEARCH_PNN
+    if (cu.isSepTree() && cu.idxLfnstPnn)
+    {
+      if (!is_shape_handled_pnn) {
+        return false;
+      }
     }
-  }
 #endif
+  }
 #endif
   {
     double dCost = MAX_DOUBLE;
@@ -2001,7 +1993,7 @@ IntraSearch::estIntraPredChromaQT( CodingUnit &cu, Partitioner &partitioner, con
 #endif
         uint64_t fracBits   = xGetIntraFracBitsQT( cs, partitioner, false, true, -1, ispType
 #if JVET_AB0149_INTRA_PRED
-                                                  , &cuCtx
+                                                  , (cs.sps)->getNnIntraPredEnabledFlag() ? &cuCtx : nullptr
 #endif
                                                   );
         Distortion uiDist = cs.dist;
@@ -3457,7 +3449,7 @@ void IntraSearch::xEncCoeffQT( CodingStructure &cs, Partitioner &partitioner, co
         {
           m_CABACEstimator->residual_coding(currTU, compID
 #if JVET_AB0149_INTRA_PRED
-                                            , cuCtx
+                                            , (cs.sps)->getNnIntraPredEnabledFlag() ? cuCtx : nullptr
 #endif
                                             );
         }
@@ -3481,22 +3473,20 @@ uint64_t IntraSearch::xGetIntraFracBitsQT( CodingStructure &cs, Partitioner &par
   {
     xEncCoeffQT( cs, partitioner, COMPONENT_Cb, subTuIdx, ispType
 #if JVET_AB0149_INTRA_PRED
-                , cuCtx
+                , (cs.sps)->getNnIntraPredEnabledFlag() ? cuCtx : nullptr
 #endif
                 );
     xEncCoeffQT( cs, partitioner, COMPONENT_Cr, subTuIdx, ispType
 #if JVET_AB0149_INTRA_PRED
-                , cuCtx
+                , (cs.sps)->getNnIntraPredEnabledFlag() ? cuCtx : nullptr
 #endif
                 );
   }
 
   CodingUnit& cu = *cs.getCU(partitioner.chType);
-  
-  // In 4:0:0, for a I-slice, `cu.isSepTree()` returns false.
   if (cuCtx
 #if JVET_AB0149_INTRA_PRED
-      && (cs.slice->isIntra() || cu.isSepTree())
+      && ((cs.sps)->getNnIntraPredEnabledFlag() ? cs.slice->isIntra() || cu.isSepTree() : bLuma && cu.isSepTree())
 #else
       && bLuma
       && cu.isSepTree()

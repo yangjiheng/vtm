@@ -1760,11 +1760,14 @@ void EncCu::xCheckCnnlf(CodingStructure& cs, UnitArea unitArea)
 bool EncCu::xCheckRDCostIntra(CodingStructure *&tempCS, CodingStructure *&bestCS, Partitioner &partitioner, const EncTestMode& encTestMode, bool adaptiveColorTrans)
 {
 #if JVET_AB0149_INTRA_PRED
-  m_pcIntraSearch->setIsAlreadyComputedPnnRd(false,CHANNEL_TYPE_LUMA);m_pcIntraSearch->setIsAlreadyComputedPnnRd(false,CHANNEL_TYPE_CHROMA);m_pcTrQuant->setIsAlreadyComputedTrPnn(false,COMPONENT_Y);m_pcTrQuant->setIsAlreadyComputedTrPnn(false,COMPONENT_Cb);m_pcTrQuant->setIsAlreadyComputedTrPnn(false,COMPONENT_Cr);
+  if ((*tempCS->sps).getNnIntraPredEnabledFlag())
+  {
+    m_pcIntraSearch->setIsAlreadyComputedPnnRd(false,CHANNEL_TYPE_LUMA);m_pcIntraSearch->setIsAlreadyComputedPnnRd(false,CHANNEL_TYPE_CHROMA);m_pcTrQuant->setIsAlreadyComputedTrPnn(false,COMPONENT_Y);m_pcTrQuant->setIsAlreadyComputedTrPnn(false,COMPONENT_Cb);m_pcTrQuant->setIsAlreadyComputedTrPnn(false,COMPONENT_Cr);
 #if JVET_AB0149_TM_INF_PNN
-  m_pcIntraSearch->resetIdxPredictedLfnstPnnMemories();
+    m_pcIntraSearch->resetIdxPredictedLfnstPnnMemories();
 #endif
-  m_pcIntraSearch->resetIdxRepresentationPnnMemories();
+    m_pcIntraSearch->resetIdxRepresentationPnnMemories();
+  }
   m_pcIntraSearch->setIsModeIsEnableUpdated(false);
 #endif
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
@@ -1846,7 +1849,7 @@ bool EncCu::xCheckRDCostIntra(CodingStructure *&tempCS, CodingStructure *&bestCS
       for( int lfnstIdx = startLfnstIdx; lfnstIdx <= endLfnstIdx; lfnstIdx++ )
       {
 #if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN
-        int idxLfnstPnnEnd = lfnstIdx ? DEPTH_LFNST_GROUP : 1;
+        int idxLfnstPnnEnd = sps.getNnIntraPredEnabledFlag() && lfnstIdx ? DEPTH_LFNST_GROUP : 1;
         isTriggeredHeuristicInter = false;
         for (uint8_t idxLfnstPnn = 0; idxLfnstPnn < idxLfnstPnnEnd; idxLfnstPnn++)
         {
@@ -1919,15 +1922,8 @@ bool EncCu::xCheckRDCostIntra(CodingStructure *&tempCS, CodingStructure *&bestCS
 #endif
               continue;
             }
-              
-            /*
-            The condition `!validCandRet || cu.ispMode && cu.firstTU->cbf[COMPONENT_Y] == 0`
-            in the original code was split into two conditions.
-            */
             if (cu.ispMode && cu.firstTU->cbf[COMPONENT_Y] == 0)
             {
-                
-              // `continue` acts on the loop iterating over `mtsFlag`.
               continue;
             }
             if (m_pcEncCfg->getUseFastISP() && validCandRet && !mtsFlag && !lfnstIdx && !cu.colorTransform)
@@ -1990,8 +1986,6 @@ bool EncCu::xCheckRDCostIntra(CodingStructure *&tempCS, CodingStructure *&bestCS
             validCandRet = m_pcIntraSearch->estIntraPredChromaQT(cu, !useIntraSubPartitions || cu.isSepTree() ? partitioner : subTuPartitioner, maxCostAllowedForChroma);
             if (!validCandRet)
             {
-
-              // `continue` acts on the loop iterating over `mtsFlag`.
               continue;
             }
 #else

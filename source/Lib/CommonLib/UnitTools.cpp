@@ -942,8 +942,7 @@ void PU::getIntraChromaCandModes( const PredictionUnit &pu, unsigned modeList[NU
     return;
   }
 #if JVET_AB0149_INTRA_PRED
-  const uint32_t lumaMode(getIntraDirLumaSubstitutePnn(getCoLocatedIntraLumaMode(pu),pu.Cb().height,pu.Cb().width)
-  );
+  const uint32_t lumaMode(getIntraDirLumaSubstitutePnn(getCoLocatedIntraLumaMode(pu),pu.Cb().height,pu.Cb().width));
 #else
   const uint32_t lumaMode = getCoLocatedIntraLumaMode(pu);
 #endif
