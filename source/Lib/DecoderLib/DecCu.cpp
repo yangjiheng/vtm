@@ -185,7 +185,7 @@ void DecCu::interpretMpmsLuminance(CodingUnit& cu)
   PredictionUnit& pu = *cu.firstPU;
   if (cu.bdpcmMode || pu.intraDir[CHANNEL_TYPE_LUMA] == PNN_IDX || cu.mipFlag){return;}
   const CompArea& area = cu.Y();
-  const bool is_shape_handled_pnn = decideShapeHandledPnn(area.height,area.width);
+  const bool is_shape_handled_pnn = (cu.cs)->sps->getNnIntraPredEnabledFlag() ? decideShapeHandledPnn(area.height,area.width) : false;
   unsigned arrayMpms[NUM_MOST_PROBABLE_MODES];
   PU::getIntraMPMs(pu, arrayMpms, is_shape_handled_pnn);
   if (pu.multiRefIdx || !is_shape_handled_pnn)

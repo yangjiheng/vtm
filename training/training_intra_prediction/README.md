@@ -297,6 +297,7 @@ stored in the directory at "bin/tm_inf" for these rate-distortion tests.
 Given the above explanation, when running either the VTM-11-NNVC encoder executable or the VTM-11-NNVC decoder executable,
 the following arguments must be specified: `--PrefixAbsolutePathsToGraphsOutput=models_intra_prediction` and
 `--DescriptionPairHeightWidthPathToGraphOutput=4,4,target_4_4/float/graph_output.pb;4,8,target_4_8/float/graph_output.pb;4,16,target_4_16/float/graph_output.pb;4,32,target_4_32/float/graph_output.pb;8,8,target_8_8/float/graph_output.pb;8,16,target_8_16/float/graph_output.pb;16,16,target_16_16/float/graph_output.pb;`.
-Here, it is assumed that the two executables are run from the root directory of the VTM-11-NNVC project.
+Here, it is assumed that the two executables are run from the root directory of the VTM-11-NNVC project. Besides,
+`--NnIntraPred=1` must be passed on to the VTM-11-NNVC encoder executable.
 
 

@@ -183,6 +183,7 @@ public:
 
   void init                       (ChromaFormat chromaFormatIDC
 #if JVET_AB0149_INTRA_PRED
+                                   , const bool isNnIntraPredUsed
                                    , const std::string& description_pair_height_width_path_to_graph_output
                                    , const std::string& prefix_absolute_paths_to_graphs_output
 #endif

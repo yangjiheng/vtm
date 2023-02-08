@@ -1453,15 +1453,19 @@ void CABACReader::intra_luma_pred_modes(CodingUnit& cu)
   }
   PredictionUnit* pu(cu.firstPU);
 #if JVET_AB0149_INTRA_PRED
-  const CompArea& area = pu->Y();
-  const bool is_shape_handled_pnn = decideShapeHandledPnn(area.height, area.width);
-  if (is_shape_handled_pnn)
+  if (cu.cs->sps->getNnIntraPredEnabledFlag())
   {
-    const uint16_t ctxId = DeriveCtx::CtxPnnLFlag(cu);
-    if (m_BinDecoder.decodeBin(Ctx::PnnLuminanceFlag(ctxId)))
+    const CompArea& area = pu->Y();
+    const bool is_shape_handled_pnn = decideShapeHandledPnn(area.height, area.width);
+    if (is_shape_handled_pnn)
     {
-      pu->intraDir[CHANNEL_TYPE_LUMA] = PNN_IDX;
-      return;
+      const uint16_t ctxId = DeriveCtx::CtxPnnLFlag(cu);
+      RExt__DECODER_DEBUG_BIT_STATISTICS_CREATE_SET(STATS__CABAC_BITS__NNINTRAPRED);
+      if (m_BinDecoder.decodeBin(Ctx::PnnLuminanceFlag(ctxId)))
+      {
+        pu->intraDir[CHANNEL_TYPE_LUMA] = PNN_IDX;
+        return;
+      }
     }
   }
 #endif
@@ -1526,7 +1530,14 @@ void CABACReader::intra_luma_pred_modes(CodingUnit& cu)
     if (pu->multiRefIdx == 0)
     {
 #if JVET_AB0149_INTRA_PRED
-      pu->idxMpmReading = m_BinDecoder.decodeBinEP();
+      if (cu.cs->sps->getNnIntraPredEnabledFlag())
+      {
+        pu->idxMpmReading = m_BinDecoder.decodeBinEP();
+      }
+      else
+      {
+        pu->idxMpmReading = m_BinDecoder.decodeBin(Ctx::IntraLumaPlanarFlag(pu->cu->ispMode == NOT_INTRA_SUBPARTITIONS ? 1 : 0));
+      }
 #else
       ipred_idx = m_BinDecoder.decodeBin(Ctx::IntraLumaPlanarFlag(pu->cu->ispMode == NOT_INTRA_SUBPARTITIONS ? 1 : 0));
 #endif
@@ -1680,18 +1691,21 @@ void CABACReader::intra_chroma_pred_mode(PredictionUnit& pu)
     }
   }
 #if JVET_AB0149_INTRA_PRED
-  const bool is_shape_handled_pnn(
-    decideShapeHandledPnn(pu.Cb().height,pu.Cb().width)
-  );
-  const bool is_dm_pnn(
-    getIntraDirLumaSubstitutePnn(PU::getCoLocatedIntraLumaMode(pu),pu.Cb().height,pu.Cb().width) == PNN_IDX
-  );
-  if (is_shape_handled_pnn && !is_dm_pnn)
+  if (pu.cs->sps->getNnIntraPredEnabledFlag())
   {
-    if (m_BinDecoder.decodeBin(Ctx::PnnChrominanceFlag(0)))
+    const bool is_shape_handled_pnn(
+      decideShapeHandledPnn(pu.Cb().height,pu.Cb().width)
+    );
+    const bool is_dm_pnn(
+      getIntraDirLumaSubstitutePnn(PU::getCoLocatedIntraLumaMode(pu),pu.Cb().height,pu.Cb().width) == PNN_IDX
+    );
+    if (is_shape_handled_pnn && !is_dm_pnn)
     {
-      pu.intraDir[CHANNEL_TYPE_CHROMA] = PNN_IDX;
-      return;
+      if (m_BinDecoder.decodeBin(Ctx::PnnChrominanceFlag(0)))
+      {
+        pu.intraDir[CHANNEL_TYPE_CHROMA] = PNN_IDX;
+        return;
+      }
     }
   }
 #endif

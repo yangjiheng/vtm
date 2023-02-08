@@ -845,6 +845,7 @@ protected:
   int         m_numRefLayers[MAX_VPS_LAYERS];
   bool        m_avoidIntraInDepLayer;
 #if JVET_AB0149_INTRA_PRED
+  bool m_nnIntraPred;
   std::string m_descriptionPairHeightWidthPathToGraphOutput;
   std::string m_prefixAbsolutePathsToGraphsOutput;
 #if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
@@ -861,6 +862,7 @@ public:
   EncCfg() :
     m_intraSmoothingDisabledFlag(false)
 #if JVET_AB0149_INTRA_PRED
+    , m_nnIntraPred(false)
     , m_descriptionPairHeightWidthPathToGraphOutput("")
     , m_prefixAbsolutePathsToGraphsOutput("")
 #if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
@@ -2217,6 +2219,8 @@ public:
   const CfgVPSParameters& getVPSParameters() const                                  { return m_cfgVPSParameters; }
   void                    setVPSParameters(const CfgVPSParameters& cfg)             { m_cfgVPSParameters = cfg; }
 #if JVET_AB0149_INTRA_PRED
+  bool getUseNnIntraPred() const { return m_nnIntraPred; }
+  void setUseNnIntraPred(bool b) { m_nnIntraPred = b; }
   void setDescriptionPairHeightWidthPathToGraphOutput(const std::string& description) {m_descriptionPairHeightWidthPathToGraphOutput = description;}
   void setPrefixAbsolutePathsToGraphsOutput(const std::string& prefix) {m_prefixAbsolutePathsToGraphsOutput = prefix;}
   std::string getDescriptionPairHeightWidthPathToGraphOutput() const {return m_descriptionPairHeightWidthPathToGraphOutput;}

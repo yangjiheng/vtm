@@ -206,9 +206,7 @@ public:
   static const CtxSet   PredMode;
   static const CtxSet   MultiRefLineIdx;
   static const CtxSet   IntraLumaMpmFlag;
-#if !JVET_AB0149_INTRA_PRED
   static const CtxSet   IntraLumaPlanarFlag;
-#endif
   static const CtxSet   CclmModeFlag;
   static const CtxSet   CclmModeIdx;
   static const CtxSet   IntraChromaPredMode;

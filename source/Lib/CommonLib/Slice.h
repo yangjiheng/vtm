@@ -1542,7 +1542,9 @@ private:
   uint32_t          m_maxNumGeoCand;
   bool              m_scalingMatrixAlternativeColourSpaceDisabledFlag;
   bool              m_scalingMatrixDesignatedColourSpaceFlag;
-
+#if JVET_AB0149_INTRA_PRED
+  bool m_nnIntraPredEnabledFlag;
+#endif
   bool m_disableScalingMatrixForLfnstBlks; 
 
 public:
@@ -1608,7 +1610,10 @@ public:
   void      setSubPicHeight                             (const std::vector<uint32_t> &v)   { CHECK(v.size()!=m_numSubPics, "number of vector entries must be equal to numSubPics") ;m_subPicHeight = v; }
   void      setSubPicTreatedAsPicFlag                   (const std::vector<bool> &v)       { CHECK(v.size()!=m_numSubPics, "number of vector entries must be equal to numSubPics") ;m_subPicTreatedAsPicFlag = v; }
   void      setLoopFilterAcrossSubpicEnabledFlag        (const std::vector<bool> &v)       { CHECK(v.size()!=m_numSubPics, "number of vector entries must be equal to numSubPics") ;m_loopFilterAcrossSubpicEnabledFlag = v; }
-
+#if JVET_AB0149_INTRA_PRED
+  bool      getNnIntraPredEnabledFlag() const { return m_nnIntraPredEnabledFlag; }
+  void      setNnIntraPredEnabledFlag(bool b) { m_nnIntraPredEnabledFlag = b; }
+#endif
   bool       getDisableScalingMatrixForLfnstBlks() const { return m_disableScalingMatrixForLfnstBlks; }
   void       setDisableScalingMatrixForLfnstBlks(bool flag) { m_disableScalingMatrixForLfnstBlks = flag; }
 
