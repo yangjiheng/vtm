@@ -203,6 +203,14 @@ static const int MINIMUM_TID_ENABLING_TEMPORAL_INPUTS =             3; // JVET-A
 #endif
 #endif
 
+#if JVET_AC0055_NN_POST_FILTERING
+static const int MAX_NUM_NN_POST_FILTERS =                          8;
+static const int NNPF_BLOCK_SIZE         =                         64;
+static const int NNPF_PADDING            =                          8;
+static const int NNPF_INPUT_CHANNELS     =                         10;
+static const int NNPF_OUTPUT_CHANNELS    =                          6;
+#endif
+
 
 static const int MAX_NUM_ALF_ALTERNATIVES_CHROMA =                  8;
 static const int MAX_NUM_ALF_CLASSES         =                     25;

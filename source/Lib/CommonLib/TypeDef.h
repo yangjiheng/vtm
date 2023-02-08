@@ -58,7 +58,7 @@
 #define JVET_AB0149_SEARCH_PNN 0
 #define JVET_AB0149_TM_INF_PNN 1
 #define NN_FIXED_POINT_IMPLEMENTATION 1
-#define SPARSE_SUPPORT 1 
+#define SPARSE_SUPPORT 1
 
 #if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN && JVET_AB0149_TM_INF_PNN
 #error "`JVET_AB0149_SEARCH_PNN` is equal to 1 and `JVET_AB0149_TM_INF_PNN` is equal to 1."
@@ -121,6 +121,8 @@ using TypeSadl = float;
 #define JVET_AC0177_MULTI_FRAME                           1 // JVET-AC0177: EE1-1.7: Deep In-Loop Filter with Additional Input Information
 #define JVET_AC0177_FLIP_INPUT                            1 // JVET-AC0177: flip input and output of NN filter model
 #endif
+
+#define JVET_AC0055_NN_POST_FILTERING                     1 // JVET-AC0055: EE1-1.11: Content-adaptive post-filter
 
 //########### place macros to be removed in next cycle below this line ###############
 

@@ -156,6 +156,12 @@ void EncLib::create( const int layerId )
     m_cReshaper.createEnc( getSourceWidth(), getSourceHeight(), m_maxCUWidth, m_maxCUHeight, m_bitDepth[COMPONENT_Y]);
 #endif
   }
+#if JVET_AC0055_NN_POST_FILTERING
+  if (m_nnpf)
+  {
+    m_cEncNnpf.loadModels(m_postFilterModelPath);
+  }
+#endif
   if ( m_RCEnableRateControl )
   {
     m_cRateCtrl.init(m_framesToBeEncoded, m_RCTargetBitrate, (int)((double)m_iFrameRate / m_temporalSubsampleRatio + 0.5), m_iGOPSize, m_iSourceWidth, m_iSourceHeight,
@@ -200,6 +206,12 @@ void EncLib::destroy ()
   }
 #else
   m_cReshaper.          destroy();
+#endif
+#if JVET_AC0055_NN_POST_FILTERING
+  if (m_nnpf)
+  {
+    m_cEncNnpf.destroy();
+  }
 #endif
 #if ENABLE_SPLIT_PARALLELISM
   for( int jId = 0; jId < m_numCuEncStacks; jId++ )

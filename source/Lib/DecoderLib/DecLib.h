@@ -63,6 +63,9 @@
 #include "CommonLib/NNFilterSet1.h"
 #endif
 
+#if JVET_AC0055_NN_POST_FILTERING
+#include "CommonLib/NNPostFilter.h"
+#endif
 class InputNALUnit;
 
 //! \ingroup DecoderLib
@@ -84,6 +87,9 @@ private:
 #if JVET_AC0177_MULTI_FRAME
   std::string             m_nnlfSet1AlternativeInterLumaModelName;           ///<alternative inter luma nnlf set1 model
 #endif
+#endif
+#if JVET_AC0055_NN_POST_FILTERING
+  std::string             m_nnpfModelPath;
 #endif
   int                     m_iMaxRefPicNum;
   bool m_isFirstGeneralHrd;
@@ -139,6 +145,9 @@ private:
   HRD                     m_HRD;
 #if NN_FILTERING_SET_1
   NNFilterSet1            m_pcNNFilterSet1;
+#endif
+#if JVET_AC0055_NN_POST_FILTERING
+  NNPostFilter            m_nnPostFilter;
 #endif
   // decoder side RD cost computation
   RdCost                  m_cRdCost;                      ///< RD cost computation class
@@ -259,6 +268,11 @@ public:
   std::string      getNnlfSet1AlternativeInterLumaModelName()                { return m_nnlfSet1AlternativeInterLumaModelName; }
   void             setNnlfSet1AlternativeInterLumaModelName(std::string s)   { m_nnlfSet1AlternativeInterLumaModelName = s;    }
 #endif
+#endif
+
+#if JVET_AC0055_NN_POST_FILTERING
+  std::string      getNnpfModelPath()                             { return m_nnpfModelPath; }
+  void             setNnpfModelPath(std::string path)             { m_nnpfModelPath = path; }
 #endif
 
   void  setDecodedPictureHashSEIEnabled(int enabled) { m_decodedPictureHashSEIEnabled=enabled; }

@@ -180,6 +180,10 @@ const char *SEI::getSEIMessageString(SEI::PayloadType payloadType)
     case SEI::GENERALIZED_CUBEMAP_PROJECTION:       return "Generalized cubemap projection";
     case SEI::SAMPLE_ASPECT_RATIO_INFO:             return "Sample aspect ratio information";
     case SEI::SUBPICTURE_LEVEL_INFO:                return "Subpicture level information";
+#if JVET_AC0055_NN_POST_FILTERING
+    case SEI::NEURAL_NETWORK_POST_FILTER_CHARACTERISTICS: return "Neural network post filter characteristics";
+    case SEI::NEURAL_NETWORK_POST_FILTER_ACTIVATION:      return "Neural network post filter activation";
+#endif
     default:                                        return "Unknown";
   }
 }

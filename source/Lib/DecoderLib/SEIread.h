@@ -86,6 +86,10 @@ protected:
   void xParseSEIContentLightLevelInfo         (SEIContentLightLevelInfo& sei,         uint32_t payloadSize,                     std::ostream *pDecodedMessageOutputStream);
   void xParseSEIAmbientViewingEnvironment     (SEIAmbientViewingEnvironment& sei,     uint32_t payloadSize,                     std::ostream *pDecodedMessageOutputStream);
   void xParseSEIContentColourVolume           (SEIContentColourVolume& sei,           uint32_t payloadSize,                     std::ostream *pDecodedMessageOutputStream);
+#if JVET_AC0055_NN_POST_FILTERING
+  void xParseSEINNPostFilterCharacteristics   (SEINeuralNetworkPostFilterCharacteristics& sei, uint32_t payloadSize,            std::ostream *pDecodedMessageOutputStream);
+  void xParseSEINNPostFilterActivation        (SEINeuralNetworkPostFilterActivation& sei,      uint32_t payloadSize,            std::ostream *pDecodedMessageOutputStream);
+#endif
 
   void sei_read_scode(std::ostream *pOS, uint32_t length, int& code, const char *pSymbolName);
   void sei_read_code(std::ostream *pOS, uint32_t uiLength, uint32_t& ruiCode, const char *pSymbolName);

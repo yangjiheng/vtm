@@ -755,6 +755,22 @@ void DecLib::executeLoopFilters()
     m_cALF.ALFProcess(cs);
   }
 
+#if JVET_AC0055_NN_POST_FILTERING
+  SEIMessages nnpfaMessages = getSeisByType(m_pcPic->SEIs, SEI::NEURAL_NETWORK_POST_FILTER_ACTIVATION);
+  if (!nnpfaMessages.empty())
+  {
+    CPelUnitBuf recoBuf = m_pcPic->getRecoBuf();
+    PelUnitBuf nnBuf = m_pcPic->getNnPostFilteredBuf();
+    const auto* sei = (SEINeuralNetworkPostFilterActivation*) nnpfaMessages.front();
+    m_nnPostFilter.create(cs.pcv->lumaWidth, cs.pcv->lumaHeight, cs.pcv->chrFormat, cs.slice->getNumCtuInSlice());
+    m_nnPostFilter.filterPicture(recoBuf, nnBuf, sei->m_id, cs.slice->getSliceQp(), cs.slice->getSPS()->getBitDepths(), cs.slice->getClpRngs());
+  }
+  else
+  {
+    m_pcPic->getNnPostFilteredBuf().copyFrom(m_pcPic->getRecoBuf());
+  }
+#endif
+
   for (int i = 0; i < cs.pps->getNumSubPics() && m_targetSubPicIdx; i++)
   {
     // keep target subpic samples untouched, for other subpics mask their output sample value to 0
@@ -867,7 +883,21 @@ void DecLib::finishPicture(int &poc, PicList *&rpcListPic, MsgLevel msgl, bool a
     {
       msg( WARNING, "Warning: Got multiple decoded picture hash SEI messages. Using first.");
     }
-    m_numberOfChecksumErrorsDetected += calcAndPrintHashStatus(((const Picture*) m_pcPic)->getRecoBuf(), hash, pcSlice->getSPS()->getBitDepths(), msgl);
+#if JVET_AC0055_NN_POST_FILTERING
+    SEIMessages nnpfaMessages = getSeisByType(m_pcPic->SEIs, SEI::NEURAL_NETWORK_POST_FILTER_ACTIVATION);
+    if (!nnpfaMessages.empty())
+    {
+      m_numberOfChecksumErrorsDetected +=
+        calcAndPrintHashStatus(((const Picture *) m_pcPic)->getNnPostFilteredBuf(), hash, pcSlice->getSPS()->getBitDepths(), msgl);
+    }
+    else
+    {
+#endif
+    m_numberOfChecksumErrorsDetected +=
+      calcAndPrintHashStatus(((const Picture *) m_pcPic)->getRecoBuf(), hash, pcSlice->getSPS()->getBitDepths(), msgl);
+#if JVET_AC0055_NN_POST_FILTERING
+    }
+#endif
   }
 
   msg( msgl, "\n");
@@ -1745,6 +1775,9 @@ void DecLib::xActivateParameterSets( const InputNALUnit nalu )
     }
 #endif
 
+#if JVET_AC0055_NN_POST_FILTERING
+    m_nnPostFilter.loadModels(m_nnpfModelPath);
+#endif
   }
   else
   {
