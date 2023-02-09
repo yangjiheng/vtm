@@ -419,6 +419,10 @@ please add the following argument when running the VTM-11-NNVC encoder/decoder e
 where `path_to_directory_models_intra` is the path to the directory "models/intra" relatively to the directory from which the
 VTM-11-NNVC encoder/decoder executable is run.
 
+NN-based super resolution
+------------------------------------------------------------------------
+To activate NN-based super resolution, use --NnsrOption=1. And to successfully inference the codec, the decoder should output decoded YUVs.
+For example, the decoder commands should contain "-o /dev/null". 
 
 Content-adaptive post-filter
 ------------------------------------------------------------------------

@@ -181,7 +181,10 @@ public:
   APS**                     getApss() { return m_apss; }
   Ctx                       m_entropyCodingSyncContextState;      ///< leave in addition to vector for compatibility
   PLTBuf                    m_palettePredictorSyncState;
-
+#if ADAPTIVE_RPR
+  int                       m_iGOPRprPpsId;
+#endif
+  
 protected:
   void  xGetNewPicBuffer  ( std::list<PelUnitBuf*>& rcListPicYuvRecOut, Picture*& rpcPic, int ppsId ); ///< get picture buffer which will be processed. If ppsId<0, then the ppsMap will be queried for the first match.
 #if JVET_S0163_ON_TARGETOLS_SUBLAYERS
@@ -299,7 +302,11 @@ public:
                PelStorage* pcPicYuvFilteredOrg,
                const InputColourSpaceConversion snrCSC, // used for SNR calculations. Picture in original colour space.
                std::list<PelUnitBuf*>& rcListPicYuvRecOut,
-               int& iNumEncoded );
+               int& iNumEncoded
+#if ADAPTIVE_RPR
+               , PelStorage** ppcPicYuvRPR
+#endif
+  );
 
   bool encode( const InputColourSpaceConversion snrCSC, // used for SNR calculations. Picture in original colour space.
                std::list<PelUnitBuf*>& rcListPicYuvRecOut,

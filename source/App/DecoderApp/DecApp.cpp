@@ -913,7 +913,18 @@ void DecApp::xWriteOutput( PicList* pcListPic, uint32_t tId )
           ChromaFormat chromaFormatIDC = sps->getChromaFormatIdc();
           if( m_upscaledOutput )
           {
-            m_cVideoIOYuvReconFile[pcPic->layerId].writeUpscaledPicture( *sps, *pcPic->cs->pps, pcPic->getRecoBuf(), m_outputColourSpaceConvert, m_packedYUVMode, m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
+            m_cVideoIOYuvReconFile[pcPic->layerId].writeUpscaledPicture( *sps, *pcPic->cs->pps, pcPic->getRecoBuf(), m_outputColourSpaceConvert, m_packedYUVMode
+#if JVET_AC0196_NNSR
+              , pcPic->getPredBufCustom()
+              , pcPic->cs->slice->getSliceQp()
+              , pcPic->cs->pps->getPicInitQPMinus26() + 26
+              , pcPic->cs->slice->getSliceType()
+#endif
+              , m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range
+            );
+#if JVET_AC0196_NNSR && NNVC_USE_PRED
+            pcPic->m_bufs[PIC_PREDICTION_CUSTOM].destroy();
+#endif
           }
           else
           {
@@ -926,6 +937,9 @@ void DecApp::xWriteOutput( PicList* pcListPic, uint32_t tId )
                                                          conf.getWindowBottomOffset() * SPS::getWinUnitY( chromaFormatIDC ),
                                                          NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
           }
+#if JVET_AC0196_NNSR
+          pcPic->destroyTempBuffers();
+#endif
         }
 #if  NNVC_DUMP_DATA
         if (!m_dumpBasename.empty())
@@ -1013,7 +1027,14 @@ void DecApp::xWriteOutput( PicList* pcListPic, uint32_t tId )
           ChromaFormat chromaFormatIDC = sps->getChromaFormatIdc();
           if( m_upscaledOutput )
           {
-            m_cVideoIOYuvReconPostFile[pcPic->layerId].writeUpscaledPicture( *sps, *pcPic->cs->pps, pcPic->getNnPostFilteredBuf(), m_outputColourSpaceConvert, m_packedYUVMode, m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
+            m_cVideoIOYuvReconPostFile[pcPic->layerId].writeUpscaledPicture( *sps, *pcPic->cs->pps, pcPic->getNnPostFilteredBuf(), m_outputColourSpaceConvert, m_packedYUVMode,
+#if JVET_AC0196_NNSR
+              pcPic->getPredBufCustom(),
+              pcPic->cs->slice->getSliceQp(),
+              pcPic->cs->pps->getPicInitQPMinus26() + 26,
+              pcPic->cs->slice->getSliceType(),
+#endif
+              m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
           }
           else
           {
@@ -1178,7 +1199,15 @@ void DecApp::xFlushOutput( PicList* pcListPic, const int layerId )
             ChromaFormat chromaFormatIDC = sps->getChromaFormatIdc();
             if( m_upscaledOutput )
             {
-              m_cVideoIOYuvReconFile[pcPic->layerId].writeUpscaledPicture( *sps, *pcPic->cs->pps, pcPic->getRecoBuf(), m_outputColourSpaceConvert, m_packedYUVMode, m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
+              m_cVideoIOYuvReconFile[pcPic->layerId].writeUpscaledPicture( *sps, *pcPic->cs->pps, pcPic->getRecoBuf(), m_outputColourSpaceConvert, m_packedYUVMode 
+#if JVET_AC0196_NNSR
+              , pcPic->getPredBufCustom()
+              , pcPic->cs->slice->getSliceQp()
+              , pcPic->cs->pps->getPicInitQPMinus26() + 26
+              , pcPic->cs->slice->getSliceType()
+#endif
+              , m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range 
+              );
             }
             else
             {
@@ -1190,7 +1219,10 @@ void DecApp::xFlushOutput( PicList* pcListPic, const int layerId )
                                                            conf.getWindowTopOffset() * SPS::getWinUnitY( chromaFormatIDC ),
                                                            conf.getWindowBottomOffset() * SPS::getWinUnitY( chromaFormatIDC ),
                                                            NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
-              }
+            }
+#if JVET_AC0196_NNSR
+            pcPic->destroyTempBuffers();
+#endif
           }
           // write to file
 #if NNVC_DUMP_DATA
@@ -1278,7 +1310,14 @@ void DecApp::xFlushOutput( PicList* pcListPic, const int layerId )
             ChromaFormat chromaFormatIDC = sps->getChromaFormatIdc();
             if( m_upscaledOutput )
             {
-              m_cVideoIOYuvReconPostFile[pcPic->layerId].writeUpscaledPicture( *sps, *pcPic->cs->pps, pcPic->getNnPostFilteredBuf(), m_outputColourSpaceConvert, m_packedYUVMode, m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
+              m_cVideoIOYuvReconPostFile[pcPic->layerId].writeUpscaledPicture( *sps, *pcPic->cs->pps, pcPic->getNnPostFilteredBuf(), m_outputColourSpaceConvert, m_packedYUVMode, 
+#if JVET_AC0196_NNSR
+              pcPic->getPredBufCustom(),
+              pcPic->cs->slice->getSliceQp(),
+              pcPic->cs->pps->getPicInitQPMinus26() + 26,
+              pcPic->cs->slice->getSliceType(),
+#endif
+              m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
             }
             else
             {

@@ -635,7 +635,11 @@ void EncLib::deletePicBuffer()
   m_cListPic.clear();
 }
 
-bool EncLib::encodePrep( bool flush, PelStorage* pcPicYuvOrg, PelStorage* cPicYuvTrueOrg, PelStorage* pcPicYuvFilteredOrg, const InputColourSpaceConversion snrCSC, std::list<PelUnitBuf*>& rcListPicYuvRecOut, int& iNumEncoded )
+bool EncLib::encodePrep( bool flush, PelStorage* pcPicYuvOrg, PelStorage* cPicYuvTrueOrg, PelStorage* pcPicYuvFilteredOrg, const InputColourSpaceConversion snrCSC, std::list<PelUnitBuf*>& rcListPicYuvRecOut, int& iNumEncoded
+#if ADAPTIVE_RPR
+  , PelStorage** ppcPicYuvRPR
+#endif
+)
 {
   if( m_compositeRefEnabled && m_cGOPEncoder.getPicBg()->getSpliceFull() && m_iPOCLast >= 10 && m_iNumPicRcvd == 0 && m_cGOPEncoder.getEncodedLTRef() == false )
   {
@@ -688,6 +692,132 @@ bool EncLib::encodePrep( bool flush, PelStorage* pcPicYuvOrg, PelStorage* cPicYu
     }
 #endif
 
+#if ADAPTIVE_RPR
+    const int iPOC = m_iPOCLast + (m_compositeRefEnabled ? 2 : 1);
+    double upscaledPSNR = 0.0, upscaledPSNR1 = 0.0, upscaledPSNR2 = 0.0;
+
+    if (m_resChangeInClvsEnabled && iPOC % getGOPSize() == 0)
+    {
+      // rescale Pelbuffer
+      std::array<std::pair<int, int>, 2> rprScalingRatio = { { { 8192, 8192 },{ 32768, 32768 } } };
+
+      const PPS *pOrgPPS = m_ppsMap.getPS(0);
+      const SPS *pOrgSPS = m_spsMap.getPS(pOrgPPS->getSPSId());
+      const ChromaFormat chFormatIdc = pOrgSPS->getChromaFormatIdc();
+
+      const PPS *pTempPPS = m_ppsMap.getPS(ENC_PPS_ID_RPR);
+      Picture::rescalePicture(rprScalingRatio[1], *pcPicYuvOrg, pOrgPPS->getScalingWindow(), *ppcPicYuvRPR[1], pTempPPS->getScalingWindow(), chFormatIdc, pOrgSPS->getBitDepths(), true, true,
+        pOrgSPS->getHorCollocatedChromaFlag(), pOrgSPS->getVerCollocatedChromaFlag());
+      
+     Picture::rescalePicture(rprScalingRatio[0], *ppcPicYuvRPR[1], pOrgPPS->getScalingWindow(), *ppcPicYuvRPR[0], pTempPPS->getScalingWindow(), chFormatIdc, pOrgSPS->getBitDepths(), true, true,
+       pOrgSPS->getHorCollocatedChromaFlag(), pOrgSPS->getVerCollocatedChromaFlag());
+
+      // Calculate PSNR
+      const  Pel*  pSrc0 = pcPicYuvOrg->get(COMPONENT_Y).bufAt(0, 0);
+      const  Pel*  pSrc1 = ppcPicYuvRPR[0]->get(COMPONENT_Y).bufAt(0, 0);
+
+      const Pel *pSrc0_U = pcPicYuvOrg->get(COMPONENT_Cb).bufAt(0, 0);
+      const Pel *pSrc1_U = ppcPicYuvRPR[0]->get(COMPONENT_Cb).bufAt(0, 0);
+
+      const Pel *pSrc0_V = pcPicYuvOrg->get(COMPONENT_Cr).bufAt(0, 0);
+      const Pel *pSrc1_V = ppcPicYuvRPR[0]->get(COMPONENT_Cr).bufAt(0, 0);
+
+      uint64_t uiTotalDiff = 0, uiTotalDiff1 = 0, uiTotalDiff2 = 0;
+      for (int y = 0; y < pcPicYuvOrg->get(COMPONENT_Y).height; y++)
+      {
+        for (int x = 0; x < pcPicYuvOrg->get(COMPONENT_Y).width; x++)
+        {
+          Intermediate_Int iTemp = pSrc0[x] - pSrc1[x];
+          uiTotalDiff += uint64_t(iTemp * iTemp);
+        }
+        pSrc0 += pcPicYuvOrg->get(COMPONENT_Y).stride;
+        pSrc1 += ppcPicYuvRPR[0]->get(COMPONENT_Y).stride;
+      }
+
+      for (int y = 0; y < pcPicYuvOrg->get(COMPONENT_Cb).height; y++)
+      {
+        for (int x = 0; x < pcPicYuvOrg->get(COMPONENT_Cb).width; x++)
+        {
+          Intermediate_Int iTemp = pSrc0_U[x] - pSrc1_U[x];
+          uiTotalDiff1 += uint64_t(iTemp * iTemp);
+
+          iTemp = pSrc0_V[x] - pSrc1_V[x];
+          uiTotalDiff2 += uint64_t(iTemp * iTemp);
+        }
+        pSrc0_U += pcPicYuvOrg->get(COMPONENT_Cb).stride;
+        pSrc1_U += ppcPicYuvRPR[0]->get(COMPONENT_Cb).stride;
+        pSrc0_V += pcPicYuvOrg->get(COMPONENT_Cr).stride;
+        pSrc1_V += ppcPicYuvRPR[0]->get(COMPONENT_Cr).stride;
+      }
+
+      const uint32_t maxval = 255 << (pOrgSPS->getBitDepth(CHANNEL_TYPE_LUMA) - 8);
+      upscaledPSNR  = uiTotalDiff ? 10.0 * log10((double) maxval * maxval * pOrgPPS->getPicWidthInLumaSamples() * pOrgPPS->getPicHeightInLumaSamples() / (double) uiTotalDiff) : 999.99;
+      upscaledPSNR1 = uiTotalDiff1 ? 10.0 * log10((double) maxval * maxval * (pOrgPPS->getPicWidthInLumaSamples() / 2) * (pOrgPPS->getPicHeightInLumaSamples() / 2) / (double) uiTotalDiff1) : 999.99;
+      upscaledPSNR2 = uiTotalDiff2 ? 10.0 * log10((double) maxval * maxval * (pOrgPPS->getPicWidthInLumaSamples() / 2) * (pOrgPPS->getPicHeightInLumaSamples() / 2) / (double) uiTotalDiff2) : 999.99;
+    }
+
+    if (iPOC % getGOPSize() == 0)
+    {
+      double basePSNR = 45 - (m_gopBasedTemporalFilterEnabled ? 0 : 1);
+      if (m_gopBasedTemporalFilterEnabled) //RA
+      {
+        if (upscaledPSNR1 > 40.0 && upscaledPSNR2 > 40.0) 
+        {
+          if (upscaledPSNR > 44.0) 
+          {
+            ppsID = ENC_PPS_ID_RPR;
+          }
+          else
+          {
+            if ((basePSNR - (m_iQP - 32) * 0.5) < upscaledPSNR)
+            {
+              ppsID = ENC_PPS_ID_RPR;
+            }
+            else
+            {
+              ppsID = 0;
+            }
+          }
+        }
+        else
+        {
+          if ((basePSNR - (m_iQP - 32) * 0.5) < upscaledPSNR)
+          {
+            ppsID = ENC_PPS_ID_RPR;
+          }
+          else
+          {
+            ppsID = 0;
+          }
+        }
+      }
+      else //AI
+      {
+        if (upscaledPSNR1 > 40.0 && upscaledPSNR2 > 40.0)
+        {
+          ppsID = ENC_PPS_ID_RPR;
+        }
+        else
+        {
+          if ((basePSNR - (m_iQP - 32) * 0.5) < upscaledPSNR)
+          {
+            ppsID = ENC_PPS_ID_RPR;
+          }
+          else
+          {
+            ppsID = 0;
+          }
+        }
+      }
+      m_iGOPRprPpsId = ppsID;
+    }
+    else
+    {
+      ppsID = m_iGOPRprPpsId;
+    }
+#elif JVET_AC0196_NNSR
+    ppsID = ENC_PPS_ID_RPR;
+#else
     if( m_resChangeInClvsEnabled && m_intraPeriod == -1 )
     {
       const int poc = m_iPOCLast + ( m_compositeRefEnabled ? 2 : 1 );
@@ -701,7 +831,7 @@ bool EncLib::encodePrep( bool flush, PelStorage* pcPicYuvOrg, PelStorage* cPicYu
         ppsID = 0;
       }
     }
-
+#endif
     if( m_vps->getMaxLayers() > 1 )
     {
       ppsID = m_vps->getGeneralLayerIdx( m_layerId );
@@ -2406,6 +2536,14 @@ int EncCfg::getQPForPicture(const uint32_t gopIndex, const Slice *pSlice) const
     }
 #endif
 
+#if ADAPTIVE_RPR
+    if (pSlice->getPPS()->getPPSId() == ENC_PPS_ID_RPR)
+    {
+      // adjust QP for rate matching. 
+      qp -= 0;
+    }
+#endif
+    
     if(sliceType==I_SLICE)
     {
       qp += getIntraQPOffset();

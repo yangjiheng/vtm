@@ -493,3 +493,9 @@ models/post_filter/float/overfitted_models_float/nnr_F_SlideShow_37.sadl filter=
 models/post_filter/float/overfitted_models_float/nnr_D_BQSquare_32.sadl filter=lfs diff=lfs merge=lfs -text
 models/post_filter/int16/overfitted_models_int16/nnr_B_BasketBallDrive_27.sadl filter=lfs diff=lfs merge=lfs -text
 models/post_filter/int16/overfitted_models_int16/nnr_C_BasketballDrill_32.sadl filter=lfs diff=lfs merge=lfs -text
+models/super_resolution/Nnsr_ChromaCNNSR_Inter_Intra_float.sadl filter=lfs diff=lfs merge=lfs -text
+models/super_resolution/Nnsr_ChromaCNNSR_Inter_Intra_int16.sadl filter=lfs diff=lfs merge=lfs -text
+models/super_resolution/Nnsr_LumaCNNSR_Inter_float.sadl filter=lfs diff=lfs merge=lfs -text
+models/super_resolution/Nnsr_LumaCNNSR_Inter_int16.sadl filter=lfs diff=lfs merge=lfs -text
+models/super_resolution/Nnsr_LumaCNNSR_Intra_float.sadl filter=lfs diff=lfs merge=lfs -text
+models/super_resolution/Nnsr_LumaCNNSR_Intra_int16.sadl filter=lfs diff=lfs merge=lfs -text

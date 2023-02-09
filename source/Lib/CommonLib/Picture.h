@@ -50,6 +50,10 @@
 #include "MCTS.h"
 #include <deque>
 
+#if JVET_AC0196_NNSR
+#include "NNSuperResolution.h"
+#endif
+
 #if ENABLE_SPLIT_PARALLELISM
 
 #define CURR_THREAD_ID -1
@@ -239,6 +243,10 @@ const   CPelBuf     getBsMapBuf(const CompArea &blk) const;
                                 const PelUnitBuf& afterScaling, const Window& scalingWindowAfter,
                                 const ChromaFormat chromaFormatIDC, const BitDepths& bitDepths, const bool useLumaFilter, const bool downsampling,
                                 const bool horCollocatedChromaFlag, const bool verCollocatedChromaFlag );
+
+#if JVET_AC0196_NNSR
+  static void rescalePictureCNN(const CPelUnitBuf& recBuf, const PelUnitBuf& predBuf, const PelUnitBuf& rprBuf, PelUnitBuf& cnnBuf, int sliceQP, int baseQP, SliceType sliceType);
+#endif
 
 private:
   Window        m_conformanceWindow;

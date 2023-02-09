@@ -781,6 +781,9 @@ protected:
   bool        m_encNnlfOpt;
 #endif
 
+#if JVET_AC0196_NNSR
+  bool        m_nnsrOption;
+#endif
 #if JVET_AC0055_NN_POST_FILTERING
   bool m_nnpf;
 #endif

@@ -1463,11 +1463,20 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   ( "RdoCnnlfIntraLumaModelNNFilter1",                m_rdoCnnlfIntraLumaModelNameNNFilter1,     string("models/RdNnlfSet1_LumaCNNFilter_IntraSlice_int16.sadl"), "NnlfSet1 intra luma model name for RDO")
 #endif
   ( "RPR",                                            m_rprEnabledFlag,                          true, "Reference Sample Resolution" )
+#if JVET_AC0196_NNSR
+  ( "NnsrOption",                                     m_nnsrOption,                              false, "NN-based super resolution option")
+  ( "ScalingRatioHor",                                m_scalingRatioHor,                          2.0, "Scaling ratio in hor direction" )
+  ( "ScalingRatioVer",                                m_scalingRatioVer,                          2.0, "Scaling ratio in ver direction" )
+  ( "FractionNumFrames",                              m_fractionOfFrames,                         1.0, "Encode a fraction of the specified in FramesToBeEncoded frames" )
+  ( "SwitchPocPeriod",                                m_switchPocPeriod,                            0, "Switch POC period for RPR" )
+  ( "UpscaledOutput",                                 m_upscaledOutput,                             2, "Output upscaled (2), decoded but in full resolution buffer (1) or decoded cropped (0, default) picture for RPR" )
+#else
   ( "ScalingRatioHor",                                m_scalingRatioHor,                          1.0, "Scaling ratio in hor direction" )
   ( "ScalingRatioVer",                                m_scalingRatioVer,                          1.0, "Scaling ratio in ver direction" )
   ( "FractionNumFrames",                              m_fractionOfFrames,                         1.0, "Encode a fraction of the specified in FramesToBeEncoded frames" )
   ( "SwitchPocPeriod",                                m_switchPocPeriod,                            0, "Switch POC period for RPR" )
   ( "UpscaledOutput",                                 m_upscaledOutput,                             0, "Output upscaled (2), decoded but in full resolution buffer (1) or decoded cropped (0, default) picture for RPR" )
+#endif
   ( "MaxLayers",                                      m_maxLayers,                                  1, "Max number of layers" )
 #if JVET_S0163_ON_TARGETOLS_SUBLAYERS
   ( "EnableOperatingPointInformation",                m_OPIEnabled,                             false, "Enables writing of Operating Point Information (OPI)" )
@@ -1661,6 +1670,12 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   po::ErrorReporter err;
   const list<const char*>& argv_unhandled = po::scanArgv(opts, argc, (const char**) argv, err);
 
+#if JVET_AC0196_NNSR
+  m_nnsrOption = m_nnsrOption ? true : false;
+  m_scalingRatioHor = m_nnsrOption ? 2.0 : 1.0;
+  m_scalingRatioVer = m_nnsrOption ? 2.0 : 1.0;
+  m_upscaledOutput = (m_nnsrOption && (m_upscaledOutput != 0)) ? 2 : 0;
+#endif
   m_resChangeInClvsEnabled = m_scalingRatioHor != 1.0 || m_scalingRatioVer != 1.0;
   m_resChangeInClvsEnabled = m_resChangeInClvsEnabled && m_rprEnabledFlag;
   if( m_fractionOfFrames != 1.0 )
@@ -4206,6 +4221,9 @@ void EncAppCfg::xPrintParameter()
 #endif
 #if JVET_AC0328_NNLF_RDO
   msg( VERBOSE, "EncNnlfOpt:%d ", m_encNnlfOpt ? 1 : 0);
+#endif
+#if JVET_AC0196_NNSR
+  msg( VERBOSE, "NnsrOption:%d ", m_nnsrOption ? 1 : 0);
 #endif
 #if JVET_AC0055_NN_POST_FILTERING
   msg(VERBOSE, "Nnpf:%d", m_nnpf ? 1 : 0);

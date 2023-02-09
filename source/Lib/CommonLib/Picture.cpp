@@ -336,6 +336,12 @@ void Picture::destroyTempBuffers()
         M_BUFS( jId, t ).destroy();
       }
 #endif
+#if JVET_AC0196_NNSR && NNVC_USE_PRED
+      if (t == PIC_PREDICTION_CUSTOM )
+      {
+        M_BUFS( jId, t ).destroy();
+      }
+#endif
 #if ENABLE_SPLIT_PARALLELISM
       if (t == PIC_RECONSTRUCTION && jId > 0)
       {
@@ -1058,6 +1064,17 @@ void Picture::rescalePicture( const std::pair<int, int> scalingRatio,
                     isLuma( compID ) ? 1 : horCollocatedChromaFlag, isLuma( compID ) ? 1 : verCollocatedChromaFlag );
   }
 }
+
+#if JVET_AC0196_NNSR
+void Picture::rescalePictureCNN(const CPelUnitBuf& recBuf, const PelUnitBuf& predBuf, const PelUnitBuf& rprBuf, PelUnitBuf& cnnBuf, int sliceQP, int baseQP, SliceType sliceType)
+{
+  int actualHeight = rprBuf.get(COMPONENT_Y).height;
+  int actualWidth  = rprBuf.get(COMPONENT_Y).width;
+
+  static NNSuperResolution m_CNNSR;
+  m_CNNSR.CNNSRProcess(recBuf, predBuf, rprBuf, cnnBuf, actualHeight, actualWidth, sliceQP, baseQP, sliceType);
+}
+#endif
 
 void Picture::saveSubPicBorder(int POC, int subPicX0, int subPicY0, int subPicWidth, int subPicHeight)
 {

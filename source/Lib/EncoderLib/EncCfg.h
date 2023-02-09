@@ -175,7 +175,9 @@ protected:
   std::string m_rdoCnnlfInterLumaModelNameNNFilter1;          ///< inter luma nnlf set1 model
   std::string m_rdoCnnlfIntraLumaModelNameNNFilter1;          ///< intra luma nnlf set1 model
 #endif
-
+#if JVET_AC0196_NNSR
+  bool m_nnsrOption;
+#endif
   int       m_iFrameRate;
   int       m_FrameSkip;
   uint32_t      m_temporalSubsampleRatio;
@@ -907,6 +909,11 @@ public:
   void             setRdoCnnlfIntraLumaModelNameNNFilter1(std::string s)   { m_rdoCnnlfIntraLumaModelNameNNFilter1 = s;      }
   bool             getUseEncNnlfOpt()                             { return m_encNnlfOpt;                   };
   void             setUseEncNnlfOpt(bool b)                       { m_encNnlfOpt = b;                      };
+#endif
+
+#if JVET_AC0196_NNSR
+  bool             getUseNnsr()                                   { return m_nnsrOption;                   };
+  void             setUseNnsr(bool b)                             { m_nnsrOption = b;                      };
 #endif
 
   void setProfile(Profile::Name profile) { m_profile = profile; }

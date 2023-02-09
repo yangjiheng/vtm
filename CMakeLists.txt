@@ -127,8 +127,7 @@ if( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" )
   endif()
 endif()
 
-set(PATH_TO_DIRECTORY_ROOT_SADL "../../../sadl")
-
+include_directories( "./sadl" )
 
 # modify .lldbinit for lldb custom data formatters
 if( XCODE )
