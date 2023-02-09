@@ -355,7 +355,6 @@ class GeneratorDataPart(object):
             if dict_picked['descr_stacked_up']:
                 args_decoding.append('--DescriptionPairHeightWidthPathToGraphOutput={}'.format(dict_picked['descr_stacked_up']))
                 args_decoding.append('--PrefixAbsolutePathsToGraphsOutput=')
-                args_decoding.append('--NnIntraPred=1')
             if dict_picked['path_provided_1']:
                 args_decoding.append('--PathToQuadtreeRecords={}'.format(dict_picked['path_provided_1']))
             if self._are_csts_mapgsym:
