@@ -428,18 +428,16 @@ Content-adaptive post-filter
 ------------------------------------------------------------------------
 
 To activate the content-adaptive post-filter use one of the two following config file:
-
-* int16: [cfg/nn-based/nnpf_int16.cfg](cfg/nn-based/nnpf_int16.cfg)
+[cfg/nn-based/nnpf_int16.cfg](cfg/nn-based/nnpf_int16.cfg)
 
 `--SEINNPostFilterCharacteristicsPayloadFilename4` should be replaced with the absolute path of the
 corresponding NNR bitstream:
-
-* float: [models/post_filter/float/nnr_bitstreams_float](models/post_filter/int16/nnr_bitstreams_int16)
+[models/post_filter/int16/nnr_bitstreams_int16](models/post_filter/int16/nnr_bitstreams_int16)
 
 For both encoding and decoding, the models are specified with `--NnpfModelPath`. For each test, 3 models are
 pre-trained models and one is the over-fitted model.
 
-The following example applies for BlowingBubbles with QP 44:
+The following example applies for BlowingBubbles with QP 42:
 
 ```shell
 MODEL0=models/post_filter/int16/base_models_int16/model0.sadl
