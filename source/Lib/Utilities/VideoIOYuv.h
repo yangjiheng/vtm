@@ -105,8 +105,12 @@ public:
   int   getBitdepthShift( int ch )          { return m_bitdepthShift[ch]; }
   int   getFileBitdepth( int ch )           { return m_fileBitdepth[ch];  }
 
-  bool  writeUpscaledPicture( const SPS& sps, const PPS& pps, const CPelUnitBuf& pic,
-    const InputColourSpaceConversion ipCSC, const bool bPackedYUVOutputMode, int outputChoice = 0, ChromaFormat format = NUM_CHROMA_FORMAT, const bool bClipToRec709 = false ); ///< write one upsaled YUV frame
+  bool  writeUpscaledPicture( const SPS& sps, const PPS& pps, const CPelUnitBuf& pic, const InputColourSpaceConversion ipCSC, const bool bPackedYUVOutputMode, 
+#if JVET_AC0196_NNSR
+    const PelUnitBuf& predBuf, int sliceQP, int baseQP, SliceType sliceType, 
+#endif
+    int outputChoice = 0, ChromaFormat format = NUM_CHROMA_FORMAT, const bool bClipToRec709 = false
+  ); ///< write one upsaled YUV frame
 
 };
 

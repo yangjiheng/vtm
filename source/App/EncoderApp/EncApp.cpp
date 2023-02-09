@@ -260,6 +260,11 @@ void EncApp::xInitLibCfg()
   m_cEncLib.setRdoCnnlfInterLumaModelNameNNFilter1               (m_rdoCnnlfInterLumaModelNameNNFilter1);
   m_cEncLib.setRdoCnnlfIntraLumaModelNameNNFilter1               (m_rdoCnnlfIntraLumaModelNameNNFilter1);
 #endif
+
+#if JVET_AC0196_NNSR
+  m_cEncLib.setUseNnsr                                           (m_nnsrOption);
+#endif
+
   m_cEncLib.setProfile                                           ( m_profile);
   m_cEncLib.setLevel                                             ( m_levelTier, m_level);
   m_cEncLib.setFrameOnlyConstraintFlag                           ( m_frameOnlyConstraintFlag);
@@ -1273,11 +1278,22 @@ void EncApp::createLib( const int layerIdx )
 #endif
   const int sourceHeight = m_isField ? m_iSourceHeightOrg : m_iSourceHeight;
   UnitArea unitArea( m_chromaFormatIDC, Area( 0, 0, m_iSourceWidth, sourceHeight ) );
-
+  
+#if ADAPTIVE_RPR
+  UnitArea unitAreaRPR10(m_chromaFormatIDC, Area(0, 0, int(m_iSourceWidth), int(sourceHeight)));
+  UnitArea unitAreaRPR20(m_chromaFormatIDC, Area(0, 0, int(m_iSourceWidth / 2.0), int(sourceHeight / 2.0)));
+#endif
+  
   m_orgPic = new PelStorage;
   m_trueOrgPic = new PelStorage;
   m_orgPic->create( unitArea );
   m_trueOrgPic->create( unitArea );
+#if ADAPTIVE_RPR
+  m_rprPic[0] = new PelStorage;
+  m_rprPic[0]->create(unitAreaRPR10);
+  m_rprPic[1] = new PelStorage;
+  m_rprPic[1]->create(unitAreaRPR20);
+#endif
   if(m_gopBasedTemporalFilterEnabled)
   {
     m_filteredOrgPic = new PelStorage;
@@ -1345,6 +1361,13 @@ void EncApp::destroyLib()
   m_trueOrgPic->destroy();
   delete m_trueOrgPic;
   delete m_orgPic;
+#if ADAPTIVE_RPR
+  for (int i = 0; i < 2; i++)
+  {
+    m_rprPic[i]->destroy();
+    delete m_rprPic[i];
+  }
+#endif
   if(m_gopBasedTemporalFilterEnabled)
   {
     m_filteredOrgPic->destroy();
@@ -1417,7 +1440,11 @@ bool EncApp::encodePrep( bool& eos )
   }
   else
   {
-    keepDoing = m_cEncLib.encodePrep( eos, m_flush ? 0 : m_orgPic, m_flush ? 0 : m_trueOrgPic, m_flush ? 0 : m_filteredOrgPic, snrCSC, m_recBufList, m_numEncoded );
+    keepDoing = m_cEncLib.encodePrep( eos, m_flush ? 0 : m_orgPic, m_flush ? 0 : m_trueOrgPic, m_flush ? 0 : m_filteredOrgPic, snrCSC, m_recBufList, m_numEncoded
+#if ADAPTIVE_RPR
+      , m_rprPic
+#endif
+    );
   }
 
   return keepDoing;
@@ -1480,10 +1507,17 @@ void EncApp::xWriteOutput( int iNumEncoded, std::list<PelUnitBuf*>& recBufList )
   const InputColourSpaceConversion ipCSC = (!m_outputInternalColourSpace) ? m_inputColourSpaceConvert : IPCOLOURSPACE_UNCHANGED;
   std::list<PelUnitBuf*>::iterator iterPicYuvRec = recBufList.end();
   int i;
-
+#if JVET_AC0196_NNSR
+  PicList tempPicList = *m_cEncLib.getListPic();
+  Slice::sortPicList(tempPicList); 
+  std::list<Picture *>::iterator iterPicYuvPred = tempPicList.end();
+#endif
   for ( i = 0; i < iNumEncoded; i++ )
   {
     --iterPicYuvRec;
+#if JVET_AC0196_NNSR
+    --iterPicYuvPred;
+#endif
   }
 
   if (m_isField)
@@ -1508,20 +1542,37 @@ void EncApp::xWriteOutput( int iNumEncoded, std::list<PelUnitBuf*>& recBufList )
     for ( i = 0; i < iNumEncoded; i++ )
     {
       const PelUnitBuf* pcPicYuvRec = *(iterPicYuvRec++);
+#if JVET_AC0196_NNSR
+      Picture* tempPic = *(iterPicYuvPred++);
+#endif
       if (!m_reconFileName.empty())
       {
         if( m_cEncLib.isResChangeInClvsEnabled() && m_cEncLib.getUpscaledOutput() )
         {
           const SPS& sps = *m_cEncLib.getSPS( 0 );
+#if ADAPTIVE_RPR
+          const PPS& pps = *m_cEncLib.getPPS((sps.getMaxPicWidthInLumaSamples() != pcPicYuvRec->get(COMPONENT_Y).width || sps.getMaxPicHeightInLumaSamples() != pcPicYuvRec->get(COMPONENT_Y).height) ? m_cEncLib.m_iGOPRprPpsId : 0);
+#else
           const PPS& pps = *m_cEncLib.getPPS( ( sps.getMaxPicWidthInLumaSamples() != pcPicYuvRec->get( COMPONENT_Y ).width || sps.getMaxPicHeightInLumaSamples() != pcPicYuvRec->get( COMPONENT_Y ).height ) ? ENC_PPS_ID_RPR : 0 );
-
-          m_cVideoIOYuvReconFile.writeUpscaledPicture( sps, pps, *pcPicYuvRec, ipCSC, m_packedYUVMode, m_cEncLib.getUpscaledOutput(), NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
+#endif
+          m_cVideoIOYuvReconFile.writeUpscaledPicture( sps, pps, *pcPicYuvRec, ipCSC, m_packedYUVMode
+#if JVET_AC0196_NNSR
+              , tempPic->getPredBufCustom()
+              , tempPic->cs->slice->getSliceQp()
+              , tempPic->cs->pps->getPicInitQPMinus26() + 26
+              , tempPic->cs->slice->getSliceType()
+#endif  
+              , m_cEncLib.getUpscaledOutput(), NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range
+          );
         }
         else
         {
           m_cVideoIOYuvReconFile.write( pcPicYuvRec->get( COMPONENT_Y ).width, pcPicYuvRec->get( COMPONENT_Y ).height, *pcPicYuvRec, ipCSC, m_packedYUVMode,
             m_confWinLeft, m_confWinRight, m_confWinTop, m_confWinBottom, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
         }
+#if JVET_AC0196_NNSR
+        tempPic->destroyTempBuffers();
+#endif
       }
     }
   }

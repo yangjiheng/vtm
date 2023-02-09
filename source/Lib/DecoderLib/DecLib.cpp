@@ -940,8 +940,9 @@ void DecLib::finishPicture(int &poc, PicList *&rpcListPic, MsgLevel msgl, bool a
   m_bFirstSliceInPicture  = true; // TODO: immer true? hier ist irgendwas faul
   m_maxDecSubPicIdx = 0;
   m_maxDecSliceAddrInSubPic = -1;
-
+#if !JVET_AC0196_NNSR
   m_pcPic->destroyTempBuffers();
+#endif
   m_pcPic->cs->destroyCoeffs();
   m_pcPic->cs->releaseIntermediateData();
   m_pcPic->cs->picHeader->initPicHeader();
@@ -2189,7 +2190,9 @@ bool DecLib::xDecodeSlice(InputNALUnit &nalu, int &iSkipFrame, int iPOCLastDispl
       && naluTemporalId.m_nalUnitType != NAL_UNIT_EOB)
 
     {
+#if !ADAPTIVE_RPR
       CHECK( naluTemporalId.m_temporalId < nalu.m_temporalId, "TemporalId shall be greater than or equal to the TemporalId of the layer access unit containing the NAL unit" );
+#endif
     }
   }
 
