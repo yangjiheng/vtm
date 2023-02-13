@@ -295,8 +295,10 @@ void Picture::createTempBuffers( const unsigned _maxCUSize )
   for( int jId = 0; jId < scheduler.getNumPicInstances(); jId++ )
 #endif
   {
-    M_BUFS( jId, PIC_PREDICTION                   ).create( chromaFormat, a,   _maxCUSize );
-    M_BUFS( jId, PIC_RESIDUAL                     ).create( chromaFormat, a,   _maxCUSize );
+    if (M_BUFS( jId, PIC_PREDICTION).bufs.empty())
+      M_BUFS( jId, PIC_PREDICTION                   ).create( chromaFormat, a,   _maxCUSize );
+    if (M_BUFS( jId, PIC_RESIDUAL).bufs.empty())
+      M_BUFS( jId, PIC_RESIDUAL                     ).create( chromaFormat, a,   _maxCUSize );
 #if NNVC_USE_PRED
     const Area aTemp( Position{ 0, 0 }, lumaSize() );
     if (getPredBufCustom().bufs.empty())
