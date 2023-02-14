@@ -1,0 +1,569 @@
+From 10295eea930cf3be502f5c279618313443b2a5b6 Mon Sep 17 00:00:00 2001
+From: renjiechang <renjiechang@tencent.com>
+Date: Tue, 14 Feb 2023 14:59:10 +0800
+Subject: [PATCH] Generate SR datasets for I slices
+
+---
+ source/App/DecoderApp/DecApp.cpp         | 26 ++++++-
+ source/App/DecoderApp/DecAppCfg.cpp      |  4 ++
+ source/App/EncoderApp/EncAppCfg.cpp      |  8 +++
+ source/Lib/CommonLib/CodingStructure.cpp | 48 +++++++++++++
+ source/Lib/CommonLib/CodingStructure.h   | 17 +++++
+ source/Lib/CommonLib/Picture.cpp         | 19 +++++
+ source/Lib/CommonLib/Picture.h           |  8 +++
+ source/Lib/CommonLib/Rom.cpp             |  5 ++
+ source/Lib/CommonLib/Rom.h               |  4 ++
+ source/Lib/CommonLib/TypeDef.h           |  3 +
+ source/Lib/DecoderLib/DecCu.cpp          | 14 +++-
+ source/Lib/EncoderLib/EncLib.cpp         |  4 ++
+ source/Lib/Utilities/VideoIOYuv.cpp      | 90 +++++++++++++++++++++++-
+ source/Lib/Utilities/VideoIOYuv.h        |  6 +-
+ 14 files changed, 251 insertions(+), 5 deletions(-)
+
+diff --git a/source/App/DecoderApp/DecApp.cpp b/source/App/DecoderApp/DecApp.cpp
+index 85f63bb0..1842d346 100644
+--- a/source/App/DecoderApp/DecApp.cpp
++++ b/source/App/DecoderApp/DecApp.cpp
+@@ -88,6 +88,17 @@ uint32_t DecApp::decode()
+     EXIT( "Failed to open bitstream file " << m_bitstreamFileName.c_str() << " for reading" ) ;
+   }
+ 
++#if DATA_GEN_DEC
++  strcpy(global_str_name, m_bitstreamFileName.c_str());
++  {
++    size_t len = strlen(global_str_name);
++    for (size_t i = len - 1; i > len - 5; i--) 
++    {
++      global_str_name[i] = 0;
++    }
++  }
++#endif
++
+   InputByteStream bytestream(bitstreamFile);
+ 
+   if (!m_outputDecodedSEIMessagesFilename.empty() && m_outputDecodedSEIMessagesFilename!="-")
+@@ -678,7 +689,14 @@ void DecApp::xWriteOutput( PicList* pcListPic, uint32_t tId )
+           ChromaFormat chromaFormatIDC = sps->getChromaFormatIdc();
+           if( m_upscaledOutput )
+           {
+-            m_cVideoIOYuvReconFile[pcPic->layerId].writeUpscaledPicture( *sps, *pcPic->cs->pps, pcPic->getRecoBuf(), m_outputColourSpaceConvert, m_packedYUVMode, m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
++            m_cVideoIOYuvReconFile[pcPic->layerId].writeUpscaledPicture( *sps, *pcPic->cs->pps, pcPic->getRecoBuf(), m_outputColourSpaceConvert, m_packedYUVMode, m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range 
++#if DATA_GEN_DEC
++            , pcPic
++#endif
++            );
++#if DATA_PREDICTION
++            pcPic->m_bufs[PIC_TRUE_PREDICTION].destroy();
++#endif
+           }
+           else
+           {
+@@ -825,7 +843,11 @@ void DecApp::xFlushOutput( PicList* pcListPic, const int layerId )
+             ChromaFormat chromaFormatIDC = sps->getChromaFormatIdc();
+             if( m_upscaledOutput )
+             {
+-              m_cVideoIOYuvReconFile[pcPic->layerId].writeUpscaledPicture( *sps, *pcPic->cs->pps, pcPic->getRecoBuf(), m_outputColourSpaceConvert, m_packedYUVMode, m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
++              m_cVideoIOYuvReconFile[pcPic->layerId].writeUpscaledPicture( *sps, *pcPic->cs->pps, pcPic->getRecoBuf(), m_outputColourSpaceConvert, m_packedYUVMode, m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range
++#if DATA_GEN_DEC
++              , pcPic
++#endif
++              );
+             }
+             else
+             {
+diff --git a/source/App/DecoderApp/DecAppCfg.cpp b/source/App/DecoderApp/DecAppCfg.cpp
+index d96c2049..ad912462 100644
+--- a/source/App/DecoderApp/DecAppCfg.cpp
++++ b/source/App/DecoderApp/DecAppCfg.cpp
+@@ -124,7 +124,11 @@ bool DecAppCfg::parseCfg( int argc, char* argv[] )
+ #endif
+   ("MCTSCheck",                m_mctsCheck,                           false,       "If enabled, the decoder checks for violations of mc_exact_sample_value_match_flag in Temporal MCTS ")
+   ("targetSubPicIdx",          m_targetSubPicIdx,                     0,           "Specify which subpicture shall be written to output, using subpic index, 0: disabled, subpicIdx=m_targetSubPicIdx-1 \n" )
++#if DATA_GEN_DEC
++  ( "UpscaledOutput",          m_upscaledOutput,                          2,       "Upscaled output for RPR" )
++#else
+   ( "UpscaledOutput",          m_upscaledOutput,                          0,       "Upscaled output for RPR" )
++#endif
+   ;
+ 
+   po::setDefaults(opts);
+diff --git a/source/App/EncoderApp/EncAppCfg.cpp b/source/App/EncoderApp/EncAppCfg.cpp
+index b38001eb..c43cd0e1 100644
+--- a/source/App/EncoderApp/EncAppCfg.cpp
++++ b/source/App/EncoderApp/EncAppCfg.cpp
+@@ -1411,11 +1411,19 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
+   ( "CCALF",                                           m_ccalf,                                  true, "Cross-component Adaptive Loop Filter" )
+   ( "CCALFQpTh",                                       m_ccalfQpThreshold,                         37, "QP threshold above which encoder reduces CCALF usage")
+   ( "RPR",                                            m_rprEnabledFlag,                          true, "Reference Sample Resolution" )
++#if DATA_GEN_ENC
++  ( "ScalingRatioHor",                                m_scalingRatioHor,                          2.0, "Scaling ratio in hor direction" )
++  ( "ScalingRatioVer",                                m_scalingRatioVer,                          2.0, "Scaling ratio in ver direction" )
++  ( "FractionNumFrames",                              m_fractionOfFrames,                         1.0, "Encode a fraction of the specified in FramesToBeEncoded frames" )
++  ( "SwitchPocPeriod",                                m_switchPocPeriod,                            0, "Switch POC period for RPR" )
++  ( "UpscaledOutput",                                 m_upscaledOutput,                             2, "Output upscaled (2), decoded but in full resolution buffer (1) or decoded cropped (0, default) picture for RPR" )
++#else
+   ( "ScalingRatioHor",                                m_scalingRatioHor,                          1.0, "Scaling ratio in hor direction" )
+   ( "ScalingRatioVer",                                m_scalingRatioVer,                          1.0, "Scaling ratio in ver direction" )
+   ( "FractionNumFrames",                              m_fractionOfFrames,                         1.0, "Encode a fraction of the specified in FramesToBeEncoded frames" )
+   ( "SwitchPocPeriod",                                m_switchPocPeriod,                            0, "Switch POC period for RPR" )
+   ( "UpscaledOutput",                                 m_upscaledOutput,                             0, "Output upscaled (2), decoded but in full resolution buffer (1) or decoded cropped (0, default) picture for RPR" )
++#endif
+   ( "MaxLayers",                                      m_maxLayers,                                  1, "Max number of layers" )
+ #if JVET_S0163_ON_TARGETOLS_SUBLAYERS
+   ( "EnableOperatingPointInformation",                m_OPIEnabled,                             false, "Enables writing of Operating Point Information (OPI)" )
+diff --git a/source/Lib/CommonLib/CodingStructure.cpp b/source/Lib/CommonLib/CodingStructure.cpp
+index b655d445..15e542ba 100644
+--- a/source/Lib/CommonLib/CodingStructure.cpp
++++ b/source/Lib/CommonLib/CodingStructure.cpp
+@@ -107,6 +107,9 @@ void CodingStructure::destroy()
+   parent    = nullptr;
+ 
+   m_pred.destroy();
++#if DATA_PREDICTION
++  m_predTrue.destroy();
++#endif
+   m_resi.destroy();
+   m_reco.destroy();
+   m_orgr.destroy();
+@@ -895,6 +898,9 @@ void CodingStructure::create(const ChromaFormat &_chromaFormat, const Area& _are
+ 
+   m_reco.create( area );
+   m_pred.create( area );
++#if DATA_PREDICTION
++  m_predTrue.create( area );
++#endif
+   m_resi.create( area );
+   m_orgr.create( area );
+ }
+@@ -910,6 +916,9 @@ void CodingStructure::create(const UnitArea& _unit, const bool isTopLayer, const
+ 
+   m_reco.create( area );
+   m_pred.create( area );
++#if DATA_PREDICTION
++  m_predTrue.create( area );
++#endif
+   m_resi.create( area );
+   m_orgr.create( area );
+ }
+@@ -1082,6 +1091,16 @@ void CodingStructure::rebindPicBufs()
+   {
+     m_pred.destroy();
+   }
++#if DATA_PREDICTION
++  if (!picture->M_BUFS(0, PIC_TRUE_PREDICTION).bufs.empty())
++  {
++    m_predTrue.createFromBuf(picture->M_BUFS(0, PIC_TRUE_PREDICTION));
++  }
++  else
++  {
++    m_predTrue.destroy();
++  }
++#endif
+   if (!picture->M_BUFS(0, PIC_RESIDUAL).bufs.empty())
+   {
+     m_resi.createFromBuf(picture->M_BUFS(0, PIC_RESIDUAL));
+@@ -1240,12 +1259,20 @@ void CodingStructure::useSubStructure( const CodingStructure& subStruct, const C
+   if( parent )
+   {
+     // copy data to picture
++#if DATA_PREDICTION
++    getTruePredBuf(clippedArea).copyFrom(subStruct.getPredBuf(clippedArea));
++    getPredBuf(clippedArea).copyFrom(subStruct.getPredBuf(clippedArea));
++#endif
+     if( cpyPred )    getPredBuf   ( clippedArea ).copyFrom( subPredBuf );
+     if( cpyResi )    getResiBuf   ( clippedArea ).copyFrom( subResiBuf );
+     if( cpyReco )    getRecoBuf   ( clippedArea ).copyFrom( subRecoBuf );
+     if( cpyOrgResi ) getOrgResiBuf( clippedArea ).copyFrom( subStruct.getOrgResiBuf( clippedArea ) );
+   }
+ 
++#if DATA_PREDICTION
++  picture->getTruePredBuf(clippedArea).copyFrom(subStruct.getPredBuf(clippedArea));
++  picture->getPredBuf(clippedArea).copyFrom(subStruct.getPredBuf(clippedArea));
++#endif
+   if( cpyPred ) picture->getPredBuf( clippedArea ).copyFrom( subPredBuf );
+   if( cpyResi ) picture->getResiBuf( clippedArea ).copyFrom( subResiBuf );
+   if( cpyReco ) picture->getRecoBuf( clippedArea ).copyFrom( subRecoBuf );
+@@ -1562,6 +1589,13 @@ const CPelBuf     CodingStructure::getPredBuf(const CompArea &blk)     const { r
+        PelUnitBuf CodingStructure::getPredBuf(const UnitArea &unit)          { return getBuf(unit, PIC_PREDICTION); }
+ const CPelUnitBuf CodingStructure::getPredBuf(const UnitArea &unit)    const { return getBuf(unit, PIC_PREDICTION); }
+ 
++#if DATA_PREDICTION
++       PelBuf     CodingStructure::getTruePredBuf(const CompArea &blk)       { return getBuf(blk, PIC_TRUE_PREDICTION); }
++const CPelBuf     CodingStructure::getTruePredBuf(const CompArea &blk) const { return getBuf(blk, PIC_TRUE_PREDICTION); }
++       PelUnitBuf CodingStructure::getTruePredBuf(const UnitArea &unit)      { return getBuf(unit, PIC_TRUE_PREDICTION); }
++const CPelUnitBuf CodingStructure::getTruePredBuf(const UnitArea &unit)const { return getBuf(unit, PIC_TRUE_PREDICTION); }
++#endif
++
+        PelBuf     CodingStructure::getResiBuf(const CompArea &blk)           { return getBuf(blk,  PIC_RESIDUAL); }
+ const CPelBuf     CodingStructure::getResiBuf(const CompArea &blk)     const { return getBuf(blk,  PIC_RESIDUAL); }
+        PelUnitBuf CodingStructure::getResiBuf(const UnitArea &unit)          { return getBuf(unit, PIC_RESIDUAL); }
+@@ -1603,6 +1637,13 @@ PelBuf CodingStructure::getBuf( const CompArea &blk, const PictureType &type )
+ 
+   PelStorage* buf = type == PIC_PREDICTION ? &m_pred : ( type == PIC_RESIDUAL ? &m_resi : ( type == PIC_RECONSTRUCTION ? &m_reco : ( type == PIC_ORG_RESI ? &m_orgr : nullptr ) ) );
+ 
++#if DATA_PREDICTION
++  if (type == PIC_TRUE_PREDICTION)
++  {
++    buf = &m_predTrue;
++  }
++#endif
++
+   CHECK( !buf, "Unknown buffer requested" );
+ 
+   CHECKD( !area.blocks[compID].contains( blk ), "Buffer not contained in self requested" );
+@@ -1637,6 +1678,13 @@ const CPelBuf CodingStructure::getBuf( const CompArea &blk, const PictureType &t
+ 
+   const PelStorage* buf = type == PIC_PREDICTION ? &m_pred : ( type == PIC_RESIDUAL ? &m_resi : ( type == PIC_RECONSTRUCTION ? &m_reco : ( type == PIC_ORG_RESI ? &m_orgr : nullptr ) ) );
+ 
++#if DATA_PREDICTION
++  if (type == PIC_TRUE_PREDICTION)
++  {
++    buf = &m_predTrue;
++  }
++#endif
++
+   CHECK( !buf, "Unknown buffer requested" );
+ 
+   CHECKD( !area.blocks[compID].contains( blk ), "Buffer not contained in self requested" );
+diff --git a/source/Lib/CommonLib/CodingStructure.h b/source/Lib/CommonLib/CodingStructure.h
+index b5ae7ac6..cdd3fbf1 100644
+--- a/source/Lib/CommonLib/CodingStructure.h
++++ b/source/Lib/CommonLib/CodingStructure.h
+@@ -62,6 +62,9 @@ enum PictureType
+   PIC_ORIGINAL_INPUT,
+   PIC_TRUE_ORIGINAL_INPUT,
+   PIC_FILTERED_ORIGINAL_INPUT,
++#if DATA_PREDICTION
++  PIC_TRUE_PREDICTION,
++#endif
+   NUM_PIC_TYPES
+ };
+ extern XUCache g_globalUnitCache;
+@@ -228,6 +231,9 @@ private:
+   std::vector<SAOBlkParam> m_sao;
+ 
+   PelStorage m_pred;
++#if DATA_PREDICTION
++  PelStorage m_predTrue;
++#endif
+   PelStorage m_resi;
+   PelStorage m_reco;
+   PelStorage m_orgr;
+@@ -268,6 +274,17 @@ public:
+          PelUnitBuf   getPredBuf(const UnitArea &unit);
+   const CPelUnitBuf   getPredBuf(const UnitArea &unit) const;
+ 
++#if DATA_PREDICTION
++         PelBuf       getTruePredBuf(const CompArea &blk);
++  const CPelBuf       getTruePredBuf(const CompArea &blk) const;
++        PelUnitBuf    getTruePredBuf(const UnitArea &unit);
++  const CPelUnitBuf   getTruePredBuf(const UnitArea &unit) const;
++#endif
++
++#if DATA_PREDICTION
++        PelUnitBuf    getTruePredBuf() { return m_predTrue; }
++#endif
++
+          PelBuf       getResiBuf(const CompArea &blk);
+   const CPelBuf       getResiBuf(const CompArea &blk) const;
+          PelUnitBuf   getResiBuf(const UnitArea &unit);
+diff --git a/source/Lib/CommonLib/Picture.cpp b/source/Lib/CommonLib/Picture.cpp
+index a7205bad..d5d1400a 100644
+--- a/source/Lib/CommonLib/Picture.cpp
++++ b/source/Lib/CommonLib/Picture.cpp
+@@ -277,6 +277,12 @@ void Picture::createTempBuffers( const unsigned _maxCUSize )
+   {
+     M_BUFS( jId, PIC_PREDICTION                   ).create( chromaFormat, a,   _maxCUSize );
+     M_BUFS( jId, PIC_RESIDUAL                     ).create( chromaFormat, a,   _maxCUSize );
++
++#if DATA_PREDICTION
++    const Area a_old(Position{ 0, 0 }, lumaSize());
++    M_BUFS(jId, PIC_TRUE_PREDICTION).create(chromaFormat, a_old, _maxCUSize);
++#endif
++
+ #if ENABLE_SPLIT_PARALLELISM
+     if (jId > 0)
+     {
+@@ -305,6 +311,11 @@ void Picture::destroyTempBuffers()
+       {
+         M_BUFS(jId, t).destroy();
+       }
++#if DATA_PREDICTION
++#if !DATA_GEN_DEC
++      if (t == PIC_TRUE_PREDICTION)  M_BUFS(jId, t).destroy();
++#endif
++#endif
+ #if ENABLE_SPLIT_PARALLELISM
+       if (t == PIC_RECONSTRUCTION && jId > 0)
+       {
+@@ -344,6 +355,14 @@ const CPelBuf     Picture::getPredBuf(const CompArea &blk)  const { return getBu
+        PelUnitBuf Picture::getPredBuf(const UnitArea &unit)       { return getBuf(unit, PIC_PREDICTION); }
+ const CPelUnitBuf Picture::getPredBuf(const UnitArea &unit) const { return getBuf(unit, PIC_PREDICTION); }
+ 
++#if DATA_PREDICTION
++       PelBuf     Picture::getTruePredBuf(const ComponentID compID, bool wrap) { return getBuf(compID, PIC_TRUE_PREDICTION); }
++       PelBuf     Picture::getTruePredBuf(const CompArea &blk)                 { return getBuf(blk, PIC_TRUE_PREDICTION); }
++const CPelBuf     Picture::getTruePredBuf(const CompArea &blk)  const          { return getBuf(blk, PIC_TRUE_PREDICTION); }
++       PelUnitBuf Picture::getTruePredBuf(const UnitArea &unit)                { return getBuf(unit, PIC_TRUE_PREDICTION); }
++const CPelUnitBuf Picture::getTruePredBuf(const UnitArea &unit) const          { return getBuf(unit, PIC_TRUE_PREDICTION); }
++#endif
++
+        PelBuf     Picture::getResiBuf(const CompArea &blk)        { return getBuf(blk,  PIC_RESIDUAL); }
+ const CPelBuf     Picture::getResiBuf(const CompArea &blk)  const { return getBuf(blk,  PIC_RESIDUAL); }
+        PelUnitBuf Picture::getResiBuf(const UnitArea &unit)       { return getBuf(unit, PIC_RESIDUAL); }
+diff --git a/source/Lib/CommonLib/Picture.h b/source/Lib/CommonLib/Picture.h
+index 66073bf6..b48a6099 100644
+--- a/source/Lib/CommonLib/Picture.h
++++ b/source/Lib/CommonLib/Picture.h
+@@ -128,6 +128,14 @@ struct Picture : public UnitArea
+          PelUnitBuf getPredBuf(const UnitArea &unit);
+   const CPelUnitBuf getPredBuf(const UnitArea &unit) const;
+ 
++#if DATA_PREDICTION
++         PelBuf     getTruePredBuf(const ComponentID compID, bool wrap = false);
++         PelBuf     getTruePredBuf(const CompArea &blk);
++  const CPelBuf     getTruePredBuf(const CompArea &blk) const;
++         PelUnitBuf getTruePredBuf(const UnitArea &unit);
++  const CPelUnitBuf getTruePredBuf(const UnitArea &unit) const;
++#endif
++
+          PelBuf     getResiBuf(const CompArea &blk);
+   const CPelBuf     getResiBuf(const CompArea &blk) const;
+          PelUnitBuf getResiBuf(const UnitArea &unit);
+diff --git a/source/Lib/CommonLib/Rom.cpp b/source/Lib/CommonLib/Rom.cpp
+index dc1c29ae..28ad2c4f 100644
+--- a/source/Lib/CommonLib/Rom.cpp
++++ b/source/Lib/CommonLib/Rom.cpp
+@@ -53,6 +53,11 @@ CDTrace *g_trace_ctx = NULL;
+ #endif
+ bool g_mctsDecCheckEnabled = false;
+ 
++#if DATA_GEN_DEC
++unsigned int global_cnt = 0;
++char         global_str_name[200];
++#endif
++
+ //! \ingroup CommonLib
+ //! \{
+ 
+diff --git a/source/Lib/CommonLib/Rom.h b/source/Lib/CommonLib/Rom.h
+index e7352e3c..4d1b38a1 100644
+--- a/source/Lib/CommonLib/Rom.h
++++ b/source/Lib/CommonLib/Rom.h
+@@ -44,6 +44,10 @@
+ #include <stdio.h>
+ #include <iostream>
+ 
++#if DATA_GEN_DEC
++extern unsigned int global_cnt;
++extern char         global_str_name[200];
++#endif
+ 
+ //! \ingroup CommonLib
+ //! \{
+diff --git a/source/Lib/CommonLib/TypeDef.h b/source/Lib/CommonLib/TypeDef.h
+index 8af59c7f..2874459a 100644
+--- a/source/Lib/CommonLib/TypeDef.h
++++ b/source/Lib/CommonLib/TypeDef.h
+@@ -50,6 +50,9 @@
+ #include <assert.h>
+ #include <cassert>
+ 
++#define DATA_GEN_ENC                                      1 // Encode frame by RPR downsampling
++#define DATA_GEN_DEC                                      1 // Decode bin files to generate dataset, which should be turned off when running the encoder
++#define DATA_PREDICTION                                   1 // Prediction data
+ // clang-format off
+ 
+ //########### place macros to be removed in next cycle below this line ###############
+diff --git a/source/Lib/DecoderLib/DecCu.cpp b/source/Lib/DecoderLib/DecCu.cpp
+index eeec3474..844c7aac 100644
+--- a/source/Lib/DecoderLib/DecCu.cpp
++++ b/source/Lib/DecoderLib/DecCu.cpp
+@@ -182,6 +182,9 @@ void DecCu::xIntraRecBlk( TransformUnit& tu, const ComponentID compID )
+   const ChannelType chType  = toChannelType( compID );
+ 
+         PelBuf piPred       = cs.getPredBuf( area );
++#if DATA_PREDICTION
++        PelBuf piPredTrue = cs.getTruePredBuf(area);
++#endif
+ 
+   const PredictionUnit &pu  = *tu.cs->getPU( area.pos(), chType );
+   const uint32_t uiChFinalMode  = PU::getFinalIntraMode( pu, chType );
+@@ -311,10 +314,15 @@ void DecCu::xIntraRecBlk( TransformUnit& tu, const ComponentID compID )
+   }
+ #if KEEP_PRED_AND_RESI_SIGNALS
+   pReco.reconstruct( piPred, piResi, tu.cu->cs->slice->clpRng( compID ) );
++#else
++#if DATA_PREDICTION
++  piPredTrue.copyFrom(piPred);
++  pReco.reconstruct(piPred, piResi, tu.cu->cs->slice->clpRng(compID));
+ #else
+   piPred.reconstruct( piPred, piResi, tu.cu->cs->slice->clpRng( compID ) );
+ #endif
+-#if !KEEP_PRED_AND_RESI_SIGNALS
++#endif
++#if !KEEP_PRED_AND_RESI_SIGNALS && !DATA_PREDICTION
+   pReco.copyFrom( piPred );
+ #endif
+   if (slice.getLmcsEnabledFlag() && (m_pcReshape->getCTUFlag() || slice.isIntra()) && compID == COMPONENT_Y)
+@@ -684,6 +692,10 @@ void DecCu::xReconInter(CodingUnit &cu)
+   DTRACE    ( g_trace_ctx, D_TMP, "pred " );
+   DTRACE_CRC( g_trace_ctx, D_TMP, *cu.cs, cu.cs->getPredBuf( cu ), &cu.Y() );
+ 
++#if DATA_PREDICTION
++  cu.cs->getTruePredBuf(cu).copyFrom(cu.cs->getPredBuf(cu));
++#endif
++
+   // inter recon
+   xDecodeInterTexture(cu);
+ 
+diff --git a/source/Lib/EncoderLib/EncLib.cpp b/source/Lib/EncoderLib/EncLib.cpp
+index bb5e51f6..f3287686 100644
+--- a/source/Lib/EncoderLib/EncLib.cpp
++++ b/source/Lib/EncoderLib/EncLib.cpp
+@@ -657,6 +657,9 @@ bool EncLib::encodePrep( bool flush, PelStorage* pcPicYuvOrg, PelStorage* cPicYu
+     }
+ #endif
+ 
++#if DATA_GEN_ENC
++    ppsID = ENC_PPS_ID_RPR;
++#else
+     if( m_resChangeInClvsEnabled && m_intraPeriod == -1 )
+     {
+       const int poc = m_iPOCLast + ( m_compositeRefEnabled ? 2 : 1 );
+@@ -675,6 +678,7 @@ bool EncLib::encodePrep( bool flush, PelStorage* pcPicYuvOrg, PelStorage* cPicYu
+     {
+       ppsID = m_vps->getGeneralLayerIdx( m_layerId );
+     }
++#endif
+ 
+     xGetNewPicBuffer( rcListPicYuvRecOut, pcPicCurr, ppsID );
+ 
+diff --git a/source/Lib/Utilities/VideoIOYuv.cpp b/source/Lib/Utilities/VideoIOYuv.cpp
+index 8a30ccc5..3ea4d985 100644
+--- a/source/Lib/Utilities/VideoIOYuv.cpp
++++ b/source/Lib/Utilities/VideoIOYuv.cpp
+@@ -1252,7 +1252,11 @@ void VideoIOYuv::ColourSpaceConvert(const CPelUnitBuf &src, PelUnitBuf &dest, co
+   }
+ }
+ 
+-bool VideoIOYuv::writeUpscaledPicture( const SPS& sps, const PPS& pps, const CPelUnitBuf& pic, const InputColourSpaceConversion ipCSC, const bool bPackedYUVOutputMode, int outputChoice, ChromaFormat format, const bool bClipToRec709 )
++bool VideoIOYuv::writeUpscaledPicture( const SPS& sps, const PPS& pps, const CPelUnitBuf& pic, const InputColourSpaceConversion ipCSC, const bool bPackedYUVOutputMode, int outputChoice, ChromaFormat format, const bool bClipToRec709
++#if DATA_GEN_DEC
++  , Picture* pcPic
++#endif
++)
+ {
+   ChromaFormat chromaFormatIDC = sps.getChromaFormatIdc();
+   bool ret = false;
+@@ -1284,6 +1288,90 @@ bool VideoIOYuv::writeUpscaledPicture( const SPS& sps, const PPS& pps, const CPe
+       int xScale = ( ( refPicWidth << SCALE_RATIO_BITS ) + ( curPicWidth >> 1 ) ) / curPicWidth;
+       int yScale = ( ( refPicHeight << SCALE_RATIO_BITS ) + ( curPicHeight >> 1 ) ) / curPicHeight;
+ 
++#if DATA_GEN_DEC
++      if (pcPic->cs->slice->getSliceType() == I_SLICE)
++      {
++        PelStorage upscaledRPR;
++        upscaledRPR.create( chromaFormatIDC, Area( Position(), Size( sps.getMaxPicWidthInLumaSamples(), sps.getMaxPicHeightInLumaSamples() ) ) );
++        Picture::rescalePicture( std::pair<int, int>( xScale, yScale ), pic, pps.getScalingWindow(), upscaledRPR, afterScaleWindowFullResolution, chromaFormatIDC, sps.getBitDepths(), false, false, sps.getHorCollocatedChromaFlag(), sps.getVerCollocatedChromaFlag() );
++
++        char rec_out_name[200];
++        strcpy(rec_out_name, global_str_name);
++        sprintf(rec_out_name + strlen(rec_out_name), "_poc%03d.yuv", pcPic->cs->slice->getPOC());
++        FILE* fp_rec = fopen(rec_out_name, "wb");
++
++#if DATA_PREDICTION
++        char pre_out_name[200];
++        strcpy(pre_out_name, global_str_name);
++        sprintf(pre_out_name + strlen(pre_out_name), "_poc%03d_prediction.yuv", pcPic->cs->slice->getPOC());
++        FILE* fp_pre = fopen(pre_out_name, "wb");
++#endif
++
++        char rpr_out_name[200];
++        strcpy(rpr_out_name, global_str_name);
++        sprintf(rpr_out_name + strlen(rpr_out_name), "_poc%03d_rpr.yuv", pcPic->cs->slice->getPOC());
++        FILE* fp_rpr = fopen(rpr_out_name, "wb");
++
++        int8_t temp[2];
++
++        uint32_t curLumaH = pps.getPicHeightInLumaSamples();
++        uint32_t curLumaW = pps.getPicWidthInLumaSamples();
++
++        uint32_t oriLumaH = sps.getMaxPicHeightInLumaSamples();
++        uint32_t oriLumaW  = sps.getMaxPicWidthInLumaSamples();
++
++        for (int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++)
++        {
++          ComponentID compID = ComponentID(compIdx);
++          const int chromascaleY = getComponentScaleY(compID, pic.chromaFormat);
++          const int chromascaleX = getComponentScaleX(compID, pic.chromaFormat);
++
++          uint32_t curPicH = curLumaH >> chromascaleY;
++          uint32_t curPicW = curLumaW >> chromascaleX;
++
++          uint32_t oriPicH = oriLumaH >> chromascaleY;
++          uint32_t oriPicW = oriLumaW >> chromascaleX;
++
++          for (uint32_t j = 0; j < curPicH; j++)
++          {
++            for (uint32_t i = 0; i < curPicW; i++) 
++            {
++              temp[0] = (pic.get(compID).at(i, j) >> 0) & 0xff;
++              temp[1] = (pic.get(compID).at(i, j) >> 8) & 0xff;
++              ::fwrite(temp, sizeof(temp[0]), 2, fp_rec);
++
++              CHECK(pic.get(compID).at(i, j) < 0 || pic.get(compID).at(i, j) > 1023, "");
++
++#if DATA_PREDICTION
++              temp[0] = (pcPic->getTruePredBuf(compID).at(i, j) >> 0) & 0xff;
++              temp[1] = (pcPic->getTruePredBuf(compID).at(i, j) >> 8) & 0xff;
++              ::fwrite(temp, sizeof(temp[0]), 2, fp_pre);
++
++              CHECK(pcPic->getTruePredBuf(compID).at(i, j) < 0 || pcPic->getTruePredBuf(compID).at(i, j) > 1023, "");
++#endif
++            }
++          }
++          for (uint32_t j = 0; j < oriPicH; j++)
++          {
++            for (uint32_t i = 0; i < oriPicW; i++)
++            {
++              temp[0] = (upscaledRPR.get(compID).at(i, j) >> 0) & 0xff;
++              temp[1] = (upscaledRPR.get(compID).at(i, j) >> 8) & 0xff;
++              ::fwrite(temp, sizeof(temp[0]), 2, fp_rpr);
++
++              CHECK(upscaledRPR.get(compID).at(i, j) < 0 || upscaledRPR.get(compID).at(i, j) > 1023, "");
++            }
++          }
++        }
++        ::fclose(fp_rec);
++#if DATA_PREDICTION
++        ::fclose(fp_pre);
++#endif
++        ::fclose(fp_rpr);
++
++        global_cnt++;
++      }
++#endif
+       Picture::rescalePicture( std::pair<int, int>( xScale, yScale ), pic, pps.getScalingWindow(), upscaledPic, afterScaleWindowFullResolution, chromaFormatIDC, sps.getBitDepths(), false, false, sps.getHorCollocatedChromaFlag(), sps.getVerCollocatedChromaFlag() );
+ 
+       ret = write( sps.getMaxPicWidthInLumaSamples(), sps.getMaxPicHeightInLumaSamples(), upscaledPic,
+diff --git a/source/Lib/Utilities/VideoIOYuv.h b/source/Lib/Utilities/VideoIOYuv.h
+index bf2c4705..e4baec31 100644
+--- a/source/Lib/Utilities/VideoIOYuv.h
++++ b/source/Lib/Utilities/VideoIOYuv.h
+@@ -101,7 +101,11 @@ public:
+   int   getFileBitdepth( int ch )           { return m_fileBitdepth[ch];  }
+ 
+   bool  writeUpscaledPicture( const SPS& sps, const PPS& pps, const CPelUnitBuf& pic,
+-    const InputColourSpaceConversion ipCSC, const bool bPackedYUVOutputMode, int outputChoice = 0, ChromaFormat format = NUM_CHROMA_FORMAT, const bool bClipToRec709 = false ); ///< write one upsaled YUV frame
++    const InputColourSpaceConversion ipCSC, const bool bPackedYUVOutputMode, int outputChoice = 0, ChromaFormat format = NUM_CHROMA_FORMAT, const bool bClipToRec709 = false
++#if DATA_GEN_DEC
++    , Picture* pcPic = nullptr
++#endif
++  ); ///< write one upsaled YUV frame
+ 
+ };
+ 
+-- 
+2.34.0.windows.1
+
