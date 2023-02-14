@@ -122,7 +122,7 @@ using TypeSadl = float;
 #define JVET_AC0177_FLIP_INPUT                            1 // JVET-AC0177: flip input and output of NN filter model
 #endif
 
-#define JVET_AC0196_NNSR                                  1 // JVET-AC0916: EE1-2.2: GOP Level Adaptive Resampling with CNN-based Super Resolution
+#define JVET_AC0196_NNSR                                  1 // JVET-AC0196: EE1-2.2: GOP Level Adaptive Resampling with CNN-based Super Resolution
 #if JVET_AC0196_NNSR
 #define ADAPTIVE_RPR                                      1 // JVET-AC0196: GOP Level Adaptive Resampling
 #endif
