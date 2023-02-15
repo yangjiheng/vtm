@@ -1,0 +1,2 @@
+#!/bin/bash
+python3 train_interluma.py --save_ckp_path './ckp/' --loss_function 'L1' --learning_rate 1e-4 --epochs 455 --switch_lr 1e-5 --switch_epochs 295 --batchsize 64 --num_workers 20 --input_json_train db_stage1.json --input_json_valid db_valid.json --tag InterLuma

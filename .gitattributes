@@ -503,3 +503,7 @@ models/super_resolution/Nnsr_LumaCNNSR_Intra_int16.sadl filter=lfs diff=lfs merg
 *.index filter=lfs diff=lfs merge=lfs -text
 *.pb filter=lfs diff=lfs merge=lfs -text
 *.data-* filter=lfs diff=lfs merge=lfs -text
+models/NnlfSet1_CombinedIntraInter/NnlfSet1_ChromaCNNFilter_float.sadl filter=lfs diff=lfs merge=lfs -text
+models/NnlfSet1_CombinedIntraInter/NnlfSet1_ChromaCNNFilter_int16.sadl filter=lfs diff=lfs merge=lfs -text
+models/NnlfSet1_CombinedIntraInter/NnlfSet1_LumaCNNFilter_float.sadl filter=lfs diff=lfs merge=lfs -text
+models/NnlfSet1_CombinedIntraInter/NnlfSet1_LumaCNNFilter_int16.sadl filter=lfs diff=lfs merge=lfs -text

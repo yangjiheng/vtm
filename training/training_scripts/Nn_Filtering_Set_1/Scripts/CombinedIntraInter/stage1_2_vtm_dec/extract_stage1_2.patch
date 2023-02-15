@@ -1,0 +1,799 @@
+diff --git a/source/App/DecoderApp/DecApp.cpp b/source/App/DecoderApp/DecApp.cpp
+index 01ecd9e..e599882 100644
+--- a/source/App/DecoderApp/DecApp.cpp
++++ b/source/App/DecoderApp/DecApp.cpp
+@@ -323,6 +323,37 @@ uint32_t DecApp::decode()
+         if( ( m_cDecLib.getVPS() != nullptr && ( m_cDecLib.getVPS()->getMaxLayers() == 1 || xIsNaluWithinTargetOutputLayerIdSet( &nalu ) ) ) || m_cDecLib.getVPS() == nullptr )
+         {
+           m_cVideoIOYuvReconFile[nalu.m_nuhLayerId].open( reconFileName, true, m_outputBitDepth, m_outputBitDepth, bitDepths.recon ); // write mode
++#if DUMP_MORE_INFO
++          if ( !m_picsBeforeDbFileName.empty() || !m_bsInfoFileName.empty() )
++          {
++            CHECK(m_cDecLib.getVPS()->getMaxLayers() != 1, "dump more info does not 100% work in multi-layer case");
++          }
++
++          if (!m_picsBeforeDbFileName.empty())
++          {
++            m_cVideoIOYuvPicBeforeDb[nalu.m_nuhLayerId].open(m_picsBeforeDbFileName, true, m_outputBitDepth, m_outputBitDepth, bitDepths.recon); // write mode
++          }
++
++          if (!m_picsAfterDbFileName.empty())
++          {
++            m_cVideoIOYuvPicAfterDb[nalu.m_nuhLayerId].open(m_picsAfterDbFileName, true, m_outputBitDepth, m_outputBitDepth, bitDepths.recon); // write mode
++          }
++
++          if (!m_bsInfoFileName.empty())
++          {
++            m_cVideoIOYuvBsInfo[nalu.m_nuhLayerId].open(m_bsInfoFileName, true, m_outputBitDepth, m_outputBitDepth, bitDepths.recon); // write mode
++          }
++
++          if (!m_myPredFileName.empty())
++          {
++            m_cVideoIOYuvMyPred[nalu.m_nuhLayerId].open(m_myPredFileName, true, m_outputBitDepth, m_outputBitDepth, bitDepths.recon); // write mode
++          }
++
++          if (!m_myPartFileName.empty())
++          {
++            m_cVideoIOYuvMyPart[nalu.m_nuhLayerId].open(m_myPartFileName, true, m_outputBitDepth, m_outputBitDepth, bitDepths.recon); // write mode
++          }
++#endif
+         }
+       }
+       // update file bitdepth shift if recon bitdepth changed between sequences
+@@ -535,6 +566,47 @@ void DecApp::xDestroyDecLib()
+     }
+   }
+   
++#if DUMP_MORE_INFO
++  if (!m_picsBeforeDbFileName.empty())
++  {
++    for (auto& recFile : m_cVideoIOYuvPicBeforeDb)
++    {
++      recFile.second.close();
++    }
++  }
++  
++  if (!m_picsAfterDbFileName.empty())
++  {
++    for (auto& recFile : m_cVideoIOYuvPicAfterDb)
++    {
++      recFile.second.close();
++    }
++  }
++  
++  if (!m_bsInfoFileName.empty())
++  {
++    for (auto& recFile : m_cVideoIOYuvBsInfo)
++    {
++      recFile.second.close();
++    }
++  }
++  
++  if (!m_myPredFileName.empty())
++  {
++    for (auto& recFile : m_cVideoIOYuvMyPred)
++    {
++      recFile.second.close();
++    }
++  }
++  
++  if (!m_myPartFileName.empty())
++  {
++    for (auto& recFile : m_cVideoIOYuvMyPart)
++    {
++      recFile.second.close();
++    }
++  }
++#endif
+ 
+   // destroy decoder class
+   m_cDecLib.destroy();
+@@ -692,6 +764,69 @@ void DecApp::xWriteOutput( PicList* pcListPic, uint32_t tId )
+                                         conf.getWindowBottomOffset() * SPS::getWinUnitY( chromaFormatIDC ),
+                                         NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
+           }
++
++#if DUMP_MORE_INFO
++          if (!m_picsBeforeDbFileName.empty())
++          {
++            m_cVideoIOYuvPicBeforeDb[pcPic->layerId].write( pcPic->getPicBeforeDbBuf().get( COMPONENT_Y ).width, pcPic->getPicBeforeDbBuf().get( COMPONENT_Y ).height, pcPic->getPicBeforeDbBuf(),
++                                      m_outputColourSpaceConvert,
++                                      m_packedYUVMode,
++                                      conf.getWindowLeftOffset() * SPS::getWinUnitX( chromaFormatIDC ),
++                                      conf.getWindowRightOffset() * SPS::getWinUnitX( chromaFormatIDC ),
++                                      conf.getWindowTopOffset() * SPS::getWinUnitY( chromaFormatIDC ),
++                                      conf.getWindowBottomOffset() * SPS::getWinUnitY( chromaFormatIDC ),
++                                      NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
++          }
++
++          if (!m_picsAfterDbFileName.empty())
++          {
++            m_cVideoIOYuvPicAfterDb[pcPic->layerId].write( pcPic->getPicAfterDbBuf().get( COMPONENT_Y ).width, pcPic->getPicAfterDbBuf().get( COMPONENT_Y ).height, pcPic->getPicAfterDbBuf(),
++                                      m_outputColourSpaceConvert,
++                                      m_packedYUVMode,
++                                      conf.getWindowLeftOffset() * SPS::getWinUnitX( chromaFormatIDC ),
++                                      conf.getWindowRightOffset() * SPS::getWinUnitX( chromaFormatIDC ),
++                                      conf.getWindowTopOffset() * SPS::getWinUnitY( chromaFormatIDC ),
++                                      conf.getWindowBottomOffset() * SPS::getWinUnitY( chromaFormatIDC ),
++                                      NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
++          }
++          
++          if (!m_bsInfoFileName.empty())
++          {
++            m_cVideoIOYuvBsInfo[pcPic->layerId].write( pcPic->getBsMapBuf().get( COMPONENT_Y ).width, pcPic->getBsMapBuf().get( COMPONENT_Y ).height, pcPic->getBsMapBuf(),
++                                      m_outputColourSpaceConvert,
++                                      m_packedYUVMode,
++                                      conf.getWindowLeftOffset() * SPS::getWinUnitX( chromaFormatIDC ),
++                                      conf.getWindowRightOffset() * SPS::getWinUnitX( chromaFormatIDC ),
++                                      conf.getWindowTopOffset() * SPS::getWinUnitY( chromaFormatIDC ),
++                                      conf.getWindowBottomOffset() * SPS::getWinUnitY( chromaFormatIDC ),
++                                      NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
++          }
++          
++          if (!m_myPredFileName.empty())
++          {
++            m_cVideoIOYuvMyPred[pcPic->layerId].write( pcPic->getMyPredBuf().get( COMPONENT_Y ).width, pcPic->getMyPredBuf().get( COMPONENT_Y ).height, pcPic->getMyPredBuf(),
++                                      m_outputColourSpaceConvert,
++                                      m_packedYUVMode,
++                                      conf.getWindowLeftOffset() * SPS::getWinUnitX( chromaFormatIDC ),
++                                      conf.getWindowRightOffset() * SPS::getWinUnitX( chromaFormatIDC ),
++                                      conf.getWindowTopOffset() * SPS::getWinUnitY( chromaFormatIDC ),
++                                      conf.getWindowBottomOffset() * SPS::getWinUnitY( chromaFormatIDC ),
++                                      NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
++          }
++
++          if (!m_myPartFileName.empty())
++          {
++            m_cVideoIOYuvMyPart[pcPic->layerId].write( pcPic->getPartitionBuf().get( COMPONENT_Y ).width, pcPic->getPartitionBuf().get( COMPONENT_Y ).height, pcPic->getPartitionBuf(),
++                                      m_outputColourSpaceConvert,
++                                      m_packedYUVMode,
++                                      conf.getWindowLeftOffset() * SPS::getWinUnitX( chromaFormatIDC ),
++                                      conf.getWindowRightOffset() * SPS::getWinUnitX( chromaFormatIDC ),
++                                      conf.getWindowTopOffset() * SPS::getWinUnitY( chromaFormatIDC ),
++                                      conf.getWindowBottomOffset() * SPS::getWinUnitY( chromaFormatIDC ),
++                                      NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
++          }
++#endif
++
+         }
+         writeLineToOutputLog(pcPic);
+ 
+@@ -839,6 +974,70 @@ void DecApp::xFlushOutput( PicList* pcListPic, const int layerId )
+                                         conf.getWindowBottomOffset() * SPS::getWinUnitY( chromaFormatIDC ),
+                                         NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
+             }
++
++#if DUMP_MORE_INFO
++            if (!m_picsBeforeDbFileName.empty())
++            {
++              m_cVideoIOYuvPicBeforeDb[pcPic->layerId].write( pcPic->getPicBeforeDbBuf().get( COMPONENT_Y ).width, pcPic->getPicBeforeDbBuf().get( COMPONENT_Y ).height, pcPic->getPicBeforeDbBuf(),
++                                        m_outputColourSpaceConvert,
++                                        m_packedYUVMode,
++                                        conf.getWindowLeftOffset() * SPS::getWinUnitX( chromaFormatIDC ),
++                                        conf.getWindowRightOffset() * SPS::getWinUnitX( chromaFormatIDC ),
++                                        conf.getWindowTopOffset() * SPS::getWinUnitY( chromaFormatIDC ),
++                                        conf.getWindowBottomOffset() * SPS::getWinUnitY( chromaFormatIDC ),
++                                        NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
++            }
++
++            if (!m_picsAfterDbFileName.empty())
++            {
++              m_cVideoIOYuvPicAfterDb[pcPic->layerId].write( pcPic->getPicAfterDbBuf().get( COMPONENT_Y ).width, pcPic->getPicAfterDbBuf().get( COMPONENT_Y ).height, pcPic->getPicAfterDbBuf(),
++                                        m_outputColourSpaceConvert,
++                                        m_packedYUVMode,
++                                        conf.getWindowLeftOffset() * SPS::getWinUnitX( chromaFormatIDC ),
++                                        conf.getWindowRightOffset() * SPS::getWinUnitX( chromaFormatIDC ),
++                                        conf.getWindowTopOffset() * SPS::getWinUnitY( chromaFormatIDC ),
++                                        conf.getWindowBottomOffset() * SPS::getWinUnitY( chromaFormatIDC ),
++                                        NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
++            }
++            
++            if (!m_bsInfoFileName.empty())
++            {
++              m_cVideoIOYuvBsInfo[pcPic->layerId].write( pcPic->getBsMapBuf().get( COMPONENT_Y ).width, pcPic->getBsMapBuf().get( COMPONENT_Y ).height, pcPic->getBsMapBuf(),
++                                        m_outputColourSpaceConvert,
++                                        m_packedYUVMode,
++                                        conf.getWindowLeftOffset() * SPS::getWinUnitX( chromaFormatIDC ),
++                                        conf.getWindowRightOffset() * SPS::getWinUnitX( chromaFormatIDC ),
++                                        conf.getWindowTopOffset() * SPS::getWinUnitY( chromaFormatIDC ),
++                                        conf.getWindowBottomOffset() * SPS::getWinUnitY( chromaFormatIDC ),
++                                        NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
++            }
++
++            if (!m_myPredFileName.empty())
++            {
++              m_cVideoIOYuvMyPred[pcPic->layerId].write( pcPic->getMyPredBuf().get( COMPONENT_Y ).width, pcPic->getMyPredBuf().get( COMPONENT_Y ).height, pcPic->getMyPredBuf(),
++                                        m_outputColourSpaceConvert,
++                                        m_packedYUVMode,
++                                        conf.getWindowLeftOffset() * SPS::getWinUnitX( chromaFormatIDC ),
++                                        conf.getWindowRightOffset() * SPS::getWinUnitX( chromaFormatIDC ),
++                                        conf.getWindowTopOffset() * SPS::getWinUnitY( chromaFormatIDC ),
++                                        conf.getWindowBottomOffset() * SPS::getWinUnitY( chromaFormatIDC ),
++                                        NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
++            }
++
++            if (!m_myPartFileName.empty())
++            {
++              m_cVideoIOYuvMyPart[pcPic->layerId].write( pcPic->getPartitionBuf().get( COMPONENT_Y ).width, pcPic->getPartitionBuf().get( COMPONENT_Y ).height, pcPic->getPartitionBuf(),
++                                        m_outputColourSpaceConvert,
++                                        m_packedYUVMode,
++                                        conf.getWindowLeftOffset() * SPS::getWinUnitX( chromaFormatIDC ),
++                                        conf.getWindowRightOffset() * SPS::getWinUnitX( chromaFormatIDC ),
++                                        conf.getWindowTopOffset() * SPS::getWinUnitY( chromaFormatIDC ),
++                                        conf.getWindowBottomOffset() * SPS::getWinUnitY( chromaFormatIDC ),
++                                        NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
++            }
++
++#endif
++
+           }
+           writeLineToOutputLog(pcPic);
+ #if JVET_S0078_NOOUTPUTPRIORPICFLAG
+diff --git a/source/App/DecoderApp/DecApp.h b/source/App/DecoderApp/DecApp.h
+index 11f88ed..1715c40 100644
+--- a/source/App/DecoderApp/DecApp.h
++++ b/source/App/DecoderApp/DecApp.h
+@@ -61,6 +61,13 @@ private:
+   // class interface
+   DecLib          m_cDecLib;                     ///< decoder class
+   std::unordered_map<int, VideoIOYuv>      m_cVideoIOYuvReconFile;        ///< reconstruction YUV class
++#if DUMP_MORE_INFO
++  std::unordered_map<int, VideoIOYuv>      m_cVideoIOYuvPicBeforeDb;        ///< pictures before deblocking
++  std::unordered_map<int, VideoIOYuv>      m_cVideoIOYuvPicAfterDb;         ///< pictures after deblocking
++  std::unordered_map<int, VideoIOYuv>      m_cVideoIOYuvBsInfo;             ///< pictures with bs info
++  std::unordered_map<int, VideoIOYuv>      m_cVideoIOYuvMyPred;             ///< prediction pictures
++  std::unordered_map<int, VideoIOYuv>      m_cVideoIOYuvMyPart;             ///< average over partitinging
++#endif
+ 
+   // for output control
+   int             m_iPOCLastDisplay;              ///< last POC in display order
+diff --git a/source/App/DecoderApp/DecAppCfg.cpp b/source/App/DecoderApp/DecAppCfg.cpp
+index d96c204..be42dc2 100644
+--- a/source/App/DecoderApp/DecAppCfg.cpp
++++ b/source/App/DecoderApp/DecAppCfg.cpp
+@@ -77,6 +77,14 @@ bool DecAppCfg::parseCfg( int argc, char* argv[] )
+   ("BitstreamFile,b",           m_bitstreamFileName,                   string(""), "bitstream input file name")
+   ("ReconFile,o",               m_reconFileName,                       string(""), "reconstructed YUV output file name\n")
+ 
++#if DUMP_MORE_INFO
++  ("PicBeforeDb,-pbd",             m_picsBeforeDbFileName,  string(""), "pictures before deblocking filter YUV output file name\n")
++  ("PicAfterDb,-pad",              m_picsAfterDbFileName,   string(""), "pictures after deblocking filter YUV output file name\n")
++  ("BsInfo,-bs",                   m_bsInfoFileName,        string(""), "boundary strength information YUV output file name\n")
++  ("myPred,-mpr",                  m_myPredFileName,        string(""), "prediction pictures YUV output file name\n")
++  ("myPart,-mpa",                  m_myPartFileName,        string(""), "average over partitioning YUV output file name\n")
++#endif
++
+   ("OplFile,-opl",              m_oplFilename ,                        string(""), "opl-file name without extension for conformance testing\n")
+ 
+ #if ENABLE_SIMD_OPT
+@@ -249,6 +257,13 @@ bool DecAppCfg::parseCfg( int argc, char* argv[] )
+ DecAppCfg::DecAppCfg()
+ : m_bitstreamFileName()
+ , m_reconFileName()
++#if DUMP_MORE_INFO
++, m_picsBeforeDbFileName()
++, m_picsAfterDbFileName()
++, m_bsInfoFileName()
++, m_myPredFileName()
++, m_myPartFileName()
++#endif
+ , m_oplFilename()
+ 
+ , m_iSkipFrame(0)
+diff --git a/source/App/DecoderApp/DecAppCfg.h b/source/App/DecoderApp/DecAppCfg.h
+index ba7c033..1bddfb0 100644
+--- a/source/App/DecoderApp/DecAppCfg.h
++++ b/source/App/DecoderApp/DecAppCfg.h
+@@ -58,6 +58,13 @@ class DecAppCfg
+ protected:
+   std::string   m_bitstreamFileName;                    ///< input bitstream file name
+   std::string   m_reconFileName;                        ///< output reconstruction file name
++#if DUMP_MORE_INFO
++  std::string   m_picsBeforeDbFileName;
++  std::string   m_picsAfterDbFileName;
++  std::string   m_bsInfoFileName;
++  std::string   m_myPredFileName;
++  std::string   m_myPartFileName;
++#endif
+ 
+   std::string   m_oplFilename;                        ///< filename to output conformance log.
+ 
+diff --git a/source/Lib/CommonLib/CNNFilter.cpp b/source/Lib/CommonLib/CNNFilter.cpp
+index 9e2b2e5..216820b 100644
+--- a/source/Lib/CommonLib/CNNFilter.cpp
++++ b/source/Lib/CommonLib/CNNFilter.cpp
+@@ -22,6 +22,8 @@
+ //! \ingroup CommonLib
+ //! \{
+ 
++#if CNN_FILTERING
++
+ #define CNNLFCtx(c) SubCtx( Ctx::cnnlfModelIdx, c )
+ 
+ CNNFilter::CNNFilter()
+@@ -37,9 +39,11 @@ void CNNFilter::initISlice(int qp)
+   at::set_num_threads(1);
+   at::set_num_interop_threads(1);
+   
+-  std::string sLumaModelName = "path to models/JVET_W_EE_1.6_LumaCNNFilter_IntraSlice.pt";
+-  std::string sChromaModelName = "path to models/JVET_W_EE_1.6_ChromaCNNFilter_IntraSlice.pt";
+-  
++  //std::string sLumaModelName = "/Users/ejacstr/Documents/Code/loopNN/ExtractMoreInfoVTM/models/JVET_W_EE_1.6_LumaCNNFilter_IntraSlice.pt";
++  //std::string sChromaModelName = "/Users/ejacstr/Documents/Code/loopNN/ExtractMoreInfoVTM/models/JVET_W_EE_1.6_ChromaCNNFilter_IntraSlice.pt";
++  std::string sLumaModelName = "/proj/video_data3/videosim/ejacstr/JVET/replication/loopNN/ExtractMoreInfoVTM/models/JVET_W_EE_1.6_LumaCNNFilter_IntraSlice.pt";
++  std::string sChromaModelName = "/proj/video_data3/videosim/ejacstr/JVET/replication/loopNN/ExtractMoreInfoVTM/models/JVET_W_EE_1.6_ChromaCNNFilter_IntraSlice.pt";
++    
+   m_lumaModuleISlice = torch::jit::load(sLumaModelName);
+   m_chromaModuleISlice = torch::jit::load(sChromaModelName);
+   
+@@ -50,9 +54,10 @@ void CNNFilter::initBSlice(int qp)
+ {
+   if (m_modelInitFlagBSlice)
+     return;
+-  
+-  std::string sLumaModelName = "path to models/JVET_W_EE_1.6_LumaCNNFilter_InterSlice.pt";
+-  std::string sChromaModelName = "path to models/JVET_W_EE_1.6_ChromaCNNFilter_InterSlice.pt";
++  //std::string sLumaModelName = "/Users/ejacstr/Documents/Code/loopNN/ExtractMoreInfoVTM/models/JVET_W_EE_1.6_LumaCNNFilter_InterSlice.pt";
++  //std::string sChromaModelName = "/Users/ejacstr/Documents/Code/loopNN/ExtractMoreInfoVTM/models/JVET_W_EE_1.6_ChromaCNNFilter_InterSlice.pt";
++  std::string sLumaModelName = "/proj/video_data3/videosim/ejacstr/JVET/replication/loopNN/ExtractMoreInfoVTM/models/JVET_W_EE_1.6_LumaCNNFilter_InterSlice.pt";
++  std::string sChromaModelName = "/proj/video_data3/videosim/ejacstr/JVET/replication/loopNN/ExtractMoreInfoVTM/models/JVET_W_EE_1.6_ChromaCNNFilter_InterSlice.pt";
+ 
+   m_lumaModuleBSlice = torch::jit::load(sLumaModelName);
+   m_chromaModuleBSlice = torch::jit::load(sChromaModelName);
+@@ -124,13 +129,13 @@ void CNNFilter::cnnFilterLumaBlockBSlice(Picture* pic, UnitArea ctuArea, int ext
+   input.push_back(bsMapBatch);
+   input.push_back(qpBatch);
+   int idx = 0;
+-  int blockSize = blockSizeVer * blockSizeHor;
++  //int blockSize = blockSizeVer * blockSizeHor;
+   torch::NoGradGuard no_grad_guard;
+   torch::globalContext().setFlushDenormal(true);
+   //at::init_num_threads();
+   
+   int seqQp = pic->slices[0]->getPPS()->getPicInitQPMinus26() + 26;
+-  int sliceQp = pic->slices[0]->getSliceQp();
++  //int sliceQp = pic->slices[0]->getSliceQp();
+   int qp = modelIdx == 2 ? seqQp - 10 : (modelIdx == 1 ? seqQp - 5 : seqQp);
+   if (pic->slices[0]->getTLayer() >= 4 && modelIdx == 2)
+     qp = seqQp + 5;
+@@ -150,7 +155,7 @@ void CNNFilter::cnnFilterLumaBlockBSlice(Picture* pic, UnitArea ctuArea, int ext
+     }
+   }
+   // Execute the model and turn its output into a tensor.
+-
++#if DO_ACTUAL_CNN_FILTERING
+   at::Tensor output;
+   output = m_lumaModuleBSlice.forward(input).toTensor();
+   float *pOutput = output.data_ptr<float>();
+@@ -179,7 +184,7 @@ void CNNFilter::cnnFilterLumaBlockBSlice(Picture* pic, UnitArea ctuArea, int ext
+     pScaledDst[idx]     = Pel(Clip3<int>(0, 1023 << NN_RESIDUE_ADDITIONAL_SHIFT, int(pOutput[pixelIdx] * maxValue * (1 << NN_RESIDUE_ADDITIONAL_SHIFT) + 0.5)));
+ #endif  
+   }
+-
++#endif
+ }
+ 
+ 
+@@ -235,7 +240,7 @@ void CNNFilter::cnnFilterChromaBlockBSlice(Picture* pic, UnitArea ctuArea, int e
+   input.push_back(bsMapBatchC);
+   input.push_back(qpBatch);
+   int idx = 0;
+-  int blockSizeC = blockSizeVerC * blockSizeHorC;
++  //int blockSizeC = blockSizeVerC * blockSizeHorC;
+   torch::NoGradGuard no_grad_guard;
+   torch::globalContext().setFlushDenormal(true);
+   //at::init_num_threads();
+@@ -269,6 +274,7 @@ void CNNFilter::cnnFilterChromaBlockBSlice(Picture* pic, UnitArea ctuArea, int e
+       pBsMapBatchC[blockSizeHorC*blockSizeVerC+yy*blockSizeHorC+xx] = pBsMapCr[idx] / maxValue;
+     }
+   }
++#if DO_ACTUAL_CNN_FILTERING
+   // Execute the model and turn its output into a tensor.
+   at::Tensor output = m_chromaModuleBSlice.forward(input).toTensor();
+   float *pOutput = output.data_ptr<float>();
+@@ -317,7 +323,7 @@ void CNNFilter::cnnFilterChromaBlockBSlice(Picture* pic, UnitArea ctuArea, int e
+     pScaledDstCr[idx] = Pel(Clip3<int>(0, 1023 << NN_RESIDUE_ADDITIONAL_SHIFT, int(pOutput[pixelIdx + blockSizeC] * maxValue * (1 << NN_RESIDUE_ADDITIONAL_SHIFT) + 0.5)));
+ #endif
+   }
+-
++#endif
+ }
+ void CNNFilter::cnnFilterLumaBlockISlice(Picture* pic, UnitArea ctuArea, int extLeft, int extRight, int extTop, int extBottom, int modelIdx)
+ {
+@@ -337,6 +343,7 @@ void CNNFilter::cnnFilterLumaBlockISlice(Picture* pic, UnitArea ctuArea, int ext
+   Pel* pPred = bufPred.buf;
+   int blockSizeHor = ctuArea.lwidth();
+   int blockSizeVer = ctuArea.lheight();
++  
+   double maxValue = 1023;
+   // Deserialize the ScriptModule from a file using torch::jit::load().
+   torch::Tensor imageBatch = torch::ones({1, 1, blockSizeVer, blockSizeHor});
+@@ -357,7 +364,7 @@ void CNNFilter::cnnFilterLumaBlockISlice(Picture* pic, UnitArea ctuArea, int ext
+   input.push_back(bsMapBatch);
+   input.push_back(qpBatch);
+   int idx = 0;
+-  int blockSize = blockSizeVer * blockSizeHor;
++  //int blockSize = blockSizeVer * blockSizeHor;
+   torch::NoGradGuard no_grad_guard;
+   torch::globalContext().setFlushDenormal(true);
+   //at::init_num_threads();
+@@ -379,6 +386,7 @@ void CNNFilter::cnnFilterLumaBlockISlice(Picture* pic, UnitArea ctuArea, int ext
+     }
+   }
+   // Execute the model and turn its output into a tensor.
++#if DO_ACTUAL_CNN_FILTERING
+   at::Tensor output = m_lumaModuleISlice.forward(input).toTensor();
+   float *pOutput = output.data_ptr<float>();
+   //  std::cout << output.slice(/*dim=*/1, /*start=*/240, /*end=*/480) << '\n';
+@@ -406,6 +414,7 @@ void CNNFilter::cnnFilterLumaBlockISlice(Picture* pic, UnitArea ctuArea, int ext
+     pScaledDst[idx] = Pel(Clip3<int>(0, 1023 << NN_RESIDUE_ADDITIONAL_SHIFT, int(pOutput[pixelIdx] * maxValue * (1 << NN_RESIDUE_ADDITIONAL_SHIFT) + 0.5)));
+ #endif  
+   }
++#endif
+ }
+ 
+ 
+@@ -469,7 +478,7 @@ void CNNFilter::cnnFilterChromaBlockISlice(Picture* pic, UnitArea ctuArea, int e
+   input.push_back(bsMapBatchC);
+   input.push_back(qpBatch);
+   int idx = 0;
+-  int blockSizeC = blockSizeVerC * blockSizeHorC;
++  //int blockSizeC = blockSizeVerC * blockSizeHorC;
+   torch::NoGradGuard no_grad_guard;
+   torch::globalContext().setFlushDenormal(true);
+   //at::init_num_threads();
+@@ -502,6 +511,7 @@ void CNNFilter::cnnFilterChromaBlockISlice(Picture* pic, UnitArea ctuArea, int e
+       pPredBatchC[blockSizeHorC*blockSizeVerC+yy*blockSizeHorC+xx] = pPredCr[idx] / maxValue;
+     }
+   }
++#if DO_ACTUAL_CNN_FILTERING
+   // Execute the model and turn its output into a tensor.
+   at::Tensor output = m_chromaModuleISlice.forward(input).toTensor();
+   float *pOutput = output.data_ptr<float>();
+@@ -549,6 +559,7 @@ void CNNFilter::cnnFilterChromaBlockISlice(Picture* pic, UnitArea ctuArea, int e
+     pScaledDstCr[idx] = Pel(Clip3<int>(0, 1023 << NN_RESIDUE_ADDITIONAL_SHIFT, int(pOutput[pixelIdx + blockSizeC] * maxValue * (1 << NN_RESIDUE_ADDITIONAL_SHIFT) + 0.5)));
+ #endif
+   }
++#endif
+ }
+ 
+ void CNNFilter::cnnFilter(Picture* pic)
+@@ -655,14 +666,14 @@ void CNNFilter::cnnFilter(Picture* pic)
+ void CNNFilter::scaleResidualBlock(Picture *pic, UnitArea ctuArea, int modelIdx, ComponentID compID)
+ {
+ 
+-  CodingStructure &cs         = *pic->cs;
+-  Slice *          pcSlice    = cs.slice;
++  //CodingStructure &cs         = *pic->cs;
++  //Slice *          pcSlice    = cs.slice;
+ 
+-  const int scale  = pcSlice->getNnScale(modelIdx, compID);
++  //const int scale  = pcSlice->getNnScale(modelIdx, compID);
+ 
+-  const int shift  = NN_RESIDUE_SCALE_SHIFT + NN_RESIDUE_ADDITIONAL_SHIFT;
++  //const int shift  = NN_RESIDUE_SCALE_SHIFT + NN_RESIDUE_ADDITIONAL_SHIFT;
+ 
+-  const int offset    = (1 << shift) / 2;
++  //const int offset    = (1 << shift) / 2;
+ 
+   PelBuf bufRec    = pic->getRecoBuf(ctuArea).get(compID);
+ 
+@@ -693,9 +704,14 @@ void CNNFilter::scaleResidualBlock(Picture *pic, UnitArea ctuArea, int modelIdx,
+ 
+     idxDst       = yy * strideDst + xx;
+     idxRec       = yy * strideRec + xx;
++#if DO_ACTUAL_CNN_FILTERING
+     pScaledDst[idxDst] = Clip3(0, 1023, pRec[idxRec] + (((pScaledDst[idxDst] - (pRec[idxRec] << NN_RESIDUE_ADDITIONAL_SHIFT)) * scale + offset) >> shift));
++#else
++    pScaledDst[idxDst] = pRec[idxRec];
++#endif
+   }
+ }
+ #endif
+ 
++#endif
+ //! \}
+diff --git a/source/Lib/CommonLib/CodingStructure.h b/source/Lib/CommonLib/CodingStructure.h
+index e0821ce..05c11ab 100644
+--- a/source/Lib/CommonLib/CodingStructure.h
++++ b/source/Lib/CommonLib/CodingStructure.h
+@@ -67,6 +67,12 @@ enum PictureType
+   PIC_BS_MAP,
+   PIC_PREDICTION_CUSTOM,
+ #endif
++#if DUMP_MORE_INFO
++  PIC_BEFORE_DEBLOCK,
++  PIC_AFTER_DEBLOCK,
++  PIC_MY_PRED_BUF,
++//  PIC_BS_INFO,
++#endif
+   NUM_PIC_TYPES
+ };
+ extern XUCache g_globalUnitCache;
+diff --git a/source/Lib/CommonLib/LoopFilter.cpp b/source/Lib/CommonLib/LoopFilter.cpp
+index a317871..d7906cc 100644
+--- a/source/Lib/CommonLib/LoopFilter.cpp
++++ b/source/Lib/CommonLib/LoopFilter.cpp
+@@ -451,21 +451,32 @@ void LoopFilter::xDeblockCU( CodingUnit& cu, const DeblockEdgeDir edgeDir )
+         if(cu.treeType != TREE_C)
+         {
+           bS |= xGetBoundaryStrengthSingle( cu, edgeDir, localPos, CHANNEL_TYPE_LUMA );
+-#if CNN_FILTERING
++#if CNN_FILTERING && !DUMP_MORE_INFO
+           if(cu.blocks[COMPONENT_Y].valid())
+             storeBS(bS, Position(area.x + x, area.y + y), COMPONENT_Y);
+ #endif
++#if CNN_FILTERING && DUMP_MORE_INFO
++          {
++            storeBS(bS, Position(area.x + x, area.y + y), COMPONENT_Y);
++          }
++#endif
+         }
+         if(cu.treeType != TREE_L && cu.chromaFormat != CHROMA_400 && cu.blocks[COMPONENT_Cb].valid())
+         {
+           bS |= xGetBoundaryStrengthSingle( cu, edgeDir, localPos, CHANNEL_TYPE_CHROMA );
+-#if CNN_FILTERING
++#if CNN_FILTERING && !DUMP_MORE_INFO
+           if ( pcv.chrFormat != CHROMA_400 && cu.blocks[COMPONENT_Cb].valid() )
+           {
+             storeBS(bS, Position(area.x + x, area.y + y), COMPONENT_Cb);
+             storeBS(bS, Position(area.x + x, area.y + y), COMPONENT_Cr);
+           }
+ #endif
++#if CNN_FILTERING && DUMP_MORE_INFO
++          {
++            storeBS(bS, Position(area.x + x, area.y + y), COMPONENT_Cb);
++            storeBS(bS, Position(area.x + x, area.y + y), COMPONENT_Cr);
++          }
++#endif
+         }
+         m_aapucBS[edgeDir][rasterIdx] = bS;
+       }
+@@ -473,7 +484,7 @@ void LoopFilter::xDeblockCU( CodingUnit& cu, const DeblockEdgeDir edgeDir )
+   }
+ 
+ 
+-#if !CNN_FILTERING
++#if !CNN_FILTERING || !DO_ACTUAL_CNN_FILTERING
+   std::sort( edgeIdx.begin(), edgeIdx.end() );
+   int prevEdgeIdx = -1;
+   for ( const int& edge : edgeIdx )
+diff --git a/source/Lib/CommonLib/Picture.cpp b/source/Lib/CommonLib/Picture.cpp
+index 749e508..8ba784c 100644
+--- a/source/Lib/CommonLib/Picture.cpp
++++ b/source/Lib/CommonLib/Picture.cpp
+@@ -212,6 +212,13 @@ void Picture::create( const ChromaFormat &_chromaFormat, const Size &size, const
+   M_BUFS( 0, PIC_BS_MAP ).create( _chromaFormat, a, _maxCUSize, margin, MEMORY_ALIGN_DEF_SIZE );
+ #endif
+   
++#if DUMP_MORE_INFO
++  M_BUFS( 0, PIC_BEFORE_DEBLOCK ).create( _chromaFormat, a, _maxCUSize, margin, MEMORY_ALIGN_DEF_SIZE );
++  M_BUFS( 0, PIC_AFTER_DEBLOCK ).create( _chromaFormat, a, _maxCUSize, margin, MEMORY_ALIGN_DEF_SIZE );
++  M_BUFS( 0, PIC_MY_PRED_BUF ).create( _chromaFormat, a, _maxCUSize, margin, MEMORY_ALIGN_DEF_SIZE );
++//  M_BUFS( 0, PIC_BS_INFO        ).create( _chromaFormat, a, _maxCUSize, margin, MEMORY_ALIGN_DEF_SIZE );
++#endif
++  
+   if( !_decoder )
+   {
+     M_BUFS( 0, PIC_ORIGINAL ).    create( _chromaFormat, a );
+@@ -387,6 +394,29 @@ const CPelBuf     Picture::getPredBufCustom(const CompArea &blk)  const { return
+ const CPelUnitBuf Picture::getPredBufCustom(const UnitArea &unit) const { return getBuf(unit, PIC_PREDICTION_CUSTOM);}
+ #endif
+ 
++#if DUMP_MORE_INFO
++         PelUnitBuf Picture::getPicBeforeDbBuf()                                 { return M_BUFS(0, PIC_BEFORE_DEBLOCK); }
++  const CPelUnitBuf Picture::getPicBeforeDbBuf()                           const { return M_BUFS(0, PIC_BEFORE_DEBLOCK); }
++         PelBuf     Picture::getPicBeforeDbBuf(const CompArea &blk)              { return getBuf(blk, PIC_BEFORE_DEBLOCK); }
++  const CPelBuf     Picture::getPicBeforeDbBuf(const CompArea &blk)        const { return getBuf(blk, PIC_BEFORE_DEBLOCK); }
++
++         PelUnitBuf Picture::getPicAfterDbBuf()                                 { return M_BUFS(0, PIC_AFTER_DEBLOCK); }
++  const CPelUnitBuf Picture::getPicAfterDbBuf()                           const { return M_BUFS(0, PIC_AFTER_DEBLOCK); }
++         PelBuf     Picture::getPicAfterDbBuf(const CompArea &blk)              { return getBuf(blk, PIC_AFTER_DEBLOCK); }
++  const CPelBuf     Picture::getPicAfterDbBuf(const CompArea &blk)        const { return getBuf(blk, PIC_AFTER_DEBLOCK); }
++
++         PelUnitBuf Picture::getMyPredBuf()                                 { return M_BUFS(0, PIC_MY_PRED_BUF); }
++  const CPelUnitBuf Picture::getMyPredBuf()                           const { return M_BUFS(0, PIC_MY_PRED_BUF); }
++         PelBuf     Picture::getMyPredBuf(const CompArea &blk)              { return getBuf(blk, PIC_MY_PRED_BUF); }
++  const CPelBuf     Picture::getMyPredBuf(const CompArea &blk)        const { return getBuf(blk, PIC_MY_PRED_BUF); }
++
++
++//         PelUnitBuf Picture::getBsMapBuf()                                      { return M_BUFS(0, PIC_BS_INFO); }
++//  const CPelUnitBuf Picture::getBsMapBuf()                                const { return M_BUFS(0, PIC_BS_INFO); }
++//         PelBuf     Picture::getBsMapBuf(const CompArea &blk)                   { return getBuf(blk, PIC_BS_INFO); }
++//  const CPelBuf     Picture::getBsMapBuf(const CompArea &blk)             const { return getBuf(blk, PIC_BS_INFO); }
++#endif
++
+        PelBuf     Picture::getRecoBuf(const ComponentID compID, bool wrap)       { return getBuf(compID,                    wrap ? PIC_RECON_WRAP : PIC_RECONSTRUCTION); }
+ const CPelBuf     Picture::getRecoBuf(const ComponentID compID, bool wrap) const { return getBuf(compID,                    wrap ? PIC_RECON_WRAP : PIC_RECONSTRUCTION); }
+        PelBuf     Picture::getRecoBuf(const CompArea &blk, bool wrap)            { return getBuf(blk,                       wrap ? PIC_RECON_WRAP : PIC_RECONSTRUCTION); }
+diff --git a/source/Lib/CommonLib/Picture.h b/source/Lib/CommonLib/Picture.h
+index 33b748b..1d60258 100644
+--- a/source/Lib/CommonLib/Picture.h
++++ b/source/Lib/CommonLib/Picture.h
+@@ -155,6 +155,35 @@ const   CPelBuf     getBsMapBuf(const CompArea &blk) const;
+   const CPelUnitBuf getPredBufCustom(const UnitArea &unit) const;
+ #endif
+   
++#if DUMP_MORE_INFO
++         PelUnitBuf getPicBeforeDbBuf();
++  const CPelUnitBuf getPicBeforeDbBuf() const;
++         PelBuf     getPicBeforeDbBuf(const CompArea &blk);
++  const CPelBuf     getPicBeforeDbBuf(const CompArea &blk) const;
++
++         PelUnitBuf getPicAfterDbBuf();
++  const CPelUnitBuf getPicAfterDbBuf() const;
++         PelBuf     getPicAfterDbBuf(const CompArea &blk);
++  const CPelBuf     getPicAfterDbBuf(const CompArea &blk) const;
++
++         PelUnitBuf getMyPredBuf();
++  const CPelUnitBuf getMyPredBuf() const;
++         PelBuf     getMyPredBuf(const CompArea &blk);
++  const CPelBuf     getMyPredBuf(const CompArea &blk) const;
++
++//         PelUnitBuf getMyPartBuf();
++//  const CPelUnitBuf getMyPartBuf() const;
++//         PelBuf     getMyPartBuf(const CompArea &blk);
++//  const CPelBuf     getMyPartBuf(const CompArea &blk) const;
++
++
++//         PelUnitBuf getBsMapBuf();
++//  const CPelUnitBuf getBsMapBuf() const;
++//         PelBuf     getBsMapBuf(const CompArea &blk);
++//  const CPelBuf     getBsMapBuf(const CompArea &blk) const;
++#endif
++
++  
+          PelBuf     getRecoBuf(const ComponentID compID, bool wrap=false);
+   const CPelBuf     getRecoBuf(const ComponentID compID, bool wrap=false) const;
+          PelBuf     getRecoBuf(const CompArea &blk, bool wrap=false);
+diff --git a/source/Lib/CommonLib/TypeDef.h b/source/Lib/CommonLib/TypeDef.h
+index 4cf53f6..cdcd503 100644
+--- a/source/Lib/CommonLib/TypeDef.h
++++ b/source/Lib/CommonLib/TypeDef.h
+@@ -54,6 +54,10 @@
+ // clang-format off
+ 
+ //########### place macros to be removed in next cycle below this line ###############
++#define DUMP_MORE_INFO                                    1 // note: do not use it for interlace or RPR or multi-layer
++                                                            // use together with output of normal reconstruction file i.e. -o
++
++#define DO_ACTUAL_CNN_FILTERING                           0
+ #define CNN_FILTERING                                     1
+ #if CNN_FILTERING
+ #define RESTRICTED_GRANULARITY                            1
+diff --git a/source/Lib/DecoderLib/DecLib.cpp b/source/Lib/DecoderLib/DecLib.cpp
+index 00cef89..2014d38 100644
+--- a/source/Lib/DecoderLib/DecLib.cpp
++++ b/source/Lib/DecoderLib/DecLib.cpp
+@@ -683,13 +683,29 @@ void DecLib::executeLoopFilters()
+ #if CNN_FILTERING
+   m_pcPic->getBsMapBuf().fill(0);
+ #endif
++#if DUMP_MORE_INFO
++  // store the sample values before deblocking
++  m_pcPic->getPicBeforeDbBuf().copyFrom( m_pcPic->getRecoBuf(), false, false );
++
++  // reset bs info for preparation
++  m_pcPic->getBsMapBuf().fill( 0 );
++#endif
+   // deblocking filter
+   m_cLoopFilter.loopFilterPic( cs );
++  // store the sample values after deblocking
++  m_pcPic->getPicAfterDbBuf().copyFrom( m_pcPic->getRecoBuf(), false, false );
++
+   CS::setRefinedMotionField(cs);
+-  //CNN filter
++
+ #if CNN_FILTERING
+   m_pcCNNFilter->cnnFilter(m_pcPic);
+ #endif
++  //CNN filter
++#if DUMP_MORE_INFO
++  // store the sample from the special prediction buffer
++  m_pcPic->getMyPredBuf().copyFrom( m_pcPic->getPredBufCustom(), false, false );
++#endif
++
+   if( cs.sps->getSAOEnabledFlag() )
+   {
+     m_cSAO.SAOProcess( cs, cs.picture->getSAO() );
+diff --git a/source/Lib/DecoderLib/VLCReader.cpp b/source/Lib/DecoderLib/VLCReader.cpp
+index ad80586..2aa1585 100644
+--- a/source/Lib/DecoderLib/VLCReader.cpp
++++ b/source/Lib/DecoderLib/VLCReader.cpp
+@@ -4175,9 +4175,10 @@ void HLSyntaxReader::parseSliceHeader (Slice* pcSlice, PicHeader* picHeader, Par
+     }
+ 
+ #if CNN_FILTERING
+-    READ_UVLC(uiCode, "slice_cnnlf_luma_indicaiton");  pcSlice->setCnnlfSliceIndication(COMPONENT_Y, uiCode);
+-    READ_UVLC(uiCode, "slice_cnnlf_cb_indication");  pcSlice->setCnnlfSliceIndication(COMPONENT_Cb, uiCode);
+-    READ_UVLC(uiCode, "slice_cnnlf_cr_indication");  pcSlice->setCnnlfSliceIndication(COMPONENT_Cr, uiCode);
++#if DO_ACTUAL_CNN_FILTERING
++    READ_UVLC(uiCode, "slice_cnnlf_luma_indicaiton");  pcSlice->setCnnlfSliceIndication(COMPONENT_Y, uiCode); printf("First: %d\n", uiCode);
++    READ_UVLC(uiCode, "slice_cnnlf_cb_indication");  pcSlice->setCnnlfSliceIndication(COMPONENT_Cb, uiCode); printf("Second: %d\n", uiCode);
++    READ_UVLC(uiCode, "slice_cnnlf_cr_indication");  pcSlice->setCnnlfSliceIndication(COMPONENT_Cr, uiCode); printf("Third: %d\n", uiCode);
+ 
+ #if SCALE_NN_RESIDUE
+     for (int comp = 0; comp < 3; comp++)
+@@ -4190,10 +4191,12 @@ void HLSyntaxReader::parseSliceHeader (Slice* pcSlice, PicHeader* picHeader, Par
+           for (int modelIdx = 0; modelIdx < 3; modelIdx++)
+           {
+             READ_FLAG(uiCode, "slice_cnnlf_scale_flag");
++//            printf("slice_cnnlf_scale_flag = %d\n", uiCode);
+             pcSlice->setNnScaleFlag(uiCode != 0, modelIdx, compID);
+             if (uiCode)
+             {
+               READ_SCODE(NN_RESIDUE_SCALE_SHIFT + 1, iCode, "nnScale");
++//              printf("nnScale = %d\n", iCode);
+               pcSlice->setNnScale(iCode + (1 << NN_RESIDUE_SCALE_SHIFT), modelIdx, compID);
+             }
+           }
+@@ -4201,16 +4204,49 @@ void HLSyntaxReader::parseSliceHeader (Slice* pcSlice, PicHeader* picHeader, Par
+         else
+         {
+           READ_FLAG(uiCode, "slice_cnnlf_scale_flag");
++//          printf("slice_cnnlf_scale_flag = %d\n", uiCode);
+           pcSlice->setNnScaleFlag(uiCode != 0, pcSlice->getCnnlfSliceIndication(compID) - 1, compID);
+           if (uiCode)
+           {
+             READ_SCODE(NN_RESIDUE_SCALE_SHIFT + 1, iCode, "nnScale");
+             pcSlice->setNnScale(iCode + (1 << NN_RESIDUE_SCALE_SHIFT), pcSlice->getCnnlfSliceIndication(compID) - 1, compID);
++//            printf("nnScale2 = %d\n", iCode);
+           }
+         }
+       }
+     }
+ #endif
++#else
++  // Fake reading in data
++  pcSlice->setCnnlfSliceIndication(COMPONENT_Y, 1);
++  pcSlice->setCnnlfSliceIndication(COMPONENT_Cb, 1);
++  pcSlice->setCnnlfSliceIndication(COMPONENT_Cr, 1);
++
++  ComponentID compID = ComponentID(0);
++  uiCode = 1;
++//  printf("slice_cnnlf_scale_flag = %d\n", uiCode);
++  pcSlice->setNnScaleFlag(uiCode != 0, pcSlice->getCnnlfSliceIndication(compID) - 1, compID);
++  iCode = -23;
++  pcSlice->setNnScale(iCode + (1 << NN_RESIDUE_SCALE_SHIFT), pcSlice->getCnnlfSliceIndication(compID) - 1, compID);
++//  printf("nnScale2 = %d\n", iCode);
++
++  compID = ComponentID(1);
++  uiCode = 1;
++//  printf("slice_cnnlf_scale_flag = %d\n", uiCode);
++  pcSlice->setNnScaleFlag(uiCode != 0, pcSlice->getCnnlfSliceIndication(compID) - 1, compID);
++  iCode = -44;
++  pcSlice->setNnScale(iCode + (1 << NN_RESIDUE_SCALE_SHIFT), pcSlice->getCnnlfSliceIndication(compID) - 1, compID);
++//  printf("nnScale2 = %d\n", iCode);
++
++  compID = ComponentID(2);
++  uiCode = 1;
++//  printf("slice_cnnlf_scale_flag = %d\n", uiCode);
++  pcSlice->setNnScaleFlag(uiCode != 0, pcSlice->getCnnlfSliceIndication(compID) - 1, compID);
++  iCode = -49;
++  pcSlice->setNnScale(iCode + (1 << NN_RESIDUE_SCALE_SHIFT), pcSlice->getCnnlfSliceIndication(compID) - 1, compID);
++//  printf("nnScale2 = %d\n", iCode);
++  
++#endif
+     int cnnlfInferBlockSizeLuma = 0, cnnlfInferBlockSizeChroma = 0;
+     if (pcSlice->getSliceQp() < 23)
+     {
+diff --git a/source/Lib/EncoderLib/EncCNNFilter.cpp b/source/Lib/EncoderLib/EncCNNFilter.cpp
+index 89838fb..205d83a 100644
+--- a/source/Lib/EncoderLib/EncCNNFilter.cpp
++++ b/source/Lib/EncoderLib/EncCNNFilter.cpp
+@@ -58,6 +58,7 @@ double getDistortion(PelBuf buf1, PelBuf buf2, int width, int height)
+   }
+   return dist;
+ }
++#if CNN_FILTERING
+ #if SCALE_NN_RESIDUE
+ void EncCNNFilter::cnnFilterEncoder(Picture *pic, PelUnitBuf origBuf, const double *lambdas)
+ #else
+@@ -469,6 +470,7 @@ void EncCNNFilter::cnnFilterEncoder(Picture *pic, const double *lambdas)
+     }
+   }
+ }
++#endif
+ 
+ 
+ #if SCALE_NN_RESIDUE
