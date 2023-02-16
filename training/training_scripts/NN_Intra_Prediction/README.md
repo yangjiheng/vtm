@@ -20,23 +20,23 @@ git submodule update
 ```
 
 The first setup consists in building three different versions of VTM-11-NNVC. The first version,
-stored in the directory at "training/training_intra_prediction/bin/regular", corresponds to VTM-11-NNVC
-without Filter-Set, without the neural network-based intra prediction mode. It is used to generate
-the training sets at the training cycle of index 0. The second version, stored in the directory
-at "training/training_intra_prediction/bin/search", corresponds to VTM-11-NNVC without Filter-Set,
-with the neural network-based intra prediction mode in floats. It is used to generate the training
-sets at the training cycles of indices 1, 2, and 3. The third version, stored in the directory
-at "training/training_intra_prediction/bin/tm_inf", corresponds to VTM-11-NNVC with Filter-Sets
-in floats, with the neural network-based intra prediction mode in floats. It is used for the final
-rate-distortion tests.
+stored in the directory at "training/training_scripts/NN_Intra_Prediction/bin/regular", corresponds
+to VTM-11-NNVC without Filter-Set, without the neural network-based intra prediction mode. It
+is used to generate the training sets at the training cycle of index 0. The second version, stored
+in the directory at "training/training_scripts/NN_Intra_Prediction/bin/search", corresponds to
+VTM-11-NNVC without Filter-Set, with the neural network-based intra prediction mode in floats.
+It is used to generate the training sets at the training cycles of indices 1, 2, and 3. The third
+version, stored in the directory at "training/training_scripts/NN_Intra_Prediction/bin/tm_inf",
+corresponds to VTM-11-NNVC with Filter-Sets in floats, with the neural network-based intra prediction
+mode in floats. It is used for the final rate-distortion tests.
 
 ```sh
-cd training/training_intra_prediction
+cd training/training_scripts/NN_Intra_Prediction
 ```
 
 ### I.1. Building the first version of VTM-11-NNVC
 
-In "../../source/Lib/CommonLib/TypeDef.h", please set the first six macros as follows.
+In "../../../source/Lib/CommonLib/TypeDef.h", please set the first six macros as follows.
 
 ```sh
 #define JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS 1
@@ -56,7 +56,7 @@ chmod 755 run_setups_vtm_regular.sh
 
 ### I.2. Building the second version of VTM-11-NNVC
 
-In "../../source/Lib/CommonLib/TypeDef.h", please set the first six macros as follows.
+In "../../../source/Lib/CommonLib/TypeDef.h", please set the first six macros as follows.
 
 ```sh
 #define JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS 1
@@ -76,7 +76,7 @@ chmod 755 run_setups_vtm_search.sh
 
 ### I.3. Building the third version of VTM-11-NNVC
 
-In "../../source/Lib/CommonLib/TypeDef.h", please set the first six macros as follows.
+In "../../../source/Lib/CommonLib/TypeDef.h", please set the first six macros as follows.
 
 ```sh
 #define JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS 1
@@ -284,12 +284,12 @@ python training_nn_intra.py path_to_directory_training_sets height,width partiti
 The above command must be launched for (`height`,`width`) in {(4,4), (4,8), (4,16), (4,32), (8,8), (8, 16), (16,16)}.
 
 The argument `--is_last_cycle` indicates that, at the end of the current training, after converting each of the
-7 neural networks to its associated SADL graph, the resulting SADL graph is copied to the directory at "../../models_intra_prediction".
+7 neural networks to its associated SADL graph, the resulting SADL graph is copied to the directory at "models_intra_prediction".
 
 ### VII. Rate-distortion tests
 
 The neural network graphs used by the low-complexity version of the neural network-based intra prediction mode
-in VTM-11-NNVC are now stored in the directory at "../../models_intra_prediction". Please use these neural network
+in VTM-11-NNVC are now stored in the directory at "models_intra_prediction". Please use these neural network
 graphs for the rate-distortion tests of VTM-11-NNVC with the low-complexity version of the neural network-based
 intra prediction mode, the neural networks being in floats. Please use the VTM-11-NNVC encoder and decoder executables
 stored in the directory at "bin/tm_inf" for these rate-distortion tests.

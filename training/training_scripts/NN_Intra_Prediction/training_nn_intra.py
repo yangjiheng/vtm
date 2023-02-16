@@ -49,6 +49,8 @@ import time
 
 from tensorflow_model_optimization.python.core.sparsity.keras.pruning_wrapper import PruneLowMagnitude
 
+PATH_TO_DIRECTORY_ROOT_PROJECT = '../../../'
+
 def create_apply_w_to_dense(nb_iters_training,frequency):
     end_step = nb_iters_training - 600000
     def apply_w_to_dense(layer):
@@ -382,9 +384,9 @@ if __name__ == '__main__':
     path_to_frozen_graph_onnx = os.path.join(path_to_directory_frozen,'graph_output.onnx')
     path_to_frozen_graph_sadl = os.path.join(path_to_directory_frozen,'graph_output.pb')
     onnx.save(tf2onnx.convert.from_keras(model, input_signature=(tf.TensorSpec([1, nb_lines_above*(nb_lines_left + size_ctx_width) + nb_lines_left*size_ctx_height], dtype=tf.float32),), opset=13)[0],path_to_frozen_graph_onnx)
-    subprocess.check_call([sys.executable, '../../sadl/converter/main.py', '--input_onnx={}'.format(path_to_frozen_graph_onnx), '--output={}'.format(path_to_frozen_graph_sadl)],shell=False)
+    subprocess.check_call([sys.executable, os.path.join(PATH_TO_DIRECTORY_ROOT_PROJECT, 'sadl/converter/main.py'), '--input_onnx={}'.format(path_to_frozen_graph_onnx), '--output={}'.format(path_to_frozen_graph_sadl)],shell=False)
     if args.is_last_cycle:
-        path_to_directory_test = '../../models_intra_prediction/target_{0}_{1}/float'.format(args.tuple_height_width_target[0],args.tuple_height_width_target[1])
+        path_to_directory_test = 'models_intra_prediction/target_{0}_{1}/float'.format(args.tuple_height_width_target[0],args.tuple_height_width_target[1])
         if not os.path.isdir(path_to_directory_test):
             os.makedirs(path_to_directory_test)
         shutil.copy(path_to_frozen_graph_sadl,os.path.join(path_to_directory_test,'graph_output.pb'))
