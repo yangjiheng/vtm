@@ -39,11 +39,16 @@
 #define __NNPOSTFILTER__
 
 #include "CommonDef.h"
+#include <memory>
 
 #if JVET_AC0055_NN_POST_FILTERING
 #include "Unit.h"
+// fwd
+namespace sadl {
+template<typename T> class Model;
+template<typename T> class Tensor;
+}
 
-#include <sadl/model.h>
 
 class NNPostFilter
 {
@@ -51,7 +56,7 @@ private:
   uint32_t m_numCtus;
   bool m_isModelLoaded;
 
-  sadl::Model<TypeSadl> m_models[MAX_NUM_NN_POST_FILTERS];
+  std::unique_ptr<sadl::Model<TypeSadl>> m_models[MAX_NUM_NN_POST_FILTERS];
   std::vector<sadl::Tensor<TypeSadl>> m_inputs[MAX_NUM_NN_POST_FILTERS];
 
   std::vector<std::string> m_modelPaths;

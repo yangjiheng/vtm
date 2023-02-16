@@ -34,6 +34,7 @@
 #include <fstream>
 #include "intra_pred_extraction_context.h"
 #include "intra_pred_sadl.h"
+#include <sadl/model.h>
 
 #if JVET_AB0149_INTRA_PRED
 int fill_map_height_width_target_model(std::map<SizeNn, sadl::Model<TypeSadl>>& map_height_width_target_model, const std::vector<SizeNn>& vector_pairs_height_width) {

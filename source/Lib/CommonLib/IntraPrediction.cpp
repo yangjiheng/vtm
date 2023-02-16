@@ -50,6 +50,7 @@
 #if JVET_AB0149_INTRA_PRED || JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
 #if JVET_AB0149_INTRA_PRED
 #include "intra_pred_extraction_context.h"
+#include <sadl/model.h>
 #endif
 #include "intra_pred_utils.h"
 #endif
