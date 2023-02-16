@@ -49,6 +49,8 @@ import subprocess
 import sys
 import tensorflow as tf
 
+PATH_TO_DIRECTORY_ROOT_PROJECT = '../../../'
+
 # The three variables below define the used Visual Studio version.
 VERSION_VS_MAJOR = 16
 VERSION_VS_MINOR_0 = 19
@@ -598,7 +600,7 @@ if __name__ == '__main__':
                 dfout += ';'
     else:
         dfout = ''
-    dict_picked = {'path_provided_2': os.path.join(path_to_directory_temp,'video_after_decoding.yuv'),'path_to_cfg': '../../cfg/encoder_intra_vtm.cfg','path_to_bitstream': os.path.join(path_to_directory_temp,'bitstream.bin'),'path_to_exe_encoder': path_to_exe_encoder,'path_to_exe_decoder': path_to_exe_decoder,'qps_int': numpy.array([8, 9, 10, 22, 27, 32, 37]),'descr_stacked_up': dfout,'path_provided_0': os.path.join(path_to_directory_temp, 'file_quad_encoder.txt'),'path_provided_1': os.path.join(path_to_directory_temp,'file_quad_decoder.txt'),'tuple_reference_writing': (os.path.join(path_to_directory_temp,'video_before_encoding_after_check.yuv'),os.path.join(path_to_directory_temp,'video_after_encoding_before_check.yuv'),os.path.join(path_to_directory_temp,'video_after_decoding_before_check.yuv'))}
+    dict_picked = {'path_provided_2': os.path.join(path_to_directory_temp,'video_after_decoding.yuv'),'path_to_cfg': os.path.join(PATH_TO_DIRECTORY_ROOT_PROJECT, 'cfg/encoder_intra_vtm.cfg'),'path_to_bitstream': os.path.join(path_to_directory_temp,'bitstream.bin'),'path_to_exe_encoder': path_to_exe_encoder,'path_to_exe_decoder': path_to_exe_decoder,'qps_int': numpy.array([8, 9, 10, 22, 27, 32, 37]),'descr_stacked_up': dfout,'path_provided_0': os.path.join(path_to_directory_temp, 'file_quad_encoder.txt'),'path_provided_1': os.path.join(path_to_directory_temp,'file_quad_decoder.txt'),'tuple_reference_writing': (os.path.join(path_to_directory_temp,'video_before_encoding_after_check.yuv'),os.path.join(path_to_directory_temp,'video_after_encoding_before_check.yuv'),os.path.join(path_to_directory_temp,'video_after_decoding_before_check.yuv'))}
     dict_hwt = {}
     dict_in = {}
     if args.are_costs_parsed:
