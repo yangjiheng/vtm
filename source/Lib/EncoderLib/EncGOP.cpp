@@ -202,7 +202,7 @@ void  EncGOP::destroy()
     delete m_picOrig;
     m_picOrig = NULL;
   }
-#if JVET_AC0328_NNLF_RDO
+#if JVET_AB0068_AC0328_NNLF_RDO
     m_cCNNLFEncoder.destroyEnc();
 #endif
 #if NN_FILTERING_SET_1
@@ -222,7 +222,7 @@ void EncGOP::init ( EncLib* pcEncLib )
   m_pcSAO                = pcEncLib->getSAO();
   m_pcALF                = pcEncLib->getALF();
 
-#if JVET_AC0328_NNLF_RDO
+#if JVET_AB0068_AC0328_NNLF_RDO
   m_cCNNLFEncoder.createEnc(m_pcCfg->getSourceWidth(), m_pcCfg->getSourceHeight(), m_pcCfg->getMaxCUWidth(), m_pcCfg->getMaxCUHeight(), m_pcCfg->getChromaFormatIdc(), m_pcCfg->getNnlfSet1MaxNumParams());
 #endif
 
@@ -2853,7 +2853,7 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
     {
       m_pcSliceEncoder->setJointCbCrModes(*pcPic->cs, Position(0, 0), pcPic->cs->area.lumaSize());
     }
-#if JVET_AC0328_NNLF_RDO
+#if JVET_AB0068_AC0328_NNLF_RDO
     if (m_pcEncLib->getUseNnlfSet0())
       m_cCNNLFEncoder.initEnc(m_pcEncLib->getUseEncNnlfOpt() ? 1 : 0, m_pcEncLib->getUseNnlfSet0(), m_pcEncLib->getRdoCnnlfInterLumaModelNameNNFilter0(), m_pcEncLib->getRdoCnnlfIntraLumaModelNameNNFilter0());
     else

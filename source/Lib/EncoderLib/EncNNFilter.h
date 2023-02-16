@@ -44,7 +44,7 @@
 
 #include "CommonLib/CommonDef.h"
 
-#if JVET_AC0328_NNLF_RDO
+#if JVET_AB0068_AC0328_NNLF_RDO
 
 #include "Picture.h"
 #include <fstream>

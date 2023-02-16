@@ -253,7 +253,7 @@ void EncApp::xInitLibCfg()
 #endif
 #endif
 
-#if JVET_AC0328_NNLF_RDO
+#if JVET_AB0068_AC0328_NNLF_RDO
   m_cEncLib.setUseEncNnlfOpt                                     (m_encNnlfOpt);
   m_cEncLib.setRdoCnnlfInterLumaModelNameNNFilter0               (m_rdoCnnlfInterLumaModelNameNNFilter0);
   m_cEncLib.setRdoCnnlfIntraLumaModelNameNNFilter0               (m_rdoCnnlfIntraLumaModelNameNNFilter0);

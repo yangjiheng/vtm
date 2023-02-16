@@ -184,7 +184,7 @@ public:
   double      cost;
   bool        useDbCost;
   double      costDbOffset;
-#if JVET_AC0328_NNLF_RDO
+#if JVET_AB0068_AC0328_NNLF_RDO
   bool        useNnCost;
   double      costNnOffset;
 #endif
