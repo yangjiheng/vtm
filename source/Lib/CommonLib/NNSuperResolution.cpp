@@ -36,6 +36,8 @@
 */
 
 #include "NNSuperResolution.h"
+#include <sadl/model.h>
+
 
 #if JVET_AC0196_NNSR
 #include "CodingStructure.h"
@@ -43,12 +45,17 @@
 
 NNSuperResolution::NNSuperResolution()
 {
-  m_initFlag = false;
+    m_SRYModel[0]=std::make_unique<sadl::Model<TypeSadl>>();
+    m_SRYModel[1]=std::make_unique<sadl::Model<TypeSadl>>();
+    m_SRUVModel=std::make_unique<sadl::Model<TypeSadl>>();
+    m_initFlag = false;
 }
+
+NNSuperResolution::~NNSuperResolution() {}
 
 void NNSuperResolution::initCNNModel()
 {
-  if (m_initFlag)
+    if (m_initFlag)
   {
     return;
   }
@@ -64,19 +71,19 @@ void NNSuperResolution::initCNNModel()
 #endif
 
   ifstream lumaIfile(lumaIModel, ios::binary);
-  if ((!m_SRYModel[0].load(lumaIfile))) 
+  if ((!m_SRYModel[0]->load(lumaIfile)))
   {
     cerr << "[ERROR] Unable to read model: " << lumaIModel << endl;
     exit(-1);
   }
   ifstream lumaBfile(lumaBModel, ios::binary);
-  if ((!m_SRYModel[1].load(lumaBfile))) 
+  if ((!m_SRYModel[1]->load(lumaBfile)))
   {
     cerr << "[ERROR] Unable to read model: " << lumaBModel << endl;
     exit(-1);
   }
   ifstream chromaIBfile(chromaModel, ios::binary);
-  if ((!m_SRUVModel.load(chromaIBfile)))
+  if ((!m_SRUVModel->load(chromaIBfile)))
   {
     cerr << "[ERROR] Unable to read model: " << chromaModel << endl;
     exit(-1);
@@ -111,8 +118,8 @@ void NNSuperResolution::CNNSRProcess(const CPelUnitBuf &recBuf, const PelUnitBuf
 
   vector<sadl::Tensor<TypeSadl>> m_InputY;
   vector<sadl::Tensor<TypeSadl>> m_InputUV;
-  sliceType == I_SLICE ? m_InputY = m_SRYModel[0].getInputsTemplate() : m_InputY = m_SRYModel[1].getInputsTemplate();
-  m_InputUV = m_SRUVModel.getInputsTemplate();
+  sliceType == I_SLICE ? m_InputY = m_SRYModel[0]->getInputsTemplate() : m_InputY = m_SRYModel[1]->getInputsTemplate();
+  m_InputUV = m_SRUVModel->getInputsTemplate();
 
   for (int y = 0; y < picHeightInPatchs; y++)
   {
@@ -161,12 +168,12 @@ void NNSuperResolution::CNNSRProcess(const CPelUnitBuf &recBuf, const PelUnitBuf
         InputIdx++;
       }
 
-      if (!m_SRYModel[sliceType == I_SLICE ? 0 : 1].init(m_InputY))
+      if (!m_SRYModel[sliceType == I_SLICE ? 0 : 1]->init(m_InputY))
       {
         cerr << "[ERROR] issue during initialization for luma" << endl;
         exit(-1);
       }
-      if (!m_SRUVModel.init(m_InputUV))
+      if (!m_SRUVModel->init(m_InputUV))
       {
         cerr << "[ERROR] issue during initialization for chroma" << endl;
         exit(-1);
@@ -222,7 +229,7 @@ void NNSuperResolution::CNNSRProcess(const CPelUnitBuf &recBuf, const PelUnitBuf
 
       if (sliceType == I_SLICE) 
       {
-        if (!m_SRYModel[0].apply(m_InputY))
+        if (!m_SRYModel[0]->apply(m_InputY))
         {
           cerr << "[ERROR] issue during inference for luma" << endl;
           exit(-1);
@@ -230,13 +237,13 @@ void NNSuperResolution::CNNSRProcess(const CPelUnitBuf &recBuf, const PelUnitBuf
       }
       else
       {
-        if (!m_SRYModel[1].apply(m_InputY))
+        if (!m_SRYModel[1]->apply(m_InputY))
         {
           cerr << "[ERROR] issue during inference for luma" << endl;
           exit(-1);
         }
       }
-      if (!m_SRUVModel.apply(m_InputUV))
+      if (!m_SRUVModel->apply(m_InputUV))
       {
         cerr << "[ERROR] issue during inference for chroma" << endl;
         exit(-1);
@@ -257,9 +264,9 @@ void NNSuperResolution::CNNSRProcess(const CPelUnitBuf &recBuf, const PelUnitBuf
             int pos_y = pix_y - st_h + yy;
 
 #if NN_FIXED_POINT_IMPLEMENTATION
-            cnnBuf.get(COMPONENT_Y).at(id_x, id_y) = Pel(Clip3<int>(0, maxValue, int(m_SRYModel[sliceType == I_SLICE ? 0 : 1].result(0)(0, pos_y, pos_x, kk) + (rprBuf.get(COMPONENT_Y).at(id_x, id_y) << in_left_shift)) >> out_left_shift));
+            cnnBuf.get(COMPONENT_Y).at(id_x, id_y) = Pel(Clip3<int>(0, maxValue, int(m_SRYModel[sliceType == I_SLICE ? 0 : 1]->result(0)(0, pos_y, pos_x, kk) + (rprBuf.get(COMPONENT_Y).at(id_x, id_y) << in_left_shift)) >> out_left_shift));
 #else
-            cnnBuf.get(COMPONENT_Y).at(id_x, id_y) = Pel(Clip3<int>(0, maxValue, int((m_SRYModel[sliceType == I_SLICE ? 0 : 1].result(0)(0, pos_y, pos_x, kk) + (rprBuf.get(COMPONENT_Y).at(id_x, id_y) / maxValue)) * maxValue + 0.5)));
+            cnnBuf.get(COMPONENT_Y).at(id_x, id_y) = Pel(Clip3<int>(0, maxValue, int((m_SRYModel[sliceType == I_SLICE ? 0 : 1]->result(0)(0, pos_y, pos_x, kk) + (rprBuf.get(COMPONENT_Y).at(id_x, id_y) / maxValue)) * maxValue + 0.5)));
 #endif
           }
         }
@@ -279,11 +286,11 @@ void NNSuperResolution::CNNSRProcess(const CPelUnitBuf &recBuf, const PelUnitBuf
             int pos_y = ((pix_y - st_h) >> 1) + yy;
 
 #if NN_FIXED_POINT_IMPLEMENTATION
-            cnnBuf.get(COMPONENT_Cb).at(id_x, id_y) = Pel(Clip3<int>(0, maxValue, int(m_SRUVModel.result(0)(0, pos_y, pos_x, kk) + (rprBuf.get(COMPONENT_Cb).at(id_x, id_y) << in_left_shift)) >> out_left_shift));
-            cnnBuf.get(COMPONENT_Cr).at(id_x, id_y) = Pel(Clip3<int>(0, maxValue, int(m_SRUVModel.result(0)(0, pos_y, pos_x, 4+kk) + (rprBuf.get(COMPONENT_Cr).at(id_x, id_y) << in_left_shift)) >> out_left_shift)); 
+            cnnBuf.get(COMPONENT_Cb).at(id_x, id_y) = Pel(Clip3<int>(0, maxValue, int(m_SRUVModel->result(0)(0, pos_y, pos_x, kk) + (rprBuf.get(COMPONENT_Cb).at(id_x, id_y) << in_left_shift)) >> out_left_shift));
+            cnnBuf.get(COMPONENT_Cr).at(id_x, id_y) = Pel(Clip3<int>(0, maxValue, int(m_SRUVModel->result(0)(0, pos_y, pos_x, 4+kk) + (rprBuf.get(COMPONENT_Cr).at(id_x, id_y) << in_left_shift)) >> out_left_shift));
 #else
-            cnnBuf.get(COMPONENT_Cb).at(id_x, id_y) = Pel(Clip3<int>(0, maxValue, int((m_SRUVModel.result(0)(0, pos_y, pos_x, kk) + (rprBuf.get(COMPONENT_Cb).at(id_x, id_y) / maxValue)) * maxValue + 0.5)));
-            cnnBuf.get(COMPONENT_Cr).at(id_x, id_y) = Pel(Clip3<int>(0, maxValue, int((m_SRUVModel.result(0)(0, pos_y, pos_x, 4+kk) + (rprBuf.get(COMPONENT_Cr).at(id_x, id_y) / maxValue)) * maxValue + 0.5)));      
+            cnnBuf.get(COMPONENT_Cb).at(id_x, id_y) = Pel(Clip3<int>(0, maxValue, int((m_SRUVModel->result(0)(0, pos_y, pos_x, kk) + (rprBuf.get(COMPONENT_Cb).at(id_x, id_y) / maxValue)) * maxValue + 0.5)));
+            cnnBuf.get(COMPONENT_Cr).at(id_x, id_y) = Pel(Clip3<int>(0, maxValue, int((m_SRUVModel->result(0)(0, pos_y, pos_x, 4+kk) + (rprBuf.get(COMPONENT_Cr).at(id_x, id_y) / maxValue)) * maxValue + 0.5)));
 #endif
           }
         }

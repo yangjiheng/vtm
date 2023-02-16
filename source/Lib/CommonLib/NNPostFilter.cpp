@@ -36,6 +36,7 @@
 */
 
 #include "NNPostFilter.h"
+#include <sadl/model.h>
 
 #if JVET_AC0055_NN_POST_FILTERING
 #include <fstream>
@@ -43,7 +44,9 @@
 NNPostFilter::NNPostFilter()
 : m_numCtus(0)
 , m_isModelLoaded(false)
-{}
+{
+    for(auto &p: m_models) p=std::make_unique<sadl::Model<TypeSadl>>();
+}
 
 NNPostFilter::~NNPostFilter() = default;
 
@@ -93,13 +96,13 @@ void NNPostFilter::loadModels(std::string paths)
     if (one_path.size())
     {
       std::ifstream file(one_path, std::ios::binary);
-      if (!m_models[idx].load(file))
+      if (!m_models[idx]->load(file))
       {
         throw std::runtime_error("[Error] loading model from " + one_path);
       }
-      m_inputs[idx] = m_models[idx].getInputsTemplate();
+      m_inputs[idx] = m_models[idx]->getInputsTemplate();
 
-      if (!m_models[idx].init(m_inputs[idx]))
+      if (!m_models[idx]->init(m_inputs[idx]))
       {
         throw std::runtime_error("[Error] Initializing model");
       }
@@ -119,7 +122,7 @@ void NNPostFilter::infer(CPelUnitBuf &srcUnitBuf, PelUnitBuf &dstUnitBuf, int mo
   auto orgScaleLuma = float(1 << bitDepths.recon[CHANNEL_TYPE_LUMA]) - 1.;
   auto orgScaleChroma = float(1 << bitDepths.recon[CHANNEL_TYPE_CHROMA]) - 1.;
 
-  sadl::Model<T>& model = m_models[modelIdx];
+  sadl::Model<T>& model = *m_models[modelIdx];
   std::vector<sadl::Tensor<T>>& input = m_inputs[modelIdx];
   int inputQuantiser = input[0].quantizer;
 #if NN_FIXED_POINT_IMPLEMENTATION

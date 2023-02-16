@@ -47,7 +47,6 @@
 #if JVET_AC0328_NNLF_RDO
 
 #include "Picture.h"
-#include <sadl/model.h>
 #include <fstream>
 using namespace std;
 

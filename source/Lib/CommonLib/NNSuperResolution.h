@@ -40,23 +40,29 @@
 #define __NNSuperResolution__
 
 #include "CommonDef.h"
-
+#include <memory>
 #if JVET_AC0196_NNSR
 #include "Picture.h"
-#include <sadl/model.h>
 #include <fstream>
 using namespace std;
+
+// fwd
+namespace sadl {
+template<typename T> class Model;
+template<typename T> class Tensor;
+}
+
 
 class NNSuperResolution
 {
 public:
   NNSuperResolution();
-  virtual ~NNSuperResolution() {}
+  virtual ~NNSuperResolution();
 
   bool m_initFlag;
   
-  sadl::Model<TypeSadl> m_SRYModel[2];
-  sadl::Model<TypeSadl> m_SRUVModel;
+  std::unique_ptr<sadl::Model<TypeSadl>> m_SRYModel[2];
+  std::unique_ptr<sadl::Model<TypeSadl>> m_SRUVModel;
 
   void initCNNModel();
   void CNNSRProcess(const CPelUnitBuf &recBuf, const PelUnitBuf &predBuf, const PelUnitBuf &rprBuf, PelUnitBuf &cnnBuf, const int actualHeight, const int actualWidth, const int baseQP, const int sliceQP, const SliceType sliceType);

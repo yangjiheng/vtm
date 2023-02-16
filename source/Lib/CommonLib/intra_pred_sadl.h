@@ -38,7 +38,11 @@
 #include "CommonDef.h"
 
 #if JVET_AB0149_INTRA_PRED
-#include <sadl/model.h>
+// fwd
+namespace sadl {
+template<typename T> class Model;
+template<typename T> class Tensor;
+}
 #include "intra_pred_utils.h"
 
 int fill_map_height_width_target_model(std::map<SizeNn, sadl::Model<TypeSadl>>& map_height_width_target_model, const std::vector<SizeNn>& vector_pairs_height_width);
