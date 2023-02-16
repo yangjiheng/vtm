@@ -98,7 +98,7 @@ bool DecAppCfg::parseCfg( int argc, char* argv[] )
   ( "NnlfSet1IntraChromaModel",                           m_nnlfSet1IntraChromaModelName,              string("models/NnlfSet1_ChromaCNNFilter_IntraSlice_int16.sadl"), "NnlfSet1 intra chroma model name")
 #endif
 #if JVET_AC0177_MULTI_FRAME
-  ( "NnlfSet1AlternativeInterLumaModel",                  m_nnlfSet1AlternativeInterLumaModelName,     string("models/NnlfSet1_LumaCNNFilter_InterSlice_MultiframePrior_Tid345_int16.sadl"), "NnlfSet1 alternative inter luma model name")
+  ( "NnlfSet1AlternativeInterLumaModel",                  m_nnlfSet1AlternativeInterLumaModelName,     string("models/NnlfSet1_AdditionalInter/NnlfSet1_LumaCNNFilter_InterSlice_MultipleFrames_int16.sadl"), "NnlfSet1 alternative inter luma model name")
 #endif
 #endif
 
