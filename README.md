@@ -421,8 +421,8 @@ VTM-11-NNVC encoder/decoder executable is run.
 
 NN-based super resolution
 ------------------------------------------------------------------------
-To activate NN-based super resolution, use --NnsrOption=1. And to successfully inference the codec, the decoder should output decoded YUVs.
-For example, the decoder commands should contain "-o /dev/null". 
+To activate NN-based super resolution, use --NnsrOption=1. The default model path is set as "./models/super_resolution/".
+
 
 Content-adaptive post-filter
 ------------------------------------------------------------------------
