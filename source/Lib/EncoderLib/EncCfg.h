@@ -168,7 +168,7 @@ protected:
 #endif
 #endif
 
-#if JVET_AC0328_NNLF_RDO
+#if JVET_AB0068_AC0328_NNLF_RDO
   bool m_encNnlfOpt;
   std::string m_rdoCnnlfInterLumaModelNameNNFilter0;          ///< inter luma nnlf set0 model
   std::string m_rdoCnnlfIntraLumaModelNameNNFilter0;          ///< intra luma nnlf set0 model
@@ -897,7 +897,7 @@ public:
 #endif
 #endif
 
-#if JVET_AC0328_NNLF_RDO
+#if JVET_AB0068_AC0328_NNLF_RDO
   std::string      getRdoCnnlfInterLumaModelNameNNFilter0()                { return m_rdoCnnlfInterLumaModelNameNNFilter0;   }
   std::string      getRdoCnnlfIntraLumaModelNameNNFilter0()                { return m_rdoCnnlfIntraLumaModelNameNNFilter0;   }
   void             setRdoCnnlfInterLumaModelNameNNFilter0(std::string s)   { m_rdoCnnlfInterLumaModelNameNNFilter0 = s;      }
@@ -2159,7 +2159,7 @@ public:
 
 #if NN_FILTERING_SET_0
   void         setUseNnlfSet0(bool b)                                 { m_nnlfSet0 = b; }
-#if JVET_AC0328_NNLF_RDO
+#if JVET_AB0068_AC0328_NNLF_RDO
   bool         getUseNnlfSet0()                                 const { return m_nnlfSet0; }
 #endif
 #endif

@@ -38,7 +38,7 @@
 #include "EncNNFilter.h"
 #include <sadl/model.h>
 
-#if JVET_AC0328_NNLF_RDO
+#if JVET_AB0068_AC0328_NNLF_RDO
 void EncNNFilter::createEnc(const int picWidth, const int picHeight, const int maxCuWidth, const int maxCuHeight, const ChromaFormat format, const int nnlfSet1NumParams)
 {
   if (m_tempBuf.getOrigin(0) == NULL)

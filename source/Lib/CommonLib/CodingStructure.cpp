@@ -1187,7 +1187,7 @@ void CodingStructure::initSubStructure( CodingStructure& subStruct, const Channe
 
   subStruct.useDbCost = false;
   subStruct.costDbOffset = 0;
-#if JVET_AC0328_NNLF_RDO
+#if JVET_AB0068_AC0328_NNLF_RDO
   subStruct.useNnCost = false;
   subStruct.costNnOffset = 0;
 #endif
@@ -1488,7 +1488,7 @@ void CodingStructure::initStructData( const int &QP, const bool &skipMotBuf )
   lumaCost = MAX_DOUBLE;
   costDbOffset = 0;
   useDbCost = false;
-#if JVET_AC0328_NNLF_RDO
+#if JVET_AB0068_AC0328_NNLF_RDO
   costNnOffset = 0;
   useNnCost = false;
 #endif
