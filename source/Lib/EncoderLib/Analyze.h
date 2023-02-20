@@ -68,6 +68,7 @@ private:
   double    m_dAddBits;
 #if JVET_AC0055_NN_POST_FILTERING
   double    m_seiMessagesBits;
+  bool      m_nnpf = false;
 #endif
   uint32_t  m_uiNumPic;
   double    m_dFrmRate; //--CFG_KDY
@@ -83,6 +84,12 @@ private:
 #endif
 
 public:
+
+#if JVET_AC0055_NN_POST_FILTERING
+  void set_nnpf(bool nnpf) { m_nnpf = nnpf; }
+  bool get_nnpf() { return m_nnpf; }
+#endif
+
   virtual ~Analyze()  {}
   Analyze() { clear(); }
 
@@ -495,9 +502,13 @@ public:
             } else
 #endif
 #if JVET_AC0055_NN_POST_FILTERING
-            msg( e_msg_level, "\tTotal Frames |   "   "Bitrate     "  "SEI Bitrate     "  "Y-PSNR    "  "U-PSNR    "  "V-PSNR    "  "YUV-PSNR " );
-#else
+            if (m_nnpf) {
+              msg( e_msg_level, "\tTotal Frames |   "   "Bitrate     "  "SEI Bitrate     "  "Y-PSNR    "  "U-PSNR    "  "V-PSNR    "  "YUV-PSNR " );
+            } else {
+#endif
             msg( e_msg_level, "\tTotal Frames |   "   "Bitrate     "  "Y-PSNR    "  "U-PSNR    "  "V-PSNR    "  "YUV-PSNR   " );
+#if JVET_AC0055_NN_POST_FILTERING
+            }
 #endif
 #if JVET_O0756_CALCULATE_HDRMETRICS
             if (printHdrMetrics)
@@ -534,15 +545,11 @@ public:
 
             //msg( e_msg_level, "\t------------ "  " ----------"   " -------- "  " -------- "  " --------\n" );
 #if JVET_AC0055_NN_POST_FILTERING
-            msg( e_msg_level, "\t %8d    %c "          "%12.4lf  "    "%12.4lf  "         "%8.4lf  "   "%8.4lf  "    "%8.4lf  "   "%8.4lf",
-                getNumPic(), cDelim,
-                getBits() * dScale,
-                getSEIMessageBits() * dScale,
-#else
-            msg( e_msg_level, "\t %8d    %c "          "%12.4lf  "    "%8.4lf  "   "%8.4lf  "    "%8.4lf  "   "%8.4lf",
-                   getNumPic(), cDelim,
-                   getBits() * dScale,
-#endif
+            if (m_nnpf) {
+              msg( e_msg_level, "\t %8d    %c "          "%12.4lf  "    "%12.4lf  "         "%8.4lf  "   "%8.4lf  "    "%8.4lf  "   "%8.4lf",
+                  getNumPic(), cDelim,
+                  getBits() * dScale,
+                  getSEIMessageBits() * dScale,
 #if ENABLE_QPA
                    useWPSNR ? getWPSNR(COMPONENT_Y ) :
 #endif
@@ -556,6 +563,28 @@ public:
 #endif
               getPsnr(COMPONENT_Cr) / (double)getNumPic(),
               PSNRyuv );
+             } else {
+#endif
+            msg( e_msg_level, "\t %8d    %c "          "%12.4lf  "    "%8.4lf  "   "%8.4lf  "    "%8.4lf  "   "%8.4lf",
+                   getNumPic(), cDelim,
+                   getBits() * dScale,
+#if ENABLE_QPA
+                   useWPSNR ? getWPSNR(COMPONENT_Y ) :
+#endif
+                   getPsnr(COMPONENT_Y ) / (double)getNumPic(),
+#if ENABLE_QPA
+                   useWPSNR ? getWPSNR(COMPONENT_Cb) :
+#endif
+                   getPsnr(COMPONENT_Cb) / (double)getNumPic(),
+#if ENABLE_QPA
+                   useWPSNR ? getWPSNR(COMPONENT_Cr) :
+#endif
+              getPsnr(COMPONENT_Cr) / (double)getNumPic(),
+              PSNRyuv );
+#if JVET_AC0055_NN_POST_FILTERING
+            }
+#endif
+
 #if JVET_O0756_CALCULATE_HDRMETRICS
             if (printHdrMetrics)
             {

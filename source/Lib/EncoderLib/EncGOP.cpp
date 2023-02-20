@@ -264,6 +264,15 @@ void EncGOP::init ( EncLib* pcEncLib )
 
 #if JVET_AC0055_NN_POST_FILTERING
   m_nnPostFilter = pcEncLib->getNnpf();
+  
+  m_gcAnalyzeAll.set_nnpf(m_pcCfg->getUseNnpf());
+  m_gcAnalyzeI.set_nnpf(m_pcCfg->getUseNnpf());
+  m_gcAnalyzeP.set_nnpf(m_pcCfg->getUseNnpf());
+  m_gcAnalyzeB.set_nnpf(m_pcCfg->getUseNnpf());
+#if WCG_WPSNR
+  m_gcAnalyzeWPSNR.set_nnpf(m_pcCfg->getUseNnpf());
+#endif
+  m_gcAnalyzeAll_in.set_nnpf(m_pcCfg->getUseNnpf());
 #endif
 
 #if JVET_O0756_CALCULATE_HDRMETRICS
