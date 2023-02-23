@@ -338,12 +338,6 @@ void Picture::destroyTempBuffers()
         M_BUFS( jId, t ).destroy();
       }
 #endif
-#if JVET_AC0196_NNSR && NNVC_USE_PRED
-      if (t == PIC_PREDICTION_CUSTOM )
-      {
-        M_BUFS( jId, t ).destroy();
-      }
-#endif
 #if ENABLE_SPLIT_PARALLELISM
       if (t == PIC_RECONSTRUCTION && jId > 0)
       {

@@ -3911,9 +3911,7 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
     {
       iGOPid=effFieldIRAPMap.restoreGOPid(iGOPid);
     }
-#if !JVET_AC0196_NNSR
     pcPic->destroyTempBuffers();
-#endif
     pcPic->cs->destroyCoeffs();
     pcPic->cs->releaseIntermediateData();
   } // iGOPid-loop
