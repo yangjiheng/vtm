@@ -50,6 +50,12 @@
 #include <fstream>
 using namespace std;
 
+namespace sadl {
+template<typename T> class Model;
+template<typename T> class Tensor;
+}
+
+
 class EncNNFilter
 {
 public:
