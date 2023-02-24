@@ -109,8 +109,8 @@ void NNSuperResolution::CNNSRProcess(const CPelUnitBuf &recBuf, const PelUnitBuf
   const int out_left_shift      = sadl_quantizers_out - org_quantizers_out;
 #endif
 
-  int    picHeight      = recBuf.get(COMPONENT_Y).height;
-  int    picWidth       = recBuf.get(COMPONENT_Y).width;
+  int    picHeight      = rprBuf.get(COMPONENT_Y).height >> 1;
+  int    picWidth       = rprBuf.get(COMPONENT_Y).width >> 1;
   int picWidthInPatchs  = ceil((double) picWidth / patchSize);
   int picHeightInPatchs = ceil((double) picHeight / patchSize);
 
