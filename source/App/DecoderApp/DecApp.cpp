@@ -922,9 +922,6 @@ void DecApp::xWriteOutput( PicList* pcListPic, uint32_t tId )
 #endif
               , m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range
             );
-#if JVET_AC0196_NNSR && NNVC_USE_PRED
-            pcPic->m_bufs[PIC_PREDICTION_CUSTOM].destroy();
-#endif
           }
           else
           {
@@ -937,9 +934,6 @@ void DecApp::xWriteOutput( PicList* pcListPic, uint32_t tId )
                                                          conf.getWindowBottomOffset() * SPS::getWinUnitY( chromaFormatIDC ),
                                                          NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
           }
-#if JVET_AC0196_NNSR
-          pcPic->destroyTempBuffers();
-#endif
         }
 #if  NNVC_DUMP_DATA
         if (!m_dumpBasename.empty())
@@ -1220,9 +1214,6 @@ void DecApp::xFlushOutput( PicList* pcListPic, const int layerId )
                                                            conf.getWindowBottomOffset() * SPS::getWinUnitY( chromaFormatIDC ),
                                                            NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
             }
-#if JVET_AC0196_NNSR
-            pcPic->destroyTempBuffers();
-#endif
           }
           // write to file
 #if NNVC_DUMP_DATA

@@ -940,9 +940,7 @@ void DecLib::finishPicture(int &poc, PicList *&rpcListPic, MsgLevel msgl, bool a
   m_bFirstSliceInPicture  = true; // TODO: immer true? hier ist irgendwas faul
   m_maxDecSubPicIdx = 0;
   m_maxDecSliceAddrInSubPic = -1;
-#if !JVET_AC0196_NNSR
   m_pcPic->destroyTempBuffers();
-#endif
   m_pcPic->cs->destroyCoeffs();
   m_pcPic->cs->releaseIntermediateData();
   m_pcPic->cs->picHeader->initPicHeader();
