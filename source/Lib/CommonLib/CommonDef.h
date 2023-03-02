@@ -203,6 +203,11 @@ static const int MINIMUM_TID_ENABLING_TEMPORAL_INPUTS =             3; // JVET-A
 #endif
 #endif
 
+#if JVET_AC0196_NNSR
+static const int NNSR_ENABLING_WIDTH     =                       3840;
+static const int NNSR_ENABLING_HEIGHT    =                       2160;
+#endif
+
 #if JVET_AC0055_NN_POST_FILTERING
 static const int MAX_NUM_NN_POST_FILTERS =                          8;
 static const int NNPF_BLOCK_SIZE         =                         64;

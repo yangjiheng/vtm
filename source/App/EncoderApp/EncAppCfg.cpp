@@ -1472,6 +1472,8 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   ( "RPR",                                            m_rprEnabledFlag,                          true, "Reference Sample Resolution" )
 #if JVET_AC0196_NNSR
   ( "NnsrOption",                                     m_nnsrOption,                              false, "NN-based super resolution option")
+  ( "NnsrQpOffset",                                   m_nnsrQpOffset,                               5, "Base QP offset for Rate matching")
+  ( "NnsrQpOffsetOverrideByQp",                       m_sNnsrQpOffsetOverrideByQp,         string(""), "Override QP offset for Rate matching")
   ( "ScalingRatioHor",                                m_scalingRatioHor,                          2.0, "Scaling ratio in hor direction" )
   ( "ScalingRatioVer",                                m_scalingRatioVer,                          2.0, "Scaling ratio in ver direction" )
   ( "FractionNumFrames",                              m_fractionOfFrames,                         1.0, "Encode a fraction of the specified in FramesToBeEncoded frames" )
@@ -1678,7 +1680,7 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   const list<const char*>& argv_unhandled = po::scanArgv(opts, argc, (const char**) argv, err);
 
 #if JVET_AC0196_NNSR
-  m_nnsrOption = m_nnsrOption ? true : false;
+  m_nnsrOption = (m_nnsrOption && m_iSourceWidth >= NNSR_ENABLING_WIDTH && m_iSourceHeight >= NNSR_ENABLING_HEIGHT) ? true : false;
   m_scalingRatioHor = m_nnsrOption ? 2.0 : 1.0;
   m_scalingRatioVer = m_nnsrOption ? 2.0 : 1.0;
   m_upscaledOutput = (m_nnsrOption && (m_upscaledOutput != 0)) ? 2 : 0;

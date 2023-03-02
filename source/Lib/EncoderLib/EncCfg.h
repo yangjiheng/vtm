@@ -176,7 +176,9 @@ protected:
   std::string m_rdoCnnlfIntraLumaModelNameNNFilter1;          ///< intra luma nnlf set1 model
 #endif
 #if JVET_AC0196_NNSR
-  bool m_nnsrOption;
+  bool        m_nnsrOption;
+  int         m_nnsrQpOffset;
+  std::string m_sNnsrQpOffsetOverridebyQp;
 #endif
   int       m_iFrameRate;
   int       m_FrameSkip;
@@ -914,6 +916,10 @@ public:
 #if JVET_AC0196_NNSR
   bool             getUseNnsr()                                   { return m_nnsrOption;                   };
   void             setUseNnsr(bool b)                             { m_nnsrOption = b;                      };
+  int              getNnsrQpOffset()                              { return m_nnsrQpOffset;                   };
+  void             setNnsrQpOffset(int b)                         { m_nnsrQpOffset = b;                      };
+  std::string      getNnsrQpOffsetOverridebyQp()                  { return m_sNnsrQpOffsetOverridebyQp; };
+  void             setNnsrQpOffsetOverridebyQp(std::string b)     { m_sNnsrQpOffsetOverridebyQp = b; };
 #endif
 
   void setProfile(Profile::Name profile) { m_profile = profile; }

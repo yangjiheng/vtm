@@ -263,6 +263,8 @@ void EncApp::xInitLibCfg()
 
 #if JVET_AC0196_NNSR
   m_cEncLib.setUseNnsr                                           (m_nnsrOption);
+  m_cEncLib.setNnsrQpOffset                                      (m_nnsrQpOffset);
+  m_cEncLib.setNnsrQpOffsetOverridebyQp                          (m_sNnsrQpOffsetOverrideByQp);
 #endif
 
   m_cEncLib.setProfile                                           ( m_profile);
