@@ -809,7 +809,8 @@ bool EncLib::encodePrep( bool flush, PelStorage* pcPicYuvOrg, PelStorage* cPicYu
       ppsID = m_iGOPRprPpsId;
     }
 #elif JVET_AC0196_NNSR
-    ppsID = ENC_PPS_ID_RPR;
+    if (m_resChangeInClvsEnabled)
+      ppsID = ENC_PPS_ID_RPR;
 #else
     if( m_resChangeInClvsEnabled && m_intraPeriod == -1 )
     {
@@ -2532,8 +2533,27 @@ int EncCfg::getQPForPicture(const uint32_t gopIndex, const Slice *pSlice) const
 #if ADAPTIVE_RPR
     if (pSlice->getPPS()->getPPSId() == ENC_PPS_ID_RPR)
     {
-      // adjust QP for rate matching. 
-      qp -= 0;
+      // adjust QP for rate matching.
+      int baseQp = qp;
+      constexpr int maxQp = 64;
+      std::array<int, maxQp> qpOffsets;
+      qpOffsets.fill(m_nnsrQpOffset);
+
+      // rate adaptation for AI
+      if (getIntraPeriod() == 1)
+      {
+        std::istringstream iss(m_sNnsrQpOffsetOverridebyQp);
+        int iqp, qpOffset;
+        while (iss >> iqp >> qpOffset)
+        {
+          if (iqp < 0 || iqp >= maxQp)
+          {
+            std::cerr << "Error in m_sNnsrQpOffsetOverridebyQp format" << std::endl;
+          }
+          qpOffsets[iqp] = qpOffset;
+        }
+      }
+      qp -= qpOffsets[baseQp];
     }
 #endif
     

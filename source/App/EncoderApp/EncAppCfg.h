@@ -783,6 +783,8 @@ protected:
 
 #if JVET_AC0196_NNSR
   bool        m_nnsrOption;
+  int         m_nnsrQpOffset;
+  std::string m_sNnsrQpOffsetOverrideByQp;
 #endif
 #if JVET_AC0055_NN_POST_FILTERING
   bool m_nnpf;

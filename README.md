@@ -419,9 +419,14 @@ please add the following argument when running the VTM-11-NNVC encoder/decoder e
 where `path_to_directory_models_intra` is the path to the directory "models/intra" relatively to the directory from which the
 VTM-11-NNVC encoder/decoder executable is run.
 
+
 NN-based super resolution
 ------------------------------------------------------------------------
 To activate NN-based super resolution, use --NnsrOption=1. The default model path is set as "./models/super_resolution/".
+
+For rate matchinng, use following config file when testing class A1 or A2.
+[cfg/nn-based/nnsr_classA1.cfg](cfg/nn-based/nnsr_classA1.cfg)
+[cfg/nn-based/nnsr_classA2.cfg](cfg/nn-based/nnsr_classA2.cfg)
 
 
 Content-adaptive post-filter
