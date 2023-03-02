@@ -3058,6 +3058,14 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
         } 
       }
 
+#if NN_FILTERING_SET_0
+      // create filter #0 object based on the picture size
+      if (pcSlice->getSPS()->getNnlfSet0EnabledFlag())
+      {
+        m_pcCNNLF->create(picWidth, picHeight, chromaFormatIDC, maxCUWidth, maxCUHeight, m_pcCfg->getModelPath());
+      }
+#endif
+
       // create SAO object based on the picture size
       if( pcSlice->getSPS()->getSAOEnabledFlag() )
       {

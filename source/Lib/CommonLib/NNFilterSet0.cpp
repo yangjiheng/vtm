@@ -153,14 +153,12 @@ void NNFilterSet0::CNNLFProcess( CodingStructure& cs, CnnlfSliceParam& cnnlfSlic
   filterPic(cs, cnnlfSliceParam);
 }
 
-void NNFilterSet0::create( const int picWidth, const int picHeight, const ChromaFormat format, const int maxCUWidth, const int maxCUHeight, const int maxCUDepth, const int inputBitDepth[MAX_NUM_CHANNEL_TYPE], std::string path)
+void NNFilterSet0::create( const int picWidth, const int picHeight, const ChromaFormat format, const int maxCUWidth, const int maxCUHeight, std::string path)
 {
-  std::memcpy( m_inputBitDepth, inputBitDepth, sizeof( m_inputBitDepth ) );
   m_picWidth = picWidth;
   m_picHeight = picHeight;
   m_maxCUWidth = maxCUWidth;
   m_maxCUHeight = maxCUHeight;
-  m_maxCUDepth = maxCUDepth;
   m_chromaFormat = format;
   m_ModelPath = path;
 

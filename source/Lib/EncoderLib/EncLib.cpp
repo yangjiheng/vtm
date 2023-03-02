@@ -135,13 +135,6 @@ void EncLib::create( const int layerId )
     m_cLoopFilter.initEncPicYuvBuffer(m_chromaFormatIDC, Size(getSourceWidth(), getSourceHeight()), getMaxCUWidth());
   }
 
-#if NN_FILTERING_SET_0
-  if (m_nnlfSet0)
-  {
-    m_cEncCNNLF.create(getSourceWidth(), getSourceHeight(), m_chromaFormatIDC, m_maxCUWidth, m_maxCUHeight, floorLog2(m_maxCUWidth) - MIN_CU_LOG2, m_bitDepth, m_inputBitDepth, getModelPath());
-  }
-#endif
-
 #if ENABLE_SPLIT_PARALLELISM
   m_cReshaper = new EncReshape[m_numCuEncStacks];
 #endif

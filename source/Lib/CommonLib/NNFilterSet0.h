@@ -58,7 +58,7 @@ class NNFilterSet0
 public:
   NNFilterSet0();
   virtual ~NNFilterSet0();
-  void create(const int picWidth, const int picHeight, const ChromaFormat format, const int maxCUWidth, const int maxCUHeight, const int maxCUDepth, const int inputBitDepth[MAX_NUM_CHANNEL_TYPE], std::string path);
+  void create(const int picWidth, const int picHeight, const ChromaFormat format, const int maxCUWidth, const int maxCUHeight, std::string path);
   void destroy();
   void PreCNNLFProcess(Picture* pic, CodingStructure& cs, CnnlfSliceParam& cnnlfSliceParam);
   void CNNLFProcess(CodingStructure& cs, CnnlfSliceParam& cnnlfSliceParam);
@@ -76,12 +76,10 @@ protected:
   PelStorage                   m_wtScaleAdjBuf;
 #endif
 
-  int                          m_inputBitDepth[MAX_NUM_CHANNEL_TYPE];
   int                          m_picWidth;
   int                          m_picHeight;
   int                          m_maxCUWidth;
   int                          m_maxCUHeight;
-  int                          m_maxCUDepth;
   int                          m_numCTUsInWidth;
   int                          m_numCTUsInHeight;
   int                          m_numCTUsInPic;

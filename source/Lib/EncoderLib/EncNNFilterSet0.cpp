@@ -47,11 +47,16 @@ EncNNFilterSet0::EncNNFilterSet0()
 {
 }
 
-void EncNNFilterSet0::create(const int picWidth, const int picHeight, const ChromaFormat chromaFormatIDC, const int maxCUWidth, const int maxCUHeight, const int maxCUDepth, const int inputBitDepth[MAX_NUM_CHANNEL_TYPE], const int internalBitDepth[MAX_NUM_CHANNEL_TYPE], std::string path)
+void EncNNFilterSet0::create(const int picWidth, const int picHeight, const ChromaFormat chromaFormatIDC, const int maxCUWidth, const int maxCUHeight, std::string path)
 {
-  NNFilterSet0::create(picWidth, picHeight, chromaFormatIDC, maxCUWidth, maxCUHeight, maxCUDepth, inputBitDepth, path);
+  NNFilterSet0::create(picWidth, picHeight, chromaFormatIDC, maxCUWidth, maxCUHeight, path);
   for (int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++)
   {
+    if (m_ctuEnableFlagTmp[compIdx])
+    {
+      delete[] m_ctuEnableFlagTmp[compIdx];
+      m_ctuEnableFlagTmp[compIdx] = nullptr;
+    }
     m_ctuEnableFlagTmp[compIdx] = new uint8_t[m_numCTUsInPic];
   }
 }
