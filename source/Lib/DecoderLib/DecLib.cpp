@@ -1769,8 +1769,7 @@ void DecLib::xActivateParameterSets( const InputNALUnit nalu )
 #if NN_FILTERING_SET_0
     if (sps->getNnlfSet0EnabledFlag())
     {
-      const int maxDepth = floorLog2(sps->getMaxCUWidth()) - sps->getLog2MinCodingBlockSize();
-      m_cCNNLF.create(pps->getPicWidthInLumaSamples(), pps->getPicHeightInLumaSamples(), sps->getChromaFormatIdc(), sps->getMaxCUWidth(), sps->getMaxCUHeight(), maxDepth, sps->getBitDepths().recon, getModelPath());
+      m_cCNNLF.create(pps->getPicWidthInLumaSamples(), pps->getPicHeightInLumaSamples(), sps->getChromaFormatIdc(), sps->getMaxCUWidth(), sps->getMaxCUHeight(), getModelPath());
     }
 #endif
 
