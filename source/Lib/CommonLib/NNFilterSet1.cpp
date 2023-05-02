@@ -453,7 +453,23 @@ void NNFilterSet1::cnnFilterLumaBlock(Picture* pic, UnitArea inferArea, int extL
     delta = 0;
   }
 #endif
+#if JVET_AC0089_COMBINE_INTRA_INTER
+  int qp;
+#if JVET_AC0177_MULTI_FRAME
+  if (alternative)
+  {
+    qp = inter ? seqQp - delta : sliceQp - delta;
+  }
+  else
+  {
+#endif
+    qp = inter ? sliceQp - delta : seqQp - delta;
+#if JVET_AC0177_MULTI_FRAME
+  }
+#endif
+#else
   int qp = inter ? seqQp - delta : sliceQp - delta;
+#endif
   
   std::vector<InputData> listInputData;
 #if JVET_AC0089_COMBINE_INTRA_INTER
@@ -565,7 +581,11 @@ void NNFilterSet1::cnnFilterChromaBlock(Picture* pic, UnitArea inferArea, int ex
   {
     delta = 5 - delta;
   }
+#if JVET_AC0089_COMBINE_INTRA_INTER
+  int qp = (!inter) ? seqQp - delta : sliceQp - delta;
+#else
   int qp = inter ? seqQp - delta : sliceQp - delta;
+#endif
   
   std::vector<InputData> listInputData;
 
