@@ -1439,8 +1439,12 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   ( "NnlfSet1",                                       m_nnlfSet1,                                true, "NN-based loop filter set 1" )
   ( "NnlfSet1InferSizeBase",                          m_nnlfSet1InferSizeBase,                   128u, "Base inference size of NN-based loop filter set 1" )
   ( "NnlfSet1InferSizeExtension",                     m_nnlfSet1InferSizeExtension,                8u, "Extension of inference size of NN-based loop filter set 1" )
+#if JVET_AD0107_SIMPLIFICATION
+  ( "NnlfSet1MaxNumParams",                           m_nnlfSet1MaxNumParams,                      2u, "Number of conditional parameters of NN-based loop filter set 1" )
+#else
   ( "NnlfSet1MaxNumParams",                           m_nnlfSet1MaxNumParams,                      3u, "Number of conditional parameters of NN-based loop filter set 1" )
-#if JVET_AC0089_COMBINE_INTRA_INTER  
+#endif
+#if JVET_AC0089_COMBINE_INTRA_INTER
   ( "NnlfSet1InterLumaModel",                         m_nnlfSet1InterLumaModelName,              string("models/NnlfSet1_CombinedIntraInter/NnlfSet1_LumaCNNFilter_int16.sadl"), "NnlfSet1 luma model name")
   ( "NnlfSet1InterChromaModel",                       m_nnlfSet1InterChromaModelName,            string("models/NnlfSet1_CombinedIntraInter/NnlfSet1_ChromaCNNFilter_int16.sadl"), "NnlfSet1 chroma model name")
   ( "NnlfSet1IntraLumaModel",                         m_nnlfSet1IntraLumaModelName,              string("models/NnlfSet1_CombinedIntraInter/NnlfSet1_LumaCNNFilter_int16.sadl"), "NnlfSet1 luma model name")
