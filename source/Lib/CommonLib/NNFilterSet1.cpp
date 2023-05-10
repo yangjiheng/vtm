@@ -446,6 +446,12 @@ void NNFilterSet1::cnnFilterLumaBlock(Picture* pic, UnitArea inferArea, int extL
   {
     delta = 5 - delta;
   }
+#if JVET_AD0107_SIMPLIFICATION
+  if ( pic->slices[0]->getTLayer() >= 4 )
+  {
+    delta = -1.0 * delta;
+  }
+#endif
 #if JVET_AC0177_FLIP_INPUT
   bool flip = pic->slices[0]->getSPS()->getNnlfSet1MultiframeEnabledFlag() && (paramIdx == 2) ? true : false;
   if (flip)
@@ -581,6 +587,12 @@ void NNFilterSet1::cnnFilterChromaBlock(Picture* pic, UnitArea inferArea, int ex
   {
     delta = 5 - delta;
   }
+#if JVET_AD0107_SIMPLIFICATION
+  if ( pic->slices[0]->getTLayer() >= 4 )
+  {
+    delta = -1.0 * delta;
+  }
+#endif
 #if JVET_AC0089_COMBINE_INTRA_INTER
   int qp = (!inter) ? seqQp - delta : sliceQp - delta;
 #else

@@ -118,6 +118,9 @@ using TypeSadl = float;
 #define JVET_AC0089_COMBINE_INTRA_INTER                   1 // JVET-AC0089: EE1-1.5.3 Use combined inter/intra models. Luma model uses IPB input. Chroma model does not use IPB input.
 #define JVET_AC0177_MULTI_FRAME                           1 // JVET-AC0177: EE1-1.7: Deep In-Loop Filter with Additional Input Information
 #define JVET_AC0177_FLIP_INPUT                            1 // JVET-AC0177: flip input and output of NN filter model
+
+#define JVET_AD0107_SIMPLIFICATION                        1 // JVET-AD0107: EE1-related: Simplified parameter selection for filter set #1
+
 #endif
 
 #define JVET_AB0068_AC0328_NNLF_RDO                       1 // JVET-AB0068: EE1-1.6: RDO considering deep in-loop filtering (nnlf set 0), JVET-AC0328: EE1-1.2: encoder-only optimization for NN based in-loop filter with a single model (nnlf set 1)
