@@ -68,6 +68,9 @@ enum PictureType
 #if NNVC_USE_BS
   PIC_BS_MAP,
 #endif
+#if NN_FILTERING_SET_LC
+  PIC_DEC_LCNN_FILTERED,
+#endif
 #if NNVC_USE_PRED
   PIC_PREDICTION_CUSTOM,
 #endif
@@ -266,6 +269,9 @@ private:
 #if JVET_AC0055_NN_POST_FILTERING
   PelStorage m_nnPostFiltered;
 #endif
+#if NN_FILTERING_SET_LC
+  PelStorage m_lcnn_filtered;
+#endif
 
   TCoeff *m_coeffs [ MAX_NUM_COMPONENT ];
   Pel    *m_pcmbuf [ MAX_NUM_COMPONENT ];
@@ -356,6 +362,13 @@ public:
   const CPelBuf       getResiBuf(const ComponentID compID)  const { return m_resi.get(compID); }
          PelUnitBuf   getResiBuf()                                { return m_resi; }
   const CPelUnitBuf   getResiBuf()                          const { return m_resi; }
+
+#if NN_FILTERING_SET_LC
+         PelBuf       getLCnnlfBuf(const CompArea &blk);
+  const CPelBuf       getLCnnlfBuf(const CompArea &blk) const;
+         PelUnitBuf   getLCnnlfBuf(const UnitArea &unit);
+  const CPelUnitBuf   getLCnnlfBuf(const UnitArea &unit) const;
+#endif
 
   // org-resi buffer
          PelBuf       getOrgResiBuf(const ComponentID &compID)       { return m_orgr.get(compID); }

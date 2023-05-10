@@ -120,6 +120,14 @@ typedef enum
   AFFINE_MODEL_NUM
 } EAffineModel;
 
+#if NN_FILTERING_SET_LC
+enum LCnnlfMode
+{
+  LCNNLF_OFF,
+  LCNNLF_ALL_ON,
+  LCNNLF_CTU_ONOFF
+};
+#endif
 static const int AFFINE_ME_LIST_SIZE =                             4;
 static const int AFFINE_ME_LIST_SIZE_LD =                          3;
 static const double AFFINE_ME_LIST_MVP_TH =                        1.0;

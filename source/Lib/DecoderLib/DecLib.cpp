@@ -733,7 +733,30 @@ void DecLib::executeLoopFilters()
     m_pcNNFilterSet1.cnnFilter(m_pcPic);
   }
 #endif
+#if NN_FILTERING_SET_LC
+  if (cs.sps->getNnlfSetLCEnabledFlag())
+  {
+    if( !m_lcModelPath.empty() )
+    {
+      m_lcNNLF.loadModel( m_lcModelPath );
+    }
+    const int iPicWidth = cs.pps->getPicWidthInLumaSamples();
+    const int iPicHeight = cs.pps->getPicHeightInLumaSamples();
+    const unsigned int maxCUSize = cs.pps->pcv->maxCUWidth;
+    const int frameWidthInCtus = (iPicWidth % maxCUSize) ? iPicWidth / maxCUSize + 1 : iPicWidth / maxCUSize;
+    const int frameHeightInCtus = (iPicHeight % maxCUSize) ? iPicHeight / maxCUSize + 1 : iPicHeight / maxCUSize;
+    const int numCtusInFrame = frameWidthInCtus * frameHeightInCtus;
+    m_lcNNLF.initNumCTUs(numCtusInFrame);
+#if NNVC_USE_REC_BEFORE_DBF
+    m_lcNNLF.filterPictureDecoder(cs, m_pcPic->getRecBeforeDbfBuf(), m_pcPic->getLCnnlfBuf(), m_pcPic->getRecoBuf(), m_pcPic->cs->picHeader->getLCNnModelIdx());
+#else
+    m_lcNNLF.filterPictureDecoder(cs, m_pcPic->getRecoBuf(), m_pcPic->getLCnnlfBuf(), m_pcPic->getRecoBuf(), m_pcPic->cs->picHeader->getLCNnModelIdx());
+#endif
   
+    m_lcNNLF.scaleResidue(m_pcPic->getRecoBuf(), m_pcPic->getLCnnlfBuf(), m_pcPic->cs->picHeader);
+    m_pcPic->getRecoBuf().copyFrom(m_pcPic->getLCnnlfBuf());
+  }
+#endif
   if( cs.sps->getSAOEnabledFlag() )
   {
     m_cSAO.SAOProcess( cs, cs.picture->getSAO() );

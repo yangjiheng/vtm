@@ -66,6 +66,11 @@
 #if JVET_AC0055_NN_POST_FILTERING
 #include "CommonLib/NNPostFilter.h"
 #endif
+
+#if NN_FILTERING_SET_LC
+#include "CommonLib/NNFilterSetLC.h"
+#endif
+
 class InputNALUnit;
 
 //! \ingroup DecoderLib
@@ -148,6 +153,10 @@ private:
 #endif
 #if JVET_AC0055_NN_POST_FILTERING
   NNPostFilter            m_nnPostFilter;
+#endif
+#if NN_FILTERING_SET_LC
+  NNFilterSetLC            m_lcNNLF;
+  // std::string             m_lcModelPath;                  ///< LC model path 
 #endif
   // decoder side RD cost computation
   RdCost                  m_cRdCost;                      ///< RD cost computation class

@@ -1,0 +1,5 @@
+numpy>=1.18.2
+tensorflow==2.8.0
+tensorly==0.7.0
+pandas>=1.0.3
+onnx

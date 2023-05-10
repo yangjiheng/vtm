@@ -737,6 +737,9 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 #if NN_FILTERING_SET_0
   ("ModelPath,-mp",                                   m_ModelPath,                         default_model_path, "model path\n")
 #endif
+#if NN_FILTERING_SET_LC
+  ( "LCModelPath",                                    m_lcModelPath,                       default_lc_model_path, "LC model path\n")
+#endif
   ("WarnUnknowParameter,w",                           warnUnknowParameter,                                  0, "warn for unknown configuration parameters instead of failing")
   ("isSDR",                                           sdr,                                              false, "compatibility")
 #if ENABLE_SIMD_OPT
@@ -1156,7 +1159,7 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   ("GolombRiceParameterAdaptation",                   m_persistentRiceAdaptationEnabledFlag,            false, "Enable the adaptation of the Golomb-Rice parameter over the course of each slice")
   ("AlignCABACBeforeBypass",                          m_cabacBypassAlignmentEnabledFlag,                false, "Align the CABAC engine to a defined fraction of a bit prior to coding bypass data. Must be 1 in high bit rate profile, 0 otherwise")
 #if NN_COMMON_SPS
-  ("NnlfOption",                                      m_nnlfOption,                                         0, "NN-based in-loop filter option (0:disable nnlf, 1: enable nnlf-0, 2: enable nnlf-1)")
+  ("NnlfOption",                                      m_nnlfOption,                                         0, "NN-based in-loop filter option (0:disable nnlf, 1: enable nnlf-0, 2: enable nnlf-1, 3: enable nnlf-LC)")
 #endif
   ("SAO",                                             m_bUseSAO,                                         true, "Enable Sample Adaptive Offset")
   ("TestSAODisableAtPictureLevel",                    m_bTestSAODisableAtPictureLevel,                  false, "Enables the testing of disabling SAO at the picture level after having analysed all blocks")
@@ -1525,6 +1528,11 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 #if NN_FILTERING_SET_0
   ("NnlfSet0",                                        m_nnlfSet0,                               true,             "NN-based loop filter set 0\n")
 #endif
+
+#if NN_FILTERING_SET_LC
+  ("NnlfSetLC",                                        m_nnlfSetLC,                               true,             "NN-based loop filter set 2\n")
+#endif
+
     ("TemporalFilter",                                m_gopBasedTemporalFilterEnabled,          false,            "Enable GOP based temporal filter. Disabled per default")
     ("TemporalFilterFutureReference",                 m_gopBasedTemporalFilterFutureReference,   true,            "Enable referencing of future frames in the GOP based temporal filter. This is typically disabled for Low Delay configurations.")
     ("TemporalFilterStrengthFrame*",                  m_gopBasedTemporalFilterStrengths, std::map<int, double>(), "Strength for every * frame in GOP based temporal filter, where * is an integer. E.g. --TemporalFilterStrengthFrame8 0.95 will enable GOP based temporal filter at every 8th frame with strength 0.95.")
@@ -2448,12 +2456,15 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   }
 
 #if NN_COMMON_SPS
-  CHECK(m_nnlfOption != 0 && m_nnlfOption != 1 && m_nnlfOption != 2, "Undefined NN-based in-loop filter option");
+  CHECK(m_nnlfOption != 0 && m_nnlfOption != 1 && m_nnlfOption != 2 && m_nnlfOption != 3, "Undefined NN-based in-loop filter option");
 #if NN_FILTERING_SET_0
   m_nnlfSet0 = true;
 #endif
 #if NN_FILTERING_SET_1
   m_nnlfSet1 = true;
+#endif
+#if NN_FILTERING_SET_LC
+  m_nnlfSetLC = true;
 #endif
   if (m_nnlfOption == 0)
   {
@@ -2463,6 +2474,9 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 #endif
 #if NN_FILTERING_SET_1
     m_nnlfSet1 = false;
+#endif
+#if NN_FILTERING_SET_LC
+    m_nnlfSetLC = false;
 #endif
   }
   else
@@ -2475,6 +2489,9 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 #if NN_FILTERING_SET_1
     m_nnlfSet1 = m_nnlfSet == 1 ? true : false;
     m_encDbOpt = m_nnlfSet1 ? true : m_encDbOpt;
+#endif
+#if NN_FILTERING_SET_LC
+    m_nnlfSetLC = m_nnlfSet == 2 ? true : false;
 #endif
   }
 #endif
@@ -4231,6 +4248,9 @@ void EncAppCfg::xPrintParameter()
 #endif
 #if NN_FILTERING_SET_1
   msg( VERBOSE, "NNLFSET1:%d ", (m_nnlfSet1)?(1):(0));
+#endif
+#if NN_FILTERING_SET_LC
+  msg( VERBOSE, "NnlfSetLC:%d ", m_nnlfSetLC?1:0);
 #endif
 #if JVET_AB0068_AC0328_NNLF_RDO
   msg( VERBOSE, "EncNnlfOpt:%d ", m_encNnlfOpt ? 1 : 0);

@@ -1601,6 +1601,10 @@ void EncLib::xInitSPS( SPS& sps )
   }
 #endif
 
+#if NN_FILTERING_SET_LC
+  sps.setNnlfSetLCEnabledFlag(m_nnlfSetLC);
+#endif
+
   if (sps.getVuiParametersPresentFlag())
   {
     VUI* pcVUI = sps.getVuiParameters();

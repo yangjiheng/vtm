@@ -758,6 +758,10 @@ protected:
   bool        m_nnlfSet0;                                     ///< CNN Loop Filter
 #endif
 
+#if NN_FILTERING_SET_LC
+  bool        m_nnlfSetLC;                                     ///< LC CNN Loop Filter
+#endif
+
   bool        m_alf;                                          ///< Adaptive Loop Filter
 #if JVET_T0064
   double      m_alfStrength;

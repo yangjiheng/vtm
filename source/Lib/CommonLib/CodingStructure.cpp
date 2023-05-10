@@ -1119,6 +1119,16 @@ void CodingStructure::rebindPicBufs()
     m_nnPostFiltered.destroy();
   }
 #endif
+#if NN_FILTERING_SET_LC
+  if (!picture->M_BUFS(0, PIC_DEC_LCNN_FILTERED).bufs.empty())
+  {
+    m_lcnn_filtered.createFromBuf(picture->M_BUFS(0, PIC_DEC_LCNN_FILTERED));
+  }
+  else
+  {
+    m_lcnn_filtered.destroy();
+  }
+#endif
   if( pcv->isEncoder )
   {
     if (!picture->M_BUFS(0, PIC_RESIDUAL).bufs.empty())
@@ -1618,6 +1628,12 @@ const CPelBuf     CodingStructure::getResiBuf(const CompArea &blk)     const { r
        PelUnitBuf CodingStructure::getResiBuf(const UnitArea &unit)          { return getBuf(unit, PIC_RESIDUAL); }
 const CPelUnitBuf CodingStructure::getResiBuf(const UnitArea &unit)    const { return getBuf(unit, PIC_RESIDUAL); }
 
+#if NN_FILTERING_SET_LC
+       PelBuf     CodingStructure::getLCnnlfBuf(const CompArea &blk)           { return getBuf(blk,  PIC_DEC_LCNN_FILTERED); }
+const CPelBuf     CodingStructure::getLCnnlfBuf(const CompArea &blk)     const { return getBuf(blk,  PIC_DEC_LCNN_FILTERED); }
+       PelUnitBuf CodingStructure::getLCnnlfBuf(const UnitArea &unit)          { return getBuf(unit, PIC_DEC_LCNN_FILTERED); }
+const CPelUnitBuf CodingStructure::getLCnnlfBuf(const UnitArea &unit)    const { return getBuf(unit, PIC_DEC_LCNN_FILTERED); }
+#endif
        PelBuf     CodingStructure::getRecoBuf(const CompArea &blk)           { return getBuf(blk,  PIC_RECONSTRUCTION); }
 const CPelBuf     CodingStructure::getRecoBuf(const CompArea &blk)     const { return getBuf(blk,  PIC_RECONSTRUCTION); }
        PelUnitBuf CodingStructure::getRecoBuf(const UnitArea &unit)          { return getBuf(unit, PIC_RECONSTRUCTION); }
@@ -1659,8 +1675,12 @@ PelBuf CodingStructure::getBuf( const CompArea &blk, const PictureType &type )
 
   const ComponentID compID = blk.compID;
 
-#if JVET_AC0055_NN_POST_FILTERING
+#if JVET_AC0055_NN_POST_FILTERING && NN_FILTERING_SET_LC
+  PelStorage* buf = type == PIC_PREDICTION ? &m_pred : ( type == PIC_RESIDUAL ? &m_resi : ( type == PIC_RECONSTRUCTION ? &m_reco : ( type == PIC_ORG_RESI ? &m_orgr : (type == PIC_NN_POST_FILTERED ? &m_nnPostFiltered : (type == PIC_DEC_LCNN_FILTERED ? &m_lcnn_filtered : nullptr ) ) ) ) );
+#elif JVET_AC0055_NN_POST_FILTERING
   PelStorage* buf = type == PIC_PREDICTION ? &m_pred : ( type == PIC_RESIDUAL ? &m_resi : ( type == PIC_RECONSTRUCTION ? &m_reco : ( type == PIC_ORG_RESI ? &m_orgr : (type == PIC_NN_POST_FILTERED ? &m_nnPostFiltered : nullptr ) ) ) );
+#elif NN_FILTERING_SET_LC
+  PelStorage* buf = type == PIC_PREDICTION ? &m_pred : ( type == PIC_RESIDUAL ? &m_resi : ( type == PIC_RECONSTRUCTION ? &m_reco : ( type == PIC_ORG_RESI ? &m_orgr : (type == PIC_DEC_LCNN_FILTERED ? &m_lcnn_filtered : nullptr ) ) ) );
 #else
   PelStorage* buf = type == PIC_PREDICTION ? &m_pred : ( type == PIC_RESIDUAL ? &m_resi : ( type == PIC_RECONSTRUCTION ? &m_reco : ( type == PIC_ORG_RESI ? &m_orgr : nullptr ) ) );
 #endif
@@ -1702,9 +1722,12 @@ const CPelBuf CodingStructure::getBuf( const CompArea &blk, const PictureType &t
   }
 
   const ComponentID compID = blk.compID;
-
-#if JVET_AC0055_NN_POST_FILTERING
+#if JVET_AC0055_NN_POST_FILTERING && NN_FILTERING_SET_LC
+  const PelStorage* buf = type == PIC_PREDICTION ? &m_pred : ( type == PIC_RESIDUAL ? &m_resi : ( type == PIC_RECONSTRUCTION ? &m_reco : ( type == PIC_ORG_RESI ? &m_orgr : ( type == PIC_NN_POST_FILTERED ? &m_nnPostFiltered : ( type == PIC_DEC_LCNN_FILTERED ? &m_lcnn_filtered : nullptr ) ) ) ) );
+#elif JVET_AC0055_NN_POST_FILTERING
   const PelStorage* buf = type == PIC_PREDICTION ? &m_pred : ( type == PIC_RESIDUAL ? &m_resi : ( type == PIC_RECONSTRUCTION ? &m_reco : ( type == PIC_ORG_RESI ? &m_orgr : ( type == PIC_NN_POST_FILTERED ? &m_nnPostFiltered : nullptr ) ) ) );
+#elif NN_FILTERING_SET_LC
+  const PelStorage* buf = type == PIC_PREDICTION ? &m_pred : ( type == PIC_RESIDUAL ? &m_resi : ( type == PIC_RECONSTRUCTION ? &m_reco : ( type == PIC_ORG_RESI ? &m_orgr : ( type == PIC_DEC_LCNN_FILTERED ? &m_lcnn_filtered : nullptr ) ) ) );
 #else
   const PelStorage* buf = type == PIC_PREDICTION ? &m_pred : ( type == PIC_RESIDUAL ? &m_resi : ( type == PIC_RECONSTRUCTION ? &m_reco : ( type == PIC_ORG_RESI ? &m_orgr : nullptr ) ) );
 #endif

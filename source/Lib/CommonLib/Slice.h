@@ -1485,6 +1485,10 @@ private:
   bool              m_nnlfSet0EnabledFlag;
 #endif
 
+#if NN_FILTERING_SET_LC
+  bool              m_nnlfSetLCEnabledFlag;
+#endif
+
   bool              m_alfEnabledFlag;
   bool              m_ccalfEnabledFlag;
 #if NN_FILTERING_SET_1
@@ -1777,6 +1781,10 @@ public:
   bool                    getNnlfSet1MultiframeEnabledFlag() const                                        { return m_nnlfSet1MultiframeEnabledFlag; }
   void                    setNnlfSet1MultiframeEnabledFlag( bool b )                                      { m_nnlfSet1MultiframeEnabledFlag = b; }
 #endif
+#endif
+#if NN_FILTERING_SET_LC
+  bool                    getNnlfSetLCEnabledFlag() const                                                  { return m_nnlfSetLCEnabledFlag; }
+  void                    setNnlfSetLCEnabledFlag( bool b )                                                { m_nnlfSetLCEnabledFlag = b; }
 #endif
   void                    setJointCbCrEnabledFlag(bool bVal)                                              { m_JointCbCrEnabledFlag = bVal; }
   bool                    getJointCbCrEnabledFlag() const                                                 { return m_JointCbCrEnabledFlag; }
@@ -2431,6 +2439,12 @@ private:
   bool m_ccalfEnabledFlag[MAX_NUM_COMPONENT];
   int  m_ccalfCbApsId;
   int  m_ccalfCrApsId;
+
+#if NN_FILTERING_SET_LC
+  int lc_nn_scale[MAX_NUM_COMPONENT];
+  int lc_modelIdx;
+#endif
+
   bool                        m_deblockingFilterOverrideFlag;                           //!< deblocking filter override controls enabled
   bool                        m_deblockingFilterDisable;                                //!< deblocking filter disabled flag
   int                         m_deblockingFilterBetaOffsetDiv2;                         //!< beta offset for deblocking filter
@@ -2549,6 +2563,14 @@ public:
   int                         getAlfApsIdChroma() const                                 { return m_alfChromaApsId;                                                                     }
   void setCcAlfEnabledFlag(ComponentID compId, bool b) { m_ccalfEnabledFlag[compId] = b; }
   bool getCcAlfEnabledFlag(ComponentID compId) const { return m_ccalfEnabledFlag[compId]; }
+
+#if NN_FILTERING_SET_LC
+  void setLCNnScale(int sc, ComponentID id) { lc_nn_scale[id] = sc; }
+  int  getLCNnScale(ComponentID id) const { return lc_nn_scale[id]; }
+
+  void setLCNnModelIdx(int idx) { lc_modelIdx = idx; }
+  int  getLCNnModelIdx() const { return lc_modelIdx; }
+#endif
 
   void setCcAlfCbApsId(int i) { m_ccalfCbApsId = i; }
   int  getCcAlfCbApsId() const { return m_ccalfCbApsId; }
@@ -2702,6 +2724,10 @@ private:
 
   bool                       m_biDirPred;
   int                        m_symRefIdx[2];
+
+#if NN_FILTERING_SET_LC
+  uint8_t   m_LCnnlfSliceModeIdc[3];  
+#endif
 
   //  Data
   int                        m_iSliceQpDelta;
@@ -2858,6 +2884,12 @@ public:
   int                         getDeblockingFilterCrTcOffsetDiv2() const              { return m_deblockingFilterCrTcOffsetDiv2;                      }
   bool                        getPendingRasInit() const                              { return m_pendingRasInit;                                      }
   void                        setPendingRasInit( bool val )                          { m_pendingRasInit = val;                                       }
+
+#if NN_FILTERING_SET_LC
+  void                        setLCnnlfSliceModeIdc( uint8_t s, int compIdx )         { m_LCnnlfSliceModeIdc[compIdx] = s;                             }
+  uint8_t                     getLCnnlfSliceModeIdc( int compIdx )                    { return m_LCnnlfSliceModeIdc[compIdx];                          }
+  uint8_t*                    getLCnnlfSliceModeIdc()                                 { return m_LCnnlfSliceModeIdc;                                   }
+#endif
 
   void                        setLmcsEnabledFlag(bool b)                              { m_lmcsEnabledFlag = b;                                       }
   bool                        getLmcsEnabledFlag()                                    { return m_lmcsEnabledFlag;                                    }

@@ -49,6 +49,14 @@
 std::string default_model_path = "./models/";
 #endif
 
+#if NN_FILTERING_SET_LC 
+std::string m_lcModelPath;
+#if !NN_FIXED_POINT_IMPLEMENTATION
+std::string default_lc_model_path = "models/NnlfSetLC/LC_float_model0.sadl,models/NnlfSetLC/LC_float_model1.sadl,models/NnlfSetLC/LC_float_model2.sadl,models/NnlfSetLC/LC_float_model3.sadl";
+#else
+std::string default_lc_model_path = "models/NnlfSetLC/LC_int16_model0.sadl,models/NnlfSetLC/LC_int16_model1.sadl,models/NnlfSetLC/LC_int16_model2.sadl,models/NnlfSetLC/LC_int16_model3.sadl";
+#endif
+#endif
 // ====================================================================================================================
 // Initialize / destroy functions
 // ====================================================================================================================

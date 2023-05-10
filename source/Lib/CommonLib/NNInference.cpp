@@ -52,7 +52,6 @@ void NNInference::infer(sadl::Model<int16_t> &model, std::vector<sadl::Tensor<in
         exit(-1);
     }
 }
-
 #else
 template<>
 void NNInference::infer(sadl::Model<float> &model, std::vector<sadl::Tensor<float>> &inputs)

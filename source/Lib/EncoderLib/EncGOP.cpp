@@ -2811,6 +2811,11 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
     pcPic->resizeNnlfSet1ParamIdx( pcPic->cs->pcv->sizeInNnlfSet1InferSize );
 #endif
     
+#if NN_FILTERING_SET_LC
+    pcPic->resizeLCnnlfCtuEnableFlag( numberOfCtusInFrame );
+    m_pcLCnnlf.create(m_pcEncLib->getCABACEncoder(), m_pcEncLib->getCtxCache(), pcSlice, m_pcCfg->getBitDepth());
+#endif
+
     bool decPic = false;
     bool encPic = false;
     // test if we can skip the picture entirely or decode instead of encoding
@@ -3162,6 +3167,103 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
 #endif
         m_pcNNFilterSet1.initCABACEstimator( m_pcEncLib->getCABACEncoder(), m_pcEncLib->getCtxCache(), pcSlice );
         m_pcNNFilterSet1.cnnFilterEncoder(pcPic, pcSlice->getLambdas());
+      }
+#endif
+
+#if NN_FILTERING_SET_LC
+      if ( cs.sps->getNnlfSetLCEnabledFlag() )
+      {
+        if( !m_lcModelPath.empty() )
+        {
+          m_pcLCnnlf.loadModel( m_lcModelPath );
+        }
+
+        double best_pic_cost = MAX_DOUBLE;
+        double curr_pic_cost = MAX_DOUBLE;
+
+        int    best_idx = -1;
+
+        int nn_bestScale[MAX_NUM_COMPONENT]{MAX_INT};
+        uint8_t   cnnFilterSliceModeIdc[3];  
+        std::vector<uint8_t> cnnFilterCtuEnableFlag[MAX_NUM_COMPONENT];
+        if(m_pcLCnnlf.m_cCnnTmpBufModelSelect.bufs.empty())
+        {
+          CPelUnitBuf recoBuf = pcPic->getRecoBuf();
+          ChromaFormat chromaFormat = recoBuf.chromaFormat;
+          Size sz = recoBuf.Y();
+          Area area = Area( Position(0,0), sz);
+          m_pcLCnnlf.m_cCnnTmpBufModelSelect.create(chromaFormat, area, 0, 0, MEMORY_ALIGN_DEF_SIZE);
+        }
+        int start_idx = 0;
+        int one_after_end_idx = (int) m_pcLCnnlf.m_ModelPaths.size();
+
+  #if REDUCE_MODEL_RD_I
+        if(cs.slice->getSliceType() == I_SLICE)
+          one_after_end_idx /= 2;
+  #endif
+
+        for( int modelIdx = start_idx; modelIdx < one_after_end_idx; modelIdx += 1)
+        {
+          const int iPicWidth = cs.pps->getPicWidthInLumaSamples();
+          const int iPicHeight = cs.pps->getPicHeightInLumaSamples();
+          const unsigned int maxCUSize = cs.pps->pcv->maxCUWidth;
+          const int frameWidthInCtus = (iPicWidth % maxCUSize) ? iPicWidth / maxCUSize + 1 : iPicWidth / maxCUSize;
+          const int frameHeightInCtus = (iPicHeight % maxCUSize) ? iPicHeight / maxCUSize + 1 : iPicHeight / maxCUSize;
+          const int numCtusInFrame = frameWidthInCtus * frameHeightInCtus;
+          m_pcLCnnlf.initNumCTUs(numCtusInFrame);
+
+          PelUnitBuf origBuf = (pcSlice->getSPS()->getUseLmcs() || m_pcCfg->getGopBasedTemporalFilterEnabled())
+                                ? pcPic->getTrueOrigBuf()
+                                : pcPic->getOrigBuf();
+#if NNVC_USE_REC_BEFORE_DBF 
+          m_pcLCnnlf.filterPicture(pcPic->getRecBeforeDbfBuf(), pcPic->getBsMapBuf(), pcPic->getLCnnlfBuf(), modelIdx, cs.slice->getSliceQp());
+#else
+          m_pcLCnnlf.filterPicture(pcPic->getRecoBuf(), pcPic->getBsMapBuf(), pcPic->getLCnnlfBuf(), modelIdx, cs.slice->getSliceQp());
+#endif
+          m_pcLCnnlf.m_ctuEnableFlag[COMPONENT_Y] = cs.picture->getLCnnlfCtuEnableFlag(COMPONENT_Y);
+          m_pcLCnnlf.m_ctuEnableFlag[COMPONENT_Cb] = cs.picture->getLCnnlfCtuEnableFlag(COMPONENT_Cb);
+          m_pcLCnnlf.m_ctuEnableFlag[COMPONENT_Cr] = cs.picture->getLCnnlfCtuEnableFlag(COMPONENT_Cr);
+
+          for (int idx = 0; idx < numCtusInFrame; idx++)
+          {
+            m_pcLCnnlf.m_ctuEnableFlag[COMPONENT_Y][idx] = 1;
+            m_pcLCnnlf.m_ctuEnableFlag[COMPONENT_Cb][idx] = 1;
+            m_pcLCnnlf.m_ctuEnableFlag[COMPONENT_Cr][idx] = 1;
+          }
+          // pcPic->getLCnnlfBuf().copyFrom(pcPic->getNnFilteredBackupBuf());
+          m_pcLCnnlf.deriveScale(origBuf, pcPic->getRecoBuf(), pcPic->getLCnnlfBuf(), picHeader);
+          m_pcLCnnlf.scaleResidue(pcPic->getRecoBuf(), pcPic->getLCnnlfBuf(), picHeader);
+          uint8_t cnnSliceModeIdc[3] = { LCNNLF_OFF, LCNNLF_OFF, LCNNLF_OFF };
+          curr_pic_cost = m_pcLCnnlf.filterPictureRD(cs, pcPic->getRecoBuf(), pcPic->getLCnnlfBuf(), origBuf,  pcSlice->getLambdas(), cnnSliceModeIdc);
+          for( int s = 0; s < uiNumSliceSegments; s++ )
+          {
+            pcPic->slices[s]->setLCnnlfSliceModeIdc( cnnSliceModeIdc[0], COMPONENT_Y );
+            pcPic->slices[s]->setLCnnlfSliceModeIdc( cnnSliceModeIdc[1], COMPONENT_Cb );
+            pcPic->slices[s]->setLCnnlfSliceModeIdc( cnnSliceModeIdc[2], COMPONENT_Cr );
+          }
+
+          if(curr_pic_cost < best_pic_cost)
+          {
+            best_idx = modelIdx;
+            best_pic_cost = curr_pic_cost;
+            m_pcLCnnlf.m_cCnnTmpBufModelSelect.copyFrom(pcPic->getLCnnlfBuf());
+            for( auto i = 0; i < MAX_NUM_COMPONENT; ++i)
+            {
+              nn_bestScale[i] = pcSlice->getPicHeader()->getLCNnScale((ComponentID)i);
+            }
+            memcpy(cnnFilterSliceModeIdc, pcSlice->getLCnnlfSliceModeIdc(), sizeof(cnnFilterSliceModeIdc));
+            cs.picture->backupLCnnlfCtuEnableFlag(cnnFilterCtuEnableFlag);
+          }
+        } // for( modelIdx )
+        picHeader->setLCNnModelIdx(best_idx);
+        pcPic->getLCnnlfBuf().copyFrom(m_pcLCnnlf.m_cCnnTmpBufModelSelect);
+        for( auto i = 0; i < MAX_NUM_COMPONENT; ++i)
+        {
+          pcPic->cs->picHeader->setLCNnScale(nn_bestScale[i], (ComponentID)i);
+        }
+        memcpy(pcSlice->getLCnnlfSliceModeIdc(), cnnFilterSliceModeIdc, sizeof(cnnFilterSliceModeIdc));
+        cs.picture->restoreLCnnLFCtuEnableFlag(cnnFilterCtuEnableFlag);
+        pcPic->getRecoBuf().copyFrom(pcPic->getLCnnlfBuf());
       }
 #endif
 

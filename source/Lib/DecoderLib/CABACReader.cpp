@@ -150,6 +150,42 @@ void CABACReader::coding_tree_unit( CodingStructure& cs, const UnitArea& area, i
   }
 #endif
 
+#if NN_FILTERING_SET_LC
+  if( cs.sps->getNnlfSetLCEnabledFlag() && ctuRsAddr == 0)
+  {
+    uint32_t numCTUs = cs.pcv->sizeInCtus;
+    int frame_width_in_ctus = cs.pcv->widthInCtus;
+    for( int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++ )
+    {
+      uint8_t* ctbLCnnlfFlag = cs.slice->getPic()->getLCnnlfCtuEnableFlag( compIdx );
+      const uint8_t *sliceModeIdc = cs.slice->getLCnnlfSliceModeIdc();
+      for( int ctuIdx = 0; ctuIdx < numCTUs; ctuIdx++ )
+      {
+        if (sliceModeIdc[compIdx] == LCNNLF_OFF)
+        {
+          ctbLCnnlfFlag[ctuIdx] = LCNNLF_OFF;
+        }
+        else if(sliceModeIdc[compIdx] == LCNNLF_ALL_ON)
+        {
+          ctbLCnnlfFlag[ctuIdx] = LCNNLF_ALL_ON;
+        }
+        else
+        {
+          CHECK(sliceModeIdc[compIdx] != LCNNLF_CTU_ONOFF, "slice mode idc should be LCNNLF_CTU_ONOFF");
+          /* code */
+          int ctxInc = 0;
+          const int       leftCTUAddr = (ctuIdx%frame_width_in_ctus > 0) ? ctuIdx - 1 : -1;
+          const int       aboveCTUAddr = (ctuIdx >= frame_width_in_ctus) ? ctuIdx - frame_width_in_ctus : -1;
+          if( leftCTUAddr >= 0 ) ctxInc += ((ctbLCnnlfFlag[leftCTUAddr] != LCNNLF_OFF) ? 1 : 0);
+          if( aboveCTUAddr >= 0 ) ctxInc += ((ctbLCnnlfFlag[aboveCTUAddr] != LCNNLF_OFF) ? 1 : 0);
+          RExt__DECODER_DEBUG_BIT_STATISTICS_CREATE_SET(STATS__CABAC_BITS__LCNNLF);
+          ctbLCnnlfFlag[ctuIdx] = m_BinDecoder.decodeBin( Ctx::ctbLCnnlfFlag( compIdx * MAX_NUM_COMPONENT + ctxInc) );
+        }
+      }
+    }
+  }
+#endif
+
   sao( cs, ctuRsAddr );
 #if NN_FILTERING_SET_1
   if ( cs.sps->getNnlfSet1EnabledFlag() && ctuRsAddr == 0)
