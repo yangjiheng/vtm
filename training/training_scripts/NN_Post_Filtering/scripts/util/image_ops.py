@@ -62,7 +62,7 @@ def normalise_image(image: tf.Tensor, bit_depth: int) -> tf.Tensor:
     :param bit_depth: Bit-depth of the image
     :return: Normalised image, 4D tensor BHWC
     """
-    image = tf.cast(image, tf.float32) / (2**bit_depth - 1)
+    image = tf.cast(image, tf.float32) / (2 ** bit_depth - 1)
     return image
 
 

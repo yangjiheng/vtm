@@ -34,23 +34,21 @@
 
 import os
 
-yuv_dir = './bvi_dvc_YUV'
-yuv_dir_frame = './bvi_dvc_YUV_frame'
+yuv_dir = "./bvi_dvc_YUV"
+yuv_dir_frame = "./bvi_dvc_YUV_frame"
 if not os.path.exists(yuv_dir_frame):
     os.makedirs(yuv_dir_frame)
 
 for yuv_file in sorted(os.listdir(yuv_dir)):
-    if yuv_file[0] != 'A':
+    if yuv_file[0] != "A":
         continue
 
     yuv_path = os.path.join(yuv_dir, yuv_file)
     tar = os.path.join(yuv_dir_frame, yuv_file[:-4])
     if not os.path.exists(tar):
         os.makedirs(tar)
-    
-    size = yuv_file.split('_')[1]
 
-    cmd = f'ffmpeg -s {size} -pix_fmt yuv420p10le -i {yuv_path} -c copy -f segment -segment_time 0.001 {tar}/frame_%03d.yuv'
+    size = yuv_file.split("_")[1]
+
+    cmd = f"ffmpeg -s {size} -pix_fmt yuv420p10le -i {yuv_path} -c copy -f segment -segment_time 0.001 {tar}/frame_%03d.yuv"
     os.system(cmd)
-    
-    

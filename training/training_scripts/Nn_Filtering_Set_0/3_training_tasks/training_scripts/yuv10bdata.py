@@ -35,62 +35,65 @@ import os
 from torch.utils.data import Dataset
 import numpy as np
 import Utils
-import json    
-    
+import json
+
+
 class YUV10bData(Dataset):
     def __init__(self, args, train=True):
         super(YUV10bData, self).__init__()
         self.train = train
-        
-        leaf_path = 'train' if self.train else 'test'
-        json_luma   = os.path.join(args.root_path, leaf_path, 'luma.bin.json')
-        json_chroma = os.path.join(args.root_path, leaf_path, 'chroma.bin.json')
-        
+
+        leaf_path = "train" if self.train else "test"
+        json_luma = os.path.join(args.root_path, leaf_path, "luma.bin.json")
+        json_chroma = os.path.join(args.root_path, leaf_path, "chroma.bin.json")
+
         self.luma_json_content, self.luma_number = self.readJson(json_luma)
-        self.chroma_json_content, self.chroma_number = self.readJson(json_chroma)                 
-        
-        assert(self.luma_number == self.chroma_number)
-        
+        self.chroma_json_content, self.chroma_number = self.readJson(json_chroma)
+
+        assert self.luma_number == self.chroma_number
+
         self.patch_number = self.luma_number
-        print('patch number of training:' if self.train else '    patch number of test:', self.patch_number)
-       
+        print(
+            "patch number of training:" if self.train else "    patch number of test:",
+            self.patch_number,
+        )
+
     def readJson(self, jsonfile):
         with open(jsonfile, "r") as file:
             content = file.read()
             dcontent = json.loads(content)
-            c=dcontent['nb_patches']
+            c = dcontent["nb_patches"]
             return dcontent, c
-        
+
     def __getitem__(self, idx):
         patch_in, patch_org = self.load_file_get_patch(idx)
         pair_t = Utils.np2Tensor(patch_in, patch_org)
-        
+
         return pair_t[0], pair_t[1]
 
     def readPatch(self, dcontent, idx):
-        file=open(dcontent['data'],"r")
-        s=dcontent['patch_size']
-        b=dcontent['border_size']
-        d=len(dcontent['components'])
-        sb=s+2*b
-        unit_length=sb*sb*d
-        t=np.fromfile(file,dtype='float32',count=unit_length,offset=idx*unit_length*4).reshape((sb,sb,d))
+        file = open(dcontent["data"], "r")
+        s = dcontent["patch_size"]
+        b = dcontent["border_size"]
+        d = len(dcontent["components"])
+        sb = s + 2 * b
+        unit_length = sb * sb * d
+        t = np.fromfile(
+            file, dtype="float32", count=unit_length, offset=idx * unit_length * 4
+        ).reshape((sb, sb, d))
         file.close()
         return t
-        
+
     def __len__(self):
         return self.patch_number
 
     def load_file_get_patch(self, idx):
-        assert(idx<self.patch_number)
+        assert idx < self.patch_number
         data_luma = self.readPatch(self.luma_json_content, idx)
         data_chroma = self.readPatch(self.chroma_json_content, idx)
         patch_in, patch_org = Utils.get_patch(data_luma, data_chroma)
-        
+
         if self.train:
-            patch_in, patch_org  = Utils.augment(patch_in, patch_org)
+            patch_in, patch_org = Utils.augment(patch_in, patch_org)
 
         return patch_in, patch_org
-
-
-

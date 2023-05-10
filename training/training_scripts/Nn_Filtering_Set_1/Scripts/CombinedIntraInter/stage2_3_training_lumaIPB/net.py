@@ -35,70 +35,93 @@
 import torch
 import torch.nn as nn
 
+
 class conv3x3_f(nn.Module):
-    def __init__(self, in_channels, out_channels, kernel_size = 3,stride = 1):
+    def __init__(self, in_channels, out_channels, kernel_size=3, stride=1):
         super().__init__()
-        self.conv = nn.Conv2d(in_channels, out_channels, kernel_size, stride, padding=1 )
+        self.conv = nn.Conv2d(in_channels, out_channels, kernel_size, stride, padding=1)
         self.relu = nn.PReLU()
-    def forward(self,rec):
+
+    def forward(self, rec):
         y = self.relu(self.conv(rec))
         return y
 
+
 class conv1x1_f(nn.Module):
-    def __init__(self, in_channels, out_channels, kernel_size = 1):
+    def __init__(self, in_channels, out_channels, kernel_size=1):
         super().__init__()
         self.conv = nn.Conv2d(in_channels, out_channels, kernel_size, padding=0)
         self.relu = nn.PReLU()
-    def forward(self,input):
+
+    def forward(self, input):
         y = self.relu(self.conv(input))
         return y
-    
-class ResidualBlock2(nn.Module):    
-    def __init__(self, in_channels, out_channels, no_features, kernel_size = 3):
+
+
+class ResidualBlock2(nn.Module):
+    def __init__(self, in_channels, out_channels, no_features, kernel_size=3):
         super().__init__()
         self.conv1 = nn.Conv2d(in_channels, no_features, kernel_size, padding=1)
         self.relu = nn.PReLU()
         self.conv2 = nn.Conv2d(no_features, out_channels, kernel_size, padding=1)
-    def forward(self,x):
+
+    def forward(self, x):
         res = self.conv2(self.relu(self.conv1(x)))
         return res
 
+
 class SpatialGate(nn.Module):
-    def __init__(self, in_channels, out_channels, no_features, stride = 1, kernel_size = 3):
+    def __init__(self, in_channels, out_channels, no_features, stride=1, kernel_size=3):
         super().__init__()
         self.conv1 = nn.Conv2d(in_channels, no_features, kernel_size, stride, padding=1)
         self.relu = nn.PReLU()
-        self.conv2 = nn.Conv2d(no_features, out_channels, kernel_size, stride=1, padding=1)
-    def forward(self,x):
+        self.conv2 = nn.Conv2d(
+            no_features, out_channels, kernel_size, stride=1, padding=1
+        )
+
+    def forward(self, x):
         y = self.conv2(self.relu(self.conv1(x)))
-        return y  
+        return y
+
 
 class ConditionalNet1(nn.Module):
-    def __init__(self, in_channels=1, out_channels=4, no_features=96, kernel_size = 3):
+    def __init__(self, in_channels=1, out_channels=4, no_features=96, kernel_size=3):
         super().__init__()
-        self.convRec = conv3x3_f(1,no_features,kernel_size,stride=1)
-        self.convPred = conv3x3_f(1,no_features,kernel_size,stride=1)
-        self.convBs = conv3x3_f(1,no_features,kernel_size,stride=1)
-        self.convIpb = conv3x3_f(1,no_features,kernel_size,stride=1)
-        self.convQp = conv3x3_f(1,no_features,kernel_size,stride=1)
-        self.fuse = conv1x1_f(5*no_features, no_features)
-        self.transitionH = conv3x3_f(no_features, no_features,stride=2)
-        self.backbone = nn.ModuleList([ResidualBlock2(no_features,no_features,no_features) for i in range(8)])
-        self.last_layer = nn.Sequential(nn.Conv2d(no_features,no_features,kernel_size,padding=1),
-                                        nn.PReLU(),
-                                        nn.Conv2d(no_features,out_channels,kernel_size,padding=1),
-                                        nn.PixelShuffle(2),
-                                       )
-    def forward(self,rec,input,input0,input_ipb,qp):
+        self.convRec = conv3x3_f(1, no_features, kernel_size, stride=1)
+        self.convPred = conv3x3_f(1, no_features, kernel_size, stride=1)
+        self.convBs = conv3x3_f(1, no_features, kernel_size, stride=1)
+        self.convIpb = conv3x3_f(1, no_features, kernel_size, stride=1)
+        self.convQp = conv3x3_f(1, no_features, kernel_size, stride=1)
+        self.fuse = conv1x1_f(5 * no_features, no_features)
+        self.transitionH = conv3x3_f(no_features, no_features, stride=2)
+        self.backbone = nn.ModuleList(
+            [ResidualBlock2(no_features, no_features, no_features) for i in range(8)]
+        )
+        self.last_layer = nn.Sequential(
+            nn.Conv2d(no_features, no_features, kernel_size, padding=1),
+            nn.PReLU(),
+            nn.Conv2d(no_features, out_channels, kernel_size, padding=1),
+            nn.PixelShuffle(2),
+        )
+
+    def forward(self, rec, input, input0, input_ipb, qp):
         input1 = qp
-        input2 = torch.cat([self.convRec(rec), self.convPred(input),  
-                            self.convBs(input0), self.convIpb(input_ipb), self.convQp(input1)], 1)
-        
-        inputbackbone = self.transitionH(self.fuse(input2 ) )         
-        inputspatial = torch.cat([rec, input, input0, input_ipb, input1], 1) 
+        input2 = torch.cat(
+            [
+                self.convRec(rec),
+                self.convPred(input),
+                self.convBs(input0),
+                self.convIpb(input_ipb),
+                self.convQp(input1),
+            ],
+            1,
+        )
+
+        inputbackbone = self.transitionH(self.fuse(input2))
+        # inputspatial = torch.cat([rec, input, input0, input_ipb, input1], 1)
         for backbone in self.backbone:
-            outputbackbone = backbone(inputbackbone)          
-            inputbackbone = inputbackbone + outputbackbone           
-         
+            outputbackbone = backbone(inputbackbone)
+            inputbackbone = inputbackbone + outputbackbone
+
         x = self.last_layer(inputbackbone) + rec
-        return x 
+        return x

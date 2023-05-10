@@ -33,17 +33,16 @@
 """
 
 from nn_model import Net
-import argparse
-import numpy as np
 import torch
-from argparse import ArgumentParser
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     model = Net()
-    model_name = 'model_0315.pth'
-    model.load_state_dict(torch.load(model_name, map_location=lambda storage, loc: storage)["network"])
+    model_name = "model_0315.pth"
+    model.load_state_dict(
+        torch.load(model_name, map_location=lambda storage, loc: storage)["network"]
+    )
     model.eval()
-    
+
     example1 = torch.ones(1, 3, 144, 144)
     example2 = torch.ones(1, 1, 144, 144)
     example3 = torch.ones(1, 1, 72, 72)
@@ -52,14 +51,14 @@ if __name__ == '__main__':
     example6 = torch.ones(1, 3, 72, 72)
 
     # Luma-I
-    #traced_script_module = torch.jit.trace(model, [example3, example3, example2, example3])
+    # traced_script_module = torch.jit.trace(model, [example3, example3, example2, example3])
 
     # Luma-B
-    #traced_script_module = torch.jit.trace(model, [example3, example3, example2, example3, example3])
+    # traced_script_module = torch.jit.trace(model, [example3, example3, example2, example3, example3])
 
     # Chroma-IB
-    traced_script_module = torch.jit.trace(model, [example2, example4, example5, example3, example3, example3])
-    
+    traced_script_module = torch.jit.trace(
+        model, [example2, example4, example5, example3, example3, example3]
+    )
+
     traced_script_module.save("Chroma-IB.pt")
-
-

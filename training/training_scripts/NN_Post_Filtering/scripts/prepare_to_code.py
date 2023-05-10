@@ -39,18 +39,8 @@ from util.preprocessing import convert_mp4_to_yuv, convert_png_to_yuv
 
 
 @click.command()
-@click.option(
-    "--input_dir",
-    default=None,
-    type=click.Path(),
-    help="Input directory",
-)
-@click.option(
-    "--output_dir",
-    default=None,
-    type=click.Path(),
-    help="Output directory",
-)
+@click.option("--input_dir", default=None, type=click.Path(), help="Input directory")
+@click.option("--output_dir", default=None, type=click.Path(), help="Output directory")
 @click.option(
     "--dataset",
     default="DIV2K",
