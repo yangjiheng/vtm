@@ -1725,13 +1725,16 @@ void HLSyntaxReader::parseSPS(SPS* pcSPS)
   READ_FLAG(uiCode, "sps_nnlf_enabled_flag");                          pcSPS->setNnlfEnabledFlag ( uiCode ? true : false );
   if (pcSPS->getNnlfEnabledFlag())
   {
-    READ_FLAG(uiCode, "sps_nnlf_set");                                 pcSPS->setNnlfSet ( uiCode);
+    READ_UVLC(uiCode, "sps_nnlf_set");                                 pcSPS->setNnlfSet ( uiCode);
   }
 #if NN_FILTERING_SET_0
   pcSPS->setNnlfSet0EnabledFlag(pcSPS->getNnlfEnabledFlag() && pcSPS->getNnlfSet() == 0 ? true : false);
 #endif
 #if NN_FILTERING_SET_1
   pcSPS->setNnlfSet1EnabledFlag(pcSPS->getNnlfEnabledFlag() && pcSPS->getNnlfSet() == 1 ? true : false);
+#endif
+#if NN_FILTERING_SET_LC
+  pcSPS->setNnlfSetLCEnabledFlag(pcSPS->getNnlfEnabledFlag() && pcSPS->getNnlfSet() == 2 ? true : false);
 #endif
 #endif
 
@@ -3332,7 +3335,27 @@ void HLSyntaxReader::parsePictureHeader( PicHeader* picHeader, ParameterSetManag
     picHeader->setSaoEnabledFlag(CHANNEL_TYPE_CHROMA, false);
   }
 
+#if NN_FILTERING_SET_LC 
+  if (sps->getNnlfSetLCEnabledFlag())
+  {
+    READ_SCODE(LCNN_RESIDUE_SCALE_SHIFT+1, iCode, "nnScale_Y");
+    picHeader->setLCNnScale(iCode + (1 << LCNN_RESIDUE_SCALE_SHIFT), COMPONENT_Y);
+    READ_SCODE(LCNN_RESIDUE_SCALE_SHIFT+1, iCode, "nnScale_Cb");
+    picHeader->setLCNnScale(iCode + (1 << LCNN_RESIDUE_SCALE_SHIFT), COMPONENT_Cb);
+    READ_SCODE(LCNN_RESIDUE_SCALE_SHIFT+1, iCode, "nnScale_Cr");
+    picHeader->setLCNnScale(iCode + (1 << LCNN_RESIDUE_SCALE_SHIFT), COMPONENT_Cr);
 
+    if(LCNN_MODEL_IDX_BITS > 0)
+    {
+      READ_CODE(LCNN_MODEL_IDX_BITS, uiCode, "nn_filter_idx");
+      picHeader->setLCNnModelIdx(uiCode);
+    }
+    else
+    {
+      picHeader->setLCNnModelIdx(0);
+    }
+  }
+#endif
 
   // deblocking filter controls
   if (pps->getDeblockingFilterControlPresentFlag())
@@ -4320,6 +4343,23 @@ void HLSyntaxReader::parseSliceHeader (Slice* pcSlice, PicHeader* picHeader, Par
       }
     }
 
+#if NN_FILTERING_SET_LC
+    if (sps->getNnlfSetLCEnabledFlag())
+    {
+      for( int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++ )
+      {
+        READ_FLAG( uiCode, "slice_cnnlf_mode_idc" );
+        //fprintf(stderr, "slice_cnn_mode_idc =%d \n", uiCode);
+        pcSlice->setLCnnlfSliceModeIdc( (uiCode == 1) ? LCNNLF_CTU_ONOFF : LCNNLF_OFF, compIdx );
+        if( pcSlice->getLCnnlfSliceModeIdc( compIdx) != LCNNLF_OFF )
+        {
+          READ_FLAG( uiCode, "slice_cnnlf_luma_slice_all_on_flag" );
+          //fprintf(stderr, "slice_cnn_luma_slice_all_on_flag =%d \n", uiCode);
+          pcSlice->setLCnnlfSliceModeIdc( (uiCode == 1) ? LCNNLF_ALL_ON : LCNNLF_CTU_ONOFF, compIdx );
+        }
+      }
+    }
+#endif
 
     if (pps->getDeblockingFilterControlPresentFlag())
     {

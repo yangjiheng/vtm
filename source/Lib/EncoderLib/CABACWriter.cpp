@@ -50,7 +50,7 @@
 
 //! \ingroup EncoderLib
 //! \{
-
+#if !NN_FILTERING_SET_LC
 void CABACWriter::initCtxModels( const Slice& slice )
 {
   int       qp                = slice.getSliceQp();
@@ -62,7 +62,7 @@ void CABACWriter::initCtxModels( const Slice& slice )
   }
   m_BinEncoder.reset( qp, (int)sliceType );
 }
-
+#endif
 
 
 template <class BinProbModel>
@@ -171,7 +171,19 @@ void CABACWriter::coding_tree_unit( CodingStructure& cs, const UnitArea& area, i
     }
   }
 #endif
-
+#if NN_FILTERING_SET_LC
+  if(cs.sps->getNnlfSetLCEnabledFlag() && ctuRsAddr == 0 && !skipSao)
+  {
+    for( int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++ )
+    {
+      uint32_t numCTUs = cs.pcv->sizeInCtus;
+      int frame_width_in_ctus = cs.pcv->widthInCtus;
+      uint8_t* ctbCnnFilterFlag = cs.slice->getPic()->getLCnnlfCtuEnableFlag( compIdx);  
+      uint8_t*   sliceModeIdc = cs.slice->getLCnnlfSliceModeIdc();
+      codeLCnnlfCtuEnableFlags(numCTUs, frame_width_in_ctus, ctbCnnFilterFlag, ComponentID(compIdx), sliceModeIdc) ;
+    }
+  }
+#endif
   if( !skipSao )
   {
     sao( *cs.slice, ctuRsAddr );

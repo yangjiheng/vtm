@@ -128,6 +128,24 @@ using TypeSadl = float;
 #endif
 
 #define JVET_AC0055_NN_POST_FILTERING                     1 // JVET-AC0055: EE1-1.11: Content-adaptive post-filter
+// nn filter set low complexity
+#define NN_FILTERING_SET_LC                                1
+// options set for lc NNLF
+#if NN_FILTERING_SET_LC
+#define REDUCE_MODEL_RD_I                                 1
+
+// Constants
+#define NN_LUMA_MODEL_NUMBER                              4
+#define LCNN_MODEL_IDX_BITS                               2
+#define LCNN_RESIDUE_SCALE_SHIFT                          8
+#define BOUNDARY_EXT                                      8
+
+#if NN_FIXED_POINT_IMPLEMENTATION
+#define ORG_QUANTIZERS_IN                                 10
+#define SADL_QUANTIZERS_IN                                11
+#define OUT_QUANTIZERS_IN                                 13
+#endif
+#endif
 
 //########### place macros to be removed in next cycle below this line ###############
 

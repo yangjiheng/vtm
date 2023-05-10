@@ -1009,7 +1009,7 @@ void HLSWriter::codeSPS( const SPS* pcSPS )
   WRITE_FLAG(pcSPS->getNnlfEnabledFlag(), "sps_nnlf_enabled_flag");
   if (pcSPS->getNnlfEnabledFlag())
   {
-    WRITE_FLAG(pcSPS->getNnlfSet(), "sps_nnlf_set");
+    WRITE_UVLC(pcSPS->getNnlfSet(), "sps_nnlf_set");
   }
 #endif
 
@@ -2103,6 +2103,16 @@ WRITE_FLAG(picHeader->getGdrOrIrapPicFlag(), "ph_gdr_or_irap_pic_flag");
     picHeader->setSaoEnabledFlag(CHANNEL_TYPE_CHROMA, false);
   }
 
+#if NN_FILTERING_SET_LC
+  if(sps->getNnlfSetLCEnabledFlag())
+  {
+    WRITE_SCODE(picHeader->getLCNnScale(COMPONENT_Y) - (1 << LCNN_RESIDUE_SCALE_SHIFT), LCNN_RESIDUE_SCALE_SHIFT+1, "nnScale_Y");
+    WRITE_SCODE(picHeader->getLCNnScale(COMPONENT_Cb) - (1 << LCNN_RESIDUE_SCALE_SHIFT), LCNN_RESIDUE_SCALE_SHIFT+1, "nnScale_Cb");
+    WRITE_SCODE(picHeader->getLCNnScale(COMPONENT_Cr) - (1 << LCNN_RESIDUE_SCALE_SHIFT), LCNN_RESIDUE_SCALE_SHIFT+1, "nnScale_Cr");
+    if(LCNN_MODEL_IDX_BITS > 0)
+      WRITE_CODE(picHeader->getLCNnModelIdx(),LCNN_MODEL_IDX_BITS, "nn_filter_idx");
+  }
+#endif
 
 
   // deblocking filter controls
@@ -2588,6 +2598,20 @@ void HLSWriter::codeSliceHeader         ( Slice* pcSlice, PicHeader *picHeader )
       }
     }
 
+#if NN_FILTERING_SET_LC
+    if (pcSlice->getSPS()->getNnlfSetLCEnabledFlag())
+    {
+      for( int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++ )
+      {
+        WRITE_FLAG( (pcSlice->getLCnnlfSliceModeIdc(compIdx) == LCNNLF_OFF) ? 0 : 1, "slice_cnnlf_mode_idc" );
+
+        if( pcSlice->getLCnnlfSliceModeIdc( compIdx ) != LCNNLF_OFF )
+        {        
+          WRITE_FLAG( (pcSlice->getLCnnlfSliceModeIdc( compIdx ) == LCNNLF_ALL_ON) ? 1 : 0, "slice_cnnlf_luma_slice_all_on_flag" );
+        }
+      }
+    }
+#endif
 
     if (pcSlice->getPPS()->getDeblockingFilterControlPresentFlag())
     {

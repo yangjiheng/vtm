@@ -102,6 +102,9 @@ void DecSlice::decompressSlice( Slice* slice, InputBitstream* bitstream, int deb
 
   if (slice->getFirstCtuRsAddrInSlice() == 0)
   {
+#if NN_FILTERING_SET_LC
+    cs.picture->resizeLCnnlfCtuEnableFlag( cs.pcv->sizeInCtus );
+#endif
     cs.picture->resizeAlfCtuEnableFlag( cs.pcv->sizeInCtus );
     cs.picture->resizeAlfCtbFilterIndex(cs.pcv->sizeInCtus);
     cs.picture->resizeAlfCtuAlternative( cs.pcv->sizeInCtus );

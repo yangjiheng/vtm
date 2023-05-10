@@ -266,6 +266,9 @@ public:
 #if NN_FILTERING_SET_0
   static const CtxSet   ctbCnnlfFlag;
 #endif
+#if NN_FILTERING_SET_LC
+  static const CtxSet   ctbLCnnlfFlag;
+#endif
   static const CtxSet   ctbAlfFlag;
   static const CtxSet   ctbAlfAlternative;
   static const CtxSet   AlfUseTemporalFilt;

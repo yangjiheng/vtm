@@ -209,6 +209,9 @@ void Picture::create( const ChromaFormat &_chromaFormat, const Size &size, const
   const Area a      = Area( Position(), size );
   M_BUFS( 0, PIC_RECONSTRUCTION ).create( _chromaFormat, a, _maxCUSize, margin, MEMORY_ALIGN_DEF_SIZE );
   M_BUFS( 0, PIC_RECON_WRAP ).create( _chromaFormat, a, _maxCUSize, margin, MEMORY_ALIGN_DEF_SIZE );
+#if NN_FILTERING_SET_LC
+  M_BUFS( 0, PIC_DEC_LCNN_FILTERED ).create( _chromaFormat, a, _maxCUSize, margin, MEMORY_ALIGN_DEF_SIZE );
+#endif
 #if NNVC_USE_PARTITION_AS_CU_AVERAGE
   M_BUFS( 0, PIC_PARTITION_CU_AVERAGE ).create( _chromaFormat, a, _maxCUSize, margin, MEMORY_ALIGN_DEF_SIZE );
 #endif
@@ -396,7 +399,12 @@ const CPelUnitBuf Picture::getBsMapBuf(const UnitArea &unit) const              
        PelBuf     Picture::getBsMapBuf(const CompArea &blk)                       { return getBuf(blk, PIC_BS_MAP); }
 const CPelBuf     Picture::getBsMapBuf(const CompArea &blk) const                 { return getBuf(blk, PIC_BS_MAP); }
 #endif
-
+#if NN_FILTERING_SET_LC
+       PelBuf     Picture::getLCnnlfBuf(const ComponentID compID)        { return getBuf(compID, PIC_DEC_LCNN_FILTERED); }
+const CPelBuf     Picture::getLCnnlfBuf(const ComponentID compID)  const { return getBuf(compID, PIC_DEC_LCNN_FILTERED); }
+       PelUnitBuf Picture::getLCnnlfBuf()                           { return M_BUFS(0,    PIC_DEC_LCNN_FILTERED); }
+const CPelUnitBuf Picture::getLCnnlfBuf()                     const { return M_BUFS(0,    PIC_DEC_LCNN_FILTERED); }
+#endif
 #if NNVC_USE_REC_BEFORE_DBF
        PelBuf     Picture::getRecBeforeDbfBuf(const ComponentID compID, bool /*wrap*/)       { return getBuf(compID,               PIC_REC_BEFORE_DBF); }
        PelUnitBuf Picture::getRecBeforeDbfBuf(bool /*wrap*/)                                 { return M_BUFS(scheduler.getSplitPicId(), PIC_REC_BEFORE_DBF); }

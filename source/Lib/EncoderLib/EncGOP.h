@@ -88,6 +88,11 @@
 #if JVET_AC0055_NN_POST_FILTERING
 #include "EncoderLib/EncNNPostFilter.h"
 #endif
+
+#if NN_FILTERING_SET_LC
+#include "EncoderLib/EncNNFilterSetLC.h"
+#endif
+
 //! \ingroup EncoderLib
 //! \{
 
@@ -182,6 +187,10 @@ private:
 #endif
 #if NN_FILTERING_SET_0
   EncNNFilterSet0*          m_pcCNNLF;
+#endif
+
+#if NN_FILTERING_SET_LC
+  EncNNFilterSetLC          m_pcLCnnlf;
 #endif
 
   EncReshape*               m_pcReshaper;

@@ -828,6 +828,18 @@ const CtxSet ContextSetCfg::nnlfSet1ParamIdx = ContextSetCfg::addCtxSet
 });
 #endif
 
+#if NN_FILTERING_SET_LC
+const CtxSet ContextSetCfg::ctbLCnnlfFlag =
+{
+  ContextSetCfg::addCtxSet
+  ({
+  {  33,  52,  46,  25,  61,  54,  25,  61,  54, },
+  {  13,  23,  46,   4,  61,  54,  19,  46,  54, },
+  {  62,  39,  39,  54,  39,  39,  31,  39,  39, },
+  {   0,   0,   0,   4,   0,   0,   1,   0,   0, },
+  })
+};
+#endif
 const CtxSet ContextSetCfg::ctbAlfAlternative = ContextSetCfg::addCtxSet
 ({
   {  11,  26, },

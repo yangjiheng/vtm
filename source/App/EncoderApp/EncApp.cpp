@@ -1118,6 +1118,10 @@ void EncApp::xInitLibCfg()
   m_cEncLib.setUseNnlfSet0                                       (m_nnlfSet0);
 #endif
 
+#if NN_FILTERING_SET_LC
+  m_cEncLib.setUseNnlfSetLC                                       (m_nnlfSetLC);
+#endif
+
   m_cEncLib.setUseALF                                            ( m_alf );
 #if JVET_T0064
   m_cEncLib.setALFStrength                                       (m_alfStrength);

@@ -826,6 +826,9 @@ protected:
 #if JVET_AC0055_NN_POST_FILTERING
   bool        m_nnpf;
 #endif
+#if NN_FILTERING_SET_LC
+  bool        m_nnlfSetLC;
+#endif
 #if JVET_O0756_CALCULATE_HDRMETRICS
   double                       m_whitePointDeltaE[hdrtoolslib::NB_REF_WHITE];
   double                       m_maxSampleValue;
@@ -2184,6 +2187,11 @@ public:
   bool         getNnlfSet1UseMultiframe()                       const { return m_nnlfSet1Multiframe; }
 #endif
 #endif
+
+#if NN_FILTERING_SET_LC
+  void         setUseNnlfSetLC(bool b)                                 { m_nnlfSetLC = b; }
+#endif
+
 #if JVET_AC0055_NN_POST_FILTERING
   void         setUseNnpf(bool b)                                      { m_nnpf = b; }
   bool         getUseNnpf()                                      const { return m_nnpf; }

@@ -106,6 +106,11 @@ bool DecAppCfg::parseCfg( int argc, char* argv[] )
   ("NnpfModelPath", m_nnpfModelPath, string(""), "paths to post-filter models: <path_0>,[<path_1>,...,<path_n>]\n")
   ("NnpfReconFile",  m_postReconFileName, string(""), "path to post-filtered reconstruction")
 #endif
+
+#if NN_FILTERING_SET_LC
+  ( "LCModelPath",              m_lcModelPath,                 default_lc_model_path, "LC model path\n")
+#endif
+
   ("OplFile,-opl",              m_oplFilename ,                        string(""), "opl-file name without extension for conformance testing\n")
 
 #if ENABLE_SIMD_OPT

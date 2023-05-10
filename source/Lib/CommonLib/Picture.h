@@ -136,7 +136,12 @@ struct Picture : public UnitArea
   const CPelBuf     getResiBuf(const CompArea &blk) const;
          PelUnitBuf getResiBuf(const UnitArea &unit);
   const CPelUnitBuf getResiBuf(const UnitArea &unit) const;
-
+#if NN_FILTERING_SET_LC
+         PelBuf     getLCnnlfBuf(const ComponentID compID);
+  const CPelBuf     getLCnnlfBuf(const ComponentID compID)  const;
+         PelUnitBuf getLCnnlfBuf();
+  const CPelUnitBuf getLCnnlfBuf() const;
+#endif
 #if NNVC_USE_PARTITION_AS_CU_AVERAGE
          PelBuf     getCuAverageBuf(const ComponentID compID, bool wrap=false);
          PelUnitBuf getCuAverageBuf(bool wrap=false);
@@ -444,6 +449,33 @@ public:
   }
 #endif
 
+#if NN_FILTERING_SET_LC
+  std::vector<uint8_t> m_LCnnlfCtuEnableFlag[MAX_NUM_COMPONENT];
+  uint8_t* getLCnnlfCtuEnableFlag(int compIdx) { return m_LCnnlfCtuEnableFlag[compIdx].data(); }
+  std::vector<uint8_t>* getLCnnlfCtuEnableFlag() { return m_LCnnlfCtuEnableFlag; }
+  
+  void backupLCnnlfCtuEnableFlag( std::vector<uint8_t> *backup) {
+    for( auto i = 0; i < MAX_NUM_COMPONENT; ++i)
+    {
+      backup[i] = m_LCnnlfCtuEnableFlag[i];
+    }
+  }
+  void restoreLCnnLFCtuEnableFlag( std::vector<uint8_t> *backup) {
+    for( auto i = 0; i < MAX_NUM_COMPONENT; ++i)
+    {
+      m_LCnnlfCtuEnableFlag[i] = backup[i];
+    }
+  }
+  
+  void resizeLCnnlfCtuEnableFlag( int numEntries )
+  {
+    for( int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++ )
+    {
+      m_LCnnlfCtuEnableFlag[compIdx].resize(numEntries);
+      std::fill( m_LCnnlfCtuEnableFlag[compIdx].begin(), m_LCnnlfCtuEnableFlag[compIdx].end(), 0 );
+    }
+  }
+#endif
 };
 
 int calcAndPrintHashStatus(const CPelUnitBuf& pic, const class SEIDecodedPictureHash* pictureHashSEI, const BitDepths &bitDepths, const MsgLevel msgl);

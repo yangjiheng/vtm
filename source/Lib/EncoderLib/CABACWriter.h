@@ -59,7 +59,21 @@ public:
   virtual ~CABACWriter() {}
 
 public:
+#if NN_FILTERING_SET_LC
+  void initCtxModels( const Slice& slice )
+  {
+    int       qp                = slice.getSliceQp();
+    SliceType sliceType         = slice.getSliceType();
+    SliceType encCABACTableIdx  = slice.getEncCABACTableIdx();
+    if( !slice.isIntra() && (encCABACTableIdx==B_SLICE || encCABACTableIdx==P_SLICE) && slice.getPPS()->getCabacInitPresentFlag() )
+    {
+      sliceType = encCABACTableIdx;
+    }
+    m_BinEncoder.reset( qp, (int)sliceType );
+  }
+#else
   void        initCtxModels             ( const Slice&                  slice );
+#endif
   void        setEncCu(EncCu* pcEncCu) { m_EncCu = pcEncCu; }
   SliceType   getCtxInitId              ( const Slice&                  slice );
   void        initBitstream             ( OutputBitstream*              bitstream )           { m_Bitstream = bitstream; m_BinEncoder.init( m_Bitstream ); }
@@ -180,6 +194,28 @@ public:
   void        codeNnlfSet1ParamIdx         ( CodingStructure& cs, uint32_t ctuRsAddr, const int chal );
 #endif
 
+#if NN_FILTERING_SET_LC
+  // void        codeLCnnlfCtuEnableFlags  (uint32_t numCTUs, int  frame_width_in_ctus, uint8_t* ctbCnnFilterFlag,  ComponentID compID, uint8_t *cnnlfSliceModeIdc);
+  void  codeLCnnlfCtuEnableFlags(uint32_t numCTUs, int  frame_width_in_ctus, uint8_t* ctbCnnFilterFlag,  ComponentID compID, uint8_t *cnnlfSliceModeIdc)
+  {
+    if (cnnlfSliceModeIdc[compID] == LCNNLF_OFF || cnnlfSliceModeIdc[compID] == LCNNLF_ALL_ON)
+    {
+      return;
+    }
+    else
+    {
+      for( int ctuIdx = 0; ctuIdx < numCTUs; ctuIdx++ )
+      {
+        int ctxInc = 0;
+        const int       leftCTUAddr = (ctuIdx%frame_width_in_ctus > 0) ? ctuIdx - 1 : -1;
+        const int       aboveCTUAddr = (ctuIdx >= frame_width_in_ctus) ? ctuIdx - frame_width_in_ctus : -1;
+        if( leftCTUAddr >= 0 ) ctxInc += ((ctbCnnFilterFlag[leftCTUAddr] != LCNNLF_OFF) ? 1 : 0);
+        if( aboveCTUAddr >= 0 ) ctxInc += ((ctbCnnFilterFlag[aboveCTUAddr] != LCNNLF_OFF) ? 1 : 0);
+        m_BinEncoder.encodeBin( ctbCnnFilterFlag[ctuIdx], Ctx::ctbLCnnlfFlag( compID * MAX_NUM_COMPONENT + ctxInc ) );
+      } 
+    }
+  }; 
+#endif
 private:
   void        unary_max_symbol          ( unsigned symbol, unsigned ctxId0, unsigned ctxIdN, unsigned maxSymbol );
   void        unary_max_eqprob          ( unsigned symbol,                                   unsigned maxSymbol );
