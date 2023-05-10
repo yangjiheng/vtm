@@ -36,7 +36,7 @@ from __future__ import print_function, division
 import torch
 import numpy as np
 from torch.utils.data import Dataset, DataLoader
-from torchvision import transforms, utils
+from torchvision import transforms
 import json
 import matplotlib.pyplot as plt
 
@@ -55,15 +55,17 @@ class CnnlfDataset(Dataset):
         """
         self.transform = transform
 
-        with open(data+'.json') as file:
+        with open(data + ".json") as file:
             description = json.loads(file.read())
 
         self.data_file = data
-        self.patch_size = description['patch_size']
-        self.border_size = description['border_size']
-        self.components = dict(zip(description['components'], range(len(description['components']))))
+        self.patch_size = description["patch_size"]
+        self.border_size = description["border_size"]
+        self.components = dict(
+            zip(description["components"], range(len(description["components"])))
+        )
         self.nb_comp = len(self.components)
-        self.len = description['nb_patches']
+        self.len = description["nb_patches"]
         self.block_size = self.patch_size + 2 * self.border_size
         self.block_volume = self.block_size * self.block_size * self.nb_comp
 
@@ -74,15 +76,19 @@ class CnnlfDataset(Dataset):
         if torch.is_tensor(idx):
             idx = idx.tolist()
         with open(self.data_file) as file:
-            block = np.fromfile(file, dtype='float32', count=self.block_volume, offset=self.block_volume * idx * 4).\
-                reshape((self.block_size, self.block_size, self.nb_comp))
+            block = np.fromfile(
+                file,
+                dtype="float32",
+                count=self.block_volume,
+                offset=self.block_volume * idx * 4,
+            ).reshape((self.block_size, self.block_size, self.nb_comp))
 
-        org = block[:, :, self.components['org_Y']]
-        rec = block[:, :, self.components['rec_before_dbf_Y']]
-        pred = block[:, :, self.components['pred_Y']]
-        bs = block[:, :, self.components['bs_Y']]
-        qp = block[:, :, self.components['qp_base']]
-        training_sample = {'org': org, 'rec': rec, 'pred': pred, 'bs': bs, 'qp': qp}
+        org = block[:, :, self.components["org_Y"]]
+        rec = block[:, :, self.components["rec_before_dbf_Y"]]
+        pred = block[:, :, self.components["pred_Y"]]
+        bs = block[:, :, self.components["bs_Y"]]
+        qp = block[:, :, self.components["qp_base"]]
+        training_sample = {"org": org, "rec": rec, "pred": pred, "bs": bs, "qp": qp}
 
         if self.transform:
             training_sample = self.transform(training_sample)
@@ -94,7 +100,13 @@ class ToTensor(object):
     """Convert ndarrays in sample to Tensors."""
 
     def __call__(self, sample):
-        org, rec, pred, bs, qp = sample['org'], sample['rec'], sample['pred'], sample['bs'], sample['qp']
+        org, rec, pred, bs, qp = (
+            sample["org"],
+            sample["rec"],
+            sample["pred"],
+            sample["bs"],
+            sample["qp"],
+        )
 
         # swap color axis because
         # numpy image: H x W x C
@@ -104,11 +116,13 @@ class ToTensor(object):
         pred = pred[np.newaxis, :, :]
         bs = bs[np.newaxis, :, :]
         qp = qp[np.newaxis, :, :]
-        return {'org': torch.from_numpy(org),
-                'rec': torch.from_numpy(rec),
-                'pred': torch.from_numpy(pred),
-                'bs': torch.from_numpy(bs),
-                'qp': torch.from_numpy(qp)}
+        return {
+            "org": torch.from_numpy(org),
+            "rec": torch.from_numpy(rec),
+            "pred": torch.from_numpy(pred),
+            "bs": torch.from_numpy(bs),
+            "qp": torch.from_numpy(qp),
+        }
 
 
 def display_batch(batch):
@@ -116,12 +130,14 @@ def display_batch(batch):
     i = 0
     for row in ax:
         for col in row:
-            col.imshow(batch[i, 0, :, :], cmap='gray', vmin=0., vmax=1.)
+            col.imshow(batch[i, 0, :, :], cmap="gray", vmin=0.0, vmax=1.0)
             i += 1
     plt.show()
 
 
 def get_loader(data, batch_size, shuffle, num_workers=4):
     dataset = CnnlfDataset(data=data, transform=transforms.Compose([ToTensor()]))
-    data_loader = DataLoader(dataset, batch_size=batch_size, shuffle=shuffle, num_workers=num_workers)
+    data_loader = DataLoader(
+        dataset, batch_size=batch_size, shuffle=shuffle, num_workers=num_workers
+    )
     return data_loader

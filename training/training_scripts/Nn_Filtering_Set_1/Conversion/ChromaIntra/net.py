@@ -37,13 +37,15 @@ import torch.nn as nn
 
 
 def conv3x3(in_channels, out_channels, stride=1, padding=1):
-    return nn.Conv2d(in_channels, out_channels, kernel_size=3,
-                     stride=stride, padding=padding)
+    return nn.Conv2d(
+        in_channels, out_channels, kernel_size=3, stride=stride, padding=padding
+    )
 
 
 def conv1x1(in_channels, out_channels, stride=1, padding=0):
-    return nn.Conv2d(in_channels, out_channels, kernel_size=1,
-                     stride=stride, padding=padding)
+    return nn.Conv2d(
+        in_channels, out_channels, kernel_size=1, stride=stride, padding=padding
+    )
 
 
 # Conv3x3 + PReLU
@@ -99,10 +101,7 @@ class ChannelGate(nn.Module):
     def __init__(self, channels):
         super(ChannelGate, self).__init__()
         self.mlp = nn.Sequential(
-            Flatten(),
-            nn.Linear(1, channels),
-            nn.PReLU(),
-            nn.Linear(channels, channels)
+            Flatten(), nn.Linear(1, channels), nn.PReLU(), nn.Linear(channels, channels)
         )
 
     def forward(self, x):
@@ -141,18 +140,12 @@ class ConditionalNet(nn.Module):
             self.backbone.append(ResidualBlock(f, f))
         self.last_layer = nn.Sequential(
             nn.Conv2d(
-                in_channels=f,
-                out_channels=f,
-                kernel_size=3,
-                stride=1,
-                padding=1),
+                in_channels=f, out_channels=f, kernel_size=3, stride=1, padding=1
+            ),
             nn.PReLU(),
             nn.Conv2d(
-                in_channels=f,
-                out_channels=8,
-                kernel_size=3,
-                stride=1,
-                padding=1),
+                in_channels=f, out_channels=8, kernel_size=3, stride=1, padding=1
+            ),
         )
 
     def forward(self, luma, rec, pred, split, bs, qp):

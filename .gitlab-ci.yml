@@ -1,4 +1,5 @@
 stages:
+   - static-analysis
    - build
 variables:
       GIT_SUBMODULE_STRATEGY: none
@@ -51,4 +52,12 @@ build_vc192x:
    extends: .build_template
    tags:
       - vc192x
+
+flake8:
+  stage: static-analysis
+  script:
+    - flake8 --version
+    - flake8 training
+  tags:
+    - ubuntu2004
 

@@ -32,7 +32,6 @@
 * THE POSSIBILITY OF SUCH DAMAGE.
 """
 
-import sys
 import os
 
 
@@ -40,38 +39,65 @@ sw_dir = os.getcwd()
 py_concat_data_dir = os.path.join(sw_dir, "concatenate_dataset.py")
 
 # Name of the json file
-db_json_dir_stage1 = "db_stage1.json" 
-db_json_dir_stage2 = "db_stage2.json" 
-db_json_dir_valid = "db_valid.json" 
+db_json_dir_stage1 = "db_stage1.json"
+db_json_dir_stage2 = "db_stage2.json"
+db_json_dir_valid = "db_valid.json"
 
-yuv_root_dir = '/proj/video_no_backup/videosim/eliudux/training_data/xcheck_yuv2/'
+yuv_root_dir = "/proj/video_no_backup/videosim/eliudux/training_data/xcheck_yuv2/"
 
-#stage 1 dataset
-yuv_dataset_dir0 = yuv_root_dir + 'ra_574d_BVIDVC/'
-py_concat_cmd = ["python", py_concat_data_dir, "--input_dir_json",yuv_dataset_dir0, "--output_json",db_json_dir_stage1]
+# stage 1 dataset
+yuv_dataset_dir0 = yuv_root_dir + "ra_574d_BVIDVC/"
+py_concat_cmd = [
+    "python",
+    py_concat_data_dir,
+    "--input_dir_json",
+    yuv_dataset_dir0,
+    "--output_json",
+    db_json_dir_stage1,
+]
 py_concat_cmd = " ".join(py_concat_cmd)
-#print("\n",py_concat_cmd)
-#os.system(py_concat_cmd)  
-#print('Save', db_json_dir_stage1)    
+# print("\n",py_concat_cmd)
+# os.system(py_concat_cmd)
+# print('Save', db_json_dir_stage1)
 
-#stage 2 dataset
-yuv_dataset_dir1 = yuv_root_dir + 'ai_574d_BVIDVC/'
-yuv_dataset_dir2 = yuv_root_dir + 'ra_93dd_BVIDVC/'
-yuv_dataset_dir3 = yuv_root_dir + 'ai_574d_DIV2K/'
-yuv_dataset_dir4 = yuv_root_dir + 'ai_574d_DIV2K_X2/'
+# stage 2 dataset
+yuv_dataset_dir1 = yuv_root_dir + "ai_574d_BVIDVC/"
+yuv_dataset_dir2 = yuv_root_dir + "ra_93dd_BVIDVC/"
+yuv_dataset_dir3 = yuv_root_dir + "ai_574d_DIV2K/"
+yuv_dataset_dir4 = yuv_root_dir + "ai_574d_DIV2K_X2/"
 
 # process all directories
-py_concat_cmd = ["python", py_concat_data_dir, "--input_dir_json",yuv_dataset_dir1, "--input_dir_json",yuv_dataset_dir2, "--input_dir_json",yuv_dataset_dir3, "--input_dir_json",yuv_dataset_dir4, "--output_json",db_json_dir_stage2]
+py_concat_cmd = [
+    "python",
+    py_concat_data_dir,
+    "--input_dir_json",
+    yuv_dataset_dir1,
+    "--input_dir_json",
+    yuv_dataset_dir2,
+    "--input_dir_json",
+    yuv_dataset_dir3,
+    "--input_dir_json",
+    yuv_dataset_dir4,
+    "--output_json",
+    db_json_dir_stage2,
+]
 py_concat_cmd = " ".join(py_concat_cmd)
-print("\n",py_concat_cmd)
+print("\n", py_concat_cmd)
 os.system(py_concat_cmd)
-print('Save', db_json_dir_stage2)
+print("Save", db_json_dir_stage2)
 
 
-# create a simple set   
-yuv_dataset_dir5 = yuv_root_dir + 'ai_574d_DIV2K_valid/'
-py_concat_cmd = ["python", py_concat_data_dir, "--input_dir_json",yuv_dataset_dir5, "--output_json",db_json_dir_valid]
+# create a simple set
+yuv_dataset_dir5 = yuv_root_dir + "ai_574d_DIV2K_valid/"
+py_concat_cmd = [
+    "python",
+    py_concat_data_dir,
+    "--input_dir_json",
+    yuv_dataset_dir5,
+    "--output_json",
+    db_json_dir_valid,
+]
 py_concat_cmd = " ".join(py_concat_cmd)
-#print("\n",py_concat_cmd)
-#os.system(py_concat_cmd)
-#print('Save', db_json_dir_valid)
+# print("\n",py_concat_cmd)
+# os.system(py_concat_cmd)
+# print('Save', db_json_dir_valid)

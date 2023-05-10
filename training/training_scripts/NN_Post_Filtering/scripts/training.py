@@ -62,7 +62,7 @@ from util.dataset import Dataset
 )
 @click.option(
     "--train_seq_qp",
-    default=list(),
+    default=[],
     multiple=True,
     help="List of sequence QPs for training",
 )
@@ -80,7 +80,7 @@ from util.dataset import Dataset
 )
 @click.option(
     "--valid_seq_qp",
-    default=list(),
+    default=[],
     multiple=True,
     help="List of sequence QPs for validation",
 )
@@ -98,10 +98,7 @@ from util.dataset import Dataset
     help="Frames to be selected based on the frame type",
 )
 @click.option(
-    "--frame_type",
-    default="B",
-    type=click.Choice(["I", "P", "B"]),
-    help="Frame type",
+    "--frame_type", default="B", type=click.Choice(["I", "P", "B"]), help="Frame type"
 )
 @click.option(
     "--use_frame_qp",
@@ -134,7 +131,7 @@ from util.dataset import Dataset
 @click.option("--batch_size", default=64, type=int, help="Batch size")
 @click.option(
     "--base_model_dir",
-    default=list(),
+    default=[],
     multiple=True,
     type=click.Path(),
     help="Directory that contains the base model",
