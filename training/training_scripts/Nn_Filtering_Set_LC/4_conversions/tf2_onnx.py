@@ -18,37 +18,42 @@ model = keras.models.load_model(sys.argv[1], compile=False)
 count = 0
 input_layer = Input(shape=model.layers[0].input_shape[0][1:], name=model.layers[0].name)
 x = input_layer
-output = None        
+output = None
 
 is_split_model = False
 x_Y = None
 x_C = None
-for idx, layer in enumerate(model.layers[1:]):
-    layer_type='common'
-    if ('_y_' in layer.name) or layer.name.endswith('_Y') or layer.name.endswith('_y'):
-        layer_type = 'luma'
+for _idx, layer in enumerate(model.layers[1:]):
+    layer_type = "common"
+    if ("_y_" in layer.name) or layer.name.endswith("_Y") or layer.name.endswith("_y"):
+        layer_type = "luma"
         if x_Y is None:
-            x_Y = x[:,:,:,:16]
-    elif ('_c_' in layer.name) or layer.name.endswith('_C') or layer.name.endswith('_c'):
-        layer_type = 'chroma'
+            x_Y = x[:, :, :, :16]
+    elif (
+        ("_c_" in layer.name) or layer.name.endswith("_C") or layer.name.endswith("_c")
+    ):
+        layer_type = "chroma"
         if x_C is None:
-            x_C = x[:,:,:,16:]
+            x_C = x[:, :, :, 16:]
 
-    elif 'tf_op_layer_strided_slice' == layer.name or 'tf_op_layer_strided_slice_1' == layer.name:
+    elif (
+        "tf_op_layer_strided_slice" == layer.name
+        or "tf_op_layer_strided_slice_1" == layer.name
+    ):
         continue
 
-    if layer_type == 'luma':
+    if layer_type == "luma":
         x_Y = layer(x_Y)
         is_split_model = True
-    elif layer_type == 'chroma':
+    elif layer_type == "chroma":
         x_C = layer(x_C)
         is_split_model = True
     else:
         x = layer(x)
 
-    if 'output_layer' in layer.name:
+    if "output_layer" in layer.name:
         count = count + 1
-        if is_split_model==False:
+        if not is_split_model:
             output = x
             break
         if 2 == count:
@@ -58,7 +63,9 @@ for idx, layer in enumerate(model.layers[1:]):
 
 tf_model = Model(inputs=input_layer, outputs=output)
 
-model_onnx, _ = tf2onnx.convert.from_keras(tf_model, [tf.TensorSpec(input_shape, name="input_1")], opset=13)
+model_onnx, _ = tf2onnx.convert.from_keras(
+    tf_model, [tf.TensorSpec(input_shape, name="input_1")], opset=13
+)
 
 x = np.linspace(0, 1, np.prod(s)).reshape(input_shape).astype(np.float32)
 results_tf = tf_model(x).numpy()
