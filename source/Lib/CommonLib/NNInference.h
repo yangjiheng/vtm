@@ -422,9 +422,11 @@ public:
       case NN_INPUT_PRED:
         fillInputFromBuf<T>(pic, inferArea, inputs[inputData.index], pic->getPredBufCustom(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift);
         break;
+#if NNVC_USE_PARTITION_AS_CU_AVERAGE
       case NN_INPUT_PARTITION:
         fillInputFromBuf<T>(pic, inferArea, inputs[inputData.index], pic->getCuAverageBuf(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift);
         break;
+#endif
       case NN_INPUT_BS:
         fillInputFromBuf<T>(pic, inferArea, inputs[inputData.index], pic->getBsMapBuf(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift);
         break;
@@ -470,9 +472,11 @@ public:
       case NN_INPUT_PRED:
         fillInputFromBuf<T>(pic, inferArea, inputs[inputData.index], pic->getPredBufCustom(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift, flip);
         break;
+#if NNVC_USE_PARTITION_AS_CU_AVERAGE
       case NN_INPUT_PARTITION:
         fillInputFromBuf<T>(pic, inferArea, inputs[inputData.index], pic->getCuAverageBuf(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift, flip);
         break;
+#endif
       case NN_INPUT_BS:
         fillInputFromBuf<T>(pic, inferArea, inputs[inputData.index], pic->getBsMapBuf(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift, flip);
         break;
