@@ -39,13 +39,80 @@ import json
 import re
 import os
 
+
+def getKey(prm, s):
+    L = s.split("/")
+    p = prm
+    for k in L:
+        p = p[k]
+    return p
+
+
+def extractEncoderInfo(dir_encoding, log_extension):
+    db_logs = {}
+    for d in dir_encoding:
+        files = glob.glob(os.path.join(d, "*." + log_extension))
+        print("Processing directory {}: {} files".format(d, len(files)))
+        for f in files:
+            with open(f, "r") as file:
+                info = {"FrameSkip": 0, "TemporalSubsampleRatio": 1}  # default
+                name = None
+                for line in file:
+                    m = re.match(r"^Input\s*File\s*:\s*([^\s]+)", line)
+                    if m:
+                        info["InputFile"] = m.group(1)
+                    m = re.match(r"^Bitstream\s*File\s*:\s*([^\s]+)", line)
+                    if m:
+                        name = os.path.basename(m.group(1))
+                    m = re.match(r"^TemporalSubsampleRatio\s*:\s*([0-9]+)", line)
+                    if m:
+                        info["TemporalSubsampleRatio"] = m.group(1)
+                    #                  m = re.match("^QP\s*:\s*([0-9]+)", line)
+                    #                 if m:
+                    #                    info['QP']=m.group(1)
+                    m = re.match(r"^FrameSkip\s*:\s*([0-9]+)", line)
+                    if m:
+                        info["FrameSkip"] = m.group(1)
+                    m = re.match(r"^Intra period\s*:\s*([0-9]+)", line)
+                    if m:
+                        info["IntraPeriod"] = m.group(1)
+                    m = re.match(r"^Input\s+bit\s+depth\s*:\s*\(Y:([0-9]+),", line)
+                    if m:
+                        info["InputBitDepth"] = m.group(1)
+                    m = re.match(r"^InputBitDepth\s*:\s*([0-9]+)", line)
+                    if m:
+                        info["InputBitDepth"] = m.group(1)
+                if name is not None:
+                    if len(info) != 5:
+                        sys.exit(
+                            "Not enough information extracted for bitstream {}".format(
+                                name
+                            )
+                        )
+                    db_logs[name] = info
+    return db_logs
+
+
+def mergeDatasetEncoderInfo(ds, db_logs):
+    for d in ds:
+        if d["bsname"] in db_logs:
+            info = db_logs[d["bsname"]]
+            d["original_yuv"] = info["InputFile"]
+            d["original_temporal_subsample"] = int(info["TemporalSubsampleRatio"])
+            d["original_frame_skip"] = int(info["FrameSkip"])
+            d["original_intra_period"] = int(info["IntraPeriod"])
+            #              d['qp_base']=int(info['QP'])
+            d["original_bitdepth"] = int(info["InputBitDepth"])
+
+
 parser = argparse.ArgumentParser(
     prog="concatenate dataset",
     usage="create a global dataset from all the json file in a given directory. ",
     formatter_class=argparse.RawDescriptionHelpFormatter,
     epilog="""2 modes available:
    concatenate_dataset.py --input_dir dir1 --input_dir dir2 --output_json pre_dataset.json
-   concatenate_dataset.py --input_json pre_dataset.json --input_dir_encoder direnc1 --input_dir_encoder direnc2 --output_json dataset.json""",
+   concatenate_dataset.py --input_json pre_dataset.json --input_dir_encoder direnc1 --input_dir_encoder direnc2 --output_json dataset.json
+   concatenate_dataset.py --json_config config.json --input_json stage1 --input_dir_encoder stage1 --output_json stage1""",
 )
 parser.add_argument(
     "--input_dir_json",
@@ -86,16 +153,41 @@ parser.add_argument(
     help="name of the output file with concatenated files",
     required=True,
 )
+
+parser.add_argument(
+    "--json_config",
+    action="store",
+    type=str,
+    help="global configuration file. When used, other parameters are interpreted as location in the config.json",
+)
+
 args = parser.parse_args()
+
+if args.json_config is not None:
+    try:
+        with open(args.json_config) as file:
+            prm = json.load(file)
+    except Exception:
+        quit("[ERROR] unable to open json config")
 
 # mode 1: concatenate all indiviual dataset into 1 file, setting the dirname to find the data
 if args.input_dir_json is not None:
+    input_dir_json = args.input_dir_json
+    output_json = args.output_json
     header = {}
     lastheader = None
     db = []
-    flat = [d for d1 in args.input_dir_json for d in d1]
+    flat = [d for d1 in input_dir_json for d in d1]
+    if args.json_config is not None:  # reinterpret args as name in config.json
+        key_input = getKey(prm, args.input_dir_json[0][0])
+        key_output = getKey(prm, args.output_json)
+        flat = [os.path.join(key_input["path"], key_input["dump_dir"])]
+        output_json = os.path.join(key_output["path"], key_output["dataset_file"])
+        if not os.path.isdir(key_output["path"]):
+            os.makedirs(key_output["path"], exist_ok=True)
+
     for d in flat:
-        files = sorted(glob.glob(d + "/*.json"))
+        files = sorted(glob.glob(os.path.join(d, "*.json")))
         print("Processing directory {}: {} files".format(d, len(files)))
         for f in files:
             if args.dataset_range:
@@ -127,68 +219,29 @@ if args.input_dir_json is not None:
 
     jout = header
     jout["data"] = db
-    s = json.dumps(jout, indent=1)
-    with open(args.output_json, "w") as file:
-        file.write(s)
+    if args.json_config is not None:
+        enc_logs = extractEncoderInfo(
+            [os.path.join(key_input["path"], key_input["enc_dir"])], "log"
+        )
+        mergeDatasetEncoderInfo(jout["data"], enc_logs)
 
+    s = json.dumps(jout, indent=1)
+    with open(output_json, "w") as file:
+        file.write(s)
+        print(f"[INFO] wrote {output_json}")
 
 # mode 2: consolidate a dataset file by adding information on original yuv from encoder logs information
 if args.input_json is not None:
-    db_logs = {}
+    input_json = args.input_json
+    output_json = args.output_json
     flat = [d for d1 in args.input_dir_encoder for d in d1]
-    for d in flat:
-        files = glob.glob(d + "/*." + args.log_extension)
-        print("Processing directory {}: {} files".format(d, len(files)))
-        for f in files:
-            with open(f, "r") as file:
-                info = {"FrameSkip": 0, "TemporalSubsampleRatio": 1}  # default
-                name = None
-                for line in file:
-                    m = re.match(r"^Input\s*File\s*:\s*([^\s]+)", line)
-                    if m:
-                        info["InputFile"] = m.group(1)
-                    m = re.match(r"^Bitstream\s*File\s*:\s*([^\s]+)", line)
-                    if m:
-                        name = os.path.basename(m.group(1))
-                    m = re.match(r"^TemporalSubsampleRatio\s*:\s*([0-9]+)", line)
-                    if m:
-                        info["TemporalSubsampleRatio"] = m.group(1)
-                    #                  m = re.match("^QP\s*:\s*([0-9]+)", line)
-                    #                 if m:
-                    #                    info['QP']=m.group(1)
-                    m = re.match(r"^FrameSkip\s*:\s*([0-9]+)", line)
-                    if m:
-                        info["FrameSkip"] = m.group(1)
-                    m = re.match(r"^Intra period\s*:\s*([0-9]+)", line)
-                    if m:
-                        info["IntraPeriod"] = m.group(1)
-                    m = re.match(r"^Input\s+bit\s+depth\s*:\s*\(Y:([0-9]+),", line)
-                    if m:
-                        info["InputBitDepth"] = m.group(1)
-                    m = re.match(r"^InputBitDepth\s*:\s*([0-9]+)", line)
-                    if m:
-                        info["InputBitDepth"] = m.group(1)
-                if name is not None:
-                    if len(info) != 5:
-                        sys.exit(
-                            "Not enough information extracted for bitstream {}".format(
-                                name
-                            )
-                        )
-                    db_logs[name] = info
-    print(db_logs)
-    with open(args.input_json, "r") as file:
+    db_logs = extractEncoderInfo(flat, args.log_extension)
+    # print(db_logs)
+    with open(input_json, "r") as file:
         content = file.read()
         dcontent = json.loads(content)
-        for d in dcontent["data"]:
-            if d["bsname"] in db_logs:
-                info = db_logs[d["bsname"]]
-                d["original_yuv"] = info["InputFile"]
-                d["original_temporal_subsample"] = int(info["TemporalSubsampleRatio"])
-                d["original_frame_skip"] = int(info["FrameSkip"])
-                d["original_intra_period"] = int(info["IntraPeriod"])
-                #              d['qp_base']=int(info['QP'])
-                d["original_bitdepth"] = int(info["InputBitDepth"])
+        mergeDatasetEncoderInfo(dcontent["data"], db_logs)
         s = json.dumps(dcontent, indent=1)
-        with open(args.output_json, "w") as file:
+        with open(output_json, "w") as file:
             file.write(s)
+        print(f"[INFO] wrote {output_json}")

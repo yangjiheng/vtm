@@ -4,7 +4,7 @@
 * and contributor rights, including patent rights, and no such rights are
 * granted under this license.
 *
-* Copyright (c) 2010-2022, ITU/ISO/IEC
+* Copyright (c) 2010-2023, ITU/ISO/IEC
 * All rights reserved.
 *
 * Redistribution and use in source and binary forms, with or without
@@ -38,6 +38,7 @@ import sys
 from typing import NamedTuple
 import numpy as np
 import struct
+import os
 
 
 class PatchInfo(NamedTuple):
@@ -82,6 +83,39 @@ def readData(patch_size, border_size, norm, fn, off, nbb, ctype, h, w, x0, y0):
         return t.astype("float32") / norm
 
 
+def readDataInt16(
+    patch_size, border_size, norm, fn, off, nbb, ctype, h, w, x0, y0, scale
+):
+    t = np.zeros(
+        (patch_size + 2 * border_size, patch_size + 2 * border_size), dtype="int16"
+    )  # implicit zeros padding
+    with open(fn, "rb") as file:
+        cropc = [
+            y0 - border_size,
+            y0 + patch_size + border_size,
+            x0 - border_size,
+            x0 + patch_size + border_size,
+        ]
+        srcc = [max(cropc[0], 0), min(cropc[1], h), max(cropc[2], 0), min(cropc[3], w)]
+        dstc = [
+            srcc[0] - cropc[0],
+            srcc[1] - cropc[0],
+            srcc[2] - cropc[2],
+            srcc[3] - cropc[2],
+        ]
+        data_h = srcc[1] - srcc[0]
+        off += srcc[0] * w * nbb
+        # print(h,w,data_h,ctype,off,x0,y0,cropc,srcc,dstc,srcc[0])
+        data = np.fromfile(file, dtype=ctype, count=data_h * w, offset=off).reshape(
+            data_h, w
+        )
+        data = data[:, srcc[2] : srcc[3]]
+        t[dstc[0] : dstc[1], dstc[2] : dstc[3]] = data * norm
+        if scale:
+            t = t.repeat(2, axis=0).repeat(2, axis=1)
+        return t.astype("int16")
+
+
 def readOne(patch_size, border_size, norm, fn, off, ctype):
     with open(fn, "rb") as file:
         if ctype == "int32":
@@ -97,6 +131,21 @@ def readOne(patch_size, border_size, norm, fn, off, ctype):
         return t
 
 
+def readOneInt16(patch_size, border_size, norm, fn, off, ctype):
+    with open(fn, "rb") as file:
+        if ctype == "int32":
+            file.seek(off)
+            v = int(struct.unpack("i", file.read(4))[0]) * norm
+        else:
+            sys.exit("readOne todo")
+        t = np.full(
+            (patch_size + 2 * border_size, patch_size + 2 * border_size),
+            v,
+            dtype="int16",
+        )
+        return t
+
+
 def getTypeComp(comp):
     is_y_extracted = False
     is_u_v_extracted = False
@@ -108,6 +157,13 @@ def getTypeComp(comp):
     if is_y_extracted and is_u_v_extracted:
         return None
     return is_u_v_extracted
+
+
+def hasLuma(comp):
+    for comp_i in comp:
+        if "_Y" in comp_i:
+            return True
+    return False
 
 
 class DataLoader:
@@ -202,6 +258,14 @@ class DataLoader:
             if "suffix_slicetype" in dcontent:
                 self.components.append("slice_type")
                 self.suffix["slice_type"] = dcontent["suffix_slicetype"]
+            if "suffix_bpm" in dcontent:
+                self.suffix["bpm"] = dcontent["suffix_bpm"]
+                self.components.append("bpm_Y")
+                self.components.append("bpm_U")
+                self.components.append("bpm_V")
+                self.components.append("ipb_Y")
+                self.components.append("ipb_U")
+                self.components.append("ipb_V")
 
             self.database = dcontent["data"]
             # create array of patches adress
@@ -300,7 +364,7 @@ class DataLoader:
                 or "partition_cu_average" in c
                 or "bs" in c
             ):
-                fn = d["dirname"] + "/" + d["basename"] + self.suffix[c[:-2]]
+                fn = os.path.join(d["dirname"], d["basename"] + self.suffix[c[:-2]])
                 nbb = 2  # 16 bits data
                 off = pinfo.frame_index * (frame_size_Y * nbb * 3 // 2)
                 if "_U" in c:
@@ -319,7 +383,9 @@ class DataLoader:
                 v = readData(psize, bsize, norm, fn, off, nbb, "uint16", h, w, x0, y0)
 
             elif "ref_list_0" in c or "ref_list_1" in c:
-                fn = d["dirname"] + "/" + d["basename"] + self.suffix["rec_before_dbf"]
+                fn = os.path.join(
+                    d["dirname"], d["basename"] + self.suffix["rec_before_dbf"]
+                )
                 nbb = 2  # 16 bits data
                 if "ref_list_0" in c:
                     off = (pinfo.frame_index - getRefDistance(pinfo.frame_index)) * (
@@ -339,7 +405,7 @@ class DataLoader:
                 v = readData(psize, bsize, norm, fn, off, nbb, "uint16", h, w, x0, y0)
 
             elif c == "qp_slice":
-                fn = d["dirname"] + "/" + d["basename"] + self.suffix["qp_slice"]
+                fn = os.path.join(d["dirname"], d["basename"] + self.suffix["qp_slice"])
                 norm = self.normalizer_qp
                 off = pinfo.frame_index * 4
                 v = readOne(psize, bsize, norm, fn, off, "int32")
@@ -349,13 +415,221 @@ class DataLoader:
                 f = float(d["qp_base"]) / norm
                 v = np.full((tsize, tsize), f, dtype="float32")
             elif c == "slice_type":
-                fn = d["dirname"] + "/" + d["basename"] + self.suffix["slice_type"]
+                fn = os.path.join(
+                    d["dirname"], d["basename"] + self.suffix["slice_type"]
+                )
                 norm = 1
                 off = pinfo.frame_index * 4
                 v = readOne(psize, bsize, norm, fn, off, "int32")
                 v[v != 2] = self.normalizer_slice_type
                 v[v == 2] = 0
                 v /= self.normalizer_slice_type
+            else:
+                sys.exit("Unkwown component {}".format(c))
+            t[0, :, :, idx] = v
+        return t
+
+    def getPatchDataInt16(self, idx, comp, border_size):
+        assert idx < len(self.patch_info)
+        pinfo = self.patch_info[idx]
+        d = self.database[pinfo.data_index]
+        psize = self.patch_size
+        bsize = border_size
+        # print(pinfo,d)
+        w = int(d["width"])
+        h = int(d["height"])
+        frame_size_Y = w * h
+        tsize = bsize + psize + bsize
+        noLuma = not hasLuma(comp)
+        psizeUV = psize // 2
+        bsizeUV = bsize // 2
+        wUV = w // 2
+        hUV = h // 2
+        if noLuma:
+            psize = psizeUV
+            bsize = bsizeUV
+            w = wUV
+            h = hUV
+        x0 = pinfo.patch_x0 * psize
+        y0 = pinfo.patch_y0 * psize
+        x0UV = pinfo.patch_x0 * psizeUV
+        y0UV = pinfo.patch_y0 * psizeUV
+        t = np.zeros((1, tsize, tsize, len(comp)), dtype="int16")
+
+        for idx, c in enumerate(comp):
+            assert c in self.components, f"No {c} in {self.components}"
+
+            if "org" in c:
+                fn = d["original_yuv"]
+                off_frame = d["original_frame_skip"] + pinfo.frame_index
+                if d["original_bitdepth"] == 8:  # 8bits
+                    norm = 4
+                    b = "uint8"
+                    nbb = 1
+                else:  # 10bits
+                    norm = 1
+                    b = "uint16"
+                    nbb = 2
+                off = off_frame * (frame_size_Y * nbb * 3 // 2)
+
+                if c == "org_Y":
+                    cpsize = psize
+                    cbsize = bsize
+                    ch = h
+                    cw = w
+                    cx0 = x0
+                    cy0 = y0
+                    scale = False
+                else:
+                    cpsize = psizeUV
+                    cbsize = bsizeUV
+                    ch = hUV
+                    cw = wUV
+                    cx0 = x0UV
+                    cy0 = y0UV
+                    scale = not noLuma
+                if c == "org_U":
+                    off += frame_size_Y * nbb
+                elif c == "org_V":
+                    off += frame_size_Y * nbb + (frame_size_Y * nbb) // 4
+                v = readDataInt16(
+                    cpsize, cbsize, norm, fn, off, nbb, b, ch, cw, cx0, cy0, scale
+                )
+
+            elif (
+                "rec_after_dbf" in c
+                or "rec_before_dbf" in c
+                or "pred" in c
+                or "partition_cu_average" in c
+                or "bs" in c
+                or "bpm" in c
+            ):
+                fn = os.path.join(d["dirname"], d["basename"] + self.suffix[c[:-2]])
+                nbb = 2  # 16 bits data
+                off = pinfo.frame_index * (frame_size_Y * nbb * 3 // 2)
+                if "_Y" in c:
+                    cpsize = psize
+                    cbsize = bsize
+                    ch = h
+                    cw = w
+                    cx0 = x0
+                    cy0 = y0
+                    scale = False
+                else:
+                    cpsize = psizeUV
+                    cbsize = bsizeUV
+                    ch = hUV
+                    cw = wUV
+                    cx0 = x0UV
+                    cy0 = y0UV
+                    scale = not noLuma
+
+                if "_U" in c:
+                    off += frame_size_Y * nbb
+                elif "_V" in c:
+                    off += frame_size_Y * nbb + (frame_size_Y * nbb) // 4
+                norm = 1
+                v = readDataInt16(
+                    cpsize,
+                    cbsize,
+                    norm,
+                    fn,
+                    off,
+                    nbb,
+                    "uint16",
+                    ch,
+                    cw,
+                    cx0,
+                    cy0,
+                    scale,
+                )
+            elif "ipb" in c:
+                fn = os.path.join(d["dirname"], d["basename"] + self.suffix["bpm"])
+                nbb = 2  # 16 bits data
+                off = pinfo.frame_index * (frame_size_Y * nbb * 3 // 2)
+                if "_Y" in c:
+                    cpsize = psize
+                    cbsize = bsize
+                    ch = h
+                    cw = w
+                    cx0 = x0
+                    cy0 = y0
+                    scale = False
+                else:
+                    cpsize = psizeUV
+                    cbsize = bsizeUV
+                    ch = hUV
+                    cw = wUV
+                    cx0 = x0UV
+                    cy0 = y0UV
+                    scale = not noLuma
+
+                if "_U" in c:
+                    off += frame_size_Y * nbb
+                elif "_V" in c:
+                    off += frame_size_Y * nbb + (frame_size_Y * nbb) // 4
+                norm = 1
+                v = readDataInt16(
+                    cpsize,
+                    cbsize,
+                    norm,
+                    fn,
+                    off,
+                    nbb,
+                    "uint16",
+                    ch,
+                    cw,
+                    cx0,
+                    cy0,
+                    scale,
+                )
+                # First right shift to make it Ipred=0, IBC=1, uni-pred=2, bi-pred=3
+                v = np.right_shift(v, 1)
+                # Next add 1 everywhere we have 0 to make it Ipred/IBC = 1, uni-pred=2, bi-pred=3
+                # Now subtract 1 and divide by 2 to make it Ipred/IBC=0, uni-pred=1, bi-pred=2
+                v = (v == 0) + v - 1
+
+            elif "ref_list_0" in c or "ref_list_1" in c:
+                fn = os.path.join(
+                    d["dirname"], d["basename"] + self.suffix["rec_before_dbf"]
+                )
+                nbb = 2  # 16 bits data
+                if "ref_list_0" in c:
+                    off = (pinfo.frame_index - getRefDistance(pinfo.frame_index)) * (
+                        frame_size_Y * nbb * 3 // 2
+                    )
+                else:
+                    off = (pinfo.frame_index + getRefDistance(pinfo.frame_index)) * (
+                        frame_size_Y * nbb * 3 // 2
+                    )
+                if "_U" in c:
+                    quit("todo")  # off += frame_size_Y * nbb
+                elif "_V" in c:
+                    quit(
+                        "todo"
+                    )  # off += frame_size_Y * nbb + (frame_size_Y * nbb) // 4
+                norm = 1
+                v = readDataInt16(
+                    psize, bsize, norm, fn, off, nbb, "uint16", h, w, x0, y0, False
+                )
+
+            elif c == "qp_slice":
+                fn = os.path.join(d["dirname"], d["basename"] + self.suffix["qp_slice"])
+                norm = 1
+                off = pinfo.frame_index * 4
+                v = readOneInt16(psize, bsize, norm, fn, off, "int32")
+
+            elif c == "qp_base":
+                f = d["qp_base"]
+                v = np.full((tsize, tsize), f, dtype="int16")
+
+            elif c == "slice_type":
+                fn = os.path.join(
+                    d["dirname"], d["basename"] + self.suffix["slice_type"]
+                )
+                norm = 1
+                off = pinfo.frame_index * 4
+                v = readOneInt16(psize, bsize, norm, fn, off, "int32")
             else:
                 sys.exit("Unkwown component {}".format(c))
             t[0, :, :, idx] = v

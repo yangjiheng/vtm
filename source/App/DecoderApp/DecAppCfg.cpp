@@ -80,7 +80,11 @@ bool DecAppCfg::parseCfg( int argc, char* argv[] )
 #if NNVC_DUMP_DATA
   ("DumpBasename",                  m_dumpBasename,                        string(""), "basename for data dumping\n")
 #endif
-    
+#if NN_HOP_UNIFIED
+            ("HOPModelName",             m_NnlfHOPModelName,                   string("models/nnlf_hop_model_int16.sadl"), "HOP model filename\n")
+#endif
+
+
 #if NN_FILTERING_SET_0
   ("ModelPath,-mp",             m_ModelPath,                   default_model_path, "model path\n")
 #endif

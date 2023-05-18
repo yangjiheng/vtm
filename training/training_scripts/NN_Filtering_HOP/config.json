@@ -1,0 +1,79 @@
+{ 
+  "binaries" : { "ffmpeg" : "ffmpeg" },
+  "dataset" : { 
+      "div2k_train" : { 
+          "start" : 1,
+          "//" : "real count=800, 3 is for sanity check",
+          "count" : 1,
+          "path" : "/srv/library25/DIV2K/DIV2K_train_HR"
+        },
+      "div2k_valid" : { 
+          "start" : 801,
+          "count" : 1,
+          "path" : "/srv/library25/DIV2K/DIV2K_valid_HR"
+        }
+    },
+  "stage1" : { 
+      "yuv" : { 
+          "//" : "path to store yuv files dataset",
+          "path" : "/home/galpinf/work/test/nnvc/stage1/yuv",
+          "dataset_file" : "dataset.json"
+        },
+      "yuv_valid" : { 
+          "//" : "path to store yuv files dataset",
+          "path" : "/home/galpinf/work/test/nnvc/stage1/yuv",
+          "dataset_file" : "dataset_valid.json"
+        },
+      "encdec" : { 
+          "//" : "path to store the shell script and all the generated files by the encoder/decoder",
+          "path" : "/home/galpinf/work/test/nnvc/stage1/encdec",
+          "dump_dir" : "dump",
+          "enc_dir" : "enc",
+          "dec_dir" : "dec",
+          "cfg_dir" : "cfg",
+          "//2" : "19 22 24 27 29 32 34 37 39 42",
+          "qps" : "50",
+          "vtm_enc" : "/home/galpinf/work/test/nnvc/src/bin/EncoderAppStatic",
+          "vtm_dec" : "/home/galpinf/work/test/nnvc/src/bin/DecoderAppStatic",
+          "vtm_cfg" : "/home/galpinf/work/test/nnvc/src/cfg/encoder_intra_vtm.cfg",
+          "dataset_file" : "dataset.json",
+          "encode_script" : "encode_decode_dataset.sh"
+        },
+      "encdec_valid" : { 
+          "//" : "path to store the shell script and all the generated files by the encoder/decoder",
+          "path" : "/home/galpinf/work/test/nnvc/stage1/encdec",
+          "dump_dir" : "dump_valid",
+          "enc_dir" : "enc_valid",
+          "dec_dir" : "dec_valid",
+          "cfg_dir" : "cfg_valid",
+          "//2" : "19 22 24 27 29 32 34 37 39 42",
+          "qps" : "50",
+          "vtm_enc" : "/home/galpinf/work/test/nnvc/src/bin/EncoderAppStatic",
+          "vtm_dec" : "/home/galpinf/work/test/nnvc/src/bin/DecoderAppStatic",
+          "vtm_cfg" : "/home/galpinf/work/test/nnvc/src/cfg/encoder_intra_vtm.cfg",
+          "dataset_file" : "dataset_valid.json",
+          "encode_script" : "encode_decode_dataset_valid.sh"
+        },
+      "dataset" : { 
+          "//" : "path to store the full dataset which will be used by the training",
+          "path" : "/home/galpinf/work/test/nnvc/stage1/dataset",
+          "dataset_file" : "dataset.json"
+        },
+      "dataset_valid" : { 
+          "//" : "path to store the full dataset which will be used by the training",
+          "path" : "/home/galpinf/work/test/nnvc/stage1/dataset",
+          "dataset_file" : "dataset_valid.json"
+        },
+      "training" : { 
+          "//" : "out_filename: set to null for stdout. all path relative to save_base_dir",
+          "path" : "/home/galpinf/work/test/nnvc/stage1/train",
+          "ckpt_dir" : "ckpt",
+          "ckpt_reload" : "last.ckpt",
+          "loggers" : { 
+              "PrintLogger" : { "out_filename" : "logs/log.txt" },
+              "ProgressLogger" : { "out_filename" : null },
+              "TensorboardLogger" : { "log_dir" : "tensorboard" }
+            }
+        }
+    }
+}

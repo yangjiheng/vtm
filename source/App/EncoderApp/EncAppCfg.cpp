@@ -1159,7 +1159,7 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   ("GolombRiceParameterAdaptation",                   m_persistentRiceAdaptationEnabledFlag,            false, "Enable the adaptation of the Golomb-Rice parameter over the course of each slice")
   ("AlignCABACBeforeBypass",                          m_cabacBypassAlignmentEnabledFlag,                false, "Align the CABAC engine to a defined fraction of a bit prior to coding bypass data. Must be 1 in high bit rate profile, 0 otherwise")
 #if NN_COMMON_SPS
-  ("NnlfOption",                                      m_nnlfOption,                                         0, "NN-based in-loop filter option (0:disable nnlf, 1: enable nnlf-0, 2: enable nnlf-1, 3: enable nnlf-LC)")
+  ("NnlfOption",                                      m_nnlfOption,                                         0, "NN-based in-loop filter option (0:disable nnlf, 1: enable nnlf-0, 2: enable nnlf-1, 3: enable nnlf-LC, 4: HOP nnlf)")
 #endif
   ("SAO",                                             m_bUseSAO,                                         true, "Enable Sample Adaptive Offset")
   ("TestSAODisableAtPictureLevel",                    m_bTestSAODisableAtPictureLevel,                  false, "Enables the testing of disabling SAO at the picture level after having analysed all blocks")
@@ -1447,7 +1447,7 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 #else
   ( "NnlfSet1MaxNumParams",                           m_nnlfSet1MaxNumParams,                      3u, "Number of conditional parameters of NN-based loop filter set 1" )
 #endif
-#if JVET_AC0089_COMBINE_INTRA_INTER
+#if JVET_AC0089_COMBINE_INTRA_INTER  
   ( "NnlfSet1InterLumaModel",                         m_nnlfSet1InterLumaModelName,              string("models/NnlfSet1_CombinedIntraInter/NnlfSet1_LumaCNNFilter_int16.sadl"), "NnlfSet1 luma model name")
   ( "NnlfSet1InterChromaModel",                       m_nnlfSet1InterChromaModelName,            string("models/NnlfSet1_CombinedIntraInter/NnlfSet1_ChromaCNNFilter_int16.sadl"), "NnlfSet1 chroma model name")
   ( "NnlfSet1IntraLumaModel",                         m_nnlfSet1IntraLumaModelName,              string("models/NnlfSet1_CombinedIntraInter/NnlfSet1_LumaCNNFilter_int16.sadl"), "NnlfSet1 luma model name")
@@ -2456,7 +2456,7 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   }
 
 #if NN_COMMON_SPS
-  CHECK(m_nnlfOption != 0 && m_nnlfOption != 1 && m_nnlfOption != 2 && m_nnlfOption != 3, "Undefined NN-based in-loop filter option");
+  CHECK(m_nnlfOption <0 || m_nnlfOption >4 , "Undefined NN-based in-loop filter option");
 #if NN_FILTERING_SET_0
   m_nnlfSet0 = true;
 #endif
@@ -4251,6 +4251,9 @@ void EncAppCfg::xPrintParameter()
 #endif
 #if NN_FILTERING_SET_LC
   msg( VERBOSE, "NnlfSetLC:%d ", m_nnlfSetLC?1:0);
+#endif
+#if NN_HOP_UNIFIED
+  msg( VERBOSE, "NnlfHOP:%d ", (m_nnlfOption==4));
 #endif
 #if JVET_AB0068_AC0328_NNLF_RDO
   msg( VERBOSE, "EncNnlfOpt:%d ", m_encNnlfOpt ? 1 : 0);

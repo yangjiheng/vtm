@@ -64,9 +64,9 @@ class NNInference
 {
 public:
   template<typename T>
-  static void fillInputFromBuf (Picture* pic, UnitArea inferArea, sadl::Tensor<T> &input, PelUnitBuf buf, bool luma, bool chroma, double scale, int shift)
+  static void fillInputFromBuf (const Picture* pic, UnitArea inferArea, sadl::Tensor<T> &input, CPelUnitBuf buf, bool luma, bool chroma, double scale, int shift)
   {
-    PelBuf bufY, bufCb, bufCr;
+    CPelBuf bufY, bufCb, bufCr;
     
     if (luma)
     {
@@ -141,9 +141,9 @@ public:
     x = flip ? hor - 1 - x : x;
   }
   template<typename T>
-  static void fillInputFromBuf (Picture* pic, UnitArea inferArea, sadl::Tensor<T> &input, PelUnitBuf buf, bool luma, bool chroma, double scale, int shift, bool flip)
+  static void fillInputFromBuf (const Picture* pic, UnitArea inferArea, sadl::Tensor<T> &input, CPelUnitBuf buf, bool luma, bool chroma, double scale, int shift, bool flip)
   {
-    PelBuf bufY, bufCb, bufCr;
+    CPelBuf bufY, bufCb, bufCr;
     
     if (luma)
     {
@@ -220,7 +220,7 @@ public:
   }
 #endif
   template<typename T>
-  static void fillInputFromConstant (Picture* pic, UnitArea inferArea, sadl::Tensor<T> &input, int c, bool luma, double scale, int shift)
+  static void fillInputFromConstant (const Picture* pic, UnitArea inferArea, sadl::Tensor<T> &input, int c, bool luma, double scale, int shift)
   {
     int hor, ver;
     if (luma)
@@ -254,10 +254,10 @@ public:
 
 #if JVET_AC0089_COMBINE_INTRA_INTER
   template<typename T>
-  static void fillInputFromBufIpb(Picture *pic, UnitArea inferArea, sadl::Tensor<T> &input, PelUnitBuf buf, bool luma,
+  static void fillInputFromBufIpb(const Picture *pic, UnitArea inferArea, sadl::Tensor<T> &input, CPelUnitBuf buf, bool luma,
                                   bool chroma, double scale, int shift)
   {
-    PelBuf bufY, bufCb, bufCr;
+    CPelBuf bufY, bufCb, bufCr;
 
     if (luma)
     {
@@ -328,10 +328,10 @@ public:
   }
 #if JVET_AC0177_FLIP_INPUT
   template<typename T>
-  static void fillInputFromBufIpb(Picture *pic, UnitArea inferArea, sadl::Tensor<T> &input, PelUnitBuf buf, bool luma,
+  static void fillInputFromBufIpb(const Picture *pic, UnitArea inferArea, sadl::Tensor<T> &input, CPelUnitBuf buf, bool luma,
                                   bool chroma, double scale, int shift, bool flip)
   {
-    PelBuf bufY, bufCb, bufCr;
+    CPelBuf bufY, bufCb, bufCr;
 
     if (luma)
     {
@@ -410,7 +410,7 @@ public:
 #endif
 
   template<typename T>
-  static void prepareInputs (Picture* pic, UnitArea inferArea, std::vector<sadl::Tensor<T>> &inputs, int globalQp, int localQp, int sliceType, const std::vector<InputData> &listInputData)
+  static void prepareInputs (const Picture* pic, UnitArea inferArea, std::vector<sadl::Tensor<T>> &inputs, int globalQp, int localQp, int sliceType, const std::vector<InputData> &listInputData)
   {
     for (auto inputData : listInputData)
     {
@@ -460,7 +460,7 @@ public:
   }
 #if JVET_AC0177_FLIP_INPUT
   template<typename T>
-  static void prepareInputs (Picture* pic, UnitArea inferArea, std::vector<sadl::Tensor<T>> &inputs, int globalQp, int localQp, int sliceType, const std::vector<InputData> &listInputData, bool flip)
+  static void prepareInputs (const Picture* pic, UnitArea inferArea, std::vector<sadl::Tensor<T>> &inputs, int globalQp, int localQp, int sliceType, const std::vector<InputData> &listInputData, bool flip)
   {
     for (auto inputData : listInputData)
     {

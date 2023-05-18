@@ -634,7 +634,7 @@ void NNFilterSet1::cnnFilterChromaBlock(Picture* pic, UnitArea inferArea, int ex
   }
 #endif
 
-  NNInference::prepareInputs<T>(pic, inferArea, inputs, -1, qp, -1, listInputData);
+  NNInference::prepareInputs<T>(static_cast<const Picture *>(pic), inferArea, inputs, -1, qp, -1, listInputData);
   NNInference::infer<T>(model, inputs);
   
   // get outputs

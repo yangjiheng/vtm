@@ -142,7 +142,11 @@ void CABACReader::coding_tree_unit( CodingStructure& cs, const UnitArea& area, i
   cs.treeType = partitioner.treeType = TREE_D;
   cs.modeType = partitioner.modeType = MODE_TYPE_ALL;
 
-
+#if NN_HOP_UNIFIED
+  if (cs.sps->getNnlfHOPEnabledFlag()) {
+    readNNlfHOPParameters(cs,ctuRsAddr);
+  }
+#endif
 #if NN_FILTERING_SET_0
   for (int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++)
   {
@@ -331,6 +335,26 @@ void CABACReader::coding_tree_unit( CodingStructure& cs, const UnitArea& area, i
   DTRACE     (                 g_trace_ctx, D_QP_PER_CTU, " %3d",           qps[CH_L] - cs.slice->getSliceQpBase() );
 
 }
+
+#if NN_HOP_UNIFIED
+void CABACReader::readNNlfHOPParameters(CodingStructure& cs,uint32_t ctuRsAddr){
+  // currently just a global set of global parameters
+  if (ctuRsAddr==0) {
+    NNFilterHOP::SliceParameters prms;
+    auto b=m_BinDecoder.decodeBinEP();
+    prms.block_size_idx=b;
+    b=m_BinDecoder.decodeBinEP();
+    if (!b) {
+      prms.qpoffset_idx=0;
+    } else {
+      prms.qpoffset_idx=1;
+      prms.qpoffset_idx+=m_BinDecoder.decodeBinEP();
+    }
+    prms.scale_idx=m_BinDecoder.decodeBinsEP(2);
+    cs.slice->setNNlfHOPParameters(prms);
+  }
+}
+#endif
 
 #if NN_FILTERING_SET_0
 void CABACReader::readCnnlfCtuEnableFlag(CodingStructure& cs, uint32_t ctuRsAddr, const int compIdx)

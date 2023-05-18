@@ -53,6 +53,10 @@
 //! \ingroup CommonLib
 //! \{
 #include "CommonLib/MotionInfo.h"
+#if NN_HOP_UNIFIED
+#include "CommonLib/NNFilterHOP.h"
+#endif
+
 struct MotionInfo;
 
 
@@ -1757,14 +1761,15 @@ public:
 
   void                    setSAOEnabledFlag(bool bVal)                                                    { m_saoEnabledFlag = bVal;                                                    }
   bool                    getSAOEnabledFlag() const                                                       { return m_saoEnabledFlag;                                                    }
-
 #if NN_COMMON_SPS
   bool                    getNnlfEnabledFlag() const                                                      { return m_nnlfEnabledFlag; }
   void                    setNnlfEnabledFlag(bool b)                                                      { m_nnlfEnabledFlag = b; }
   uint32_t                getNnlfSet() const                                                              { return m_nnlfSet; }
   void                    setNnlfSet(uint32_t ui)                                                         { m_nnlfSet = ui; }
 #endif
-
+#if NN_HOP_UNIFIED
+  bool                    getNnlfHOPEnabledFlag() const { return m_nnlfSet == 4; }
+#endif
 #if NN_FILTERING_SET_0
   bool                    getNnlfSet0EnabledFlag() const                                                  { return m_nnlfSet0EnabledFlag; }
   void                    setNnlfSet0EnabledFlag(bool b)                                                  { m_nnlfSet0EnabledFlag = b; }
@@ -2671,6 +2676,10 @@ class Slice
 private:
   //  Bitstream writing
   bool                       m_saoEnabledFlag[MAX_NUM_CHANNEL_TYPE];
+#if NN_HOP_UNIFIED
+  NNFilterHOP::SliceParameters m_nnlfhop_param;
+#endif
+
 #if NN_FILTERING_SET_1
   uint8_t                    m_nnlfSet1Mode[MAX_NUM_CHANNEL_TYPE]; // 0: slice off
   NnlfSet1InferGranularity   m_nnlfSet1InferGranularity[MAX_NUM_CHANNEL_TYPE];
@@ -2829,6 +2838,10 @@ public:
   APS**                       getAlfAPSs()                                           { return m_alfApss;                                             }
   void                        setSaoEnabledFlag(ChannelType chType, bool s)          {m_saoEnabledFlag[chType] =s;                                   }
   bool                        getSaoEnabledFlag(ChannelType chType) const            { return m_saoEnabledFlag[chType];                              }
+#if NN_HOP_UNIFIED
+  void setNNlfHOPParameters(const NNFilterHOP::SliceParameters &prm) { m_nnlfhop_param = prm; }
+  const NNFilterHOP::SliceParameters getNNlfHopParameters() const { return m_nnlfhop_param; }
+#endif
 #if NN_FILTERING_SET_1
   void                        setNnlfSet1Mode(ChannelType chType, uint8_t m)            {m_nnlfSet1Mode[chType] = m;                                       }
   uint8_t                     getNnlfSet1Mode(ChannelType chType) const                 { return m_nnlfSet1Mode[chType];                                   }

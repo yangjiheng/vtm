@@ -184,6 +184,9 @@ public:
 #if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
   void setAreCostsWritten(const bool& areCostsWritten) {m_areCostsWritten = areCostsWritten;}
 #endif
+#if NN_HOP_UNIFIED
+  void writeNNlfHOPParameters(const CodingStructure &cs, uint32_t ctuRsAddr, const NNFilterHOP::SliceParameters &prms);
+#endif
 
 #if NN_FILTERING_SET_0
   void        codeCnnlfCtuEnableFlag(CodingStructure& cs, uint32_t ctuRsAddr, const int compIdx, CnnlfSliceParam* cnnlfParam = NULL);
