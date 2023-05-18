@@ -1,0 +1,288 @@
+"""
+/* The copyright in this software is being made available under the BSD
+* License, included below. This software may be subject to other third party
+* and contributor rights, including patent rights, and no such rights are
+* granted under this license.
+*
+* Copyright (c) 2010-2022, ITU/ISO/IEC
+* All rights reserved.
+*
+* Redistribution and use in source and binary forms, with or without
+* modification, are permitted provided that the following conditions are met:
+*
+*  * Redistributions of source code must retain the above copyright notice,
+*    this list of conditions and the following disclaimer.
+*  * Redistributions in binary form must reproduce the above copyright notice,
+*    this list of conditions and the following disclaimer in the documentation
+*    and/or other materials provided with the distribution.
+*  * Neither the name of the ITU/ISO/IEC nor the names of its contributors may
+*    be used to endorse or promote products derived from this software without
+*    specific prior written permission.
+*
+* THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+* AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+* IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+* ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS
+* BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+* CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+* SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+* INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+* CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+* ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF
+* THE POSSIBILITY OF SUCH DAMAGE.
+"""
+
+import os
+import json
+from typing import Dict, Any
+import random
+import numpy as np
+import sys
+
+import torch
+from torch import nn
+from torch.utils.data import ConcatDataset, DataLoader
+import dataset
+import logger
+
+sys.path.append(os.path.join(os.path.dirname(__file__), "..", "model"))
+import model  # noqa: E402
+
+
+class Trainer:
+    """Training procedure."""
+
+    def __init__(self, config: Dict[str, Any]):
+        """
+        Args:
+            config: config hyperparameters stored in dictionary. See cfg/base_desc.txt for more details.
+        """
+        self.config = config
+        self.config_stage = config[config["current_stage"]]
+        self.config_training = self.config_stage["training"]
+        self.current_epoch = 0
+        self.current_iteration = 0
+        self.device = self.config_training["device"] or (
+            torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
+        )
+
+        self.base_dir = self.config_training["path"]
+        self.save_dir = os.path.join(self.base_dir, self.config_training["ckpt_dir"])
+        os.makedirs(self.save_dir, exist_ok=True)
+        print(f"[INFO] All outputs will be saved in '{self.save_dir}'")
+
+        with open(f"{self.base_dir}/training_config.json", "w") as f:
+            json.dump(self.config, f, indent=4)
+
+        # training set
+        DataSetCls = getattr(
+            dataset, self.config_training["dataset_config"].pop("class")
+        )
+        train_args = [
+            os.path.join(
+                self.config_stage["dataset"]["path"],
+                self.config_stage["dataset"]["dataset_file"],
+            )
+        ]
+        train_dataset = ConcatDataset(
+            [
+                DataSetCls(args, self.config_training["dataset_config"]["quantizer"])
+                for args in train_args
+            ]
+        )
+        self.train_dataloader = DataLoader(
+            train_dataset, **self.config_training["dataloader"]
+        )
+
+        # validation set
+        val_args = [
+            os.path.join(
+                self.config_stage["dataset_valid"]["path"],
+                self.config_stage["dataset_valid"]["dataset_file"],
+            )
+        ]
+        val_dataset = ConcatDataset(
+            [
+                DataSetCls(args, self.config_training["dataset_config"]["quantizer"])
+                for args in val_args
+            ]
+        )
+        self.val_dataloaders = {
+            f"{self.config_stage['dataset_valid']['dataset_file']}": DataLoader(
+                val_dataset, **self.config_training["dataloader"]
+            )
+        }
+
+        # Model
+        self.model = self.instantiate_from_dict(model, self.config["model"])
+        if self.config["verbose"] > 2:
+            print(f"[INFO] model: {self.config['model']}")
+        if self.config_training["multi_gpu"]:
+            self.model = nn.parallel.DistributedDataParallel(self.model)
+        self.model.to(self.device)
+
+        # Optimisation
+        self.optimizer = self.instantiate_from_dict(
+            torch.optim, self.config_training["optimizer"], self.model.parameters()
+        )
+        self.lr_scheduler = self.instantiate_from_dict(
+            torch.optim.lr_scheduler,
+            self.config_training["lr_scheduler"],
+            self.optimizer,
+        )
+
+        # reload
+        last_ckpt = os.path.join(self.save_dir, self.config_training["ckpt_reload"])
+        if os.path.isfile(last_ckpt):
+            print(f"[INFO] reload checkpoint {last_ckpt}")
+            self.load_checkpoint(last_ckpt)
+        else:
+            print(f"[WARNING] checkpoint {last_ckpt} not found, training from scratch")
+
+        # Logging
+        # put path relative to path
+        for name, logitem in self.config_training["loggers"].items():
+            if self.config["verbose"] > 1:
+                print(f"[INFO] logger {name}: {logitem}")
+            if "out_filename" in logitem and logitem["out_filename"] is not None:
+                logitem["out_filename"] = os.path.join(
+                    self.base_dir, logitem["out_filename"]
+                )
+            elif "log_dir" in logitem and logitem["log_dir"] is not None:
+                logitem["log_dir"] = os.path.join(self.base_dir, logitem["log_dir"])
+
+        self.loggers = logger.LoggerList(
+            [
+                getattr(logger, LoggerCls)(**kwargs)
+                for LoggerCls, kwargs in self.config_training["loggers"].items()
+            ]
+        )
+
+        self.loss_function = nn.L1Loss()
+
+    @staticmethod
+    def instantiate_from_dict(
+        namespace, dict: Dict[str, Any], *args: Any, **kwargs: Dict[str, Any]
+    ) -> Any:
+        """Instatiate instance from config dict. Value of 'class' in dict should be a class available in namespace.
+        Args:
+            namespace: load class definition from this namespace
+            dict: dict containing kwargs for instantiation
+            *args: args for instantiation
+            **kwargs: additional kwargs for instantiation
+        """
+        return getattr(namespace, dict.pop("class"))(*args, **dict, **kwargs)
+
+    def save_checkpoint(self, filename: str):
+        torch.save(
+            {
+                "epoch": self.current_epoch,
+                "model": self.model.state_dict(),
+                "optimizer": self.optimizer.state_dict(),
+                "lr_scheduler": self.lr_scheduler.state_dict(),
+            },
+            filename,
+        )
+
+    def load_checkpoint(self, filename: str):
+        checkpoint = torch.load(filename, map_location=self.device)
+        self.current_epoch = checkpoint["epoch"]
+        self.model.load_state_dict(checkpoint["model"])
+        self.optimizer.load_state_dict(checkpoint["optimizer"])
+        self.lr_scheduler.load_state_dict(checkpoint["lr_scheduler"])
+
+    def loss_merger(self, Y_loss: torch.Tensor, UV_loss: torch.Tensor) -> torch.Tensor:
+        return (
+            self.config_training["component_loss_weightings"][0] * Y_loss
+            + self.config_training["component_loss_weightings"][1] * UV_loss
+        ) / sum(self.config_training["component_loss_weightings"])
+
+    def seed_everything(self):
+        if self.config_training["seed"] is not None:
+            random.seed(self.config_training["seed"])
+            np.random.seed(self.config_training["seed"])
+            torch.manual_seed(self.config_training["seed"])
+            torch.cuda.manual_seed_all(self.config_training["seed"])
+
+    def train(self):
+        self.seed_everything()
+        self.loggers.on_train_start()
+        for epoch in range(self.current_epoch, self.config_training["max_epochs"]):
+            self.current_epoch = epoch
+            if epoch == self.config_training["mse_epoch"]:
+                self.loss_function = nn.MSELoss()
+
+            self.loggers.on_train_epoch_start(self.current_epoch)
+            self.train_epoch()
+            self.loggers.on_train_epoch_end(self.current_epoch)
+
+            if (epoch + 1) % self.config_training["validation_interval"] == 0:
+                self.loggers.on_val_epoch_start(self.current_epoch)
+                val_metrics = self.val_epoch()
+                self.loggers.on_val_epoch_end(self.current_epoch, val_metrics)
+
+            self.lr_scheduler.step()
+            if (
+                self.config_training["model_ckpt"]["every_n_epochs"] is not None
+                and (epoch + 1) % self.config_training["model_ckpt"]["every_n_epochs"]
+                == 0
+            ):
+                self.save_checkpoint(f"{self.save_dir}/epoch_{epoch}.ckpt")
+            if self.config_training["model_ckpt"]["save_last"]:
+                self.save_checkpoint(f"{self.save_dir}/last.ckpt")
+            if self.config_training["model_ckpt"]["export_last"]:
+                self.model.SADL_model.to_onnx(f"{self.save_dir}/last.onnx")
+
+        self.loggers.on_train_end()
+
+    def train_epoch(self):
+        for i, sample in enumerate(self.train_dataloader):
+            self.current_iteration = i
+            self.loggers.on_train_iter_start(self.current_epoch, self.current_iteration)
+            train_metrics = self.train_iteration(sample)
+            self.loggers.on_train_iter_end(
+                self.current_epoch, self.current_iteration, train_metrics
+            )
+
+    def train_iteration(self, sample):
+        lossY, lossUV = self.iteration(sample)
+        lossYUV = self.loss_merger(lossY, lossUV)
+
+        self.optimizer.zero_grad()
+        lossYUV.backward()
+        self.optimizer.step()
+
+        return {"lossY": lossY, "lossUV": lossUV, "lossYUV": lossYUV}
+
+    def iteration(self, sample):
+        Y, UV = self.model(
+            {name: tensor.to(self.device) for name, tensor in sample.items()}
+        )
+        target_Y = sample["org_Y"][..., 8:-8, 8:-8].to(self.device)
+        target_UV = torch.cat((sample["org_U"], sample["org_V"]), dim=1)[
+            ..., 8:-8:2, 8:-8:2
+        ].to(self.device)
+
+        lossY = self.loss_function(Y[..., 8:-8, 8:-8], target_Y)
+        lossUV = self.loss_function(UV[..., 4:-4, 4:-4], target_UV)
+        return lossY, lossUV
+
+    def val_epoch(self):
+        with torch.no_grad():
+            val_metrics = {}
+            for tag, dataloader in self.val_dataloaders.items():
+                Y_loss_sum = 0
+                UV_loss_sum = 0
+                for sample in dataloader:
+                    lossY, lossUV = self.iteration(sample)
+                    Y_loss_sum += lossY
+                    UV_loss_sum += lossUV
+                val_metric = {
+                    "lossY": Y_loss_sum / len(dataloader),
+                    "lossUV": UV_loss_sum / len(dataloader),
+                }
+                val_metric["lossYUV"] = self.loss_merger(
+                    val_metric["lossY"], val_metric["lossUV"]
+                )
+                val_metrics[tag] = val_metric
+        return val_metrics

@@ -809,6 +809,9 @@ protected:
   bool        m_nnlf;
   uint32_t    m_nnlfSet;
 #endif
+#if NN_HOP_UNIFIED
+  std::string m_hop_model_filename;
+#endif
 
 #if NN_FILTERING_SET_0
   bool        m_nnlfSet0;                                     ///< Cnn Lopp Filter
@@ -2166,6 +2169,11 @@ public:
   void         setUseNnlfSet(uint32_t ui)                             { m_nnlfSet = ui; }
 #endif
 
+#if NN_HOP_UNIFIED
+  bool               getNNlfHOPEnabledFlag() const { return m_nnlfSet == 4; }
+  const std::string &getNnlfHOPModelName() const { return m_hop_model_filename; }
+  void               setNnlfHOPModelName(std::string s) { m_hop_model_filename = std::move(s); }
+#endif
 #if NN_FILTERING_SET_0
   void         setUseNnlfSet0(bool b)                                 { m_nnlfSet0 = b; }
 #if JVET_AB0068_AC0328_NNLF_RDO

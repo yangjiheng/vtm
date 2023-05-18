@@ -20,3 +20,4 @@ deploy
 cmake-build-*/
 __pycache__/
 NCTM/
+CMakeLists.txt.user

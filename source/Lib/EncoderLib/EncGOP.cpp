@@ -61,6 +61,10 @@
 
 #define ENCODE_SUB_SET 0
 
+#if NN_HOP_UNIFIED
+#include <sadl/model.h>
+#endif
+
 using namespace std;
 
 //! \ingroup EncoderLib
@@ -222,6 +226,7 @@ void EncGOP::init ( EncLib* pcEncLib )
   m_pcSAO                = pcEncLib->getSAO();
   m_pcALF                = pcEncLib->getALF();
 
+
 #if JVET_AB0068_AC0328_NNLF_RDO
   m_cCNNLFEncoder.createEnc(m_pcCfg->getSourceWidth(), m_pcCfg->getSourceHeight(), m_pcCfg->getMaxCUWidth(), m_pcCfg->getMaxCUHeight(), m_pcCfg->getChromaFormatIdc(), m_pcCfg->getNnlfSet1MaxNumParams());
 #endif
@@ -239,6 +244,12 @@ void EncGOP::init ( EncLib* pcEncLib )
   
 #if NN_FILTERING_SET_1
   m_pcNNFilterSet1.create(m_pcCfg->getSourceWidth(), m_pcCfg->getSourceHeight(), m_pcCfg->getChromaFormatIdc(), m_pcCfg->getNnlfSet1MaxNumParams());
+#endif
+
+#if NN_HOP_UNIFIED
+  if (m_pcCfg->getNNlfHOPEnabledFlag()) {
+    m_nnfilterHOP.init(m_pcCfg->getNnlfHOPModelName(), m_pcCfg->getSourceWidth(), m_pcCfg->getSourceHeight(), m_pcCfg->getChromaFormatIdc());
+  }
 #endif
 
 #if WCG_EXT
@@ -3134,7 +3145,8 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
 #if NNVC_USE_REC_BEFORE_DBF
       pcPic->getRecBeforeDbfBuf().copyFrom(pcPic->getRecoBuf());
 #endif
-  
+
+
 #if NN_FILTERING_SET_0
       if (pcSlice->getSPS()->getNnlfSet0EnabledFlag())
       {
@@ -3156,7 +3168,18 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
         pcPic->getRecoBuf().copyFrom(pcPic->getRecBeforeDbfBuf());
       }
 #endif
-      
+
+
+#if NN_HOP_UNIFIED
+      if (pcSlice->getSPS()->getNnlfHOPEnabledFlag()) {
+        m_nnfilterHOP.initCabac( m_pcEncLib->getCABACEncoder(), m_pcEncLib->getCtxCache(), *pcSlice);
+        auto prms=m_nnfilterHOP.chooseParameters(*pcPic);
+        pcSlice->setNNlfHOPParameters(prms);
+        auto pic_prms=m_nnfilterHOP.signal2parameters(*pcPic,prms);
+        m_nnfilterHOP.filter(*pcPic,pic_prms,pcPic->getRecoBuf(false));
+      }
+#endif
+
 #if NN_FILTERING_SET_1
       if ( cs.sps->getNnlfSet1EnabledFlag() )
       {

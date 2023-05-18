@@ -58,6 +58,10 @@
 #include "CommonLib/CodingStatistics.h"
 #endif
 
+#if NN_HOP_UNIFIED
+#include <sadl/model.h>
+#endif
+
 bool tryDecodePicture( Picture* pcEncPic, const int expectedPoc, const std::string& bitstreamFileName, ParameterSetMap<APS> *apsMap, bool bDecodeUntilPocFound /* = false */, int debugCTU /* = -1*/, int debugPOC /* = -1*/ )
 {
   int      poc;
@@ -543,6 +547,7 @@ void DecLib::init(
   m_cacheModel.clear( );
   m_cInterPred.cacheAssign( &m_cacheModel );
 #endif
+
   DTRACE_UPDATE( g_trace_ctx, std::make_pair( "final", 1 ) );
 }
 
@@ -705,6 +710,7 @@ void DecLib::executeLoopFilters()
   m_pcPic->getRecBeforeDbfBuf().copyFrom(m_pcPic->getRecoBuf());
 #endif
 
+
 #if NN_FILTERING_SET_0
   if (cs.sps->getNnlfSet0EnabledFlag())
   {
@@ -727,6 +733,14 @@ void DecLib::executeLoopFilters()
 #endif
   
   //CNN filter
+#if NN_HOP_UNIFIED
+  if (cs.sps->getNnlfHOPEnabledFlag())
+  {
+    auto prms=m_nnfilterHOP.signal2parameters(*m_pcPic,cs.slice->getNNlfHopParameters());
+    m_nnfilterHOP.filter(*m_pcPic, prms,m_pcPic->getRecoBuf());
+  }
+#endif
+
 #if NN_FILTERING_SET_1
   if (cs.sps->getNnlfSet1EnabledFlag())
   {
@@ -1799,6 +1813,11 @@ void DecLib::xActivateParameterSets( const InputNALUnit nalu )
 #if JVET_AC0055_NN_POST_FILTERING
     m_nnPostFilter.loadModels(m_nnpfModelPath);
 #endif
+#if NN_HOP_UNIFIED
+    if (sps->getNnlfHOPEnabledFlag()) {
+     m_nnfilterHOP.init(m_HOPModelName,pps->getPicWidthInLumaSamples(), pps->getPicHeightInLumaSamples(), sps->getChromaFormatIdc());
+    }
+#endif
   }
   else
   {
@@ -1873,6 +1892,7 @@ void DecLib::xActivateParameterSets( const InputNALUnit nalu )
        checkParameterSetsInclusionSEIconstraints(nalu);
      }
   }
+
   xCheckParameterSetConstraints(layerId);
 }
 void DecLib::xCheckParameterSetConstraints(const int layerId)

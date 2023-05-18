@@ -72,7 +72,9 @@ public:
 #if NN_FILTERING_SET_0
   void        readCnnlfCtuEnableFlag(CodingStructure& cs, uint32_t ctuRsAddr, const int compIdx);
 #endif
-
+#if NN_HOP_UNIFIED
+  void readNNlfHOPParameters(CodingStructure& cs,uint32_t ctuRsAddr);
+#endif
   // sao (clause 7.3.8.3)
   void        sao                       ( CodingStructure&              cs,     unsigned        ctuRsAddr );
 

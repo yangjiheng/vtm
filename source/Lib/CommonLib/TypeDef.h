@@ -51,6 +51,10 @@
 #include <cassert>
 
 
+#define NN_HOP_UNIFIED        1
+
+
+
 #define JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS 0
 
 // Below is the default set of macros for rate-distortion tests.

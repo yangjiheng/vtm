@@ -162,6 +162,11 @@ void CABACWriter::coding_tree_unit( CodingStructure& cs, const UnitArea& area, i
 
   partitioner.initCtu(area, CH_L, *cs.slice);
 
+#if NN_HOP_UNIFIED
+  if (cs.sps->getNnlfHOPEnabledFlag()) {
+    writeNNlfHOPParameters(cs,ctuRsAddr,cs.slice->getNNlfHopParameters());
+  }
+#endif
 #if NN_FILTERING_SET_0
   if (!skipSao)
   {
@@ -3677,6 +3682,22 @@ void CABACWriter::codeAlfCtuAlternative( CodingStructure& cs, uint32_t ctuRsAddr
     }
   }
 }
+
+#if NN_HOP_UNIFIED
+void CABACWriter::writeNNlfHOPParameters(const CodingStructure& cs,uint32_t ctuRsAddr,const NNFilterHOP::SliceParameters &prms){
+  // currently just a global set of global parameters
+  if (ctuRsAddr==0) {
+    m_BinEncoder.encodeBinEP(prms.block_size_idx);
+    if (prms.qpoffset_idx==0) {
+      m_BinEncoder.encodeBinEP(0);
+    } else {
+      m_BinEncoder.encodeBinEP(1);
+      m_BinEncoder.encodeBinEP(prms.qpoffset_idx-1);
+    }
+    m_BinEncoder.encodeBinsEP(prms.scale_idx,2);
+  }
+}
+#endif
 
 #if NN_FILTERING_SET_0
 void CABACWriter::codeCnnlfCtuEnableFlag(CodingStructure& cs, uint32_t ctuRsAddr, const int compIdx, CnnlfSliceParam* cnnlfParam)

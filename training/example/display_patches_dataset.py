@@ -48,13 +48,13 @@ b = dcontent["border_size"]
 d = len(dcontent["components"])
 c = dcontent["nb_patches"]
 sb = s + 2 * b
-
+typed = dcontent["type"] if "type" in dcontent else "float32"
 for _i in range(c):
-    t = np.fromfile(file, dtype="float32", count=sb * sb * d).reshape((sb, sb, d))
+    t = np.fromfile(file, dtype=typed, count=sb * sb * d).reshape((sb, sb, d))
     fig, ax = plt.subplots(nrows=1, ncols=d)
     i = 0
     for col in ax:
         col.set_title(dcontent["components"][i])
-        col.imshow(t[:, :, i], cmap="gray", vmin=0.0, vmax=1.0)
+        col.imshow(t[:, :, i], cmap="gray")  # , vmin=0.0, vmax=1.0)
         i += 1
     plt.show()

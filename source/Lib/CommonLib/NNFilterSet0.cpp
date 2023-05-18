@@ -368,7 +368,7 @@ void NNFilterSet0::runCNNLF(Picture* pic, PelUnitBuf& cnnUnitBuf, const int base
       listInputData.push_back(inputSliceType);
       const UnitArea inferBlock(cs.area.chromaFormat, Area(st_w, st_h, actualPatchSizeW, actualPatchSizeH));
       initPatch(actualPatchSizeW, actualPatchSizeH);
-      NNInference::prepareInputs<TypeSadl>(pic, inferBlock, m_Input, baseQPFinal, sliceQp, slice_type, listInputData);
+      NNInference::prepareInputs<TypeSadl>(static_cast<const Picture *>(pic), inferBlock, m_Input, baseQPFinal, sliceQp, slice_type, listInputData);
       NNInference::infer<TypeSadl>(*m_Module, m_Input);
 
       // extract the results

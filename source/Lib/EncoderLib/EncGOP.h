@@ -93,6 +93,11 @@
 #include "EncoderLib/EncNNFilterSetLC.h"
 #endif
 
+#if NN_HOP_UNIFIED
+#include "EncNNFilterHOP.h"
+#endif
+
+
 //! \ingroup EncoderLib
 //! \{
 
@@ -157,6 +162,9 @@ private:
   EncCfg*                 m_pcCfg;
   EncSlice*               m_pcSliceEncoder;
   PicList*                m_pcListPic;
+#if NN_HOP_UNIFIED
+  EncNNFilterHOP          m_nnfilterHOP;
+#endif
 
 #if NN_FILTERING_SET_1
   EncNNFilterSet1         m_pcNNFilterSet1;

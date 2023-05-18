@@ -71,6 +71,10 @@
 #include "CommonLib/NNFilterSetLC.h"
 #endif
 
+#if NN_HOP_UNIFIED
+#include "CommonLib/NNFilterHOP.h"
+#endif
+
 class InputNALUnit;
 
 //! \ingroup DecoderLib
@@ -141,6 +145,10 @@ private:
   SampleAdaptiveOffset    m_cSAO;
   AdaptiveLoopFilter      m_cALF;
 
+#if NN_HOP_UNIFIED
+  std::string             m_HOPModelName;
+  NNFilterHOP             m_nnfilterHOP;
+#endif
 #if NN_FILTERING_SET_0
   NNFilterSet0            m_cCNNLF;
   std::string             m_ModelPath;                        ///< model path
@@ -263,7 +271,9 @@ public:
 
   void  create  ();
   void  destroy ();
-  
+#if NN_HOP_UNIFIED
+  void setNnlfHOPModelName(std::string s) { m_HOPModelName = std::move(s); }
+#endif
 #if NN_FILTERING_SET_1
   std::string      getNnlfSet1InterLumaModelName()                { return m_nnlfSet1InterLumaModelName;   }
   std::string      getNnlfSet1InterChromaModelName()              { return m_nnlfSet1InterChromaModelName; }

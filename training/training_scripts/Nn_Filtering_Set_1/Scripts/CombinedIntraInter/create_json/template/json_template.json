@@ -1,3 +1,24 @@
-version https://git-lfs.github.com/spec/v1
-oid sha256:12a3ce483f5178dd376ff165f1b4516fb0a268e9ff93fc2d848155b4b8c5c087
-size 903
+{
+ "suffix_rec_before_dbf": "_rec_before_dbf.yuv",
+ "suffix_pred": "_pred.yuv",
+ "suffix_partition_cu_average": "_partition_cu_average.yuv",
+ "suffix_bs": "_bs.yuv",
+ "suffix_qp": "_qp.dat",
+ "suffix_slicetype": "_slicetype.dat",
+ "suffix_bpm": "_bpm.yuv",
+ "data": [
+  {
+   "bsname": "AAdvertisingMassagesBangkokVidevo_3840x2176_25fps_10bit_420qp17.bin",
+   "qp_base": 17,
+   "basename": "AAdvertisingMassagesBangkokVidevo_3840x2176_25fps_10bit_420_qp17",
+   "width": 3840,
+   "height": 2176,
+   "data_count": 64,
+   "dirname": "/proj/video_no_backup/videosim/eliudux/training_data/nnvc3_yuv/ai_8ccf_BVIDVC/AAdvertisingMassagesBangkokVidevo_3840x2176_25fps_10bit_420_qp17/",
+   "original_yuv": "/proj/video_data3/videosim/data/BVI_DVC/AAdvertisingMassagesBangkokVidevo_3840x2176_25fps_10bit_420.yuv",
+   "original_temporal_subsample": 1,
+   "original_frame_skip": 0,
+   "original_bitdepth": 10
+  }
+ ]
+}
