@@ -32,7 +32,7 @@
 * THE POSSIBILITY OF SUCH DAMAGE.
 """
 
-from typing import Dict, Iterable, Any
+from typing import Dict, Iterable, Any, Union
 import json
 from functools import partial
 
@@ -80,7 +80,7 @@ class HOPDataset(Dataset):
     def __init__(
         self,
         desc_file: str,
-        norm_value,
+        norm_value: Dict[str, Union[int, float]],
         augs: Iterable[str] = [],
         aug_prob: float = 0.2,
         out_type: str = "float32",
