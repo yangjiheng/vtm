@@ -1,10 +1,11 @@
 { "training" : { 
       "seed" : 42,
       "//" : "additional loggers (e.g. for tensorboard) can be implemented in logger.py and added here",
-      "device" : "cpu",
+      "device" : "cuda",
       "multi_gpu" : false,
       "validation_interval" : 1,
       "max_epochs" : 100,
+      "mse_epoch": 90,
       "component_loss_weightings" : [ 
           6,
           2
