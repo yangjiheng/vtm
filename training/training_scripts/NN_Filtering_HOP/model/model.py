@@ -240,7 +240,7 @@ class Net(nn.Module):
 
     def __init__(
         self,
-        input_channels: [
+        input_channels: Iterable[Iterable[str]] = [
             ["rec_before_dbf_Y", "rec_before_dbf_U", "rec_before_dbf_V"],
             ["pred_Y", "pred_U", "pred_V"],
             ["bs_Y", "bs_U", "bs_V"],
