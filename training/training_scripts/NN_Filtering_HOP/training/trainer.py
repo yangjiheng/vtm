@@ -86,7 +86,11 @@ class Trainer:
         ]
         train_dataset = ConcatDataset(
             [
-                DataSetCls(args, self.config_training["dataset_config"]["quantizer"])
+                DataSetCls(args,
+                           norm_value=self.config_training["dataset_config"]["quantizer"],
+                           augs=self.config_training["dataset_config"]["augs"],
+                           aug_prob=self.config_training["dataset_config"]["aug_prob"],
+                           )
                 for args in train_args
             ]
         )
@@ -103,7 +107,11 @@ class Trainer:
         ]
         val_dataset = ConcatDataset(
             [
-                DataSetCls(args, self.config_training["dataset_config"]["quantizer"])
+                DataSetCls(args,
+                           norm_value=self.config_training["dataset_config"]["quantizer"],
+                           augs=[],
+                           aug_prob=0.0,
+                           )
                 for args in val_args
             ]
         )

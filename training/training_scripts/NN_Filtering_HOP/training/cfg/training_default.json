@@ -14,7 +14,7 @@
           "class" : "HOPDataset",
           "//" : "augs: [vflip, hflip, transpose]",
           "augs" : [  ],
-          "//aug_prob" : 0.2,
+          "aug_prob" : 0.2,
           "quantizer" : { 
               "org_Y" : 1024,
               "org_U" : 1024,
