@@ -39,9 +39,22 @@ import sys
 import os
 import random
 import json
+import hashlib
 
 sys.path.append(os.path.join(os.path.dirname(__file__), "..", "data_loader"))
 import data_loader  # noqa: E402
+
+
+def md5file(filename):
+    md5 = hashlib.md5()
+    # handle content in binary form
+    f = open(filename, "rb")
+    while True:
+        chunk = f.read(4096)
+        if not chunk:
+            break
+        md5.update(chunk)
+    return md5.hexdigest()
 
 
 def getKey(prm, s):
@@ -174,6 +187,9 @@ with open(output_bin, "wb") as file:
         p = dl.getPatchDataInt16(i, comps, args.border_size)
         p.tofile(file)
 
+print("[INFO] compute md5sum")
+md5result = md5file(output_bin)
+
 with open(output_file, "w") as file:
     jout = {}
     jout["data"] = output_bin
@@ -183,6 +199,7 @@ with open(output_file, "w") as file:
     jout["border_size"] = args.border_size
     jout["nb_patches"] = args.nb_patches
     jout["original_db"] = input_dataset
+    jout["md5"] = md5result
     s = json.dumps(jout, indent=1)
     file.write(s)
     print(f"[INFO] Wrote json description in {output_file}")
