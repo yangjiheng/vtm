@@ -76,8 +76,8 @@
           "ProgressLogger" : { 
               "log_train_epochs" : true,
               "log_val_epochs" : true,
-              "log_train_iterations" : true,
-              "log_stage_ends" : true
+              "log_train_iterations" : false,
+              "log_stage_ends" : false
             },
           "TensorboardLogger" : { 
               "log_train_progress" : true,
