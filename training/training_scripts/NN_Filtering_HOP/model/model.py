@@ -255,7 +255,7 @@ class Net(nn.Module):
         D4: int = 16,
         D5: int = 16,
         D6: int = 48,
-        N: int = 20,
+        N: int = 24,
         C: int = 64,
         C1: int = 160,
         C21: int = 32,
