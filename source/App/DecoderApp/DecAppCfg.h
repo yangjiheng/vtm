@@ -59,7 +59,7 @@ protected:
   std::string   m_bitstreamFileName;                    ///< input bitstream file name
   std::string   m_reconFileName;                        ///< output reconstruction file name
 #if NN_HOP_UNIFIED
-  std::string   m_NnlfHOPModelName;
+  std::string   m_nnlfHopModelName;                     ///< nnlf hop model
 #endif
 #if NN_FILTERING_SET_0
   std::string   m_ModelPath;                            ///< model path

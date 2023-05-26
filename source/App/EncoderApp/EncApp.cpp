@@ -1113,6 +1113,13 @@ void EncApp::xInitLibCfg()
   m_cEncLib.setUseNnlf                                           (m_nnlf);
   m_cEncLib.setUseNnlfSet                                        (m_nnlfSet);
 #endif
+  
+#if NN_HOP_UNIFIED
+  m_cEncLib.setUseNnlfHop                                        (m_nnlfHop);
+  m_cEncLib.setNnlfHopInfSizeExt                                 (m_nnlfHopInfSizeExt);
+  m_cEncLib.setNnlfHopMaxNumPrms                                 (m_nnlfHopMaxNumPrms);
+  m_cEncLib.setNnlfHopModelName                                  (m_nnlfHopModelName);
+#endif
 
 #if NN_FILTERING_SET_0
   m_cEncLib.setUseNnlfSet0                                       (m_nnlfSet0);

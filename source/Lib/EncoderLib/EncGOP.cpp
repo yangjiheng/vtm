@@ -207,10 +207,13 @@ void  EncGOP::destroy()
     m_picOrig = NULL;
   }
 #if JVET_AB0068_AC0328_NNLF_RDO
-    m_cCNNLFEncoder.destroyEnc();
+  m_cCNNLFEncoder.destroyEnc();
 #endif
 #if NN_FILTERING_SET_1
-    m_pcNNFilterSet1.destroy();
+  m_pcNNFilterSet1.destroy();
+#endif
+#if NN_HOP_UNIFIED
+  m_nnfilterHOP.destroy();
 #endif
 }
 
@@ -247,8 +250,9 @@ void EncGOP::init ( EncLib* pcEncLib )
 #endif
 
 #if NN_HOP_UNIFIED
-  if (m_pcCfg->getNNlfHOPEnabledFlag()) {
-    m_nnfilterHOP.init(m_pcCfg->getNnlfHOPModelName(), m_pcCfg->getSourceWidth(), m_pcCfg->getSourceHeight(), m_pcCfg->getChromaFormatIdc());
+  if (m_pcCfg->getUseNnlfHop())
+  {
+    m_nnfilterHOP.init(m_pcCfg->getNnlfHopModelName(), m_pcCfg->getSourceWidth(), m_pcCfg->getSourceHeight(), m_pcCfg->getChromaFormatIdc(), m_pcCfg->getNnlfHopMaxNumPrms());
   }
 #endif
 
@@ -2817,6 +2821,13 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
       pcPic->resizeAlfCtuAlternative( numberOfCtusInFrame );
       pcPic->resizeAlfCtbFilterIndex(numberOfCtusInFrame);
     }
+    
+#if NN_HOP_UNIFIED
+    if (pcSlice->getSPS()->getNnlfHopEnabledFlag())
+    {
+      pcPic->initPicprms(*pcSlice->getSPS());
+    }
+#endif
 
 #if NN_FILTERING_SET_1
     pcPic->resizeNnlfSet1ParamIdx( pcPic->cs->pcv->sizeInNnlfSet1InferSize );
@@ -3171,12 +3182,12 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
 
 
 #if NN_HOP_UNIFIED
-      if (pcSlice->getSPS()->getNnlfHOPEnabledFlag()) {
+      if (pcSlice->getSPS()->getNnlfHopEnabledFlag())
+      {
         m_nnfilterHOP.initCabac( m_pcEncLib->getCABACEncoder(), m_pcEncLib->getCtxCache(), *pcSlice);
-        auto prms=m_nnfilterHOP.chooseParameters(*pcPic);
-        pcSlice->setNNlfHOPParameters(prms);
-        auto pic_prms=m_nnfilterHOP.signal2parameters(*pcPic,prms);
-        m_nnfilterHOP.filter(*pcPic,pic_prms,pcPic->getRecoBuf(false));
+        m_nnfilterHOP.setPicprms(&pcPic->m_picprm);
+        m_nnfilterHOP.chooseParameters(*pcPic);
+        pcSlice->setNnlfHopParameters(m_nnfilterHOP.getSliceprms());
       }
 #endif
 

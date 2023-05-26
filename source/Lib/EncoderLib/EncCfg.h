@@ -810,7 +810,10 @@ protected:
   uint32_t    m_nnlfSet;
 #endif
 #if NN_HOP_UNIFIED
-  std::string m_hop_model_filename;
+  bool        m_nnlfHop;
+  uint32_t    m_nnlfHopInfSizeExt;
+  uint32_t    m_nnlfHopMaxNumPrms;
+  std::string m_nnlfHopModelName;
 #endif
 
 #if NN_FILTERING_SET_0
@@ -2170,10 +2173,16 @@ public:
 #endif
 
 #if NN_HOP_UNIFIED
-  bool               getNNlfHOPEnabledFlag() const { return m_nnlfSet == 4; }
-  const std::string &getNnlfHOPModelName() const { return m_hop_model_filename; }
-  void               setNnlfHOPModelName(std::string s) { m_hop_model_filename = std::move(s); }
+  void         setUseNnlfHop( bool b )                                { m_nnlfHop = b;                }
+  bool         getUseNnlfHop()                                  const { return m_nnlfHop;             }
+  void         setNnlfHopInfSizeExt( uint32_t s )                     { m_nnlfHopInfSizeExt = s;      }
+  uint32_t     getNnlfHopInfSizeExt()                           const { return m_nnlfHopInfSizeExt;   }
+  void         setNnlfHopMaxNumPrms( uint32_t s )                     { m_nnlfHopMaxNumPrms = s;      }
+  uint32_t     getNnlfHopMaxNumPrms()                           const { return m_nnlfHopMaxNumPrms;   }
+  void               setNnlfHopModelName(std::string s)               { m_nnlfHopModelName = std::move(s); }
+  const std::string &getNnlfHopModelName()                            { return m_nnlfHopModelName;         }
 #endif
+  
 #if NN_FILTERING_SET_0
   void         setUseNnlfSet0(bool b)                                 { m_nnlfSet0 = b; }
 #if JVET_AB0068_AC0328_NNLF_RDO

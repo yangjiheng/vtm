@@ -753,6 +753,13 @@ protected:
   bool        m_nnlf;
   uint32_t    m_nnlfSet;
 #endif
+  
+#if NN_HOP_UNIFIED
+  bool        m_nnlfHop;
+  uint32_t    m_nnlfHopInfSizeExt;
+  uint32_t    m_nnlfHopMaxNumPrms;
+  std::string m_nnlfHopModelName;                             ///<nnlf hop model
+#endif
 
 #if NN_FILTERING_SET_0
   bool        m_nnlfSet0;                                     ///< CNN Loop Filter

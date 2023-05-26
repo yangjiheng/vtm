@@ -146,7 +146,7 @@ private:
   AdaptiveLoopFilter      m_cALF;
 
 #if NN_HOP_UNIFIED
-  std::string             m_HOPModelName;
+  std::string             m_nnlfHopModelName;
   NNFilterHOP             m_nnfilterHOP;
 #endif
 #if NN_FILTERING_SET_0
@@ -272,7 +272,8 @@ public:
   void  create  ();
   void  destroy ();
 #if NN_HOP_UNIFIED
-  void setNnlfHOPModelName(std::string s) { m_HOPModelName = std::move(s); }
+  const std::string &getNnlfHopModelName()                        { return m_nnlfHopModelName;             }
+  void               setNnlfHopModelName(std::string s)           { m_nnlfHopModelName = std::move(s);     }
 #endif
 #if NN_FILTERING_SET_1
   std::string      getNnlfSet1InterLumaModelName()                { return m_nnlfSet1InterLumaModelName;   }

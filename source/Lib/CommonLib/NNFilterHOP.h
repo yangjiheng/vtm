@@ -51,54 +51,78 @@ class NNFilterHOP
 public:
   static constexpr int log2ResidueScale = 8;
   static constexpr int log2OutputScale  = 10 + 4;
+  static constexpr float nnResidueScaleDerivationUpBound = 1.25f;
+  static constexpr float nnResidueScaleDerivationLowBound = 0.0625f;
   static constexpr int max_scale=(1<<log2ResidueScale);
 
+  // parameters signaled at slice level
+  struct SliceParameters {
+    int mode; // -1: off
+    bool scaleFlag;
+    int scale[MAX_NUM_COMPONENT][2];
+    
+    SliceParameters()
+    {
+      reset();
+    }
+    void reset()
+    {
+      mode = -1;
+      scaleFlag = false;
+      std::memset( scale, 0, sizeof( scale ) );
+    }
+  };
+  
   // parameters used to filter the picture
-  struct PictureParameters
+  struct FilterParameters
   {
     int              block_size;
     int              extension;
     int              nb_blocks_width;
     int              nb_blocks_height;
-    std::vector<int> qpoffset;
-    std::vector<int> scale[3];   // 0 means no filtering
+    int              prmNum;
+    std::vector<int> prmId; // -1: off
+    SliceParameters  sprm;
   };
 
-  // parameters signaled
   static constexpr int scale_candidates[4] = { 0, max_scale, (max_scale + (max_scale << 1)) >> 2, max_scale >> 1 };
-  static constexpr int qp_offsets[]={0,-5,5};
   static constexpr int block_sizes[]={128,256};
-  struct SliceParameters {
-    int block_size_idx;
-    int qpoffset_idx;
-    int scale_idx; // -1 means signaled scale
-    int scaleCustom[3];
-  };
 
-  PictureParameters signal2parameters(const Picture &pic,const SliceParameters &prms) const;
-
-
-  void init(const std::string &filename, int picWidth, int picHeight, ChromaFormat format);
+  void init(const std::string &filename, int picWidth, int picHeight, ChromaFormat format, int prmNum);
+  void destroy();
 
   // filter the whole picture with prms
-  CPelUnitBuf filter(const Picture &pic, const PictureParameters &prms);
-  void filter(const Picture &pic, const PictureParameters &prms, PelUnitBuf tgt);
-
+  void filter(Picture &pic, const bool isDec = true);
 
   // just filter the block, output on log2OutputScale bits
-  CPelUnitBuf filterBlock(const Picture &pic, UnitArea inferArea, int extLeft, int extRight, int extTop, int extBottom,
-                          int qpoffset);
+  void filterBlock(Picture &pic, UnitArea inferArea, int extLeft, int extRight, int extTop, int extBottom,
+                          int prmId);
 
   // put scaled res+rec in tgt from the filtered src
-  void scaleResidualBlock(const Picture &pic, ComponentID compID, UnitArea inferArea, CPelBuf src, PelBuf tgt,
+  void scaleResidualBlock(Picture &pic, ComponentID compID, UnitArea inferArea, CPelBuf src, PelBuf tgt,
                           int scale) const;
-
+  
+  PelUnitBuf  getFilteredBuf (const int prmId)                              { return m_filtered[prmId];              }
+  CPelUnitBuf getFilteredBuf (const int prmId)                        const { return m_filtered[prmId];              }
+  PelUnitBuf  getFilteredBuf (const int prmId, const UnitArea unit)         { return m_filtered[prmId].getBuf(unit); }
+  CPelUnitBuf getFilteredBuf (const int prmId, const UnitArea unit)   const { return m_filtered[prmId].getBuf(unit); }
+  
+  PelUnitBuf  getScaledBuf   (const int prmId)                              { return m_scaled[prmId];                }
+  CPelUnitBuf getScaledBuf   (const int prmId)                        const { return m_scaled[prmId];                }
+  PelUnitBuf  getScaledBuf   (const int prmId, const UnitArea unit)         { return m_scaled[prmId].getBuf(unit);   }
+  CPelUnitBuf getScaledBuf   (const int prmId, const UnitArea unit)   const { return m_scaled[prmId].getBuf(unit);   }
+  
+  FilterParameters& getPicprms ()                                                { return *m_picprm;                      }
+  void              setPicprms (FilterParameters* picprm)                        { m_picprm = picprm;                     }
+  SliceParameters&  getSliceprms ()                                              { return m_picprm->sprm;                 }
+  void              setSliceprms (SliceParameters sprm)                          { m_picprm->sprm = sprm;                 }
 private:
   int  m_blocksize[2];   // current inputs size
   int  m_input_quantizer = 0;
-  void resizeInputs(int width, int height, int extLeft, int extRight, int extTop, int extBottom);
+  void resizeInputs(int width, int height);
   std::unique_ptr<sadl::Model<TypeSadl>> m_model;
   std::vector<sadl::Tensor<TypeSadl>>    m_inputs;
-  PelStorage                             m_buf;
-  PelStorage                             m_filtered;
+  std::vector<PelStorage>                m_filtered; // filtered results of each parameter
+  std::vector<PelStorage>                m_scaled; // residue scaling results
+  FilterParameters                       *m_picprm; // filtering parameters
 };

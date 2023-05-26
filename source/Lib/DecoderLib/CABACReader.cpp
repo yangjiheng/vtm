@@ -143,8 +143,9 @@ void CABACReader::coding_tree_unit( CodingStructure& cs, const UnitArea& area, i
   cs.modeType = partitioner.modeType = MODE_TYPE_ALL;
 
 #if NN_HOP_UNIFIED
-  if (cs.sps->getNnlfHOPEnabledFlag()) {
-    readNNlfHOPParameters(cs,ctuRsAddr);
+  if (cs.sps->getNnlfHopEnabledFlag() && ctuRsAddr == 0)
+  {
+    readNnlfHopParameters(cs);
   }
 #endif
 #if NN_FILTERING_SET_0
@@ -337,21 +338,51 @@ void CABACReader::coding_tree_unit( CodingStructure& cs, const UnitArea& area, i
 }
 
 #if NN_HOP_UNIFIED
-void CABACReader::readNNlfHOPParameters(CodingStructure& cs,uint32_t ctuRsAddr){
-  // currently just a global set of global parameters
-  if (ctuRsAddr==0) {
-    NNFilterHOP::SliceParameters prms;
-    auto b=m_BinDecoder.decodeBinEP();
-    prms.block_size_idx=b;
-    b=m_BinDecoder.decodeBinEP();
-    if (!b) {
-      prms.qpoffset_idx=0;
-    } else {
-      prms.qpoffset_idx=1;
-      prms.qpoffset_idx+=m_BinDecoder.decodeBinEP();
+void CABACReader::readNnlfHopParameters(CodingStructure& cs)
+{
+  // parse parameter id of each block
+  NNFilterHOP::FilterParameters &prm = cs.picture->m_picprm;
+  const NNFilterHOP::SliceParameters &sprm = cs.picture->slices[0]->getNnlfHopParameters();
+  int cpt = 0;
+  int prmNum = prm.prmNum;
+  for (int y = 0; y < prm.nb_blocks_height; ++y)
+  {
+    for (int x = 0; x < prm.nb_blocks_width; ++x, ++cpt)
+    {
+      if (sprm.mode < prmNum)
+      {
+        prm.prmId[cpt] = sprm.mode;
+        continue;
+      }
+      bool useNnlfHop, useFirstParam = false;
+      useNnlfHop = m_BinDecoder.decodeBin( Ctx::nnlfHopParams( 0 ) );
+      if (prmNum == 1)
+      {
+        prm.prmId[cpt] = useNnlfHop ? 0 : -1;
+      }
+      else if (!useNnlfHop)
+      {
+        prm.prmId[cpt] = -1;
+      }
+      else
+      {
+        useFirstParam = m_BinDecoder.decodeBin( Ctx::nnlfHopParams( 1 ) );
+        if (prmNum == 2)
+        {
+          prm.prmId[cpt] = useFirstParam ? 0 : 1;
+        }
+        else if (useFirstParam)
+        {
+          prm.prmId[cpt] = 0;
+        }
+        else
+        {
+          uint32_t nnlfHopPrmIdMinus1 = 0;
+          xReadTruncBinCode(nnlfHopPrmIdMinus1, prmNum - 1);
+          prm.prmId[cpt] = nnlfHopPrmIdMinus1 + 1;
+        }
+      }
     }
-    prms.scale_idx=m_BinDecoder.decodeBinsEP(2);
-    cs.slice->setNNlfHOPParameters(prms);
   }
 }
 #endif
