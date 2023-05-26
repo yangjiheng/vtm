@@ -756,6 +756,7 @@ protected:
   
 #if NN_HOP_UNIFIED
   bool        m_nnlfHop;
+  uint32_t    m_nnlfHopBlockSize;
   uint32_t    m_nnlfHopInfSizeExt;
   uint32_t    m_nnlfHopMaxNumPrms;
   std::string m_nnlfHopModelName;                             ///<nnlf hop model

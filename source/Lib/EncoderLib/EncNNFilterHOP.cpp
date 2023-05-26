@@ -81,6 +81,30 @@ void EncNNFilterHOP::initCabac( CABACEncoder* cabacEncoder, CtxCache* ctxCache, 
   }
 }
 
+void EncNNFilterHOP::setNnlfHopInferGranularity(const Picture& pic, Slice& pcSlice)
+{
+  
+  NnlfHopInferGranularity hopInferGranularity = NNLF_HOP_INFER_GRANULARITY_BASE;
+  if (pcSlice.getSliceType() == I_SLICE) 
+  {
+    pcSlice.setNnlfHopInferGranularity(NNLF_HOP_INFER_GRANULARITY_LARGE);
+    return;
+  }
+  if (pcSlice.getSliceQp() < 23) 
+  {
+    hopInferGranularity = NNLF_HOP_INFER_GRANULARITY_BASE;
+  }
+  else if (pcSlice.getSliceQp() < 29)
+  {
+    hopInferGranularity   = NNLF_HOP_INFER_GRANULARITY_BASE;
+  }
+  else
+  {
+    hopInferGranularity = pic.getPicWidthInLumaSamples() <= 832 ? NNLF_HOP_INFER_GRANULARITY_BASE : NNLF_HOP_INFER_GRANULARITY_LARGE;
+  }
+  pcSlice.setNnlfHopInferGranularity(hopInferGranularity);
+}
+
 double EncNNFilterHOP::getSignalingCost(Picture &pic)
 {
   // calculate RD cost
@@ -104,29 +128,32 @@ void EncNNFilterHOP::chooseParameters(Picture &pic)
   {
     fill(picprms.prmId.begin(), picprms.prmId.end(), prmId);
     filter(pic, false);
+    for (int scaleId = 1; scaleId < 4; scaleId++) 
+    {
+      getScaledBuf(scaleId, prmId).copyFrom(getScaledBuf(0, prmId));
+    }
   }
 
   double minCost = MAX_DOUBLE, minScaledCost = MAX_DOUBLE;
-  
+
   // find best parameters without scaling and store them
-  parameterSearch(pic, minCost, false);
+  parameterSearch(pic, minCost, -1);
   int mode = picprms.sprm.mode;
   std::vector<int> prmId (picprms.prmId);
   
   // find best parameters with scaling
-  scalePicture(pic);
-  parameterSearch(pic, minScaledCost, true);
+  for (int scaleId = 0; scaleId < 4; scaleId++) 
+  {
+    scalePicture(pic, scaleId);
+    parameterSearch(pic, minScaledCost, scaleId);
+  }
   
   // compare w/ scaling and w/o scaling
   if (minCost <= minScaledCost)
   {
     picprms.prmId = prmId;
     picprms.sprm.mode = mode;
-    picprms.sprm.scaleFlag = false;
-  }
-  else
-  {
-    picprms.sprm.scaleFlag = true;
+    picprms.sprm.scaleFlag = -1;
   }
 
   if (picprms.sprm.mode < picprms.prmNum)
@@ -149,9 +176,11 @@ void EncNNFilterHOP::chooseParameters(Picture &pic)
       if (picprms.prmId[cpt] == -1)
         continue;
 
-      if (picprms.sprm.scaleFlag)
+      if (picprms.sprm.scaleFlag != -1)
       {
-        pic.getRecoBuf(block).copyFrom(getScaledBuf(picprms.prmId[cpt], block));
+        int scaleIdx = -1;
+        picprms.sprm.scaleFlag > 3 ? scaleIdx = picprms.sprm.scaleFlag - 4 : scaleIdx = picprms.sprm.scaleFlag;
+        pic.getRecoBuf(block).copyFrom(getScaledBuf(scaleIdx, picprms.prmId[cpt], block));
       }
       else
       {
@@ -161,7 +190,7 @@ void EncNNFilterHOP::chooseParameters(Picture &pic)
   }
 }
 
-void EncNNFilterHOP::parameterSearch(Picture& pic, double& minCost, bool scaled)
+void EncNNFilterHOP::parameterSearch(Picture& pic, double& minCost, int scaleId)
 {
   CodingStructure&  cs            = *pic.cs;
   const PreCalcValues& pcv        = *cs.pcv;
@@ -189,7 +218,7 @@ void EncNNFilterHOP::parameterSearch(Picture& pic, double& minCost, bool scaled)
       
       for (int prmId = -1; prmId < prmNum; prmId ++)
       {
-        const CPelUnitBuf tempBuf = prmId == -1 ? pic.getRecoBuf(block) : (scaled ? getScaledBuf(prmId, block) : getFilteredBuf(prmId, block));
+        const CPelUnitBuf tempBuf = prmId == -1 ? pic.getRecoBuf(block) : (scaleId == -1 ? getFilteredBuf(prmId, block) : getScaledBuf(scaleId, prmId, block));
         uint64_t distTemp = xCalcSSD(pic.getOrigBuf(block), tempBuf);
         if (distTemp < distBest)
         {
@@ -202,10 +231,17 @@ void EncNNFilterHOP::parameterSearch(Picture& pic, double& minCost, bool scaled)
       picprms.prmId[cpt] = prmIdBest;
     }
   }
-    
+  
+
+  int tempMode = picprms.sprm.mode;
+  if (scaleId == -1 || scaleId == 0) 
+  {
+    picprms.sprm.scaleFlag = scaleId;
+  }
   picprms.sprm.mode = prmNum;
   double rateAdpt = getSignalingCost(pic); // rate of adaptation
   double rateScale = MAX_NUM_COMPONENT * (log2ResidueScale + 1); //rate of signalling scales
+  picprms.sprm.mode = tempMode;
   
   // compare R-D cost
   for (int mode = -1; mode < prmNum + 1; mode ++)
@@ -214,138 +250,91 @@ void EncNNFilterHOP::parameterSearch(Picture& pic, double& minCost, bool scaled)
     if (mode == -1)
       cost = (double) pDist[mode];
     else if (mode < prmNum)
-      cost = (double) pDist[mode] + m_lambda[COMPONENT_Y] * ( scaled ? rateScale : 0);
+      cost = (double) pDist[mode] + m_lambda[COMPONENT_Y] * ( scaleId == 0 ? rateScale : 0);
     else
-      cost = (double) pDist[mode] + m_lambda[COMPONENT_Y] * ( rateAdpt + (scaled ? prmNum * rateScale : 0));
-    
+      cost = (double) pDist[mode] + m_lambda[COMPONENT_Y] * ( rateAdpt + (scaleId == 0 ? prmNum * rateScale : 0));
+   
     if (cost < minCost)
     {
       minCost = cost;
       picprms.sprm.mode = mode;
+      picprms.sprm.scaleFlag = scaleId;
+      if (scaleId != -1 && picprms.sprm.mode == prmNum) 
+      {
+        picprms.sprm.scaleFlag = scaleId + 4;
+      }
     }
   }
 }
 
-void EncNNFilterHOP::scaleFactorDerivation(Picture &pic, FilterParameters &prms, int prmId) // todo: separate scaling factors for U/V (Renjie)
+void EncNNFilterHOP::scaleFactorDerivation(Picture &pic, FilterParameters &prms, int prmId)
 {
   CodingStructure &cs      = *pic.cs;
   Slice *          pcSlice = cs.slice;
 
   const CPelUnitBuf recoBuf = pic.getRecoBuf();
   const CPelUnitBuf origBuf = pic.getOrigBuf();
-  const CPelUnitBuf filteredBuf = getScaledBuf(prmId);
+  const CPelUnitBuf filteredBuf = getScaledBuf(0, prmId);
 
-  const CPelBuf origBufY        = origBuf.get(COMPONENT_Y);
-  const CPelBuf origBufCb       = origBuf.get(COMPONENT_Cb);
-  const CPelBuf origBufCr       = origBuf.get(COMPONENT_Cr);
-  const CPelBuf reconBufY       = recoBuf.get(COMPONENT_Y);
-  const CPelBuf reconBufCb      = recoBuf.get(COMPONENT_Cb);
-  const CPelBuf reconBufCr      = recoBuf.get(COMPONENT_Cr);
-  const CPelBuf nnFilteredBufY  = filteredBuf.get(COMPONENT_Y);
-  const CPelBuf nnFilteredBufCb = filteredBuf.get(COMPONENT_Cb);
-  const CPelBuf nnFilteredBufCr = filteredBuf.get(COMPONENT_Cr);
+  const int inputBitDepth    = pcSlice->clpRng(COMPONENT_Y).bd;   // internal bitdepth
+  const int shift            = log2OutputScale - inputBitDepth;
+  const float stablizingFactor = (0.1f * (1 << shift));
 
-  const int pic_w  = reconBufY.width;
-  const int pic_h  = reconBufY.height;
-  const int pic_wh = pic_w * pic_h;
-
-  int scaleY, scaleC;
-
-  int scaleUpBoundY  = int(nnResidueScaleDerivationUpBound * (1 << log2ResidueScale));
-  int scaleLowBoundY = int(nnResidueScaleDerivationLowBound * (1 << log2ResidueScale));
-
-  int scaleUpBoundC  = int(nnResidueScaleDerivationUpBound * (1 << log2ResidueScale));
-  int scaleLowBoundC = int(nnResidueScaleDerivationLowBound * (1 << log2ResidueScale));
-
-  double selfMulti[MAX_NUM_CHANNEL_TYPE]  = { 0., 0.};
-  double crossMulti[MAX_NUM_CHANNEL_TYPE] = { 0., 0.};
-  double sumOriResi[MAX_NUM_CHANNEL_TYPE] = { 0., 0.};
-  double sumNnResi[MAX_NUM_CHANNEL_TYPE]  = { 0., 0.};
-  
-  const int inputBitDepth = pcSlice->clpRng(COMPONENT_Y).bd;   // internal bitdepth
-  const int shift = log2OutputScale - inputBitDepth;
-  const int stablizingFactor = (0.1 * (1 << shift));
-
-  for (int y = 0; y < pic_h; y++)
+  int area = recoBuf.get(COMPONENT_Y).width * recoBuf.get(COMPONENT_Y).height;
+  for (int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++) 
   {
-    for (int x = 0; x < pic_w; x++)
+    ComponentID compID = ComponentID(compIdx);
+    const CPelBuf orgBuf = origBuf.get(compID);
+    const CPelBuf recBuf = recoBuf.get(compID);
+    const CPelBuf cnnBuf = filteredBuf.get(compID);
+
+    int height = recBuf.height;
+    int width  = recBuf.width;
+
+    double selfMulti  = 0.;
+    double crossMulti = 0.;
+    double sumOrgResi = 0.;
+    double sumCnnResi = 0.;
+
+    for (int y = 0; y < height; y++)
     {
-        int oriResi = (origBufY.at(x, y) - reconBufY.at(x, y)) << shift;
-        int nnResi  = nnFilteredBufY.at(x, y) - (reconBufY.at(x, y) << shift);
-
-        selfMulti[CHANNEL_TYPE_LUMA] += nnResi * nnResi;
-        crossMulti[CHANNEL_TYPE_LUMA] += nnResi * oriResi;
-        sumOriResi[CHANNEL_TYPE_LUMA] += oriResi;
-        sumNnResi[CHANNEL_TYPE_LUMA] += nnResi;
+      for (int x = 0; x < width; x++)
+      {
+        int orgResi = (orgBuf.at(x, y) - recBuf.at(x, y)) << shift;
+        int cnnResi = cnnBuf.at(x, y) - (recBuf.at(x, y) << shift);
+        selfMulti += cnnResi * cnnResi;
+        crossMulti += cnnResi * orgResi;
+        sumOrgResi += orgResi;
+        sumCnnResi += cnnResi;
+      }
     }
+
+    int Up  = int(nnResidueScaleDerivationUpBound * (1 << log2ResidueScale));
+    int Bot = int(nnResidueScaleDerivationLowBound * (1 << log2ResidueScale));
+
+    int area_comp = compID == 0 ? area : (area / 4);
+
+    int scale = int(((area_comp * crossMulti - sumOrgResi * sumCnnResi + area_comp * area_comp * stablizingFactor)
+           / (area_comp * selfMulti - sumCnnResi * sumCnnResi + area_comp * area_comp * stablizingFactor))
+           * (1 << shift) + 0.5);
+
+    scale = Clip3(Bot, Up, scale);
+    prms.sprm.scale[compID][prmId] = scale;
   }
-
-  scaleY = int(((pic_wh * crossMulti[CHANNEL_TYPE_LUMA] - sumOriResi[CHANNEL_TYPE_LUMA] * sumNnResi[CHANNEL_TYPE_LUMA]
-                 + pic_wh * pic_wh * stablizingFactor)
-                / (pic_wh * selfMulti[CHANNEL_TYPE_LUMA] - sumNnResi[CHANNEL_TYPE_LUMA] * sumNnResi[CHANNEL_TYPE_LUMA]
-                   + pic_wh * pic_wh * stablizingFactor))
-                 * (1 << log2ResidueScale)
-               + 0.5);
-
-  if (scaleY > scaleUpBoundY)
-  {
-    scaleY = scaleUpBoundY;
-  }
-  if (scaleY < scaleLowBoundY)
-  {
-    scaleY = scaleLowBoundY;
-  }
-
-  for (int y = 0; y < pic_h / 2; y++)
-  {
-    for (int x = 0; x < pic_w / 2; x++)
-    {
-
-        int oriResiCb = (origBufCb.at(x, y) - reconBufCb.at(x, y)) << NN_RESIDUE_ADDITIONAL_SHIFT;
-        int nnResiCb  = nnFilteredBufCb.at(x, y) - (reconBufCb.at(x, y) << NN_RESIDUE_ADDITIONAL_SHIFT);
-      
-        int oriResiCr = (origBufCr.at(x, y) - reconBufCr.at(x, y)) << NN_RESIDUE_ADDITIONAL_SHIFT;
-        int nnResiCr  = nnFilteredBufCr.at(x, y) - (reconBufCr.at(x, y) << NN_RESIDUE_ADDITIONAL_SHIFT);
-
-        selfMulti[CHANNEL_TYPE_CHROMA] += nnResiCb * nnResiCb + nnResiCr * nnResiCr;
-        crossMulti[CHANNEL_TYPE_CHROMA] += nnResiCb * oriResiCb + nnResiCr * oriResiCr;
-        sumOriResi[CHANNEL_TYPE_CHROMA] += oriResiCb + oriResiCr;
-        sumNnResi[CHANNEL_TYPE_CHROMA] += nnResiCb + nnResiCr;
-    }
-  }
-
-  scaleC = int(((pic_wh / 4 * 2 * crossMulti[CHANNEL_TYPE_CHROMA] - sumOriResi[CHANNEL_TYPE_CHROMA] * sumNnResi[CHANNEL_TYPE_CHROMA]
-                  + pic_wh / 4 * 2 * pic_wh / 4 * 2 * stablizingFactor)
-                 / (pic_wh / 4 * 2 * selfMulti[CHANNEL_TYPE_CHROMA] - sumNnResi[CHANNEL_TYPE_CHROMA] * sumNnResi[CHANNEL_TYPE_CHROMA]
-                    + pic_wh / 4 * 2 * pic_wh / 4 * 2 * stablizingFactor))
-                  * (1 << log2ResidueScale)
-                + 0.5);
-
-  if (scaleC > scaleUpBoundC)
-  {
-    scaleC = scaleUpBoundC;
-  }
-  if (scaleC < scaleLowBoundC)
-  {
-    scaleC = scaleLowBoundC;
-  }
-  
-  prms.sprm.scale[COMPONENT_Y][prmId] = scaleY;
-  prms.sprm.scale[COMPONENT_Cb][prmId] = scaleC;
-  prms.sprm.scale[COMPONENT_Cr][prmId] = scaleC;
-
 }
 
-void EncNNFilterHOP::scalePicture(Picture &pic)
+void EncNNFilterHOP::scalePicture(Picture &pic, int scaleId)
 {
   CodingStructure&  cs            = *pic.cs;
   const PreCalcValues& pcv        = *cs.pcv;
   FilterParameters &prms = getPicprms();
   const int  numValidComponents = getNumberValidComponents( cs.area.chromaFormat );
-
   for (int prmId = 0; prmId < prms.prmNum; prmId++)
   {
-    scaleFactorDerivation(pic, prms, prmId);
+    if (scaleId == 0) 
+    {
+      scaleFactorDerivation(pic, prms, prmId);
+    }
     for (int comp = 0; comp < numValidComponents; comp++)
     {
       const ComponentID c = ComponentID(comp);
@@ -359,8 +348,10 @@ void EncNNFilterHOP::scalePicture(Picture &pic)
           int width  = (xPos + prms.block_size > pcv.lumaWidth) ? (pcv.lumaWidth - xPos) : prms.block_size;
           int height = (yPos + prms.block_size > pcv.lumaHeight) ? (pcv.lumaHeight - yPos) : prms.block_size;
           const UnitArea inferAreaNoExt(cs.area.chromaFormat, Area(xPos, yPos, width, height));
-          PelUnitBuf scaledBuf = getScaledBuf(prmId, inferAreaNoExt);
-          scaleResidualBlock(pic, c, inferAreaNoExt, scaledBuf.get(c), scaledBuf.get(c), prms.sprm.scale[c][prmId]);
+          PelUnitBuf scaledBuf = getScaledBuf(scaleId, prmId, inferAreaNoExt);
+          scaleId == 0
+                ? scaleResidualBlock(pic, c, inferAreaNoExt, scaledBuf.get(c), scaledBuf.get(c), prms.sprm.scale[c][prmId])
+                : scaleResidualBlock(pic, c, inferAreaNoExt, scaledBuf.get(c), scaledBuf.get(c), scale_candidates[scaleId]);
         }
       }
     }

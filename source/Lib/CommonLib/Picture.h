@@ -407,9 +407,11 @@ public:
   
 #if NN_HOP_UNIFIED
   NNFilterHOP::FilterParameters m_picprm;
-  void initPicprms( const SPS& sps )
+  void initPicprms( const Slice& slice)
   {
-    m_picprm.block_size = 128; // todo: should be set according to sps, resolution, and QP (Renjie)
+    const SPS& sps = *slice.getSPS();
+    NnlfHopInferGranularity hopInferGranularity = slice.getNnlfHopInferGranularity();
+    m_picprm.block_size = sps.getNnlfHopInferSize(hopInferGranularity);
     m_picprm.extension  = sps.getNnlfHopInfSizeExt();
     m_picprm.prmNum = sps.getNnlfHopMaxNumPrms();
     m_picprm.nb_blocks_height = (sps.getMaxPicHeightInLumaSamples() + m_picprm.block_size - 1) / m_picprm.block_size;

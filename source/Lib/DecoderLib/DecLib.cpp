@@ -1821,7 +1821,7 @@ void DecLib::xActivateParameterSets( const InputNALUnit nalu )
     if (sps->getNnlfHopEnabledFlag())
     {
       m_nnfilterHOP.init(m_nnlfHopModelName, pps->getPicWidthInLumaSamples(), pps->getPicHeightInLumaSamples(), sps->getChromaFormatIdc(), sps->getNnlfHopMaxNumPrms());
-      m_pcPic->initPicprms(*sps);
+      m_pcPic->initPicprms(*pSlice);
     }
 #endif
   }

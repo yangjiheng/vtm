@@ -51,11 +51,12 @@ class EncNNFilterHOP : public NNFilterHOP
 public:
   void initCabac(CABACEncoder *cabacEncoder, CtxCache *ctxCache, const Slice &slice);
   void chooseParameters(Picture &pic);
+  void setNnlfHopInferGranularity(const Picture &pic, Slice &pcSlice);
 
 private:
   void   scaleFactorDerivation(Picture &pic, FilterParameters &prms, int prmId);
-  void   scalePicture(Picture &pic);
-  void   parameterSearch(Picture &pic, double& minCost, bool scaled);
+  void   scalePicture(Picture &pic, int scaleId);
+  void   parameterSearch(Picture &pic, double& minCost, int scaleId);
   double getSignalingCost(Picture &pic);
 
   CABACWriter                          *m_CABACEstimator = nullptr;
