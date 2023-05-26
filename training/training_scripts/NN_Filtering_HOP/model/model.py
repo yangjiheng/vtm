@@ -208,7 +208,7 @@ class SADLNet(nn.Sequential):
             Conv(D6, C, kernel_size=3, stride=2),
             *[ResidualBlock(C, C1, C21, C22, C31) for _ in range(N)],
             Conv(C, C, kernel_size=3),
-            Conv(C, output_channels, kernel_size=3),
+            Conv(C, output_channels, kernel_size=3, post_activation=None),
         )
 
     def get_example_inputs(
