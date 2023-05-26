@@ -30,6 +30,7 @@ class EncNNFilterHOP {
   parameterSearch: search to find out the best QP offsets
   scaleFactorDerivation: derive residual scaling factors with least square methods
   scalePicture: call at encoder to scale the whole picture with the above derived scaling factors
+  setNnlfHopInferGranularity: call at encoder to adaptively determine the inference size
 };
 ```
 
@@ -68,7 +69,7 @@ struct FilterParameters
 // parameters signaled at slice level
 struct SliceParameters {
   int mode; // -1: off
-  bool scaleFlag;
+  int scaleFlag;
   int scale[MAX_NUM_COMPONENT][2];
   
   SliceParameters()
@@ -78,13 +79,14 @@ struct SliceParameters {
   void reset()
   {
     mode = -1;
-    scaleFlag = false;
+    scaleFlag = -1;
     std::memset( scale, 0, sizeof( scale ) );
   }
 };
 ```
 
 - CABAC write/readNnlfHopParameters: signal parameters of each block
+- VLC wirte/readHopScalingMode: signal scaling mode of each slice 
  static const CtxSet   nnlfHopParams; prepare for signaling contexts.
 
 ### Algorithms

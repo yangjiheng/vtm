@@ -534,6 +534,16 @@ enum NnlfSet1InferGranularity
 };
 #endif
 
+#if NN_HOP_UNIFIED
+enum NnlfHopInferGranularity
+{
+  NNLF_HOP_INFER_GRANULARITY_SMALL   = 0,   // half size
+  NNLF_HOP_INFER_GRANULARITY_BASE    = 1,   // specified in SPS
+  NNLF_HOP_INFER_GRANULARITY_LARGE   = 2,   // double size
+  MAX_NUM_NNLF_HOP_INFER_GRANULARITY = 3
+};
+#endif
+
 #if NN_COMMON_API
 enum NNInputType
 {

@@ -2940,6 +2940,13 @@ SPS::SPS()
     m_maxNumReorderPics[i]    = 0;
   }
   
+#if NN_HOP_UNIFIED
+  for (int i = 0; i < MAX_NUM_NNLF_HOP_INFER_GRANULARITY; i++) 
+  {
+    m_nnlfHopInferSize[i] = 128;
+  }
+#endif
+
 #if NN_FILTERING_SET_1
   for ( int i = 0; i < MAX_NUM_CNNLF_INFER_GRANULARITY; i++ )
   {

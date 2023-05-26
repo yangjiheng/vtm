@@ -1163,6 +1163,7 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 #endif
 #if NN_HOP_UNIFIED
   ( "NnlfHop",                                        m_nnlfHop,                                         true, "High operation point (HOP) of NN-based loop filter"  )
+  ( "NnlfHOPBlockSize",                               m_nnlfHopBlockSize,                                128u, "Base inference size of NN-based in-loop filter for HOP")
   ( "NnlfHopInfSizeExt",                              m_nnlfHopInfSizeExt,                                 8u, "Extension of inference size of HOP loop filter"      )
   ( "NnlfHopMaxNumPrms",                              m_nnlfHopMaxNumPrms,                                 2u, "Number of conditional parameters of HOP loop filter" )
   ( "NnlfHopModelName",                               m_nnlfHopModelName, string("models/nnlf_hop_model_int16.sadl"), "HOP loop filter model name"                   )

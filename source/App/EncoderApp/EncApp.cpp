@@ -1116,6 +1116,7 @@ void EncApp::xInitLibCfg()
   
 #if NN_HOP_UNIFIED
   m_cEncLib.setUseNnlfHop                                        (m_nnlfHop);
+  m_cEncLib.setNnlfHopBlockSize                                  (m_nnlfHopBlockSize);
   m_cEncLib.setNnlfHopInfSizeExt                                 (m_nnlfHopInfSizeExt);
   m_cEncLib.setNnlfHopMaxNumPrms                                 (m_nnlfHopMaxNumPrms);
   m_cEncLib.setNnlfHopModelName                                  (m_nnlfHopModelName);

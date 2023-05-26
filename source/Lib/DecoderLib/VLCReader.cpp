@@ -1747,6 +1747,9 @@ void HLSyntaxReader::parseSPS(SPS* pcSPS)
 #endif
   if (pcSPS->getNnlfHopEnabledFlag())
   {
+    READ_UVLC(uiCode, "sps_nnlf_hop_infer_size_base");
+    uint32_t nnlfHopInferSize[] = { uiCode >> 1, uiCode, uiCode << 1 };
+    pcSPS->setNnlfHopInferSize(nnlfHopInferSize);
     READ_UVLC( uiCode, "sps_nnlf_hop_inf_size_ext" );                  pcSPS->setNnlfHopInfSizeExt ( uiCode );
     READ_UVLC( uiCode, "sps_nnlf_hop_max_num_prms" );                  pcSPS->setNnlfHopMaxNumPrms (uiCode );
   }
@@ -4249,31 +4252,50 @@ void HLSyntaxReader::parseSliceHeader (Slice* pcSlice, PicHeader* picHeader, Par
       READ_UVLC(uiCode, "slice_nnlf_hop_mode");  prm.mode = uiCode - 1;
       if (prm.mode != -1)
       {
-        READ_FLAG(uiCode, "slice_nnlf_hop_scale_flag"); prm.scaleFlag = uiCode != 0;
-        if (prm.scaleFlag)
+        readHopScalingMode(prm);
+        if (prm.scaleFlag != -1)
         {
           int numprms = sps->getNnlfHopMaxNumPrms();
-          if (prm.mode == numprms)
+          if (prm.scaleFlag == 0) 
+          {
+            READ_SCODE(NNFilterHOP::log2ResidueScale + 1, iCode, "y nnScale"); prm.scale[COMPONENT_Y][prm.mode] = iCode + (1 << NNFilterHOP::log2ResidueScale);
+            READ_SCODE(NNFilterHOP::log2ResidueScale + 1, iCode, "cb nnScale"); prm.scale[COMPONENT_Cb][prm.mode] = iCode + (1 << NNFilterHOP::log2ResidueScale);
+            READ_SCODE(NNFilterHOP::log2ResidueScale + 1, iCode, "cr nnScale"); prm.scale[COMPONENT_Cr][prm.mode] = iCode + (1 << NNFilterHOP::log2ResidueScale);
+          }
+          else if (prm.scaleFlag == 4)
           {
             for (int prmId = 0; prmId < numprms; prmId++)
             {
-              READ_SCODE(NNFilterHOP::log2ResidueScale + 1, iCode, "luma nnScale"); prm.scale[COMPONENT_Y][prmId] = iCode + (1 << NNFilterHOP::log2ResidueScale);
+              READ_SCODE(NNFilterHOP::log2ResidueScale + 1, iCode, "y nnScale"); prm.scale[COMPONENT_Y][prmId] = iCode + (1 << NNFilterHOP::log2ResidueScale);
               READ_SCODE(NNFilterHOP::log2ResidueScale + 1, iCode, "cb nnScale"); prm.scale[COMPONENT_Cb][prmId] = iCode + (1 << NNFilterHOP::log2ResidueScale);
               READ_SCODE(NNFilterHOP::log2ResidueScale + 1, iCode, "cr nnScale"); prm.scale[COMPONENT_Cr][prmId] = iCode + (1 << NNFilterHOP::log2ResidueScale);
             }
           }
-          else
-          {
-            READ_SCODE(NNFilterHOP::log2ResidueScale + 1, iCode, "luma nnScale"); prm.scale[COMPONENT_Y][prm.mode] = iCode + (1 << NNFilterHOP::log2ResidueScale);
-            READ_SCODE(NNFilterHOP::log2ResidueScale + 1, iCode, "cb nnScale"); prm.scale[COMPONENT_Cb][prm.mode] = iCode + (1 << NNFilterHOP::log2ResidueScale);
-            READ_SCODE(NNFilterHOP::log2ResidueScale + 1, iCode, "cr nnScale"); prm.scale[COMPONENT_Cr][prm.mode] = iCode + (1 << NNFilterHOP::log2ResidueScale);
-          }
         }
       }
       pcSlice->setNnlfHopParameters(prm);
+
+      NnlfHopInferGranularity hopInferGranularity = NNLF_HOP_INFER_GRANULARITY_BASE;
+      if (pcSlice->getSliceType() == I_SLICE)
+      {
+        hopInferGranularity = NNLF_HOP_INFER_GRANULARITY_LARGE;
+      }
+      else if (pcSlice->getSliceQp() < 23)
+      {
+        hopInferGranularity = NNLF_HOP_INFER_GRANULARITY_BASE;
+      }
+      else if (pcSlice->getSliceQp() < 29)
+      {
+        hopInferGranularity = NNLF_HOP_INFER_GRANULARITY_BASE;
+      }
+      else
+      {
+        hopInferGranularity =
+          pps->getPicWidthInLumaSamples() <= 832 ? NNLF_HOP_INFER_GRANULARITY_BASE : NNLF_HOP_INFER_GRANULARITY_LARGE;
+      }
+      pcSlice->setNnlfHopInferGranularity(hopInferGranularity);
     }
 #endif
-
 
 #if NN_FILTERING_SET_0
     if (sps->getNnlfSet0EnabledFlag())
@@ -5359,6 +5381,17 @@ void HLSyntaxReader::alfFilter( AlfParam& alfParam, const bool isChroma, const i
     }
   }
 }
+ 
+#if NN_HOP_UNIFIED
+void HLSyntaxReader::readHopScalingMode(NNFilterHOP::SliceParameters &prms) 
+{
+  const int inv_map_list[9] = { 1, 5, 0, 2, 6, 3, 7, 4, 8 };
+  uint32_t code;
+  READ_UVLC(code, "nn scaling mode");
+  CHECK(code < 0 || code > 8, " Invalid scaling mode ");
+  prms.scaleFlag = inv_map_list[code] - 1;
+}
+#endif
 
 #if NN_FILTERING_SET_0
 void HLSyntaxReader::cnnlf(CnnlfSliceParam& cnnlfSliceParam)

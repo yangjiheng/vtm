@@ -1578,6 +1578,8 @@ void EncLib::xInitSPS( SPS& sps )
   sps.setNnlfHopEnabledFlag(m_nnlfHop);
   if (sps.getNnlfHopEnabledFlag())
   {
+    uint32_t nnlfHopInferSize[] = { m_nnlfHopBlockSize >> 1, m_nnlfHopBlockSize, m_nnlfHopBlockSize << 1 };
+    sps.setNnlfHopInferSize(nnlfHopInferSize);
     sps.setNnlfHopInfSizeExt(m_nnlfHopInfSizeExt);
     sps.setNnlfHopMaxNumPrms(m_intraPeriod == 1 ? 1 : m_nnlfHopMaxNumPrms); // only on/off for all-intra
   }

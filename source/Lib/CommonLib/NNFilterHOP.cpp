@@ -72,19 +72,21 @@ void NNFilterHOP::init(const std::string &filename, int picWidth, int picHeight,
   m_inputs.resize(Input::nbInputs);
   resizeInputs(defaultInputSize + defaultBlockExt * 2, defaultInputSize + defaultBlockExt * 2);
 
-  if (m_filtered.size() > 0 || m_scaled.size() > 0)
+  if (m_filtered.size() > 0 || m_scaled[0].size() > 0)
     return;
-  
+
   m_filtered.resize(prmNum);
-  for (int i = 0; i < prmNum; i ++)
+  for (int i = 0; i < prmNum; i++)
   {
     m_filtered[i].create(format, Area(0, 0, picWidth, picHeight));
   }
-  
-  m_scaled.resize(prmNum);
-  for (int i = 0; i < prmNum; i ++)
+  for (int j = 0; j < 4; j++) 
   {
-    m_scaled[i].create(format, Area(0, 0, picWidth, picHeight));
+    m_scaled[j].resize(prmNum);
+    for (int i = 0; i < prmNum; i++)
+    {
+      m_scaled[j][i].create(format, Area(0, 0, picWidth, picHeight));
+    }
   }
 }
 
@@ -94,9 +96,12 @@ void NNFilterHOP::destroy()
   {
     m_filtered[i].destroy();
   }
-  for (int i = 0; i < m_scaled.size(); i++)
+  for (int j = 0; j < 4; j++) 
   {
-    m_scaled[i].destroy();
+    for (int i = 0; i < m_scaled[j].size(); i++)
+    {
+      m_scaled[j][i].destroy();
+    }
   }
 
 }
@@ -255,7 +260,7 @@ void NNFilterHOP::filterBlock(Picture &pic, UnitArea inferArea, int extLeft, int
 
   NNInference::infer<TypeSadl>(model, m_inputs);
   
-  PelUnitBuf bufDst = m_scaled[prmId].getBuf(inferArea);
+  PelUnitBuf bufDst = m_scaled[0][prmId].getBuf(inferArea);
 
   extractOutputs(pic, model, bufDst, inferArea, extLeft, extRight, extTop, extBottom);
   
@@ -296,7 +301,7 @@ void NNFilterHOP::filter(Picture &pic, const bool isDec)
       
       const UnitArea inferAreaNoExt(cs.area.chromaFormat, Area(xPos, yPos, width, height));
       PelUnitBuf filteredBuf = getFilteredBuf(prmId, inferAreaNoExt);
-      PelUnitBuf scaledBuf = getScaledBuf(prmId, inferAreaNoExt);
+      PelUnitBuf scaledBuf = getScaledBuf(0, prmId, inferAreaNoExt);
       PelUnitBuf recBuf = pic.getRecoBuf(inferAreaNoExt);
 
       roundToOutputBitdepth(scaledBuf, filteredBuf, cs.slice->clpRngs());
@@ -305,16 +310,22 @@ void NNFilterHOP::filter(Picture &pic, const bool isDec)
       {
         continue;
       }
-      if (m_picprm->sprm.scaleFlag)
+      if (m_picprm->sprm.scaleFlag != -1)
       {
-        scaleResidualBlock(pic, ComponentID(COMPONENT_Y), inferAreaNoExt, scaledBuf.get(COMPONENT_Y), recBuf.get(COMPONENT_Y), m_picprm->sprm.scale[COMPONENT_Y][prmId]);
-        scaleResidualBlock(pic, ComponentID(COMPONENT_Cb), inferAreaNoExt, scaledBuf.get(COMPONENT_Cb), recBuf.get(COMPONENT_Cb), m_picprm->sprm.scale[COMPONENT_Cb][prmId]);
-        scaleResidualBlock(pic, ComponentID(COMPONENT_Cr), inferAreaNoExt, scaledBuf.get(COMPONENT_Cr), recBuf.get(COMPONENT_Cr), m_picprm->sprm.scale[COMPONENT_Cr][prmId]);
+        int scaleIdx = -1;
+        m_picprm->sprm.scaleFlag > 3 ? scaleIdx = m_picprm->sprm.scaleFlag - 4 : scaleIdx = m_picprm->sprm.scaleFlag;
+        for (int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++) 
+        {
+          ComponentID compID = ComponentID(compIdx);
+          scaleIdx == 0 ? scaleResidualBlock(pic, compID, inferAreaNoExt, scaledBuf.get(compID), recBuf.get(compID), m_picprm->sprm.scale[compID][prmId])
+                        : scaleResidualBlock(pic, compID, inferAreaNoExt, scaledBuf.get(compID), recBuf.get(compID), scale_candidates[scaleIdx]);
+        }
       }
       else
       {
         recBuf.copyFrom(filteredBuf);
       }
+
     }
   }
 }

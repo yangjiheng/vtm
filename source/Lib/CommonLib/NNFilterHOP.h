@@ -58,7 +58,7 @@ public:
   // parameters signaled at slice level
   struct SliceParameters {
     int mode; // -1: off
-    bool scaleFlag;
+    int scaleFlag;
     int scale[MAX_NUM_COMPONENT][2];
     
     SliceParameters()
@@ -68,7 +68,7 @@ public:
     void reset()
     {
       mode = -1;
-      scaleFlag = false;
+      scaleFlag = -1;
       std::memset( scale, 0, sizeof( scale ) );
     }
   };
@@ -107,10 +107,10 @@ public:
   PelUnitBuf  getFilteredBuf (const int prmId, const UnitArea unit)         { return m_filtered[prmId].getBuf(unit); }
   CPelUnitBuf getFilteredBuf (const int prmId, const UnitArea unit)   const { return m_filtered[prmId].getBuf(unit); }
   
-  PelUnitBuf  getScaledBuf   (const int prmId)                              { return m_scaled[prmId];                }
-  CPelUnitBuf getScaledBuf   (const int prmId)                        const { return m_scaled[prmId];                }
-  PelUnitBuf  getScaledBuf   (const int prmId, const UnitArea unit)         { return m_scaled[prmId].getBuf(unit);   }
-  CPelUnitBuf getScaledBuf   (const int prmId, const UnitArea unit)   const { return m_scaled[prmId].getBuf(unit);   }
+  PelUnitBuf  getScaledBuf   (const int scaleId, const int prmId)                              { return m_scaled[scaleId][prmId];       }
+  CPelUnitBuf getScaledBuf   (const int scaleId, const int prmId)                        const { return m_scaled[scaleId][prmId];                }
+  PelUnitBuf  getScaledBuf   (const int scaleId, const int prmId, const UnitArea unit)         { return m_scaled[scaleId][prmId].getBuf(unit);   }
+  CPelUnitBuf getScaledBuf   (const int scaleId, const int prmId, const UnitArea unit)   const { return m_scaled[scaleId][prmId].getBuf(unit);   }
   
   FilterParameters& getPicprms ()                                                { return *m_picprm;                      }
   void              setPicprms (FilterParameters* picprm)                        { m_picprm = picprm;                     }
@@ -123,6 +123,6 @@ private:
   std::unique_ptr<sadl::Model<TypeSadl>> m_model;
   std::vector<sadl::Tensor<TypeSadl>>    m_inputs;
   std::vector<PelStorage>                m_filtered; // filtered results of each parameter
-  std::vector<PelStorage>                m_scaled; // residue scaling results
+  std::vector<PelStorage>                m_scaled[4]; // residue scaling results
   FilterParameters                       *m_picprm; // filtering parameters
 };
