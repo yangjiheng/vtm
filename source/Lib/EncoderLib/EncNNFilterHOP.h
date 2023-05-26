@@ -50,10 +50,13 @@ class EncNNFilterHOP : public NNFilterHOP
 {
 public:
   void initCabac(CABACEncoder *cabacEncoder, CtxCache *ctxCache, const Slice &slice);
-  SliceParameters chooseParameters(Picture &pic);
+  void chooseParameters(Picture &pic);
 
 private:
-  double getSignalingCost(const Picture &pic,const SliceParameters &prms);
+  void   scaleFactorDerivation(Picture &pic, FilterParameters &prms, int prmId);
+  void   scalePicture(Picture &pic);
+  void   parameterSearch(Picture &pic, double& minCost, bool scaled);
+  double getSignalingCost(Picture &pic);
 
   CABACWriter                          *m_CABACEstimator = nullptr;
   CtxCache                             *m_CtxCache       = nullptr;

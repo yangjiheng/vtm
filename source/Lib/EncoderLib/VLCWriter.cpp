@@ -1012,6 +1012,17 @@ void HLSWriter::codeSPS( const SPS* pcSPS )
     WRITE_UVLC(pcSPS->getNnlfSet(), "sps_nnlf_set");
   }
 #endif
+  
+#if NN_HOP_UNIFIED
+#if !NN_COMMON_SPS
+  WRITE_FLAG( pcSPS->getNnlfHopEnabledFlag(),                                           "sps_nnlf_hop_enabled_flag" );
+#endif
+  if (pcSPS->getNnlfHopEnabledFlag())
+  {
+    WRITE_UVLC( pcSPS->getNnlfHopInfSizeExt(),                                          "sps_nnlf_hop_inf_size_ext" );
+    WRITE_UVLC( pcSPS->getNnlfHopMaxNumPrms(),                                          "sps_nnlf_hop_max_num_prms" );
+  }
+#endif
 
 #if NN_FILTERING_SET_1
 #if !NN_COMMON_SPS
@@ -2518,6 +2529,37 @@ void HLSWriter::codeSliceHeader         ( Slice* pcSlice, PicHeader *picHeader )
     {
       WRITE_FLAG(pcSlice->getUseChromaQpAdj(), "sh_cu_chroma_qp_offset_enabled_flag");
     }
+  
+#if NN_HOP_UNIFIED
+    if (pcSlice->getSPS()->getNnlfHopEnabledFlag())
+    {
+      const NNFilterHOP::SliceParameters prm = pcSlice->getNnlfHopParameters();
+      WRITE_UVLC( prm.mode + 1, "slice_nnlf_hop_mode" );
+      if (prm.mode != -1)
+      {
+        WRITE_FLAG(prm.scaleFlag , "slice_nnlf_hop_scale_flag");
+        if (prm.scaleFlag)
+        {
+          int numprms = pcSlice->getSPS()->getNnlfHopMaxNumPrms();
+          if (prm.mode == numprms)
+          {
+            for (int prmId = 0; prmId < numprms; prmId++)
+            {
+              WRITE_SCODE(prm.scale[COMPONENT_Y][prmId] - (1 << NNFilterHOP::log2ResidueScale), NNFilterHOP::log2ResidueScale + 1, "luma nnScale");
+              WRITE_SCODE(prm.scale[COMPONENT_Cb][prmId] - (1 << NNFilterHOP::log2ResidueScale), NNFilterHOP::log2ResidueScale + 1, "cb nnScale");
+              WRITE_SCODE(prm.scale[COMPONENT_Cr][prmId] - (1 << NNFilterHOP::log2ResidueScale), NNFilterHOP::log2ResidueScale + 1, "cr nnScale");
+            }
+          }
+          else
+          {
+            WRITE_SCODE(prm.scale[COMPONENT_Y][prm.mode] - (1 << NNFilterHOP::log2ResidueScale), NNFilterHOP::log2ResidueScale + 1, "luma nnScale");
+            WRITE_SCODE(prm.scale[COMPONENT_Cb][prm.mode] - (1 << NNFilterHOP::log2ResidueScale), NNFilterHOP::log2ResidueScale + 1, "cb nnScale");
+            WRITE_SCODE(prm.scale[COMPONENT_Cr][prm.mode] - (1 << NNFilterHOP::log2ResidueScale), NNFilterHOP::log2ResidueScale + 1, "cr nnScale");
+          }
+        }
+      }
+    }
+#endif
 
 #if NN_FILTERING_SET_0
     if (pcSlice->getSPS()->getNnlfSet0EnabledFlag())

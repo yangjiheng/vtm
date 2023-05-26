@@ -17,17 +17,19 @@
 ```C
 class NNFilterHOP {
   init: call once
-  filter: call with prms to filter the whole picture
-  filterBlock: call per block. results in a CPelUnitBuf (storage own by the class NNFilterHOP). No scaling done, output on 14 bits (log2OutputScale)
-  scaleResidualBlock: from filtered block + scale, put results in tgt
-  signal2parameters: transform parameters read in slice header into parameters used to filter the whole picture
+  filter: call to filter the whole picture
+  filterBlock: call per block. storage own by the class NNFilterHOP. No scaling done, output on 14 bits (log2OutputScale)
+  scaleResidualBlock: perform residual scaling
+  resizeInputs: resize the inputs to target shape (take size of extended block as input)
 };
 ```
 - EncNNFilterHOP
 ```C
 class EncNNFilterHOP {
-  chooseParameters: perform the RDO to get the best parameters
-
+  chooseParameters: perform the RDO (by calling parameterSearch) to get the best parameters, e.g. qp offsets, scaling factors
+  parameterSearch: search to find out the best QP offsets
+  scaleFactorDerivation: derive residual scaling factors with least square methods
+  scalePicture: call at encoder to scale the whole picture with the above derived scaling factors
 };
 ```
 
@@ -36,46 +38,65 @@ class EncNNFilterHOP {
 compressGOP() {
  ...
 #if NN_HOP_UNIFIED
-      if (pcSlice->getSPS()->getNnlfHOPEnabledFlag()) {
+      if (pcSlice->getSPS()->getNnlfHopEnabledFlag())
+      {
         m_nnfilterHOP.initCabac( m_pcEncLib->getCABACEncoder(), m_pcEncLib->getCtxCache(), *pcSlice);
-        auto prms=m_nnfilterHOP.chooseParameters(*pcPic);
-        pcSlice->setNNlfHOPParameters(prms);
-        auto pic_prms=m_nnfilterHOP.signal2parameters(*pcPic,prms);
-        m_nnfilterHOP.filter(*pcPic,pic_prms,pcPic->getRecoBuf(false));
+        m_nnfilterHOP.setPicprms(&pcPic->m_picprm);
+        m_nnfilterHOP.chooseParameters(*pcPic);
+        pcSlice->setNnlfHopParameters(m_nnfilterHOP.getSliceprms());
       }
 #endif
 ```
 
-- NNFilterHOP::PictureParameters
+- NNFilterHOP::FilterParameters
 ```C
-struct PictureParameters {
-  int block_size;
-  int extension;
-  int nb_blocks_width;
-  int nb_blocks_height;
-  std::vector<int> qpoffset;
-  std::vector<int> scale[MAX_NUM_CHANNEL_TYPE];  // 0 means no filtering
+// parameters needed to filter the picture
+struct FilterParameters
+{
+  int              block_size;
+  int              extension;
+  int              nb_blocks_width;
+  int              nb_blocks_height;
+  int              prmNum;
+  std::vector<int> prmId; // -1: off
+  SliceParameters  sprm;
 };
 ```
 
 - NNFilterHOP::SliceParameters
 ```C
+// parameters signaled at slice level
 struct SliceParameters {
-    int block_size_idx;
-    int qpoffset_idx;
-    int scale_idx; // -1 means signaled scale
-    int scaleCustom[3];
+  int mode; // -1: off
+  bool scaleFlag;
+  int scale[MAX_NUM_COMPONENT][2];
+  
+  SliceParameters()
+  {
+    reset();
+  }
+  void reset()
+  {
+    mode = -1;
+    scaleFlag = false;
+    std::memset( scale, 0, sizeof( scale ) );
+  }
 };
 ```
 
-- CABAC write/readNNlfHOPParameters:
- currently very simple signaling
- static const CtxSet   nnlfHopParams; prepare for siglaing contexts.
+- CABAC write/readNnlfHopParameters: signal parameters of each block
+ static const CtxSet   nnlfHopParams; prepare for signaling contexts.
 
 ### Algorithms
-- rdo: currently very simple, to be enriched with what was decided in table 2 of AD0380
-- signaling: data in SliceParameters are transmitted. To be enriched (for example on/off per CTU)  with what was decided in table 2 of AD0380
-- signal2parameters: transformed the signaled parameters into generic parameters to filter the whole frame. 
+- rdo: QP adaptation, residual scaling (separate scaling factors to be used for Cb and Cr)
+- signaling: data in FilterParameters
+  -block_size: signalled in SPS
+  -extension: signalled in SPS
+  -prmNum: signalled in SPS
+  -prmId: signalled in coding_tree_unit
+  -sprm.mode: signalled at slice header
+  -sprm.scaleFlag: signalled at slice header
+  -sprm.scale: signalled at slice header
 
 
 ### Model

@@ -54,6 +54,10 @@
 #include "NNSuperResolution.h"
 #endif
 
+#if NN_HOP_UNIFIED
+#include "CommonLib/NNFilterHOP.h"
+#endif
+
 #if ENABLE_SPLIT_PARALLELISM
 
 #define CURR_THREAD_ID -1
@@ -398,6 +402,20 @@ public:
 #endif
       }
     }
+  }
+#endif
+  
+#if NN_HOP_UNIFIED
+  NNFilterHOP::FilterParameters m_picprm;
+  void initPicprms( const SPS& sps )
+  {
+    m_picprm.block_size = 128; // todo: should be set according to sps, resolution, and QP (Renjie)
+    m_picprm.extension  = sps.getNnlfHopInfSizeExt();
+    m_picprm.prmNum = sps.getNnlfHopMaxNumPrms();
+    m_picprm.nb_blocks_height = (sps.getMaxPicHeightInLumaSamples() + m_picprm.block_size - 1) / m_picprm.block_size;
+    m_picprm.nb_blocks_width  = (sps.getMaxPicWidthInLumaSamples() + m_picprm.block_size - 1) / m_picprm.block_size;
+    m_picprm.prmId.resize(m_picprm.nb_blocks_height * m_picprm.nb_blocks_width);
+    fill(m_picprm.prmId.begin(), m_picprm.prmId.end(), -1);
   }
 #endif
   

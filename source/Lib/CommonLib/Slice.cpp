@@ -202,6 +202,9 @@ void Slice::initSlice()
   m_tileGroupCcAlfCbApsId = -1;
   m_tileGroupCcAlfCrApsId = -1;
   m_nuhLayerId = 0;
+#if NN_HOP_UNIFIED
+  m_nnlfHopParam.reset();
+#endif
 }
 
 void Slice::inheritFromPicHeader( PicHeader *picHeader, const PPS *pps, const SPS *sps )

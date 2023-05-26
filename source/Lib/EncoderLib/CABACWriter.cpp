@@ -163,8 +163,9 @@ void CABACWriter::coding_tree_unit( CodingStructure& cs, const UnitArea& area, i
   partitioner.initCtu(area, CH_L, *cs.slice);
 
 #if NN_HOP_UNIFIED
-  if (cs.sps->getNnlfHOPEnabledFlag()) {
-    writeNNlfHOPParameters(cs,ctuRsAddr,cs.slice->getNNlfHopParameters());
+  if (cs.sps->getNnlfHopEnabledFlag() && !skipSao && ctuRsAddr == 0)
+  {
+    writeNnlfHopParameters(cs);
   }
 #endif
 #if NN_FILTERING_SET_0
@@ -3684,18 +3685,37 @@ void CABACWriter::codeAlfCtuAlternative( CodingStructure& cs, uint32_t ctuRsAddr
 }
 
 #if NN_HOP_UNIFIED
-void CABACWriter::writeNNlfHOPParameters(const CodingStructure& cs,uint32_t ctuRsAddr,const NNFilterHOP::SliceParameters &prms){
-  // currently just a global set of global parameters
-  if (ctuRsAddr==0) {
-    m_BinEncoder.encodeBinEP(prms.block_size_idx);
-    if (prms.qpoffset_idx==0) {
-      m_BinEncoder.encodeBinEP(0);
-    } else {
-      m_BinEncoder.encodeBinEP(1);
-      m_BinEncoder.encodeBinEP(prms.qpoffset_idx-1);
+void CABACWriter::writeNnlfHopParameters(const CodingStructure& cs)
+{
+  // signal parameter id of each block
+  NNFilterHOP::FilterParameters &prm = cs.picture->m_picprm;
+  
+  int cpt = 0;
+  int prmNum = prm.prmNum;
+  
+  if (prm.sprm.mode < prmNum) // no block level signalling
+    return;
+    
+  for (int y = 0; y < prm.nb_blocks_height; ++y)
+  {
+    for (int x = 0; x < prm.nb_blocks_width; ++x, ++cpt)
+    {
+      int code = prm.prmId[cpt];
+
+      m_BinEncoder.encodeBin( code != -1, Ctx::nnlfHopParams( 0 ) );
+      
+      if (prmNum > 1 && code != -1)
+      {
+        m_BinEncoder.encodeBin( code == 0, Ctx::nnlfHopParams( 1 ) );
+      }
+      if (prmNum > 2 && code > 0)
+      {
+        xWriteTruncBinCode(code - 1, prmNum - 1);
+      }
+
     }
-    m_BinEncoder.encodeBinsEP(prms.scale_idx,2);
   }
+  
 }
 #endif
 

@@ -1573,6 +1573,15 @@ void EncLib::xInitSPS( SPS& sps )
   sps.setNnlfEnabledFlag(m_nnlf);
   sps.setNnlfSet(m_nnlfSet);
 #endif
+  
+#if NN_HOP_UNIFIED
+  sps.setNnlfHopEnabledFlag(m_nnlfHop);
+  if (sps.getNnlfHopEnabledFlag())
+  {
+    sps.setNnlfHopInfSizeExt(m_nnlfHopInfSizeExt);
+    sps.setNnlfHopMaxNumPrms(m_intraPeriod == 1 ? 1 : m_nnlfHopMaxNumPrms); // only on/off for all-intra
+  }
+#endif
 
 #if NN_FILTERING_SET_0
   sps.setNnlfSet0EnabledFlag(m_nnlfSet0);

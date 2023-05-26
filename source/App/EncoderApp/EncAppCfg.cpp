@@ -1159,7 +1159,13 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   ("GolombRiceParameterAdaptation",                   m_persistentRiceAdaptationEnabledFlag,            false, "Enable the adaptation of the Golomb-Rice parameter over the course of each slice")
   ("AlignCABACBeforeBypass",                          m_cabacBypassAlignmentEnabledFlag,                false, "Align the CABAC engine to a defined fraction of a bit prior to coding bypass data. Must be 1 in high bit rate profile, 0 otherwise")
 #if NN_COMMON_SPS
-  ("NnlfOption",                                      m_nnlfOption,                                         0, "NN-based in-loop filter option (0:disable nnlf, 1: enable nnlf-0, 2: enable nnlf-1, 3: enable nnlf-LC, 4: HOP nnlf)")
+  ("NnlfOption",                                      m_nnlfOption,                                         0, "NN-based in-loop filter option (0:disable nnlf, 1: enable nnlf-0, 2: enable nnlf-1, 3: enable nnlf-LC, 4: enalbe nnlf HOP)")
+#endif
+#if NN_HOP_UNIFIED
+  ( "NnlfHop",                                        m_nnlfHop,                                         true, "High operation point (HOP) of NN-based loop filter"  )
+  ( "NnlfHopInfSizeExt",                              m_nnlfHopInfSizeExt,                                 8u, "Extension of inference size of HOP loop filter"      )
+  ( "NnlfHopMaxNumPrms",                              m_nnlfHopMaxNumPrms,                                 2u, "Number of conditional parameters of HOP loop filter" )
+  ( "NnlfHopModelName",                               m_nnlfHopModelName, string("models/nnlf_hop_model_int16.sadl"), "HOP loop filter model name"                   )
 #endif
   ("SAO",                                             m_bUseSAO,                                         true, "Enable Sample Adaptive Offset")
   ("TestSAODisableAtPictureLevel",                    m_bTestSAODisableAtPictureLevel,                  false, "Enables the testing of disabling SAO at the picture level after having analysed all blocks")
@@ -2478,6 +2484,9 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 #if NN_FILTERING_SET_LC
     m_nnlfSetLC = false;
 #endif
+#if NN_HOP_UNIFIED
+    m_nnlfHop = false;
+#endif
   }
   else
   {
@@ -2492,6 +2501,9 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 #endif
 #if NN_FILTERING_SET_LC
     m_nnlfSetLC = m_nnlfSet == 2 ? true : false;
+#endif
+#if NN_HOP_UNIFIED
+    m_nnlfHop = m_nnlfSet == 3 ? true : false;
 #endif
   }
 #endif
@@ -4253,7 +4265,7 @@ void EncAppCfg::xPrintParameter()
   msg( VERBOSE, "NnlfSetLC:%d ", m_nnlfSetLC?1:0);
 #endif
 #if NN_HOP_UNIFIED
-  msg( VERBOSE, "NnlfHOP:%d ", (m_nnlfOption==4));
+  msg(VERBOSE, "NnlfHop:%d ",    m_nnlfHop ? 1 : 0);
 #endif
 #if JVET_AB0068_AC0328_NNLF_RDO
   msg( VERBOSE, "EncNnlfOpt:%d ", m_encNnlfOpt ? 1 : 0);

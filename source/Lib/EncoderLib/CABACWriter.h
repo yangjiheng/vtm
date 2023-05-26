@@ -185,7 +185,7 @@ public:
   void setAreCostsWritten(const bool& areCostsWritten) {m_areCostsWritten = areCostsWritten;}
 #endif
 #if NN_HOP_UNIFIED
-  void writeNNlfHOPParameters(const CodingStructure &cs, uint32_t ctuRsAddr, const NNFilterHOP::SliceParameters &prms);
+  void writeNnlfHopParameters(const CodingStructure &cs);
 #endif
 
 #if NN_FILTERING_SET_0

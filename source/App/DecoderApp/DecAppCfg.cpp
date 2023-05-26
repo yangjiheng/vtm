@@ -78,10 +78,10 @@ bool DecAppCfg::parseCfg( int argc, char* argv[] )
   ("ReconFile,o",               m_reconFileName,                       string(""), "reconstructed YUV output file name\n")
 
 #if NNVC_DUMP_DATA
-  ("DumpBasename",                  m_dumpBasename,                        string(""), "basename for data dumping\n")
+  ("DumpBasename",              m_dumpBasename,                        string(""), "basename for data dumping\n")
 #endif
 #if NN_HOP_UNIFIED
-            ("HOPModelName",             m_NnlfHOPModelName,                   string("models/nnlf_hop_model_int16.sadl"), "HOP model filename\n")
+  ("NnlfHopModelName",          m_nnlfHopModelName,                    string("models/nnlf_hop_model_int16.sadl"), "HOP loop filter model name\n")
 #endif
 
 

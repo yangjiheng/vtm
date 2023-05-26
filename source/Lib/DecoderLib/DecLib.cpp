@@ -532,6 +532,9 @@ void DecLib::destroy()
 #if NN_FILTERING_SET_1
   m_pcNNFilterSet1.destroy();
 #endif
+#if NN_HOP_UNIFIED
+  m_nnfilterHOP.destroy();
+#endif
   m_cSliceDecoder.destroy();
 }
 
@@ -734,10 +737,11 @@ void DecLib::executeLoopFilters()
   
   //CNN filter
 #if NN_HOP_UNIFIED
-  if (cs.sps->getNnlfHOPEnabledFlag())
+  if (cs.sps->getNnlfHopEnabledFlag())
   {
-    auto prms=m_nnfilterHOP.signal2parameters(*m_pcPic,cs.slice->getNNlfHopParameters());
-    m_nnfilterHOP.filter(*m_pcPic, prms,m_pcPic->getRecoBuf());
+    m_nnfilterHOP.setPicprms(&m_pcPic->m_picprm);
+    m_nnfilterHOP.setSliceprms(m_pcPic->cs->slice->getNnlfHopParameters());
+    m_nnfilterHOP.filter(*m_pcPic);
   }
 #endif
 
@@ -1814,8 +1818,10 @@ void DecLib::xActivateParameterSets( const InputNALUnit nalu )
     m_nnPostFilter.loadModels(m_nnpfModelPath);
 #endif
 #if NN_HOP_UNIFIED
-    if (sps->getNnlfHOPEnabledFlag()) {
-     m_nnfilterHOP.init(m_HOPModelName,pps->getPicWidthInLumaSamples(), pps->getPicHeightInLumaSamples(), sps->getChromaFormatIdc());
+    if (sps->getNnlfHopEnabledFlag())
+    {
+      m_nnfilterHOP.init(m_nnlfHopModelName, pps->getPicWidthInLumaSamples(), pps->getPicHeightInLumaSamples(), sps->getChromaFormatIdc(), sps->getNnlfHopMaxNumPrms());
+      m_pcPic->initPicprms(*sps);
     }
 #endif
   }

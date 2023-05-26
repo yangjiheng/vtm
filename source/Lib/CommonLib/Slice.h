@@ -1484,6 +1484,12 @@ private:
   bool              m_nnlfEnabledFlag;
   uint32_t          m_nnlfSet;
 #endif
+  
+#if NN_HOP_UNIFIED
+  bool              m_nnlfHopEnabledFlag;
+  uint32_t          m_nnlfHopInfSizeExt;
+  uint32_t          m_nnlfHopMaxNumPrms;
+#endif
 
 #if NN_FILTERING_SET_0
   bool              m_nnlfSet0EnabledFlag;
@@ -1768,7 +1774,12 @@ public:
   void                    setNnlfSet(uint32_t ui)                                                         { m_nnlfSet = ui; }
 #endif
 #if NN_HOP_UNIFIED
-  bool                    getNnlfHOPEnabledFlag() const { return m_nnlfSet == 4; }
+  bool                    getNnlfHopEnabledFlag() const                                                   { return m_nnlfHopEnabledFlag;   }
+  void                    setNnlfHopEnabledFlag( bool b )                                                 { m_nnlfHopEnabledFlag = b;      }
+  uint32_t                getNnlfHopInfSizeExt() const                                                    { return  m_nnlfHopInfSizeExt;   }
+  void                    setNnlfHopInfSizeExt( uint32_t i )                                              { m_nnlfHopInfSizeExt = i;       }
+  uint32_t                getNnlfHopMaxNumPrms() const                                                    { return  m_nnlfHopMaxNumPrms;   }
+  void                    setNnlfHopMaxNumPrms( uint32_t i )                                              { m_nnlfHopMaxNumPrms = i;       }
 #endif
 #if NN_FILTERING_SET_0
   bool                    getNnlfSet0EnabledFlag() const                                                  { return m_nnlfSet0EnabledFlag; }
@@ -2677,7 +2688,7 @@ private:
   //  Bitstream writing
   bool                       m_saoEnabledFlag[MAX_NUM_CHANNEL_TYPE];
 #if NN_HOP_UNIFIED
-  NNFilterHOP::SliceParameters m_nnlfhop_param;
+  NNFilterHOP::SliceParameters m_nnlfHopParam;
 #endif
 
 #if NN_FILTERING_SET_1
@@ -2839,8 +2850,8 @@ public:
   void                        setSaoEnabledFlag(ChannelType chType, bool s)          {m_saoEnabledFlag[chType] =s;                                   }
   bool                        getSaoEnabledFlag(ChannelType chType) const            { return m_saoEnabledFlag[chType];                              }
 #if NN_HOP_UNIFIED
-  void setNNlfHOPParameters(const NNFilterHOP::SliceParameters &prm) { m_nnlfhop_param = prm; }
-  const NNFilterHOP::SliceParameters getNNlfHopParameters() const { return m_nnlfhop_param; }
+  void                        setNnlfHopParameters(const NNFilterHOP::SliceParameters &prm) {m_nnlfHopParam = prm; }
+  const NNFilterHOP::SliceParameters getNnlfHopParameters() const                    { return m_nnlfHopParam; }
 #endif
 #if NN_FILTERING_SET_1
   void                        setNnlfSet1Mode(ChannelType chType, uint8_t m)            {m_nnlfSet1Mode[chType] = m;                                       }
