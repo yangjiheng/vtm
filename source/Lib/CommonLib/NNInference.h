@@ -34,9 +34,7 @@
 /** \file     NNInference.h
     \brief    neural network-based inference class (header)
 */
-
-#ifndef __NNINFERENCE__
-#define __NNINFERENCE__
+#pragma once
 
 #include "CommonDef.h"
 #if NN_COMMON_API
@@ -89,51 +87,54 @@ public:
       hor = inferArea.lwidth() >> 1;
       ver = inferArea.lheight() >> 1;
     }
-#if NN_FIXED_POINT_IMPLEMENTATION
-    for (int yy = 0; yy < ver; yy++)
+    if constexpr (!std::is_same_v<T, float>)
     {
-      for (int xx = 0; xx < hor; xx++)
+      for (int yy = 0; yy < ver; yy++)
       {
-        if (luma && !chroma)
+        for (int xx = 0; xx < hor; xx++)
         {
-          input(0, yy, xx, 0) = bufY.at(xx, yy) << shift;
-        }
-        else if (!luma && chroma)
-        {
-          input(0, yy, xx, 0) = bufCb.at(xx, yy) << shift;
-          input(0, yy, xx, 1) = bufCr.at(xx, yy) << shift;
-        }
-        else if (luma && chroma)
-        {
-          input(0, yy, xx, 0) = bufY.at(xx, yy) << shift;
-          input(0, yy, xx, 1) = bufCb.at(xx >> 1, yy >> 1) << shift;
-          input(0, yy, xx, 2) = bufCr.at(xx >> 1, yy >> 1) << shift;
+          if (luma && !chroma)
+          {
+            input(0, yy, xx, 0) = bufY.at(xx, yy) << shift;
+          }
+          else if (!luma && chroma)
+          {
+            input(0, yy, xx, 0) = bufCb.at(xx, yy) << shift;
+            input(0, yy, xx, 1) = bufCr.at(xx, yy) << shift;
+          }
+          else if (luma && chroma)
+          {
+            input(0, yy, xx, 0) = bufY.at(xx, yy) << shift;
+            input(0, yy, xx, 1) = bufCb.at(xx >> 1, yy >> 1) << shift;
+            input(0, yy, xx, 2) = bufCr.at(xx >> 1, yy >> 1) << shift;
+          }
         }
       }
     }
-#else
-    for (int yy = 0; yy < ver; yy++)
+    else
     {
-      for (int xx = 0; xx < hor; xx++)
+      for (int yy = 0; yy < ver; yy++)
       {
-        if (luma && !chroma)
+        for (int xx = 0; xx < hor; xx++)
         {
-          input(0, yy, xx, 0) = bufY.at(xx, yy) / scale;
-        }
-        else if (!luma && chroma)
-        {
-          input(0, yy, xx, 0) = bufCb.at(xx, yy) / scale;
-          input(0, yy, xx, 1) = bufCr.at(xx, yy) / scale;
-        }
-        else if (luma && chroma)
-        {
-          input(0, yy, xx, 0) = bufY.at(xx, yy) / scale;
-          input(0, yy, xx, 1) = bufCb.at(xx >> 1, yy >> 1) / scale;
-          input(0, yy, xx, 2) = bufCr.at(xx >> 1, yy >> 1) / scale;
+          if (luma && !chroma)
+          {
+            input(0, yy, xx, 0) = bufY.at(xx, yy) / scale;
+          }
+          else if (!luma && chroma)
+          {
+            input(0, yy, xx, 0) = bufCb.at(xx, yy) / scale;
+            input(0, yy, xx, 1) = bufCr.at(xx, yy) / scale;
+          }
+          else if (luma && chroma)
+          {
+            input(0, yy, xx, 0) = bufY.at(xx, yy) / scale;
+            input(0, yy, xx, 1) = bufCb.at(xx >> 1, yy >> 1) / scale;
+            input(0, yy, xx, 2) = bufCr.at(xx >> 1, yy >> 1) / scale;
+          }
         }
       }
     }
-#endif
   }
 #if JVET_AC0177_FLIP_INPUT
   static void geometricTransform (int ver, int hor, int& y, int& x, bool flip)
@@ -166,57 +167,60 @@ public:
       hor = inferArea.lwidth() >> 1;
       ver = inferArea.lheight() >> 1;
     }
-#if NN_FIXED_POINT_IMPLEMENTATION
-    for (int y = 0; y < ver; y++)
+    if constexpr (!std::is_same_v<T, float>)
     {
-      for (int x = 0; x < hor; x++)
+      for (int y = 0; y < ver; y++)
       {
-        int yT = y;
-        int xT = x;
-        geometricTransform(ver, hor, yT, xT, flip);
-        if (luma && !chroma)
+        for (int x = 0; x < hor; x++)
         {
-          input(0, yT, xT, 0) = bufY.at(x, y) << shift;
-        }
-        else if (!luma && chroma)
-        {
-          input(0, yT, xT, 0) = bufCb.at(x, y) << shift;
-          input(0, yT, xT, 1) = bufCr.at(x, y) << shift;
-        }
-        else if (luma && chroma)
-        {
-          input(0, yT, xT, 0) = bufY.at(x, y) << shift;
-          input(0, yT, xT, 1) = bufCb.at(x >> 1, y >> 1) << shift;
-          input(0, yT, xT, 2) = bufCr.at(x >> 1, y >> 1) << shift;
+          int yT = y;
+          int xT = x;
+          geometricTransform(ver, hor, yT, xT, flip);
+          if (luma && !chroma)
+          {
+            input(0, yT, xT, 0) = bufY.at(x, y) << shift;
+          }
+          else if (!luma && chroma)
+          {
+            input(0, yT, xT, 0) = bufCb.at(x, y) << shift;
+            input(0, yT, xT, 1) = bufCr.at(x, y) << shift;
+          }
+          else if (luma && chroma)
+          {
+            input(0, yT, xT, 0) = bufY.at(x, y) << shift;
+            input(0, yT, xT, 1) = bufCb.at(x >> 1, y >> 1) << shift;
+            input(0, yT, xT, 2) = bufCr.at(x >> 1, y >> 1) << shift;
+          }
         }
       }
     }
-#else
-    for (int y = 0; y < ver; y++)
+    else
     {
-      for (int x = 0; x < hor; x++)
+      for (int y = 0; y < ver; y++)
       {
-        int yT = y;
-        int xT = x;
-        geometricTransform(ver, hor, yT, xT, flip);
-        if (luma && !chroma)
+        for (int x = 0; x < hor; x++)
         {
-          input(0, yT, xT, 0) = bufY.at(x, y) / scale;
-        }
-        else if (!luma && chroma)
-        {
-          input(0, yT, xT, 0) = bufCb.at(x, y) / scale;
-          input(0, yT, xT, 1) = bufCr.at(x, y) / scale;
-        }
-        else if (luma && chroma)
-        {
-          input(0, yT, xT, 0) = bufY.at(x, y) / scale;
-          input(0, yT, xT, 1) = bufCb.at(x >> 1, y >> 1) / scale;
-          input(0, yT, xT, 2) = bufCr.at(x >> 1, y >> 1) / scale;
+          int yT = y;
+          int xT = x;
+          geometricTransform(ver, hor, yT, xT, flip);
+          if (luma && !chroma)
+          {
+            input(0, yT, xT, 0) = bufY.at(x, y) / scale;
+          }
+          else if (!luma && chroma)
+          {
+            input(0, yT, xT, 0) = bufCb.at(x, y) / scale;
+            input(0, yT, xT, 1) = bufCr.at(x, y) / scale;
+          }
+          else if (luma && chroma)
+          {
+            input(0, yT, xT, 0) = bufY.at(x, y) / scale;
+            input(0, yT, xT, 1) = bufCb.at(x >> 1, y >> 1) / scale;
+            input(0, yT, xT, 2) = bufCr.at(x >> 1, y >> 1) / scale;
+          }
         }
       }
     }
-#endif
   }
 #endif
   template<typename T>
@@ -233,23 +237,26 @@ public:
       hor = inferArea.lwidth() >> 1;
       ver = inferArea.lheight() >> 1;
     }
-#if NN_FIXED_POINT_IMPLEMENTATION
-    for (int yy = 0; yy < ver; yy++)
+    if constexpr (!std::is_same_v<T, float>)
     {
-      for (int xx = 0; xx < hor; xx++)
+      for (int yy = 0; yy < ver; yy++)
       {
-        input(0, yy, xx, 0) = c << shift;
+        for (int xx = 0; xx < hor; xx++)
+        {
+          input(0, yy, xx, 0) = c << shift;
+        }
       }
     }
-#else
-    for (int yy = 0; yy < ver; yy++)
+    else
     {
-      for (int xx = 0; xx < hor; xx++)
+      for (int yy = 0; yy < ver; yy++)
       {
-        input(0, yy, xx, 0) = c / scale;
+        for (int xx = 0; xx < hor; xx++)
+        {
+          input(0, yy, xx, 0) = c / scale;
+        }
       }
     }
-#endif
   }
 
 #if JVET_AC0089_COMBINE_INTRA_INTER
@@ -280,51 +287,54 @@ public:
       hor = inferArea.lwidth() >> 1;
       ver = inferArea.lheight() >> 1;
     }
-#if NN_FIXED_POINT_IMPLEMENTATION
-    for (int yy = 0; yy < ver; yy++)
+    if constexpr (!std::is_same_v<T, float>)
     {
-      for (int xx = 0; xx < hor; xx++)
+      for (int yy = 0; yy < ver; yy++)
       {
-        if (luma && !chroma)
+        for (int xx = 0; xx < hor; xx++)
         {
-          input(0, yy, xx, 0) = ((bufY.at(xx, yy) >> 1) + ((bufY.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
-        }
-        else if (!luma && chroma)
-        {
-          input(0, yy, xx, 0) = ((bufCb.at(xx, yy) >> 1) + ((bufCb.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
-          input(0, yy, xx, 1) = ((bufCr.at(xx, yy) >> 1) + ((bufCr.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
-        }
-        else if (luma && chroma)
-        {
-          input(0, yy, xx, 0) = ((bufY.at(xx, yy) >> 1) + ((bufY.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
-          input(0, yy, xx, 1) = ((bufCb.at(xx, yy) >> 1) + ((bufCb.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
-          input(0, yy, xx, 2) = ((bufCr.at(xx, yy) >> 1) + ((bufCr.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
+          if (luma && !chroma)
+          {
+            input(0, yy, xx, 0) = ((bufY.at(xx, yy) >> 1) + ((bufY.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
+          }
+          else if (!luma && chroma)
+          {
+            input(0, yy, xx, 0) = ((bufCb.at(xx, yy) >> 1) + ((bufCb.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
+            input(0, yy, xx, 1) = ((bufCr.at(xx, yy) >> 1) + ((bufCr.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
+          }
+          else if (luma && chroma)
+          {
+            input(0, yy, xx, 0) = ((bufY.at(xx, yy) >> 1) + ((bufY.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
+            input(0, yy, xx, 1) = ((bufCb.at(xx, yy) >> 1) + ((bufCb.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
+            input(0, yy, xx, 2) = ((bufCr.at(xx, yy) >> 1) + ((bufCr.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
+          }
         }
       }
     }
-#else
-    for (int yy = 0; yy < ver; yy++)
+    else
     {
-      for (int xx = 0; xx < hor; xx++)
+      for (int yy = 0; yy < ver; yy++)
       {
-        if (luma && !chroma)
+        for (int xx = 0; xx < hor; xx++)
         {
-          input(0, yy, xx, 0) = ((bufY.at(xx, yy) >> 1) + ((bufY.at(xx, yy) >> 1) == 0) - 1) / 2.0;
-        }
-        else if (!luma && chroma)
-        {
-          input(0, yy, xx, 0) = ((bufCb.at(xx, yy) >> 1) + ((bufCb.at(xx, yy) >> 1) == 0) - 1) / 2.0;
-          input(0, yy, xx, 1) = ((bufCr.at(xx, yy) >> 1) + ((bufCr.at(xx, yy) >> 1) == 0) - 1) / 2.0;
-        }
-        else if (luma && chroma)
-        {
-          input(0, yy, xx, 0) = ((bufY.at(xx, yy) >> 1) + ((bufY.at(xx, yy) >> 1) == 0) - 1) / 2.0;
-          input(0, yy, xx, 1) = ((bufCb.at(xx, yy) >> 1) + ((bufCb.at(xx, yy) >> 1) == 0) - 1) / 2.0;
-          input(0, yy, xx, 2) = ((bufCr.at(xx, yy) >> 1) + ((bufCr.at(xx, yy) >> 1) == 0) - 1) / 2.0;
+          if (luma && !chroma)
+          {
+            input(0, yy, xx, 0) = ((bufY.at(xx, yy) >> 1) + ((bufY.at(xx, yy) >> 1) == 0) - 1) / 2.0;
+          }
+          else if (!luma && chroma)
+          {
+            input(0, yy, xx, 0) = ((bufCb.at(xx, yy) >> 1) + ((bufCb.at(xx, yy) >> 1) == 0) - 1) / 2.0;
+            input(0, yy, xx, 1) = ((bufCr.at(xx, yy) >> 1) + ((bufCr.at(xx, yy) >> 1) == 0) - 1) / 2.0;
+          }
+          else if (luma && chroma)
+          {
+            input(0, yy, xx, 0) = ((bufY.at(xx, yy) >> 1) + ((bufY.at(xx, yy) >> 1) == 0) - 1) / 2.0;
+            input(0, yy, xx, 1) = ((bufCb.at(xx, yy) >> 1) + ((bufCb.at(xx, yy) >> 1) == 0) - 1) / 2.0;
+            input(0, yy, xx, 2) = ((bufCr.at(xx, yy) >> 1) + ((bufCr.at(xx, yy) >> 1) == 0) - 1) / 2.0;
+          }
         }
       }
     }
-#endif
   }
 #if JVET_AC0177_FLIP_INPUT
   template<typename T>
@@ -354,57 +364,60 @@ public:
       hor = inferArea.lwidth() >> 1;
       ver = inferArea.lheight() >> 1;
     }
-#if NN_FIXED_POINT_IMPLEMENTATION
-    for (int yy = 0; yy < ver; yy++)
+    if constexpr (!std::is_same_v<T, float>)
     {
-      for (int xx = 0; xx < hor; xx++)
+      for (int yy = 0; yy < ver; yy++)
       {
-        int yT = yy;
-        int xT = xx;
-        geometricTransform(ver, hor, yT, xT, flip);
-        if (luma && !chroma)
+        for (int xx = 0; xx < hor; xx++)
         {
-          input(0, yT, xT, 0) = ((bufY.at(xx, yy) >> 1) + ((bufY.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
-        }
-        else if (!luma && chroma)
-        {
-          input(0, yT, xT, 0) = ((bufCb.at(xx, yy) >> 1) + ((bufCb.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
-          input(0, yT, xT, 1) = ((bufCr.at(xx, yy) >> 1) + ((bufCr.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
-        }
-        else if (luma && chroma)
-        {
-          input(0, yT, xT, 0) = ((bufY.at(xx, yy) >> 1) + ((bufY.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
-          input(0, yT, xT, 1) = ((bufCb.at(xx, yy) >> 1) + ((bufCb.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
-          input(0, yT, xT, 2) = ((bufCr.at(xx, yy) >> 1) + ((bufCr.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
+          int yT = yy;
+          int xT = xx;
+          geometricTransform(ver, hor, yT, xT, flip);
+          if (luma && !chroma)
+          {
+            input(0, yT, xT, 0) = ((bufY.at(xx, yy) >> 1) + ((bufY.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
+          }
+          else if (!luma && chroma)
+          {
+            input(0, yT, xT, 0) = ((bufCb.at(xx, yy) >> 1) + ((bufCb.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
+            input(0, yT, xT, 1) = ((bufCr.at(xx, yy) >> 1) + ((bufCr.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
+          }
+          else if (luma && chroma)
+          {
+            input(0, yT, xT, 0) = ((bufY.at(xx, yy) >> 1) + ((bufY.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
+            input(0, yT, xT, 1) = ((bufCb.at(xx, yy) >> 1) + ((bufCb.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
+            input(0, yT, xT, 2) = ((bufCr.at(xx, yy) >> 1) + ((bufCr.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
+          }
         }
       }
     }
-#else
-    for (int yy = 0; yy < ver; yy++)
+    else
     {
-      for (int xx = 0; xx < hor; xx++)
+      for (int yy = 0; yy < ver; yy++)
       {
-        int yT = yy;
-        int xT = xx;
-        geometricTransform(ver, hor, yT, xT, flip);
-        if (luma && !chroma)
+        for (int xx = 0; xx < hor; xx++)
         {
-          input(0, yT, xT, 0) = ((bufY.at(xx, yy) >> 1) + ((bufY.at(xx, yy) >> 1) == 0) - 1) / 2.0;
-        }
-        else if (!luma && chroma)
-        {
-          input(0, yT, xT, 0) = ((bufCb.at(xx, yy) >> 1) + ((bufCb.at(xx, yy) >> 1) == 0) - 1) / 2.0;
-          input(0, yT, xT, 1) = ((bufCr.at(xx, yy) >> 1) + ((bufCr.at(xx, yy) >> 1) == 0) - 1) / 2.0;
-        }
-        else if (luma && chroma)
-        {
-          input(0, yT, xT, 0) = ((bufY.at(xx, yy) >> 1) + ((bufY.at(xx, yy) >> 1) == 0) - 1) / 2.0;
-          input(0, yT, xT, 1) = ((bufCb.at(xx, yy) >> 1) + ((bufCb.at(xx, yy) >> 1) == 0) - 1) / 2.0;
-          input(0, yT, xT, 2) = ((bufCr.at(xx, yy) >> 1) + ((bufCr.at(xx, yy) >> 1) == 0) - 1) / 2.0;
+          int yT = yy;
+          int xT = xx;
+          geometricTransform(ver, hor, yT, xT, flip);
+          if (luma && !chroma)
+          {
+            input(0, yT, xT, 0) = ((bufY.at(xx, yy) >> 1) + ((bufY.at(xx, yy) >> 1) == 0) - 1) / 2.0;
+          }
+          else if (!luma && chroma)
+          {
+            input(0, yT, xT, 0) = ((bufCb.at(xx, yy) >> 1) + ((bufCb.at(xx, yy) >> 1) == 0) - 1) / 2.0;
+            input(0, yT, xT, 1) = ((bufCr.at(xx, yy) >> 1) + ((bufCr.at(xx, yy) >> 1) == 0) - 1) / 2.0;
+          }
+          else if (luma && chroma)
+          {
+            input(0, yT, xT, 0) = ((bufY.at(xx, yy) >> 1) + ((bufY.at(xx, yy) >> 1) == 0) - 1) / 2.0;
+            input(0, yT, xT, 1) = ((bufCb.at(xx, yy) >> 1) + ((bufCb.at(xx, yy) >> 1) == 0) - 1) / 2.0;
+            input(0, yT, xT, 2) = ((bufCr.at(xx, yy) >> 1) + ((bufCr.at(xx, yy) >> 1) == 0) - 1) / 2.0;
+          }
         }
       }
     }
-#endif
   }
 #endif
 #endif
@@ -513,14 +526,11 @@ public:
   static void infer(sadl::Model<T> &model, std::vector<sadl::Tensor<T>> &inputs);
 };
 
-#if NN_FIXED_POINT_IMPLEMENTATION
 template<>
 void NNInference::infer(sadl::Model<int16_t> &model, std::vector<sadl::Tensor<int16_t>> &inputs);
-#else
 template<>
 void NNInference::infer(sadl::Model<float> &model, std::vector<sadl::Tensor<float>> &inputs);
-#endif
 //! \}
-#endif
+
 #endif
 

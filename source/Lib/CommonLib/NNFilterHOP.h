@@ -120,8 +120,8 @@ private:
   int  m_blocksize[2];   // current inputs size
   int  m_input_quantizer = 0;
   void resizeInputs(int width, int height);
-  std::unique_ptr<sadl::Model<TypeSadl>> m_model;
-  std::vector<sadl::Tensor<TypeSadl>>    m_inputs;
+  std::unique_ptr<sadl::Model<TypeSadlHOP>> m_model;
+  std::vector<sadl::Tensor<TypeSadlHOP>>    m_inputs;
   std::vector<PelStorage>                m_filtered; // filtered results of each parameter
   std::vector<PelStorage>                m_scaled[4]; // residue scaling results
   FilterParameters                       *m_picprm; // filtering parameters

@@ -45,15 +45,15 @@ template<typename T> class Tensor;
 }
 #include "intra_pred_utils.h"
 
-int fill_map_height_width_target_model(std::map<SizeNn, sadl::Model<TypeSadl>>& map_height_width_target_model, const std::vector<SizeNn>& vector_pairs_height_width);
-int insert_vector_tensors_input_convolutional(std::map<SizeNn, std::vector<sadl::Tensor<TypeSadl>>>& map_height_width_target_vector_tensors_input, const SizeNn& pair_height_width);
-int insert_vector_tensors_input_fully_connected(std::map<SizeNn, std::vector<sadl::Tensor<TypeSadl>>>& map_height_width_target_vector_tensors_input, const SizeNn& pair_height_width);
-int fill_map_height_width_target_vector_tensors_input(std::map<SizeNn, std::vector<sadl::Tensor<TypeSadl>>>& map_height_width_target_vector_tensors_input, const std::vector<SizeNn>& vector_pairs_height_width);
-int read_graph_init_model(sadl::Model<TypeSadl>& model, const std::string& path_to_graph_output, std::vector<sadl::Tensor<TypeSadl>>& vector_tensors_input);
-int read_graphs_init_models(std::map<SizeNn, sadl::Model<TypeSadl>>& map_height_width_target_models, const std::map<SizeNn, std::string>& map_height_width_target_path_to_graph_output, std::map<SizeNn, std::vector<sadl::Tensor<TypeSadl>>>& map_height_width_target_vector_tensors_input);
-bool inferModel(sadl::Model<TypeSadl>& model, std::vector<sadl::Tensor<TypeSadl>>& input_tensor, const TypeSadl*& ptr_before_u, const TypeSadl*& ptr_ulog
+int fill_map_height_width_target_model(std::map<SizeNn, sadl::Model<TypeSadlIntra>>& map_height_width_target_model, const std::vector<SizeNn>& vector_pairs_height_width);
+int insert_vector_tensors_input_convolutional(std::map<SizeNn, std::vector<sadl::Tensor<TypeSadlIntra>>>& map_height_width_target_vector_tensors_input, const SizeNn& pair_height_width);
+int insert_vector_tensors_input_fully_connected(std::map<SizeNn, std::vector<sadl::Tensor<TypeSadlIntra>>>& map_height_width_target_vector_tensors_input, const SizeNn& pair_height_width);
+int fill_map_height_width_target_vector_tensors_input(std::map<SizeNn, std::vector<sadl::Tensor<TypeSadlIntra>>>& map_height_width_target_vector_tensors_input, const std::vector<SizeNn>& vector_pairs_height_width);
+int read_graph_init_model(sadl::Model<TypeSadlIntra>& model, const std::string& path_to_graph_output, std::vector<sadl::Tensor<TypeSadlIntra>>& vector_tensors_input);
+int read_graphs_init_models(std::map<SizeNn, sadl::Model<TypeSadlIntra>>& map_height_width_target_models, const std::map<SizeNn, std::string>& map_height_width_target_path_to_graph_output, std::map<SizeNn, std::vector<sadl::Tensor<TypeSadlIntra>>>& map_height_width_target_vector_tensors_input);
+bool inferModel(sadl::Model<TypeSadlIntra>& model, std::vector<sadl::Tensor<TypeSadlIntra>>& input_tensor, const TypeSadlIntra*& ptr_before_u, const TypeSadlIntra*& ptr_ulog
 #if JVET_AB0149_TM_INF_PNN
-                , const TypeSadl*& ptr_ut
+                , const TypeSadlIntra*& ptr_ut
 #endif
 #if INTERNAL_INT32 || INTERNAL_INT16
                 , int& quantized_pred

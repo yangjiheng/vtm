@@ -37,37 +37,37 @@
 #include <sadl/model.h>
 
 #if JVET_AB0149_INTRA_PRED
-int fill_map_height_width_target_model(std::map<SizeNn, sadl::Model<TypeSadl>>& map_height_width_target_model, const std::vector<SizeNn>& vector_pairs_height_width) {
+int fill_map_height_width_target_model(std::map<SizeNn, sadl::Model<TypeSadlIntra>>& map_height_width_target_model, const std::vector<SizeNn>& vector_pairs_height_width) {
   for (std::vector<SizeNn>::const_iterator it{vector_pairs_height_width.begin()}; it != vector_pairs_height_width.end(); it++) {
     if (map_height_width_target_model.find(*it) != map_height_width_target_model.end()) {
       return -1;
     }
-    map_height_width_target_model.insert(std::make_pair(*it, sadl::Model<TypeSadl>()));
+    map_height_width_target_model.insert(std::make_pair(*it, sadl::Model<TypeSadlIntra>()));
   }
   return 0;
 }
 
-int insert_vector_tensors_input_convolutional(std::map<SizeNn,std::vector<sadl::Tensor<TypeSadl>>>& map_height_width_target_vector_tensors_input,const SizeNn& pair_height_width)
+int insert_vector_tensors_input_convolutional(std::map<SizeNn,std::vector<sadl::Tensor<TypeSadlIntra>>>& map_height_width_target_vector_tensors_input,const SizeNn& pair_height_width)
 {
   SizeNn pair_nb_lines(0, 0);
   get_nb_lines(pair_height_width,pair_nb_lines);
   std::pair<unsigned int, unsigned int> pair_sizes_ctx_borders(0, 0);
   get_sizes_context_borders(pair_height_width, pair_sizes_ctx_borders);
-  map_height_width_target_vector_tensors_input.insert(std::make_pair(pair_height_width,std::vector<sadl::Tensor<TypeSadl>>{sadl::Tensor<TypeSadl>(sadl::Dimensions{{1, static_cast<int>(pair_nb_lines.first), static_cast<int>(pair_nb_lines.second + pair_sizes_ctx_borders.second), 1}}),sadl::Tensor<TypeSadl>(sadl::Dimensions{{1, static_cast<int>(pair_sizes_ctx_borders.first), static_cast<int>(pair_nb_lines.second), 1}})}));
+  map_height_width_target_vector_tensors_input.insert(std::make_pair(pair_height_width,std::vector<sadl::Tensor<TypeSadlIntra>>{sadl::Tensor<TypeSadlIntra>(sadl::Dimensions{{1, static_cast<int>(pair_nb_lines.first), static_cast<int>(pair_nb_lines.second + pair_sizes_ctx_borders.second), 1}}),sadl::Tensor<TypeSadlIntra>(sadl::Dimensions{{1, static_cast<int>(pair_sizes_ctx_borders.first), static_cast<int>(pair_nb_lines.second), 1}})}));
   return 0;
 }
 
-int insert_vector_tensors_input_fully_connected(std::map<SizeNn,std::vector<sadl::Tensor<TypeSadl>>>& map_height_width_target_vector_tensors_input,const SizeNn& pair_height_width)
+int insert_vector_tensors_input_fully_connected(std::map<SizeNn,std::vector<sadl::Tensor<TypeSadlIntra>>>& map_height_width_target_vector_tensors_input,const SizeNn& pair_height_width)
 {
   SizeNn pair_nb_lines(0, 0);
   get_nb_lines(pair_height_width, pair_nb_lines);
   std::pair<unsigned int, unsigned int> pair_sizes_ctx_borders(0, 0);
   get_sizes_context_borders(pair_height_width,pair_sizes_ctx_borders);
-  map_height_width_target_vector_tensors_input.insert(std::make_pair(pair_height_width,std::vector<sadl::Tensor<TypeSadl>>{sadl::Tensor<TypeSadl>(sadl::Dimensions{{1, static_cast<int>(pair_nb_lines.first*(pair_nb_lines.second + pair_sizes_ctx_borders.second) + pair_nb_lines.second*pair_sizes_ctx_borders.first)}})}));
+  map_height_width_target_vector_tensors_input.insert(std::make_pair(pair_height_width,std::vector<sadl::Tensor<TypeSadlIntra>>{sadl::Tensor<TypeSadlIntra>(sadl::Dimensions{{1, static_cast<int>(pair_nb_lines.first*(pair_nb_lines.second + pair_sizes_ctx_borders.second) + pair_nb_lines.second*pair_sizes_ctx_borders.first)}})}));
   return 0;
 }
 
-int fill_map_height_width_target_vector_tensors_input(std::map<SizeNn,std::vector<sadl::Tensor<TypeSadl>>>& map_height_width_target_vector_tensors_input,const std::vector<SizeNn>& vector_pairs_height_width)
+int fill_map_height_width_target_vector_tensors_input(std::map<SizeNn,std::vector<sadl::Tensor<TypeSadlIntra>>>& map_height_width_target_vector_tensors_input,const std::vector<SizeNn>& vector_pairs_height_width)
 {
   bool is_fully_connected = false;
   for (std::vector<std::pair<unsigned int, unsigned int>>::const_iterator it{vector_pairs_height_width.begin()}; it != vector_pairs_height_width.end(); it++)
@@ -85,7 +85,7 @@ int fill_map_height_width_target_vector_tensors_input(std::map<SizeNn,std::vecto
   return 0;
 }
 
-int read_graph_init_model(sadl::Model<TypeSadl>& model,const std::string& path_to_graph_output,std::vector<sadl::Tensor<TypeSadl>>& vector_tensors_input)
+int read_graph_init_model(sadl::Model<TypeSadlIntra>& model,const std::string& path_to_graph_output,std::vector<sadl::Tensor<TypeSadlIntra>>& vector_tensors_input)
 {
   std::ifstream file(path_to_graph_output,std::ios::binary);
   if (!model.load(file))
@@ -99,7 +99,7 @@ int read_graph_init_model(sadl::Model<TypeSadl>& model,const std::string& path_t
   return 0;
 }
 
-int read_graphs_init_models(std::map<SizeNn, sadl::Model<TypeSadl>>& map_height_width_target_models,const std::map<SizeNn, std::string>& map_height_width_target_path_to_graph_output,std::map<SizeNn, std::vector<sadl::Tensor<TypeSadl>>>& map_height_width_target_vector_tensors_input)
+int read_graphs_init_models(std::map<SizeNn, sadl::Model<TypeSadlIntra>>& map_height_width_target_models,const std::map<SizeNn, std::string>& map_height_width_target_path_to_graph_output,std::map<SizeNn, std::vector<sadl::Tensor<TypeSadlIntra>>>& map_height_width_target_vector_tensors_input)
 {
   int error_code{0};
   for (auto it{map_height_width_target_models.begin()}; it != map_height_width_target_models.end(); it++)
@@ -113,23 +113,23 @@ int read_graphs_init_models(std::map<SizeNn, sadl::Model<TypeSadl>>& map_height_
   return 0;
 }
 
-bool inferModel(sadl::Model<TypeSadl>& model, std::vector<sadl::Tensor<TypeSadl>>& input_tensor, const TypeSadl*& ptr_before_u, const TypeSadl*& ptr_ulog
+bool inferModel(sadl::Model<TypeSadlIntra>& model, std::vector<sadl::Tensor<TypeSadlIntra>>& input_tensor, const TypeSadlIntra*& ptr_before_u, const TypeSadlIntra*& ptr_ulog
 #if JVET_AB0149_TM_INF_PNN
-                , const TypeSadl*& ptr_ut
+                , const TypeSadlIntra*& ptr_ut
 #endif
 #if INTERNAL_INT32 || INTERNAL_INT16
                 , int& quantizer_pred
 #endif
                 )
 {
-  const std::vector<sadl::layers::Layer<TypeSadl>::Id>& ids_output = model.getIdsOutput();
+  const std::vector<sadl::layers::Layer<TypeSadlIntra>::Id>& ids_output = model.getIdsOutput();
   CHECK(ids_output.size() != 3,"`ids_output.size()` is not equal to 3.");
   if (!model.apply(input_tensor)) {
     std::cerr << "Error in `sadl::Model::apply`." << std::endl;
     exit(-1);
     return false;
   }
-  const sadl::Model<TypeSadl>& cmodel = static_cast<const sadl::Model<TypeSadl>&>(model); // to get getLayer access
+  const sadl::Model<TypeSadlIntra>& cmodel = static_cast<const sadl::Model<TypeSadlIntra>&>(model); // to get getLayer access
   const auto& tensor_p = cmodel.getLayer(ids_output[0]).layer->output();
   ptr_before_u = tensor_p.data();
   const auto& tensor_ulog = cmodel.getLayer(ids_output[1]).layer->output();

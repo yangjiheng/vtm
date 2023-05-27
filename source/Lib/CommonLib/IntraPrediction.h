@@ -110,10 +110,10 @@ private:
   Pel* m_pMdlmTemp; // for MDLM mode
   MatrixIntraPrediction m_matrixIntraPred;
 #if JVET_AB0149_INTRA_PRED
-  std::map<SizeNn, sadl::Model<TypeSadl>> models;
-  std::map<SizeNn, std::vector<sadl::Tensor<TypeSadl>>> tensors;
+  std::map<SizeNn, sadl::Model<TypeSadlIntra>> models;
+  std::map<SizeNn, std::vector<sadl::Tensor<TypeSadlIntra>>> tensors;
 #if JVET_AB0149_TM_INF_PNN
-  TypeSadl m_ptr_ulog_sym[(NUM_LFNST_NUM_PER_SET - 1)*DEPTH_LFNST_GROUP];
+  TypeSadlIntra m_ptr_ulog_sym[(NUM_LFNST_NUM_PER_SET - 1)*DEPTH_LFNST_GROUP];
 #endif
   Pel m_mean_context;
   Pel m_ptr_intermediate[64*64];
