@@ -61,7 +61,7 @@ void NNFilterHOP::init(const std::string &filename, int picWidth, int picHeight,
   ifstream file(filename, ios::binary);
   if (!m_model)
   {
-    m_model.reset(new sadl::Model<TypeSadl>());
+    m_model.reset(new sadl::Model<TypeSadlHOP>());
     if (!m_model->load(file))
     {
       cerr << "[ERROR] issue loading model NNFilterHOP " << filename << endl;
@@ -73,14 +73,16 @@ void NNFilterHOP::init(const std::string &filename, int picWidth, int picHeight,
   resizeInputs(defaultInputSize + defaultBlockExt * 2, defaultInputSize + defaultBlockExt * 2);
 
   if (m_filtered.size() > 0 || m_scaled[0].size() > 0)
+  {
     return;
+  }
 
   m_filtered.resize(prmNum);
   for (int i = 0; i < prmNum; i++)
   {
     m_filtered[i].create(format, Area(0, 0, picWidth, picHeight));
   }
-  for (int j = 0; j < 4; j++) 
+  for (int j = 0; j < 4; j++)
   {
     m_scaled[j].resize(prmNum);
     for (int i = 0; i < prmNum; i++)
@@ -92,18 +94,17 @@ void NNFilterHOP::init(const std::string &filename, int picWidth, int picHeight,
 
 void NNFilterHOP::destroy()
 {
-  for (int i = 0; i < m_filtered.size(); i++)
+  for (int i = 0; i < (int)m_filtered.size(); i++)
   {
     m_filtered[i].destroy();
   }
-  for (int j = 0; j < 4; j++) 
+  for (int j = 0; j < 4; j++)
   {
-    for (int i = 0; i < m_scaled[j].size(); i++)
+    for (int i = 0; i < (int)m_scaled[j].size(); i++)
     {
       m_scaled[j][i].destroy();
     }
   }
-
 }
 
 // default is square block + extension
@@ -112,7 +113,9 @@ void NNFilterHOP::resizeInputs(int width, int height)
   int sizeW = width;
   int sizeH = height;
   if (sizeH == m_blocksize[0] && sizeW == m_blocksize[1])
+  {
     return;
+  }
   m_blocksize[0] = sizeH;
   m_blocksize[1] = sizeW;
   // note: later QP inputs can be optimized to avoid some duplicate computation with a 1x1 input
@@ -131,22 +134,22 @@ void NNFilterHOP::resizeInputs(int width, int height)
   m_input_quantizer = m_model->getInputsTemplate()[0].quantizer;   // assume all image inputs have same quantizer
 }
 
-void roundToOutputBitdepth(const PelUnitBuf &src, PelUnitBuf &dst, const ClpRngs& clpRngs)
+void roundToOutputBitdepth(const PelUnitBuf &src, PelUnitBuf &dst, const ClpRngs &clpRngs)
 {
   for (int c = 0; c < MAX_NUM_COMPONENT; c++)
   {
-    const int shift = NNFilterHOP::log2OutputScale - clpRngs.comp[ComponentID(c)].bd;
+    const int shift  = NNFilterHOP::log2OutputScale - clpRngs.comp[ComponentID(c)].bd;
     const int offset = 1 << (shift - 1);
     assert(shift >= 0);
     const PelBuf &bufSrc = src.get(ComponentID(c));
-    PelBuf       &bufDst = dst.get(ComponentID(c));
-    const int    width   = bufSrc.width;
-    const int    height  = bufSrc.height;
+    PelBuf &      bufDst = dst.get(ComponentID(c));
+    const int     width  = bufSrc.width;
+    const int     height = bufSrc.height;
     for (int y = 0; y < height; ++y)
     {
       for (int x = 0; x < width; ++x)
       {
-        bufDst.at(x, y) = Pel(Clip3<int>( 0, 1023, (bufSrc.at(x, y) + offset) >> shift));
+        bufDst.at(x, y) = Pel(Clip3<int>(0, 1023, (bufSrc.at(x, y) + offset) >> shift));
       }
     }
   }
@@ -168,7 +171,7 @@ static void extractOutputs(const Picture &pic, sadl::Model<T> &m, PelUnitBuf &bu
 
   const int width   = bufDst.Y().width;
   const int height  = bufDst.Y().height;
-  PelBuf   &bufDstY = bufDst.get(COMPONENT_Y);
+  PelBuf &  bufDstY = bufDst.get(COMPONENT_Y);
   CPelBuf   bufRecY = pic.getRecBeforeDbfBuf(inferArea).get(COMPONENT_Y);
 
   for (int c = 0; c < 4; ++c)   // unshuffle on C++ side
@@ -184,7 +187,7 @@ static void extractOutputs(const Picture &pic, sadl::Model<T> &m, PelUnitBuf &bu
           continue;
         }
         int out;
-        if constexpr (std::is_same<TypeSadl, float>::value)
+        if constexpr (std::is_same<TypeSadlHOP, float>::value)
         {
           out = round((output(0, y, x, c) * (1 << shiftOutput) + (float) bufRecY.at(xx, yy) * (1 << shiftInput)));
         }
@@ -194,7 +197,6 @@ static void extractOutputs(const Picture &pic, sadl::Model<T> &m, PelUnitBuf &bu
         }
 
         bufDstY.at(xx, yy) = Pel(Clip3<int>(0, (1 << NNFilterHOP::log2OutputScale) - 1, out));
-        
       }
     }
   }
@@ -215,7 +217,7 @@ static void extractOutputs(const Picture &pic, sadl::Model<T> &m, PelUnitBuf &bu
 
       int outCb;
       int outCr;
-      if constexpr (std::is_same<TypeSadl, float>::value)
+      if constexpr (std::is_same<TypeSadlHOP, float>::value)
       {
         outCb = round(output(0, y, x, 4) * (1 << shiftOutput) + (float) bufRecCb.at(x, y) * (1 << shiftInput));
         outCr = round(output(0, y, x, 5) * (1 << shiftOutput) + (float) bufRecCr.at(x, y) * (1 << shiftInput));
@@ -232,15 +234,15 @@ static void extractOutputs(const Picture &pic, sadl::Model<T> &m, PelUnitBuf &bu
   }
 }
 
-void NNFilterHOP::filterBlock(Picture &pic, UnitArea inferArea, int extLeft, int extRight, int extTop,
-                                     int extBottom, int prmId)
+void NNFilterHOP::filterBlock(Picture &pic, UnitArea inferArea, int extLeft, int extRight, int extTop, int extBottom,
+                              int prmId)
 {
   // get model
-  auto &model   = *m_model;
-  bool inter    = pic.slices[0]->getSliceType() != I_SLICE ? true : false;
-  int  qpOffset = (inter ? prmId * 5 : prmId * 2) * (pic.slices[0]->getTLayer() >= 4 ? 1 : -1);
-  int  seqQp    = pic.slices[0]->getPPS()->getPicInitQPMinus26() + 26 + qpOffset;
-  int  sliceQp  = pic.slices[0]->getSliceQp();
+  auto &model    = *m_model;
+  bool  inter    = pic.slices[0]->getSliceType() != I_SLICE ? true : false;
+  int   qpOffset = (inter ? prmId * 5 : prmId * 2) * (pic.slices[0]->getTLayer() >= 4 ? 1 : -1);
+  int   seqQp    = pic.slices[0]->getPPS()->getPicInitQPMinus26() + 26 + qpOffset;
+  int   sliceQp  = pic.slices[0]->getSliceQp();
   resizeInputs(inferArea.Y().width, inferArea.Y().height);
 
   const int    log2InputBitdepth = pic.cs->slice->clpRng(COMPONENT_Y).bd;   // internal bitdepth
@@ -256,20 +258,19 @@ void NNFilterHOP::filterBlock(Picture &pic, UnitArea inferArea, int extLeft, int
   listInputData.push_back({ NN_INPUT_LOCAL_QP, 4, inputScaleQp, m_input_quantizer - log2InputQpScale, true, false });
   listInputData.push_back({ NN_INPUT_IPB, 5, inputScaleIpb, m_input_quantizer - log2InputIbpScale, true, false });
 
-  NNInference::prepareInputs<TypeSadl>(&pic, inferArea, m_inputs, seqQp, sliceQp, -1 /* sliceType */, listInputData);
+  NNInference::prepareInputs<TypeSadlHOP>(&pic, inferArea, m_inputs, seqQp, sliceQp, -1 /* sliceType */, listInputData);
 
-  NNInference::infer<TypeSadl>(model, m_inputs);
-  
+  NNInference::infer<TypeSadlHOP>(model, m_inputs);
+
   PelUnitBuf bufDst = m_scaled[0][prmId].getBuf(inferArea);
 
   extractOutputs(pic, model, bufDst, inferArea, extLeft, extRight, extTop, extBottom);
-  
 }
 
 void NNFilterHOP::filter(Picture &pic, const bool isDec)
 {
   const CodingStructure &cs  = *pic.cs;
-  const PreCalcValues   &pcv = *cs.pcv;
+  const PreCalcValues &  pcv = *cs.pcv;
 
   int cpt = 0;
   for (int y = 0; y < m_picprm->nb_blocks_height; ++y)
@@ -277,19 +278,24 @@ void NNFilterHOP::filter(Picture &pic, const bool isDec)
     for (int x = 0; x < m_picprm->nb_blocks_width; ++x, ++cpt)
     {
       int prmId = m_picprm->prmId[cpt];
-      
+
       if (prmId == -1)
+      {
         continue;
+      }
 
-      int xPos   = x * m_picprm->block_size;
-      int yPos   = y * m_picprm->block_size;
-      int width  = (xPos + m_picprm->block_size > pcv.lumaWidth) ? (pcv.lumaWidth - xPos) : m_picprm->block_size;
-      int height = (yPos + m_picprm->block_size > pcv.lumaHeight) ? (pcv.lumaHeight - yPos) : m_picprm->block_size;
+      int xPos  = x * m_picprm->block_size;
+      int yPos  = y * m_picprm->block_size;
+      int width = (xPos + m_picprm->block_size > (int) pcv.lumaWidth) ? (pcv.lumaWidth - xPos) : m_picprm->block_size;
+      int height =
+        (yPos + m_picprm->block_size > (int) pcv.lumaHeight) ? (pcv.lumaHeight - yPos) : m_picprm->block_size;
 
-      int extLeft  = xPos > 0 ? m_picprm->extension : 0;
-      int extRight = (xPos + width + m_picprm->extension > pcv.lumaWidth) ? (pcv.lumaWidth - xPos - width) : m_picprm->extension;
-      int extTop   = yPos > 0 ? m_picprm->extension : 0;
-      int extBottom = (yPos + height + m_picprm->extension > pcv.lumaHeight) ? (pcv.lumaHeight - yPos - height) : m_picprm->extension;
+      int extLeft   = xPos > 0 ? m_picprm->extension : 0;
+      int extRight  = (xPos + width + m_picprm->extension > (int) pcv.lumaWidth) ? (pcv.lumaWidth - xPos - width)
+                                                                                 : m_picprm->extension;
+      int extTop    = yPos > 0 ? m_picprm->extension : 0;
+      int extBottom = (yPos + height + m_picprm->extension > (int) pcv.lumaHeight) ? (pcv.lumaHeight - yPos - height)
+                                                                                   : m_picprm->extension;
 
       int            extXPos   = xPos - extLeft;
       int            extYPos   = yPos - extTop;
@@ -298,14 +304,14 @@ void NNFilterHOP::filter(Picture &pic, const bool isDec)
       const UnitArea inferArea(cs.area.chromaFormat, Area(extXPos, extYPos, extWidth, extHeight));
 
       filterBlock(pic, inferArea, extLeft, extRight, extTop, extBottom, prmId);
-      
+
       const UnitArea inferAreaNoExt(cs.area.chromaFormat, Area(xPos, yPos, width, height));
-      PelUnitBuf filteredBuf = getFilteredBuf(prmId, inferAreaNoExt);
-      PelUnitBuf scaledBuf = getScaledBuf(0, prmId, inferAreaNoExt);
-      PelUnitBuf recBuf = pic.getRecoBuf(inferAreaNoExt);
+      PelUnitBuf     filteredBuf = getFilteredBuf(prmId, inferAreaNoExt);
+      PelUnitBuf     scaledBuf   = getScaledBuf(0, prmId, inferAreaNoExt);
+      PelUnitBuf     recBuf      = pic.getRecoBuf(inferAreaNoExt);
 
       roundToOutputBitdepth(scaledBuf, filteredBuf, cs.slice->clpRngs());
-      
+
       if (!isDec)
       {
         continue;
@@ -314,34 +320,35 @@ void NNFilterHOP::filter(Picture &pic, const bool isDec)
       {
         int scaleIdx = -1;
         m_picprm->sprm.scaleFlag > 3 ? scaleIdx = m_picprm->sprm.scaleFlag - 4 : scaleIdx = m_picprm->sprm.scaleFlag;
-        for (int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++) 
+        for (int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++)
         {
           ComponentID compID = ComponentID(compIdx);
-          scaleIdx == 0 ? scaleResidualBlock(pic, compID, inferAreaNoExt, scaledBuf.get(compID), recBuf.get(compID), m_picprm->sprm.scale[compID][prmId])
-                        : scaleResidualBlock(pic, compID, inferAreaNoExt, scaledBuf.get(compID), recBuf.get(compID), scale_candidates[scaleIdx]);
+          scaleIdx == 0 ? scaleResidualBlock(pic, compID, inferAreaNoExt, scaledBuf.get(compID), recBuf.get(compID),
+                                             m_picprm->sprm.scale[compID][prmId])
+                        : scaleResidualBlock(pic, compID, inferAreaNoExt, scaledBuf.get(compID), recBuf.get(compID),
+                                             scale_candidates[scaleIdx]);
         }
       }
       else
       {
         recBuf.copyFrom(filteredBuf);
       }
-
     }
   }
 }
 
-void NNFilterHOP::scaleResidualBlock(Picture &pic, ComponentID compID, UnitArea inferAreaNoExt, CPelBuf src,
-                                     PelBuf tgt, int scale) const
+void NNFilterHOP::scaleResidualBlock(Picture &pic, ComponentID compID, UnitArea inferAreaNoExt, CPelBuf src, PelBuf tgt,
+                                     int scale) const
 {
-  const CodingStructure &cs                = *pic.cs;
-  const Slice           &slice             = *cs.slice;
+  const CodingStructure &cs            = *pic.cs;
+  const Slice &          slice         = *cs.slice;
   const int              inputBitdepth = slice.clpRng(COMPONENT_Y).bd;   // internal bitdepth
-  const int              shift             = log2OutputScale - inputBitdepth;
-  const int              shift2            = shift + log2ResidueScale;
-  const int              offset            = (1 << shift2) / 2;
-  CPelBuf                rec               = pic.getRecoBuf(inferAreaNoExt).get(compID);
-  int                    width             = inferAreaNoExt.lwidth();
-  int                    height            = inferAreaNoExt.lheight();
+  const int              shift         = log2OutputScale - inputBitdepth;
+  const int              shift2        = shift + log2ResidueScale;
+  const int              offset        = (1 << shift2) / 2;
+  CPelBuf                rec           = pic.getRecoBuf(inferAreaNoExt).get(compID);
+  int                    width         = inferAreaNoExt.lwidth();
+  int                    height        = inferAreaNoExt.lheight();
 
   if (compID)
   {

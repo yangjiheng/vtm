@@ -52,24 +52,40 @@
 
 
 #define NN_HOP_UNIFIED        1
+#if NN_HOP_UNIFIED
+using TypeSadlHOP=float;
+#endif
 
 
-
-#define JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS 0
-
-// Below is the default set of macros for rate-distortion tests.
-#define JVET_AB0149_INTRA_PRED 1
-#define JVET_AB0149_SEARCH_PNN 0
-#define JVET_AB0149_TM_INF_PNN 1
+// affect Filterset0/1 post-filter Super-resolution
 #define NN_FIXED_POINT_IMPLEMENTATION 1
-#define SPARSE_SUPPORT 1
+#if NN_FIXED_POINT_IMPLEMENTATION
+using TypeSadl = int16_t;
+#else
+using TypeSadl = float;
+#endif
 
-#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN && JVET_AB0149_TM_INF_PNN
+// Intra NN macros
+#define JVET_AB0149_INTRA_PRED        1
+#if JVET_AB0149_INTRA_PRED
+#define JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS 0
+#define JVET_AB0149_SEARCH_PNN        0
+#define JVET_AB0149_TM_INF_PNN        1
+#define JVET_AB0149_FIXED_POINT       1
+#define SPARSE_SUPPORT                1 // for SADL
+#if JVET_AB0149_SEARCH_PNN && JVET_AB0149_TM_INF_PNN
 #error "`JVET_AB0149_SEARCH_PNN` is equal to 1 and `JVET_AB0149_TM_INF_PNN` is equal to 1."
 #endif
-#if JVET_AB0149_INTRA_PRED || JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
 using SizeNn = std::pair<unsigned int, unsigned int>;
+#if JVET_AB0149_FIXED_POINT
+#define INTERNAL_INT16 1
+using TypeSadlIntra = int16_t;
+#else
+#define INTERNAL_FLOAT 1
+using TypeSadlIntra = float;
 #endif
+#endif
+
 
 // clang-format off
 
@@ -79,17 +95,7 @@ using SizeNn = std::pair<unsigned int, unsigned int>;
 #define NNVC_INFO_ENCODER                                 1 // add some info in encoder logs necessary to extract data
 #define NNVC_DUMP_DATA                                    1
 
-#if NN_FIXED_POINT_IMPLEMENTATION
-#if JVET_AB0149_INTRA_PRED
-#define INTERNAL_INT16 1
-#endif
-using TypeSadl = int16_t;
-#else
-#if JVET_AB0149_INTRA_PRED
-#define INTERNAL_FLOAT 1
-#endif
-using TypeSadl = float;
-#endif
+
 
 // which data are used for inference/dump
 #define NNVC_USE_REC_BEFORE_DBF                           1 // reconstruction before DBF
@@ -109,6 +115,7 @@ using TypeSadl = float;
 #define NN_SCALE                                          1
 #define JVET_AB0083_QPADJ                                 1 // JVET-AB0083: EE1-1.8: More refinements on NN based in-loop filter with a single model (Test 1)
 #endif
+#define JVET_AB0068_AC0328_NNLF_RDO                       1 // JVET-AB0068: EE1-1.6: RDO considering deep in-loop filtering (nnlf set 0), JVET-AC0328: EE1-1.2: encoder-only optimization for NN based in-loop filter with a single model (nnlf set 1)
 
 // nn filter set 1
 #define NN_FILTERING_SET_1                                1
@@ -118,29 +125,28 @@ using TypeSadl = float;
 #define FUSE_NN_AND_LF                                    1
 #define JVET_AB0053_NO_PART_NO_ATTN                       1
 #define BYPASS_INTER_SLICE                                0 // only used for training data generation
-
 #define JVET_AC0089_COMBINE_INTRA_INTER                   1 // JVET-AC0089: EE1-1.5.3 Use combined inter/intra models. Luma model uses IPB input. Chroma model does not use IPB input.
 #define JVET_AC0177_MULTI_FRAME                           1 // JVET-AC0177: EE1-1.7: Deep In-Loop Filter with Additional Input Information
 #define JVET_AC0177_FLIP_INPUT                            1 // JVET-AC0177: flip input and output of NN filter model
-
 #define JVET_AD0107_SIMPLIFICATION                        1 // JVET-AD0107: EE1-related: Simplified parameter selection for filter set #1
-
 #endif
 
-#define JVET_AB0068_AC0328_NNLF_RDO                       1 // JVET-AB0068: EE1-1.6: RDO considering deep in-loop filtering (nnlf set 0), JVET-AC0328: EE1-1.2: encoder-only optimization for NN based in-loop filter with a single model (nnlf set 1)
 
+// NN super resolution
 #define JVET_AC0196_NNSR                                  1 // JVET-AC0196: EE1-2.2: GOP Level Adaptive Resampling with CNN-based Super Resolution
 #if JVET_AC0196_NNSR
 #define ADAPTIVE_RPR                                      1 // JVET-AC0196: GOP Level Adaptive Resampling
 #endif
 
+// NN post-filtering
 #define JVET_AC0055_NN_POST_FILTERING                     1 // JVET-AC0055: EE1-1.11: Content-adaptive post-filter
+
+
 // nn filter set low complexity
 #define NN_FILTERING_SET_LC                                1
 // options set for lc NNLF
 #if NN_FILTERING_SET_LC
 #define REDUCE_MODEL_RD_I                                 1
-
 // Constants
 #define NN_LUMA_MODEL_NUMBER                              4
 #define LCNN_MODEL_IDX_BITS                               2
@@ -153,6 +159,7 @@ using TypeSadl = float;
 #define OUT_QUANTIZERS_IN                                 13
 #endif
 #endif
+
 
 //########### place macros to be removed in next cycle below this line ###############
 

@@ -42,7 +42,6 @@
 
 using namespace std;
 
-#if NN_FIXED_POINT_IMPLEMENTATION
 template<>
 void NNInference::infer(sadl::Model<int16_t> &model, std::vector<sadl::Tensor<int16_t>> &inputs)
 {
@@ -52,7 +51,6 @@ void NNInference::infer(sadl::Model<int16_t> &model, std::vector<sadl::Tensor<in
         exit(-1);
     }
 }
-#else
 template<>
 void NNInference::infer(sadl::Model<float> &model, std::vector<sadl::Tensor<float>> &inputs)
 {
@@ -62,5 +60,4 @@ void NNInference::infer(sadl::Model<float> &model, std::vector<sadl::Tensor<floa
         exit(-1);
     }
 }
-#endif
 

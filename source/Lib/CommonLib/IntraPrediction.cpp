@@ -348,10 +348,10 @@ void IntraPrediction::xPredIntraPnn(const bool& contextFlag,PelBuf& pDst,const C
   {
     CHECK(bitDepth != 10,"`bitDepth` is not equal to 10.");
     int error_code=0;
-    const TypeSadl* ptr_before_u=nullptr;
-    const TypeSadl* ptr_ulog=nullptr;
+    const TypeSadlIntra* ptr_before_u=nullptr;
+    const TypeSadlIntra* ptr_ulog=nullptr;
 #if JVET_AB0149_TM_INF_PNN
-    const TypeSadl* ptr_ut=nullptr;
+    const TypeSadlIntra* ptr_ut=nullptr;
 #endif
     const SizeNn block_size = transfos.pair_height_width_after_tr;
 #if INTERNAL_INT32 || INTERNAL_INT16
@@ -373,7 +373,7 @@ void IntraPrediction::xPredIntraPnn(const bool& contextFlag,PelBuf& pDst,const C
     }
     std::vector<uint32_t> vector_argminmaxs;
 #if JVET_AB0149_TM_INF_PNN
-    const TypeSadl* ptr_ut_optionally=NULL;
+    const TypeSadlIntra* ptr_ut_optionally=NULL;
     if (transfos.is_transposed)
     {
       error_code = fill_systematically(ptr_ut,m_ptr_ulog_sym,NUM_LFNST_NUM_PER_SET - 1,DEPTH_LFNST_GROUP,1);
@@ -409,15 +409,15 @@ void IntraPrediction::xPredIntraPnn(const bool& contextFlag,PelBuf& pDst,const C
       }
     }
 #if INTERNAL_FLOAT
-    const TypeSadl divisor = 1.f/(1 << (bitDepth - 8));
-    const TypeSadl maximum = 1023.f;
+    const TypeSadlIntra divisor = 1.f/(1 << (bitDepth - 8));
+    const TypeSadlIntra maximum = 1023.f;
 #else
     const int nb_bitshifts_scaling = quantizer_pred - bitDepth + 8;
     CHECK(nb_bitshifts_scaling < 0,"`quantizer_pred` is strictly smaller than -`bitDepth` + 8.");
-    const TypeSadl divisor = static_cast<TypeSadl>(1 << nb_bitshifts_scaling);
-    const TypeSadl maximum = 1023;
+    const TypeSadlIntra divisor = static_cast<TypeSadlIntra>(1 << nb_bitshifts_scaling);
+    const TypeSadlIntra maximum = 1023;
 #endif
-    const TypeSadl mean_context = static_cast<TypeSadl>(m_mean_context);
+    const TypeSadlIntra mean_context = static_cast<TypeSadlIntra>(m_mean_context);
     error_code = change_opt_last(ptr_before_u,m_ptr_intermediate,pDst.buf,srcBuf.buf + srcBuf.stride + 1,srcBuf.buf + 1,pDst.height,pDst.width,block_size.second,block_size.second,pDst.stride,1,transfos.factor_downsampling_vertical,transfos.factor_downsampling_horizontal,divisor,mean_context,maximum,transfos.is_transposed);
     CHECK(error_code < 0,"Error in `change_opt_last`.");
   }
@@ -1127,9 +1127,9 @@ void IntraPrediction::collectContext(const CompArea& area,const CodingUnit& cu,c
         const int nbLinesAboveTr = transfos.is_transposed ? nbLinesLeft/transfos.factor_downsampling_horizontal : nbLinesAbove/transfos.factor_downsampling_vertical;
         const int nbLinesLeftTr = transfos.is_transposed ? nbLinesAbove/transfos.factor_downsampling_vertical : nbLinesLeft/transfos.factor_downsampling_horizontal;
         const int sizeCtxWidthTr = transfos.is_transposed ? static_cast<int>(pairSizesCtxBorders.first)/transfos.factor_downsampling_vertical : static_cast<int>(pairSizesCtxBorders.second)/transfos.factor_downsampling_horizontal;
-        TypeSadl* piPortionAbove{NULL};
-        TypeSadl* piPortionLeft{NULL};
-        std::vector<sadl::Tensor<TypeSadl>>& vector_tensors_input{tensors.at(pair1)};
+        TypeSadlIntra* piPortionAbove{NULL};
+        TypeSadlIntra* piPortionLeft{NULL};
+        std::vector<sadl::Tensor<TypeSadlIntra>>& vector_tensors_input{tensors.at(pair1)};
         bool is_fully_connected = false;
         error_code = decide_fully_connected(pair1,is_fully_connected);
         CHECK(error_code < 0,"Error in `decide_fully_connected`.");
@@ -1144,8 +1144,8 @@ void IntraPrediction::collectContext(const CompArea& area,const CodingUnit& cu,c
           piPortionLeft = vector_tensors_input.at(1).data();
         }
 #if INTERNAL_FLOAT
-        const TypeSadl scaleQuantizer = 1.f/(1 << (bitdepth - 8));
-        const TypeSadl maskValue = 0;
+        const TypeSadlIntra scaleQuantizer = 1.f/(1 << (bitdepth - 8));
+        const TypeSadlIntra maskValue = 0;
 #else
         const int input_quantizer_tf2cpp{
 #if INTERNAL_INT32
@@ -1155,8 +1155,8 @@ void IntraPrediction::collectContext(const CompArea& area,const CodingUnit& cu,c
 #endif
                                          };
         const int nb_bitshifts_scaling = input_quantizer_tf2cpp - bitdepth + 8;
-        const TypeSadl scaleQuantizer = static_cast<TypeSadl>(1 << nb_bitshifts_scaling);
-        const TypeSadl maskValue = 0;
+        const TypeSadlIntra scaleQuantizer = static_cast<TypeSadlIntra>(1 << nb_bitshifts_scaling);
+        const TypeSadlIntra maskValue = 0;
         for (auto it = vector_tensors_input.begin(); it != vector_tensors_input.end(); it++)
         {
           it->quantizer = input_quantizer_tf2cpp;
