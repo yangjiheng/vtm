@@ -126,7 +126,7 @@ parser.add_argument(
     type=int,
     help="nb patches to extract, nb_patches=-1 means extracting all patches",
 )
-parser.add_argument("--random", type=int, default=1, help="whether to sample randomly")
+parser.add_argument("--random", type=int, default=0, help="whether to sample randomly")
 
 parser.add_argument(
     "--json_config",
@@ -184,7 +184,7 @@ with open(output_bin, "wb") as file:
     for i in range(args.nb_patches):
         if i % n == 0:
             print(f"{i//n} %")
-        p = dl.getPatchDataInt16(i, comps, args.border_size)
+        p = dl.getPatchDataInt16(L[i], comps, args.border_size)
         p.tofile(file)
 
 print("[INFO] compute md5sum")
