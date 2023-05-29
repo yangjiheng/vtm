@@ -4274,26 +4274,6 @@ void HLSyntaxReader::parseSliceHeader (Slice* pcSlice, PicHeader* picHeader, Par
         }
       }
       pcSlice->setNnlfHopParameters(prm);
-
-      NnlfHopInferGranularity hopInferGranularity = NNLF_HOP_INFER_GRANULARITY_BASE;
-      if (pcSlice->getSliceType() == I_SLICE)
-      {
-        hopInferGranularity = NNLF_HOP_INFER_GRANULARITY_LARGE;
-      }
-      else if (pcSlice->getSliceQp() < 23)
-      {
-        hopInferGranularity = NNLF_HOP_INFER_GRANULARITY_BASE;
-      }
-      else if (pcSlice->getSliceQp() < 29)
-      {
-        hopInferGranularity = NNLF_HOP_INFER_GRANULARITY_BASE;
-      }
-      else
-      {
-        hopInferGranularity =
-          pps->getPicWidthInLumaSamples() <= 832 ? NNLF_HOP_INFER_GRANULARITY_BASE : NNLF_HOP_INFER_GRANULARITY_LARGE;
-      }
-      pcSlice->setNnlfHopInferGranularity(hopInferGranularity);
     }
 #endif
 

@@ -1821,6 +1821,26 @@ void DecLib::xActivateParameterSets( const InputNALUnit nalu )
     if (sps->getNnlfHopEnabledFlag())
     {
       m_nnfilterHOP.init(m_nnlfHopModelName, pps->getPicWidthInLumaSamples(), pps->getPicHeightInLumaSamples(), sps->getChromaFormatIdc(), sps->getNnlfHopMaxNumPrms());
+
+      NnlfHopInferGranularity hopInferGranularity = NNLF_HOP_INFER_GRANULARITY_BASE;
+      if (pSlice->getSliceType() == I_SLICE)
+      {
+        hopInferGranularity = NNLF_HOP_INFER_GRANULARITY_LARGE;
+      }
+      else if (pSlice->getSliceQp() < 23)
+      {
+        hopInferGranularity = NNLF_HOP_INFER_GRANULARITY_BASE;
+      }
+      else if (pSlice->getSliceQp() < 29)
+      {
+        hopInferGranularity = NNLF_HOP_INFER_GRANULARITY_BASE;
+      }
+      else
+      {
+        hopInferGranularity = pps->getPicWidthInLumaSamples() <= 832 ? NNLF_HOP_INFER_GRANULARITY_BASE : NNLF_HOP_INFER_GRANULARITY_LARGE;
+      }
+      pSlice->setNnlfHopInferGranularity(hopInferGranularity);
+
       m_pcPic->initPicprms(*pSlice);
     }
 #endif
