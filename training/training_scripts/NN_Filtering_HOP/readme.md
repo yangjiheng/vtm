@@ -33,7 +33,7 @@ The macro for data dump should be:
 #define JVET_AC0089_NNVC_USE_BPM_INFO   1 // JVET-AC0089: dump Block Prediction Mode
 ```
 Other macros can be set to 0.
-
+    
 Extract cfg files and encoding/decoding script:
 ```sh
  python3 tools/dataset_to_encoding_script.py --json_config training_scripts/NN_Filtering_HOP/config.json --input_dataset stage1/yuv --output_location stage1/encdec
@@ -105,10 +105,39 @@ python3 training_scripts/NN_Filtering_HOP/training/main.py  \
 ```
 
 #### 2. Convert model
+The last ONNX model is converted into float SADL format.
+```sh
+python3 training_scripts/NN_Filtering_HOP/convert/to_sadl.py \
+      --json_config training_scripts/NN_Filtering_HOP/config.json \
+      --input_model stage1/training --output_model stage1/conversion
+```
 
-	
+The converter will use:
+  * the json config file used for training 
+  * the file model_onnx_filename of the training as input (usually last.onnx)
+  * output the file model_filename of the conversion section
+
+**Note:** the directory in dataset can now be deleted if there is no need to retrain.
+
 
 #### 3. Test model
-
-
+To test the float model, the type should be set as float in ``TypeDef.h``:
+```
+#if NN_HOP_UNIFIED
+using TypeSadlHOP=float;
+#endif
+```
+and the correct data macros should be set:
+```
+// which data are used for inference/dump
+#define NNVC_USE_REC_BEFORE_DBF         1 // reconstruction before DBF
+#define NNVC_USE_PRED                   1 // prediction
+#define NNVC_USE_BS                     1 // BS of DBF
+#define NNVC_USE_QP                     1 // QP slice
+#define JVET_AC0089_NNVC_USE_BPM_INFO   1 // JVET-AC0089: dump Block Prediction Mode
+```
+The model is tested using with parameters 
+```
+--NnlfOption=4 --NnlfHopModelName=stage1/train/model_float.sadl
+```
 
