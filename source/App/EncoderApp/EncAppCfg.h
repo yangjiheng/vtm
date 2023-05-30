@@ -760,6 +760,9 @@ protected:
   uint32_t    m_nnlfHopInfSizeExt;
   uint32_t    m_nnlfHopMaxNumPrms;
   std::string m_nnlfHopModelName;                             ///<nnlf hop model
+#if NN_HOP_UNIFIED_FORCE_USE
+  int         m_nnlfHopOption;
+#endif
 #endif
 
 #if NN_FILTERING_SET_0

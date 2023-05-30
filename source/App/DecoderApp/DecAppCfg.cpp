@@ -82,6 +82,9 @@ bool DecAppCfg::parseCfg( int argc, char* argv[] )
 #endif
 #if NN_HOP_UNIFIED
   ("NnlfHopModelName",          m_nnlfHopModelName,                    string("models/nnlf_hop_model_int16.sadl"), "HOP loop filter model name\n")
+#if NN_HOP_UNIFIED_FORCE_USE
+  ( "NnlfHopDebugOption",       m_nnlfHopOption,  0, "Option used to debug stage 1 model. 0: default, 1: apply only on I slice, 2: apply on all slices using I type as input (not decodable)"  )
+#endif
 #endif
 
 

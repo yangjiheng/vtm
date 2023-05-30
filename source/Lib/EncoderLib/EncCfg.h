@@ -815,6 +815,9 @@ protected:
   uint32_t    m_nnlfHopInfSizeExt;
   uint32_t    m_nnlfHopMaxNumPrms;
   std::string m_nnlfHopModelName;
+#if NN_HOP_UNIFIED_FORCE_USE
+  int         m_nnlfHopOption;
+#endif
 #endif
 
 #if NN_FILTERING_SET_0
@@ -2184,7 +2187,10 @@ public:
   uint32_t     getNnlfHopMaxNumPrms()                           const { return m_nnlfHopMaxNumPrms;   }
   void               setNnlfHopModelName(std::string s)               { m_nnlfHopModelName = std::move(s); }
   const std::string &getNnlfHopModelName()                            { return m_nnlfHopModelName;         }
-  
+#if NN_HOP_UNIFIED_FORCE_USE
+  void         setNnlfHopOption( int i )                              { m_nnlfHopOption = i;          }
+  int          getNnlfHopOption() const                               { return m_nnlfHopOption;       }
+#endif
 #endif
   
 #if NN_FILTERING_SET_0

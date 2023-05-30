@@ -60,6 +60,9 @@ protected:
   std::string   m_reconFileName;                        ///< output reconstruction file name
 #if NN_HOP_UNIFIED
   std::string   m_nnlfHopModelName;                     ///< nnlf hop model
+#if NN_HOP_UNIFIED_FORCE_USE
+  int           m_nnlfHopOption;
+#endif
 #endif
 #if NN_FILTERING_SET_0
   std::string   m_ModelPath;                            ///< model path
