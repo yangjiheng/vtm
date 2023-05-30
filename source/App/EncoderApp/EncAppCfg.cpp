@@ -1167,6 +1167,9 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   ( "NnlfHopInfSizeExt",                              m_nnlfHopInfSizeExt,                                 8u, "Extension of inference size of HOP loop filter"      )
   ( "NnlfHopMaxNumPrms",                              m_nnlfHopMaxNumPrms,                                 2u, "Number of conditional parameters of HOP loop filter" )
   ( "NnlfHopModelName",                               m_nnlfHopModelName, string("models/nnlf_hop_model_int16.sadl"), "HOP loop filter model name"                   )
+#if NN_HOP_UNIFIED_FORCE_USE
+  ( "NnlfHopDebugOption",                                  m_nnlfHopOption,                                      0, "Option used to debug stage 1 model. 0: default, 1: apply only on I slice, 2: apply on all slices using I type as input (not decodable)"  )
+#endif
 #endif
   ("SAO",                                             m_bUseSAO,                                         true, "Enable Sample Adaptive Offset")
   ("TestSAODisableAtPictureLevel",                    m_bTestSAODisableAtPictureLevel,                  false, "Enables the testing of disabling SAO at the picture level after having analysed all blocks")
@@ -4267,6 +4270,7 @@ void EncAppCfg::xPrintParameter()
 #endif
 #if NN_HOP_UNIFIED
   msg(VERBOSE, "NnlfHop:%d ",    m_nnlfHop ? 1 : 0);
+  msg(VERBOSE, "NnlfHopOption:%d ",    m_nnlfHopOption);
 #endif
 #if JVET_AB0068_AC0328_NNLF_RDO
   msg( VERBOSE, "EncNnlfOpt:%d ", m_encNnlfOpt ? 1 : 0);

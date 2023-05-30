@@ -465,6 +465,11 @@ public:
         fillInputFromBufIpb<T>(pic, inferArea, inputs[inputData.index], pic->getBlockPredModeBuf(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift);
         break;
 #endif
+#if NN_HOP_UNIFIED_FORCE_USE
+      case NN_INPUT_ZERO:
+        fillInputFromConstant<T>(pic, inferArea, inputs[inputData.index], 0, inputData.luma, inputData.scale, inputData.shift);
+        break;
+#endif
       default:
         THROW("invalid input data");
         break;
@@ -513,6 +518,11 @@ public:
 #if JVET_AC0089_COMBINE_INTRA_INTER
       case NN_INPUT_IPB:
         fillInputFromBufIpb<T>(pic, inferArea, inputs[inputData.index], pic->getBlockPredModeBuf(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift, flip);
+        break;
+#endif
+#if NN_HOP_UNIFIED_FORCE_USE
+      case NN_INPUT_ZERO:
+        fillInputFromConstant<T>(pic, inferArea, inputs[inputData.index], 0, inputData.luma, inputData.scale, inputData.shift);
         break;
 #endif
       default:

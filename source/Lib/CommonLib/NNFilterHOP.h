@@ -116,6 +116,9 @@ public:
   void              setPicprms (FilterParameters* picprm)                        { m_picprm = picprm;                     }
   SliceParameters&  getSliceprms ()                                              { return m_picprm->sprm;                 }
   void              setSliceprms (SliceParameters sprm)                          { m_picprm->sprm = sprm;                 }
+#if NN_HOP_UNIFIED_FORCE_USE
+  void              forceIntraType(bool b)                                       { m_forceIntraType = b;                  }
+#endif
 private:
   int  m_blocksize[2];   // current inputs size
   int  m_input_quantizer = 0;
@@ -125,4 +128,7 @@ private:
   std::vector<PelStorage>                m_filtered; // filtered results of each parameter
   std::vector<PelStorage>                m_scaled[4]; // residue scaling results
   FilterParameters                       *m_picprm; // filtering parameters
+#if NN_HOP_UNIFIED_FORCE_USE
+  bool                                   m_forceIntraType=false;
+#endif
 };

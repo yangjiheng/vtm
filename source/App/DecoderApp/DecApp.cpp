@@ -648,6 +648,9 @@ void DecApp::xCreateDecLib()
   m_cDecLib.setDecodedPictureHashSEIEnabled(m_decodedPictureHashSEIEnabled);
 #if NN_HOP_UNIFIED
   m_cDecLib.setNnlfHopModelName(m_nnlfHopModelName);
+#if NN_HOP_UNIFIED_FORCE_USE
+  m_cDecLib.setNnlfHopOption(m_nnlfHopOption);
+#endif
 #endif
 #if NN_FILTERING_SET_0
   m_cDecLib.setModelPath(m_ModelPath);

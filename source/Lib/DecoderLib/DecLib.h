@@ -148,6 +148,9 @@ private:
 #if NN_HOP_UNIFIED
   std::string             m_nnlfHopModelName;
   NNFilterHOP             m_nnfilterHOP;
+#if NN_HOP_UNIFIED_FORCE_USE
+  int                     m_nnlfHopOption;
+#endif
 #endif
 #if NN_FILTERING_SET_0
   NNFilterSet0            m_cCNNLF;
@@ -274,6 +277,10 @@ public:
 #if NN_HOP_UNIFIED
   const std::string &getNnlfHopModelName()                        { return m_nnlfHopModelName;             }
   void               setNnlfHopModelName(std::string s)           { m_nnlfHopModelName = std::move(s);     }
+#if NN_HOP_UNIFIED_FORCE_USE
+  void               setNnlfHopOption( int i )                              { m_nnlfHopOption = i;          }
+  int                getNnlfHopOption() const                               { return m_nnlfHopOption;       }
+#endif
 #endif
 #if NN_FILTERING_SET_1
   std::string      getNnlfSet1InterLumaModelName()                { return m_nnlfSet1InterLumaModelName;   }

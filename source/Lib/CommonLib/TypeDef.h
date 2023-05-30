@@ -54,6 +54,7 @@
 #define NN_HOP_UNIFIED        1
 #if NN_HOP_UNIFIED
 using TypeSadlHOP=float;
+#define NN_HOP_UNIFIED_FORCE_USE 1 // for debug of stage 1
 #endif
 
 
@@ -562,18 +563,16 @@ enum NNInputType
   NN_INPUT_LOCAL_QP = 5,
   NN_INPUT_SLICE_TYPE = 6,
 #if JVET_AC0089_NNVC_USE_BPM_INFO
-#if JVET_AC0177_MULTI_FRAME
   NN_INPUT_IPB = 7,
+#if JVET_AC0177_MULTI_FRAME
   NN_INPUT_REF_LIST_0 = 8,
   NN_INPUT_REF_LIST_1 = 9,
-  MAX_NUM_NN_INPUT  = 10
-#else
-  NN_INPUT_IPB = 7,
-  MAX_NUM_NN_INPUT  = 8
 #endif
-#else
-  MAX_NUM_NN_INPUT  = 7
 #endif
+#if NN_HOP_UNIFIED_FORCE_USE
+  NN_INPUT_ZERO,
+#endif
+  MAX_NUM_NN_INPUT
 };
 #endif
 
