@@ -246,7 +246,10 @@ void EncGOP::init ( EncLib* pcEncLib )
   m_AUWriterIf = pcEncLib->getAUWriterIf();
   
 #if NN_FILTERING_SET_1
-  m_pcNNFilterSet1.create(m_pcCfg->getSourceWidth(), m_pcCfg->getSourceHeight(), m_pcCfg->getChromaFormatIdc(), m_pcCfg->getNnlfSet1MaxNumParams());
+  if (m_pcCfg->getUseNnlfSet1())
+  {
+    m_pcNNFilterSet1.create(m_pcCfg->getSourceWidth(), m_pcCfg->getSourceHeight(), m_pcCfg->getChromaFormatIdc(), m_pcCfg->getNnlfSet1MaxNumParams());
+  }
 #endif
 
 #if NN_HOP_UNIFIED
@@ -3186,23 +3189,13 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
       if (pcSlice->getSPS()->getNnlfHopEnabledFlag())
       {
         m_nnfilterHOP.initCabac( m_pcEncLib->getCABACEncoder(), m_pcEncLib->getCtxCache(), *pcSlice);
-        int default_mode = pcPic->m_picprm.sprm.mode;
-#if NN_HOP_UNIFIED_FORCE_USE
-        if (m_pcCfg->getNnlfHopOption()==1&&(!pcSlice->isIntra())) {
-          pcPic->m_picprm.sprm.mode = -1;
-        }
-        if (m_pcCfg->getNnlfHopOption()==2) { // remove in the future?
-          m_nnfilterHOP.forceIntraType(true);
-        } else {
-          m_nnfilterHOP.forceIntraType(false);
-        }
-#endif
         m_nnfilterHOP.setPicprms(&pcPic->m_picprm);
+#if NN_HOP_UNIFIED_FORCE_USE
+        m_nnfilterHOP.forceIntraType(m_pcCfg->getNnlfHopOption() == 2 ? true : false);
+        if (m_pcCfg->getNnlfHopOption() != 1 || pcSlice->isIntra()) // when m_nnlfHopOption == 1, skip NN filtering for inter slice (note m_picprm.sprm.mode = -1 by default)
+#endif
         m_nnfilterHOP.chooseParameters(*pcPic);
         pcSlice->setNnlfHopParameters(m_nnfilterHOP.getSliceprms());
-#if NN_HOP_UNIFIED_FORCE_USE
-        pcPic->m_picprm.sprm.mode = default_mode;
-#endif
       }
 #endif
 
