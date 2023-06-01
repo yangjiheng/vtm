@@ -742,14 +742,7 @@ void DecLib::executeLoopFilters()
     m_nnfilterHOP.setPicprms(&m_pcPic->m_picprm);
     m_nnfilterHOP.setSliceprms(m_pcPic->cs->slice->getNnlfHopParameters());
 #if NN_HOP_UNIFIED_FORCE_USE
-    //if (getNnlfHopOption()==1&&(!m_pcPic->cs->slice->isIntra())) { // not necessary because encoding choice?
-    //  m_pcPic->m_picprm.sprm.mode = -1;
-    //}
-    if (getNnlfHopOption()==2) { // remove in the future?
-      m_nnfilterHOP.forceIntraType(true);
-    } else {
-      m_nnfilterHOP.forceIntraType(false);
-    }
+    m_nnfilterHOP.forceIntraType(getNnlfHopOption() == 2 ? true : false);
 #endif
     m_nnfilterHOP.filter(*m_pcPic);
   }
