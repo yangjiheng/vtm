@@ -54,6 +54,9 @@ public:
   static constexpr float nnResidueScaleDerivationUpBound = 1.25f;
   static constexpr float nnResidueScaleDerivationLowBound = 0.0625f;
   static constexpr int max_scale=(1<<log2ResidueScale);
+#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
+  static constexpr int minimumTidUseTemporalFiltering = 3;
+#endif
 
   // parameters signaled at slice level
   struct SliceParameters {
@@ -83,6 +86,7 @@ public:
     int              prmNum;
     std::vector<int> prmId; // -1: off
     SliceParameters  sprm;
+    bool             temporal;
   };
 
   static constexpr int scale_candidates[4] = { 0, max_scale, (max_scale + (max_scale << 1)) >> 2, max_scale >> 1 };
@@ -97,6 +101,11 @@ public:
   // just filter the block, output on log2OutputScale bits
   void filterBlock(Picture &pic, UnitArea inferArea, int extLeft, int extRight, int extTop, int extBottom,
                           int prmId);
+#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
+  void initTemporal(const std::string &filename);
+  void filterBlockTemporal(Picture &pic, UnitArea inferArea, int extLeft, int extRight, int extTop, int extBottom,
+                          int prmId);
+#endif
 
   // put scaled res+rec in tgt from the filtered src
   void scaleResidualBlock(Picture &pic, ComponentID compID, UnitArea inferArea, CPelBuf src, PelBuf tgt,
@@ -125,6 +134,13 @@ private:
   void resizeInputs(int width, int height);
   std::unique_ptr<sadl::Model<TypeSadlHOP>> m_model;
   std::vector<sadl::Tensor<TypeSadlHOP>>    m_inputs;
+#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
+  int  m_blocksizeTemporal[2];   // current inputs size of temporal model
+  int  m_input_quantizer_temporal = 0;
+  void resizeInputsTemporal(int width, int height);
+  std::unique_ptr<sadl::Model<TypeSadlHOP>> m_modelTemporal;
+  std::vector<sadl::Tensor<TypeSadlHOP>>    m_inputsTemporal;
+#endif
   std::vector<PelStorage>                m_filtered; // filtered results of each parameter
   std::vector<PelStorage>                m_scaled[4]; // residue scaling results
   FilterParameters                       *m_picprm; // filtering parameters

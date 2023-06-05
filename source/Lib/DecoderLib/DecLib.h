@@ -151,6 +151,9 @@ private:
 #if NN_HOP_UNIFIED_FORCE_USE
   int                     m_nnlfHopOption;
 #endif
+#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
+  std::string             m_nnlfHopTemporalModelName;         ///<nnlf temporal hop model
+#endif
 #endif
 #if NN_FILTERING_SET_0
   NNFilterSet0            m_cCNNLF;
@@ -280,6 +283,10 @@ public:
 #if NN_HOP_UNIFIED_FORCE_USE
   void               setNnlfHopOption( int i )                              { m_nnlfHopOption = i;          }
   int                getNnlfHopOption() const                               { return m_nnlfHopOption;       }
+#endif
+#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
+  void               setNnlfHopTemporalModelName(std::string s)   { m_nnlfHopTemporalModelName = std::move(s); }
+  const std::string &getNnlfHopTemporalModelName()                { return m_nnlfHopTemporalModelName;         }
 #endif
 #endif
 #if NN_FILTERING_SET_1

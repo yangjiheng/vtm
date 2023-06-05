@@ -257,6 +257,12 @@ void EncGOP::init ( EncLib* pcEncLib )
   {
     m_nnfilterHOP.init(m_pcCfg->getNnlfHopModelName(), m_pcCfg->getSourceWidth(), m_pcCfg->getSourceHeight(), m_pcCfg->getChromaFormatIdc(), m_pcCfg->getNnlfHopMaxNumPrms());
   }
+#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
+  if (m_pcCfg->getUseNnlfHopTemporalFiltering())
+  {
+    m_nnfilterHOP.initTemporal(m_pcCfg->getNnlfHopTemporalModelName());
+  }
+#endif
 #endif
 
 #if WCG_EXT

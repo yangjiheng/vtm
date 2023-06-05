@@ -54,7 +54,8 @@
 #define NN_HOP_UNIFIED        1
 #if NN_HOP_UNIFIED
 using TypeSadlHOP=float;
-#define NN_HOP_UNIFIED_FORCE_USE 1 // for debug of stage 1
+#define NN_HOP_UNIFIED_FORCE_USE          1 // for debug of stage 1
+#define NN_HOP_UNIFIED_TEMPORAL_FILTERING 1 // hop temporal filtering
 #endif
 
 
@@ -564,11 +565,9 @@ enum NNInputType
   NN_INPUT_SLICE_TYPE = 6,
 #if JVET_AC0089_NNVC_USE_BPM_INFO
   NN_INPUT_IPB = 7,
-#if JVET_AC0177_MULTI_FRAME
-  NN_INPUT_REF_LIST_0 = 8,
-  NN_INPUT_REF_LIST_1 = 9,
 #endif
-#endif
+  NN_INPUT_REF_LIST_0,
+  NN_INPUT_REF_LIST_1,
 #if NN_HOP_UNIFIED_FORCE_USE
   NN_INPUT_ZERO,
 #endif

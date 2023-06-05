@@ -418,6 +418,9 @@ public:
     m_picprm.nb_blocks_width  = (sps.getMaxPicWidthInLumaSamples() + m_picprm.block_size - 1) / m_picprm.block_size;
     m_picprm.prmId.resize(m_picprm.nb_blocks_height * m_picprm.nb_blocks_width);
     fill(m_picprm.prmId.begin(), m_picprm.prmId.end(), -1);
+#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
+    m_picprm.temporal = sps.getNnlfHopTemporalFilteringEnabledFlag() && slice.getSliceType() != I_SLICE && slice.getTLayer() >= NNFilterHOP::minimumTidUseTemporalFiltering;
+#endif
   }
 #endif
   

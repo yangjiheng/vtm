@@ -1582,6 +1582,9 @@ void EncLib::xInitSPS( SPS& sps )
     sps.setNnlfHopInferSize(nnlfHopInferSize);
     sps.setNnlfHopInfSizeExt(m_nnlfHopInfSizeExt);
     sps.setNnlfHopMaxNumPrms(m_intraPeriod == 1 ? 1 : m_nnlfHopMaxNumPrms); // only on/off for all-intra
+#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
+    sps.setNnlfHopTemporalFilteringEnabledFlag(m_nnlfHopTemporalFiltering);
+#endif
   }
 #endif
 

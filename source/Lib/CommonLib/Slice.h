@@ -1490,6 +1490,9 @@ private:
   uint32_t          m_nnlfHopInferSize[MAX_NUM_NNLF_HOP_INFER_GRANULARITY];
   uint32_t          m_nnlfHopInfSizeExt;
   uint32_t          m_nnlfHopMaxNumPrms;
+#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
+  bool              m_nnlfHopTemporalFilteringEnabledFlag;
+#endif
 #endif
 
 #if NN_FILTERING_SET_0
@@ -1783,6 +1786,10 @@ public:
   void                    setNnlfHopInfSizeExt( uint32_t i )                                              { m_nnlfHopInfSizeExt = i;       }
   uint32_t                getNnlfHopMaxNumPrms() const                                                    { return  m_nnlfHopMaxNumPrms;   }
   void                    setNnlfHopMaxNumPrms( uint32_t i )                                              { m_nnlfHopMaxNumPrms = i;       }
+#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
+  bool                    getNnlfHopTemporalFilteringEnabledFlag() const                                  { return m_nnlfHopTemporalFilteringEnabledFlag; }
+  void                    setNnlfHopTemporalFilteringEnabledFlag( bool b )                                { m_nnlfHopTemporalFilteringEnabledFlag = b;    }
+#endif
 #endif
 #if NN_FILTERING_SET_0
   bool                    getNnlfSet0EnabledFlag() const                                                  { return m_nnlfSet0EnabledFlag; }
