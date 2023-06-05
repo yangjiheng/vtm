@@ -1123,6 +1123,10 @@ void EncApp::xInitLibCfg()
 #if NN_HOP_UNIFIED_FORCE_USE
   m_cEncLib.setNnlfHopOption                                     (m_nnlfHopOption);
 #endif
+#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
+  m_cEncLib.setUseNnlfHopTemporalFiltering                       (m_nnlfHopTemporalFiltering);
+  m_cEncLib.setNnlfHopTemporalModelName                          (m_nnlfHopTemporalModelName);
+#endif
 #endif
 
 #if NN_FILTERING_SET_0

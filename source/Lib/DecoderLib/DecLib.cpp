@@ -1846,6 +1846,12 @@ void DecLib::xActivateParameterSets( const InputNALUnit nalu )
 
       m_pcPic->initPicprms(*pSlice);
     }
+#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
+    if (sps->getNnlfHopTemporalFilteringEnabledFlag())
+    {
+      m_nnfilterHOP.initTemporal(m_nnlfHopTemporalModelName);
+    }
+#endif
 #endif
   }
   else

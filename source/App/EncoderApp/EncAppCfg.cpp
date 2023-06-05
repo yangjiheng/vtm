@@ -1163,12 +1163,16 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 #endif
 #if NN_HOP_UNIFIED
   ( "NnlfHop",                                        m_nnlfHop,                                         true, "High operation point (HOP) of NN-based loop filter"  )
-  ( "NnlfHOPBlockSize",                               m_nnlfHopBlockSize,                                128u, "Base inference size of NN-based in-loop filter for HOP")
+  ( "NnlfHopBlockSize",                               m_nnlfHopBlockSize,                                128u, "Base inference size of NN-based in-loop filter for HOP")
   ( "NnlfHopInfSizeExt",                              m_nnlfHopInfSizeExt,                                 8u, "Extension of inference size of HOP loop filter"      )
   ( "NnlfHopMaxNumPrms",                              m_nnlfHopMaxNumPrms,                                 2u, "Number of conditional parameters of HOP loop filter" )
   ( "NnlfHopModelName",                               m_nnlfHopModelName, string("models/nnlf_hop_model_int16.sadl"), "HOP loop filter model name"                   )
 #if NN_HOP_UNIFIED_FORCE_USE
   ( "NnlfHopDebugOption",                             m_nnlfHopOption,                                      0, "Option used to debug stage 1 model. 0: default, 1: apply only on I slice, 2: apply on all slices using I type as input"  )
+#endif
+#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
+  ( "NnlfHopTemporalFiltering",                       m_nnlfHopTemporalFiltering,                       false, "Use HOP temporal filtering"                          )
+  ( "NnlfHopTemporalModelName",                       m_nnlfHopTemporalModelName, string("models/nnlf_hop_temporal_model_int16.sadl"), "HOP temporal loop filter model name")
 #endif
 #endif
   ("SAO",                                             m_bUseSAO,                                         true, "Enable Sample Adaptive Offset")
@@ -3172,7 +3176,13 @@ bool EncAppCfg::xCheckParameter()
   {
     xConfirmPara( m_ccalf, "CCALF cannot be enabled when ALF is disabled" );
   }
-
+    
+#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
+  if (!m_nnlfHop)
+  {
+    xConfirmPara( m_nnlfHopTemporalFiltering, "Temporal HOP cannot be enabled when HOP is disabled" );
+  }
+#endif
 
   xConfirmPara( m_iSourceWidth  % SPS::getWinUnitX(m_chromaFormatIDC) != 0, "Picture width must be an integer multiple of the specified chroma subsampling");
   xConfirmPara( m_iSourceHeight % SPS::getWinUnitY(m_chromaFormatIDC) != 0, "Picture height must be an integer multiple of the specified chroma subsampling");
@@ -4270,7 +4280,12 @@ void EncAppCfg::xPrintParameter()
 #endif
 #if NN_HOP_UNIFIED
   msg(VERBOSE, "NnlfHop:%d ",    m_nnlfHop ? 1 : 0);
-  msg(VERBOSE, "NnlfHopOption:%d ",    m_nnlfHopOption);
+#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
+  msg(VERBOSE, "NnlfHopTemporalFiltering:%d ",    m_nnlfHopTemporalFiltering ? 1 : 0);
+#endif
+#if NN_HOP_UNIFIED_FORCE_USE
+  msg(VERBOSE, "NnlfHopDebugOption:%d ",    m_nnlfHopOption);
+#endif
 #endif
 #if JVET_AB0068_AC0328_NNLF_RDO
   msg( VERBOSE, "EncNnlfOpt:%d ", m_encNnlfOpt ? 1 : 0);

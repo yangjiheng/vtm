@@ -651,6 +651,9 @@ void DecApp::xCreateDecLib()
 #if NN_HOP_UNIFIED_FORCE_USE
   m_cDecLib.setNnlfHopOption(m_nnlfHopOption);
 #endif
+#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
+  m_cDecLib.setNnlfHopTemporalModelName(m_nnlfHopTemporalModelName);
+#endif
 #endif
 #if NN_FILTERING_SET_0
   m_cDecLib.setModelPath(m_ModelPath);

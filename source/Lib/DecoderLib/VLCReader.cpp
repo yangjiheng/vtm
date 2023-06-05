@@ -1752,6 +1752,9 @@ void HLSyntaxReader::parseSPS(SPS* pcSPS)
     pcSPS->setNnlfHopInferSize(nnlfHopInferSize);
     READ_UVLC( uiCode, "sps_nnlf_hop_inf_size_ext" );                  pcSPS->setNnlfHopInfSizeExt ( uiCode );
     READ_UVLC( uiCode, "sps_nnlf_hop_max_num_prms" );                  pcSPS->setNnlfHopMaxNumPrms (uiCode );
+#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
+    READ_FLAG( uiCode, "sps_nnlf_hop_temporal_filtering_enabled_flag" ); pcSPS->setNnlfHopTemporalFilteringEnabledFlag ( uiCode ? true : false );
+#endif
   }
 #endif
 

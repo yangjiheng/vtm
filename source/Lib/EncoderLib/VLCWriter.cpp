@@ -1022,6 +1022,9 @@ void HLSWriter::codeSPS( const SPS* pcSPS )
     WRITE_UVLC( pcSPS->getNnlfHopInferSize(NNLF_HOP_INFER_GRANULARITY_BASE),            "sps_nnlf_hop_infer_size_base");
     WRITE_UVLC( pcSPS->getNnlfHopInfSizeExt(),                                          "sps_nnlf_hop_inf_size_ext" );
     WRITE_UVLC( pcSPS->getNnlfHopMaxNumPrms(),                                          "sps_nnlf_hop_max_num_prms" );
+#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
+    WRITE_FLAG( pcSPS->getNnlfHopTemporalFilteringEnabledFlag(),                        "sps_nnlf_hop_temporal_filtering_enabled_flag" );
+#endif
   }
 #endif
 

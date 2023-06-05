@@ -452,14 +452,12 @@ public:
       case NN_INPUT_SLICE_TYPE:
         fillInputFromConstant<T>(pic, inferArea, inputs[inputData.index], sliceType, inputData.luma, inputData.scale, inputData.shift);
         break;
-#if JVET_AC0177_MULTI_FRAME
       case NN_INPUT_REF_LIST_0:
         fillInputFromBuf<T>(pic, inferArea, inputs[inputData.index], pic->slices[0]->getRefPic(REF_PIC_LIST_0, 0)->getRecoBuf(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift);
         break;
       case NN_INPUT_REF_LIST_1:
         fillInputFromBuf<T>(pic, inferArea, inputs[inputData.index], pic->slices[0]->getRefPic(REF_PIC_LIST_1, 0)->getRecoBuf(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift);
         break;
-#endif
 #if JVET_AC0089_COMBINE_INTRA_INTER
       case NN_INPUT_IPB:
         fillInputFromBufIpb<T>(pic, inferArea, inputs[inputData.index], pic->getBlockPredModeBuf(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift);
@@ -507,14 +505,12 @@ public:
       case NN_INPUT_SLICE_TYPE:
         fillInputFromConstant<T>(pic, inferArea, inputs[inputData.index], sliceType, inputData.luma, inputData.scale, inputData.shift);
         break;
-#if JVET_AC0177_MULTI_FRAME
       case NN_INPUT_REF_LIST_0:
         fillInputFromBuf<T>(pic, inferArea, inputs[inputData.index], pic->slices[0]->getRefPic(REF_PIC_LIST_0, 0)->getRecoBuf(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift, flip);
         break;
       case NN_INPUT_REF_LIST_1:
         fillInputFromBuf<T>(pic, inferArea, inputs[inputData.index], pic->slices[0]->getRefPic(REF_PIC_LIST_1, 0)->getRecoBuf(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift, flip);
         break;
-#endif
 #if JVET_AC0089_COMBINE_INTRA_INTER
       case NN_INPUT_IPB:
         fillInputFromBufIpb<T>(pic, inferArea, inputs[inputData.index], pic->getBlockPredModeBuf(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift, flip);

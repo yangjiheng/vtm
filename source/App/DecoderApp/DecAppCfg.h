@@ -63,6 +63,9 @@ protected:
 #if NN_HOP_UNIFIED_FORCE_USE
   int           m_nnlfHopOption;
 #endif
+#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
+  std::string   m_nnlfHopTemporalModelName;             ///<nnlf temporal hop model
+#endif
 #endif
 #if NN_FILTERING_SET_0
   std::string   m_ModelPath;                            ///< model path

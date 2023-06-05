@@ -55,7 +55,20 @@ struct Input
     nbInputs
   };
 };
-
+#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
+struct InputTemporal
+{
+  enum
+  {
+    Rec = 0,
+    Pred,
+    List0,
+    List1,
+    QPbase,
+    nbInputsTemporal
+  };
+};
+#endif
 void NNFilterHOP::init(const std::string &filename, int picWidth, int picHeight, ChromaFormat format, int prmNum)
 {
   ifstream file(filename, ios::binary);
@@ -68,6 +81,7 @@ void NNFilterHOP::init(const std::string &filename, int picWidth, int picHeight,
       exit(-1);
     }
   }
+
   // prepare inputs
   m_inputs.resize(Input::nbInputs);
   resizeInputs(defaultInputSize + defaultBlockExt * 2, defaultInputSize + defaultBlockExt * 2);
@@ -91,7 +105,24 @@ void NNFilterHOP::init(const std::string &filename, int picWidth, int picHeight,
     }
   }
 }
-
+#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
+void NNFilterHOP::initTemporal(const std::string &filename)
+{
+  ifstream file(filename, ios::binary);
+  if (!m_modelTemporal)
+  {
+    m_modelTemporal.reset(new sadl::Model<TypeSadlHOP>());
+    if (!m_modelTemporal->load(file))
+    {
+      cerr << "[ERROR] issue loading temporal model NNFilterHOP " << filename << endl;
+      exit(-1);
+    }
+  }
+  // prepare inputs
+  m_inputsTemporal.resize(InputTemporal::nbInputsTemporal);
+  resizeInputsTemporal(defaultInputSize + defaultBlockExt * 2, defaultInputSize + defaultBlockExt * 2);
+}
+#endif
 void NNFilterHOP::destroy()
 {
   for (int i = 0; i < (int)m_filtered.size(); i++)
@@ -132,8 +163,36 @@ void NNFilterHOP::resizeInputs(int width, int height)
     exit(-1);
   }
   m_input_quantizer = m_model->getInputsTemplate()[0].quantizer;   // assume all image inputs have same quantizer
-}
 
+}
+#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
+// default is square block + extension
+void NNFilterHOP::resizeInputsTemporal(int width, int height) // assume using same quantizer as the primary model
+{
+  int sizeW = width;
+  int sizeH = height;
+  if (sizeH == m_blocksizeTemporal[0] && sizeW == m_blocksizeTemporal[1])
+  {
+    return;
+  }
+  m_blocksizeTemporal[0] = sizeH;
+  m_blocksizeTemporal[1] = sizeW;
+  // note: later QP inputs can be optimized to avoid some duplicate computation with a 1x1 input
+  m_inputsTemporal[InputTemporal::Rec].resize(sadl::Dimensions({ 1, sizeH, sizeW, 1 }));
+  m_inputsTemporal[InputTemporal::Pred].resize(sadl::Dimensions({ 1, sizeH, sizeW, 1 }));
+  m_inputsTemporal[InputTemporal::List0].resize(sadl::Dimensions({ 1, sizeH, sizeW, 1 }));
+  m_inputsTemporal[InputTemporal::List1].resize(sadl::Dimensions({ 1, sizeH, sizeW, 1 }));
+  m_inputsTemporal[InputTemporal::QPbase].resize(sadl::Dimensions({ 1, sizeH, sizeW, 1 }));
+
+  if (!m_modelTemporal->init(m_inputsTemporal))
+  {
+    cerr << "[ERROR] issue init temporal model NNFilterHOP " << endl;
+    exit(-1);
+  }
+  m_input_quantizer_temporal = m_modelTemporal->getInputsTemplate()[0].quantizer;   // assume all image inputs have same quantizer
+
+}
+#endif
 void roundToOutputBitdepth(const PelUnitBuf &src, PelUnitBuf &dst, const ClpRngs &clpRngs)
 {
   for (int c = 0; c < MAX_NUM_COMPONENT; c++)
@@ -233,7 +292,76 @@ static void extractOutputs(const Picture &pic, sadl::Model<T> &m, PelUnitBuf &bu
     }
   }
 }
+#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
+// bufDst: temporary buffer to store results
+// inferArea: area used for inference (include extension)
+template<typename T>
+static void extractOutputsTemporal(const Picture &pic, sadl::Model<T> &m, PelUnitBuf &bufDst, UnitArea inferArea, int extLeft,
+                           int extRight, int extTop, int extBottom)
+{
+  const int log2InputBitdepth = pic.cs->slice->clpRng(COMPONENT_Y).bd;   // internal bitdepth
+  auto      output            = m.result(0);
+  const int q_output_sadl     = output.quantizer;
+  const int shiftInput        = NNFilterHOP::log2OutputScale - log2InputBitdepth;
+  const int shiftOutput       = NNFilterHOP::log2OutputScale - q_output_sadl;
+  assert(shiftInput >= 0);
+  assert(shiftOutput >= 0);
 
+  const int width   = bufDst.Y().width;
+  const int height  = bufDst.Y().height;
+  PelBuf &  bufDstY = bufDst.get(COMPONENT_Y);
+  CPelBuf   bufRecY = pic.getRecBeforeDbfBuf(inferArea).get(COMPONENT_Y);
+
+  for (int c = 0; c < 4; ++c)   // unshuffle on C++ side
+  {
+    for (int y = 0; y < height / 2; ++y)
+    {
+      for (int x = 0; x < width / 2; ++x)
+      {
+        int yy = (y * 2) + c / 2;
+        int xx = (x * 2) + c % 2;
+        if (xx < extLeft || yy < extTop || xx >= width - extRight || yy >= height - extBottom)
+        {
+          continue;
+        }
+        int out;
+        if constexpr (std::is_same<TypeSadlHOP, float>::value)
+        {
+          out = round((output(0, y, x, c) * (1 << shiftOutput) + (float) bufRecY.at(xx, yy) * (1 << shiftInput)));
+        }
+        else
+        {
+          out = ((output(0, y, x, c) << shiftOutput) + (bufRecY.at(xx, yy) << shiftInput));
+        }
+
+        bufDstY.at(xx, yy) = Pel(Clip3<int>(0, (1 << NNFilterHOP::log2OutputScale) - 1, out));
+      }
+    }
+  }
+  
+  PelBuf &bufDstCb = bufDst.get(COMPONENT_Cb);
+  PelBuf &bufDstCr = bufDst.get(COMPONENT_Cr);
+  CPelBuf bufRecCb = pic.getRecoBuf(inferArea).get(COMPONENT_Cb);
+  CPelBuf bufRecCr = pic.getRecoBuf(inferArea).get(COMPONENT_Cr);
+
+  for (int y = 0; y < height / 2; ++y)
+  {
+    for (int x = 0; x < width / 2; ++x)
+    {
+      if (x < extLeft / 2 || y < extTop / 2 || x >= width / 2 - extRight / 2 || y >= height / 2 - extBottom / 2)
+      {
+        continue;
+      }
+
+      int outCb = (bufRecCb.at(x, y) << shiftInput);
+      int outCr = (bufRecCr.at(x, y) << shiftInput);
+
+      bufDstCb.at(x, y) = Pel(Clip3<int>(0, (1 << NNFilterHOP::log2OutputScale) - 1, outCb));
+      bufDstCr.at(x, y) = Pel(Clip3<int>(0, (1 << NNFilterHOP::log2OutputScale) - 1, outCr));
+    }
+  }
+}
+#endif
 void NNFilterHOP::filterBlock(Picture &pic, UnitArea inferArea, int extLeft, int extRight, int extTop, int extBottom,
                               int prmId)
 {
@@ -271,7 +399,37 @@ void NNFilterHOP::filterBlock(Picture &pic, UnitArea inferArea, int extLeft, int
 
   extractOutputs(pic, model, bufDst, inferArea, extLeft, extRight, extTop, extBottom);
 }
+#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
+void NNFilterHOP::filterBlockTemporal(Picture &pic, UnitArea inferArea, int extLeft, int extRight, int extTop, int extBottom,
+                              int prmId)
+{
+  // get model
+  auto &model    = *m_modelTemporal;
+  bool  inter    = pic.slices[0]->getSliceType() != I_SLICE ? true : false;
+  int   qpOffset = (inter ? prmId * 5 : prmId * 2) * (pic.slices[0]->getTLayer() >= 4 ? 1 : -1);
+  int   seqQp    = pic.slices[0]->getPPS()->getPicInitQPMinus26() + 26 + qpOffset;
+  resizeInputsTemporal(inferArea.Y().width, inferArea.Y().height);
 
+  const int    log2InputBitdepth = pic.cs->slice->clpRng(COMPONENT_Y).bd;   // internal bitdepth
+  const double inputScalePred    = (1 << log2InputBitdepth);
+  const double inputScaleQp      = (1 << log2InputQpScale);
+
+  std::vector<InputData> listInputData;
+  listInputData.push_back({ NN_INPUT_REC, 0, inputScalePred, m_input_quantizer_temporal - log2InputBitdepth, true, false });
+  listInputData.push_back({ NN_INPUT_PRED, 1, inputScalePred, m_input_quantizer_temporal - log2InputBitdepth, true, false });
+  listInputData.push_back({ NN_INPUT_REF_LIST_0, 2, inputScalePred, m_input_quantizer_temporal - log2InputBitdepth, true, false });
+  listInputData.push_back({ NN_INPUT_REF_LIST_1, 3, inputScalePred, m_input_quantizer_temporal - log2InputBitdepth, true, false });
+  listInputData.push_back({ NN_INPUT_GLOBAL_QP, 4, inputScaleQp, m_input_quantizer_temporal - log2InputQpScale, true, false });
+
+  NNInference::prepareInputs<TypeSadlHOP>(&pic, inferArea, m_inputsTemporal, seqQp, -1 /* localQp */, -1 /* sliceType */, listInputData);
+
+  NNInference::infer<TypeSadlHOP>(model, m_inputsTemporal);
+
+  PelUnitBuf bufDst = m_scaled[0][prmId].getBuf(inferArea);
+
+  extractOutputsTemporal(pic, model, bufDst, inferArea, extLeft, extRight, extTop, extBottom);
+}
+#endif
 void NNFilterHOP::filter(Picture &pic, const bool isDec)
 {
   const CodingStructure &cs  = *pic.cs;
@@ -307,8 +465,12 @@ void NNFilterHOP::filter(Picture &pic, const bool isDec)
       int            extWidth  = width + extLeft + extRight;
       int            extHeight = height + extTop + extBottom;
       const UnitArea inferArea(cs.area.chromaFormat, Area(extXPos, extYPos, extWidth, extHeight));
-
-      filterBlock(pic, inferArea, extLeft, extRight, extTop, extBottom, prmId);
+#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
+      if (m_picprm->temporal)
+        filterBlockTemporal(pic, inferArea, extLeft, extRight, extTop, extBottom, prmId);
+      else
+#endif
+        filterBlock(pic, inferArea, extLeft, extRight, extTop, extBottom, prmId);
 
       const UnitArea inferAreaNoExt(cs.area.chromaFormat, Area(xPos, yPos, width, height));
       PelUnitBuf     filteredBuf = getFilteredBuf(prmId, inferAreaNoExt);
