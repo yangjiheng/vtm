@@ -144,7 +144,7 @@ class PrintLogger(BaseLogger):
     def on_train_iter_end(
         self, epoch: int, iteration: int, train_metrics: Dict[str, Any]
     ) -> None:
-        if self.log_train_interval > 0 and (iteration + 1) % self.log_train_interval:
+        if self.log_train_interval > 0 and (iteration + 1) % self.log_train_interval == 0:
             print(
                 f"Epoch {epoch}, iteration {iteration}: {self.format_metrics(train_metrics)}",
                 file=self.out_file,
@@ -280,7 +280,7 @@ class TensorboardLogger(BaseLogger):
     def on_train_iter_end(
         self, epoch: int, iteration: int, train_metrics: Dict[str, Any]
     ) -> None:
-        if self.log_train_interval > 0 and (iteration + 1) % self.log_train_interval:
+        if self.log_train_interval > 0 and (iteration + 1) % self.log_train_interval == 0:
             self.global_iteration += self.log_train_interval
             for metric, value in train_metrics.items():
                 self.writer.add_scalar(
