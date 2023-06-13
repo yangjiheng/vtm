@@ -1159,7 +1159,7 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   ("GolombRiceParameterAdaptation",                   m_persistentRiceAdaptationEnabledFlag,            false, "Enable the adaptation of the Golomb-Rice parameter over the course of each slice")
   ("AlignCABACBeforeBypass",                          m_cabacBypassAlignmentEnabledFlag,                false, "Align the CABAC engine to a defined fraction of a bit prior to coding bypass data. Must be 1 in high bit rate profile, 0 otherwise")
 #if NN_COMMON_SPS
-  ("NnlfOption",                                      m_nnlfOption,                                         0, "NN-based in-loop filter option (0:disable nnlf, 1: enable nnlf-0, 2: enable nnlf-1, 3: enable nnlf-LC, 4: enalbe nnlf HOP)")
+  ("NnlfOption",                                      m_nnlfOption,                                         0, "NN-based in-loop filter option (0:disable nnlf, 1: enable nnlf-0, 2: enable nnlf-1, 3: enable nnlf-LC, 4: enable nnlf HOP)")
 #endif
 #if NN_HOP_UNIFIED
   ( "NnlfHop",                                        m_nnlfHop,                                         true, "High operation point (HOP) of NN-based loop filter"  )

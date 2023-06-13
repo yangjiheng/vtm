@@ -83,6 +83,8 @@ else:
     infile = os.path.join(
         key_input["path"], key_input["ckpt_dir"], key_input["model_onnx_filename"]
     )
+    if not os.path.isdir(key_output["path"]):
+        os.makedirs(key_output["path"], exist_ok=True)
     outfile = os.path.join(key_output["path"], key_output["model_filename"])
     sadl_conv = os.path.join(prm["binaries"]["sadl_path"], "converter", "main.py")
 

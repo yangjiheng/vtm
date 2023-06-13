@@ -299,6 +299,9 @@ class DataLoader:
                 nb_w = int(math.floor(float(d["width"]) / patch_size))
                 nb_h = int(math.floor(float(d["height"]) / patch_size))
                 frames = range(int(d["data_count"])) if not poc_list else poc_list
+                if "poc" in d:
+                    frames = d["poc"]
+                    print(frames)
                 for fidx in frames:
                     if fidx >= d["data_count"]:
                         sys.exit(

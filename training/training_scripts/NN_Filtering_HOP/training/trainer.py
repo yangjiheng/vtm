@@ -78,47 +78,62 @@ class Trainer:
         DataSetCls = getattr(
             dataset, self.config_training["dataset_config"].pop("class")
         )
-        train_args = [
-            os.path.join(
+        train_args = []
+        if "dataset_files" in self.config_stage["dataset"]:
+            for name, value in self.config_stage["dataset"]["dataset_files"].items():
+                arg = {}
+                arg["desc_file"] = os.path.join(
+                    self.config_stage["dataset"]["path"], value["dataset_file"]
+                )
+                arg["norm_value"] = self.config_training["dataset_config"]["quantizer"]
+                arg["augs"] = value["augs"]
+                arg["aug_prob"] = value["aug_prob"]
+                train_args.append(arg)
+        else:  # old way for stage1
+            arg = {}
+            arg["desc_file"] = os.path.join(
                 self.config_stage["dataset"]["path"],
                 self.config_stage["dataset"]["dataset_file"],
             )
-        ]
-        train_dataset = ConcatDataset(
-            [
-                DataSetCls(args,
-                           norm_value=self.config_training["dataset_config"]["quantizer"],
-                           augs=self.config_training["dataset_config"]["augs"],
-                           aug_prob=self.config_training["dataset_config"]["aug_prob"],
-                           )
-                for args in train_args
-            ]
-        )
+            arg["norm_value"] = self.config_training["dataset_config"]["quantizer"]
+            arg["augs"] = []
+            arg["aug_prob"] = 0.2
+            train_args.append(arg)
+        train_dataset = ConcatDataset([DataSetCls(**args) for args in train_args])
+        print(f"[INFO] total number of samples {train_dataset.__len__()}")
         self.train_dataloader = DataLoader(
             train_dataset, **self.config_training["dataloader"]
         )
 
         # validation set
-        val_args = [
-            os.path.join(
+        valid_args = []
+        if "dataset_files" in self.config_stage["dataset_valid"]:
+            for name, value in self.config_stage["dataset_valid"][
+                "dataset_files"
+            ].items():
+                arg = {}
+                arg["desc_file"] = os.path.join(
+                    self.config_stage["dataset_valid"]["path"], value["dataset_file"]
+                )
+                arg["norm_value"] = self.config_training["dataset_config"]["quantizer"]
+                arg["augs"] = value["augs"]
+                arg["aug_prob"] = value["aug_prob"]
+                valid_args.append(arg)
+            val_dataset = ConcatDataset([DataSetCls(**args) for args in valid_args])
+        else:  # old way for stage1
+            arg = {}
+            arg["desc_file"] = os.path.join(
                 self.config_stage["dataset_valid"]["path"],
                 self.config_stage["dataset_valid"]["dataset_file"],
             )
-        ]
-        val_dataset = ConcatDataset(
-            [
-                DataSetCls(args,
-                           norm_value=self.config_training["dataset_config"]["quantizer"],
-                           augs=[],
-                           aug_prob=0.0,
-                           )
-                for args in val_args
-            ]
-        )
+            arg["norm_value"] = self.config_training["dataset_config"]["quantizer"]
+            arg["augs"] = []
+            arg["aug_prob"] = 0.2
+            valid_args.append(arg)
+        val_dataset = ConcatDataset([DataSetCls(**args) for args in valid_args])
+        print(f"[INFO] total number of validation samples {val_dataset.__len__()}")
         self.val_dataloaders = {
-            f"{self.config_stage['dataset_valid']['dataset_file']}": DataLoader(
-                val_dataset, **self.config_training["dataloader"]
-            )
+            "val_dataset": DataLoader(val_dataset, **self.config_training["dataloader"])
         }
 
         # Model

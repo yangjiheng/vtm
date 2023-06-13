@@ -434,7 +434,6 @@ void NNFilterHOP::filter(Picture &pic, const bool isDec)
 {
   const CodingStructure &cs  = *pic.cs;
   const PreCalcValues &  pcv = *cs.pcv;
-
   int cpt = 0;
   for (int y = 0; y < m_picprm->nb_blocks_height; ++y)
   {

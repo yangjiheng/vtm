@@ -40,6 +40,7 @@ import os
 import random
 import json
 import hashlib
+import re
 
 sys.path.append(os.path.join(os.path.dirname(__file__), "..", "data_loader"))
 import data_loader  # noqa: E402
@@ -146,9 +147,17 @@ except Exception:
 
 
 key_input = getKey(prm, args.input_dataset)
-key_output = getKey(prm, args.output_location)
 input_dataset = os.path.join(key_input["path"], key_input["dataset_file"])
-output_file = os.path.join(key_output["path"], key_output["dataset_file"])
+
+# a bit adhoc trick
+if "dataset_files" in args.output_location:  # multi dataset
+    parent = re.sub("/dataset_files/.*", "", args.output_location)
+    key_child = getKey(prm, args.output_location)
+    key_output = getKey(prm, parent)
+    output_file = os.path.join(key_output["path"], key_child["dataset_file"])
+else:
+    key_output = getKey(prm, args.output_location)
+    output_file = os.path.join(key_output["path"], key_output["dataset_file"])
 dl = data_loader.DataLoader(input_dataset, args.patch_size, args.poc_list, 1)
 
 
@@ -168,8 +177,9 @@ comps = args.components.split(",")
 if not os.path.isdir(key_output["path"]):
     os.makedirs(key_output["path"], exist_ok=True)
 
-basename = os.path.splitext(key_output["dataset_file"])[0]
+basename = os.path.splitext(output_file)[0]
 output_bin = os.path.join(key_output["path"], f"{basename}.bin")
+
 with open(output_bin, "wb") as file:
     print("[INFO] Dump {} patches in {}".format(args.nb_patches, output_bin))
     print(

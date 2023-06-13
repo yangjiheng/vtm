@@ -35,12 +35,14 @@
 import json
 import argparse
 import torch
-from trainer import Trainer
 import sys
 import os
 
 sys.path.append(os.path.join(os.path.dirname(__file__), "..", "model"))
+sys.path.append(os.path.join(os.path.dirname(__file__), "..", "training"))
+print(sys.path)
 import model  # noqa: E402
+from trainer import Trainer  # noqa: E402
 
 
 parser = argparse.ArgumentParser()
@@ -64,6 +66,6 @@ with open(args.config, "r") as f:
     config = json.load(f)
 modelobj = Trainer.instantiate_from_dict(model, config["model"])
 
-checkpoint = torch.load(args.ckpt)
+checkpoint = torch.load(args.ckpt, map_location=torch.device("cpu"))
 modelobj.load_state_dict(checkpoint["model"])
-modelobj.to_onnx(args.output, args.batch_size, args.patch_size)
+modelobj.SADL_model.to_onnx(args.output, args.batch_size, args.patch_size)

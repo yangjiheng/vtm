@@ -1,7 +1,10 @@
 { 
-  "binaries" : { "ffmpeg" : "ffmpeg" },
+  "binaries" : { "ffmpeg" : "ffmpeg",
+                 "sadl_path": "/path/to/src/sadl"
+ },
   "dataset" : { 
       "div2k_train" : { 
+          "//" : "dataset of png to convert",
           "start" : 1,
           "count" : 800,
           "path" : "/path/to/DIV2K/DIV2K_train_HR"
@@ -10,6 +13,26 @@
           "start" : 801,
           "count" : 100,
           "path" : "/path/to/DIV2K/DIV2K_valid_HR"
+        },
+      "bvi" : { 
+          "//" : "dataset of yuv",
+          "path" : "/path/to/bviorg",
+          "dataset_file" : "/path/to/src/training/training_scripts/NN_Filtering_HOP/datasets/bvi.json"
+        },
+      "bvi_valid" : { 
+          "//" : "dataset of yuv",
+          "path" : "/path/to/bviorg",
+          "dataset_file" : "/path/to/src/training/training_scripts/NN_Filtering_HOP/datasets/bvi_valid.json"
+        },
+      "tvd" : { 
+          "//" : "dataset of yuv",
+          "path" : "/path/to/tvdorg",
+          "dataset_file" : "/path/to/src/training/training_scripts/NN_Filtering_HOP/datasets/tvd.json"
+        },
+      "tvd_valid" : { 
+          "//" : "dataset of yuv",
+          "path" : "/path/to/tvdorg",
+          "dataset_file" : "/path/to/src/training/training_scripts/NN_Filtering_HOP/datasets/tvd_valid.json"
         }
     },
   "stage1" : { 
@@ -31,9 +54,9 @@
           "dec_dir" : "dec",
           "cfg_dir" : "cfg",
           "qps" : "19 22 24 27 29 32 34 37 39 42",
-          "vtm_enc" : "/path/to/src/bin/EncoderAppStatic",
-          "vtm_dec" : "/path/to/src/bin/DecoderAppStatic",
-          "vtm_cfg" : "/path/to/src/cfg/encoder_intra_vtm.cfg",
+          "vtm_enc" : "/path/to/src5.0/bin/EncoderAppStatic",
+          "vtm_dec" : "/path/to/src5.0/bin/DecoderAppStatic",
+          "vtm_cfg" : "/path/to/src5.0/cfg/encoder_intra_vtm.cfg",
           "dataset_file" : "dataset.json",
           "encode_script" : "encode_decode_dataset.sh"
         },
@@ -45,32 +68,329 @@
           "dec_dir" : "dec_valid",
           "cfg_dir" : "cfg_valid",
           "qps" : "19 22 24 27 29 32 34 37 39 42",
-          "vtm_enc" : "/path/to/src/bin/EncoderAppStatic",
-          "vtm_dec" : "/path/to/src/bin/DecoderAppStatic",
-          "vtm_cfg" : "/path/to/src/cfg/encoder_intra_vtm.cfg",
+          "vtm_enc" : "/path/to/src5.0/bin/EncoderAppStatic",
+          "vtm_dec" : "/path/to/src5.0/bin/DecoderAppStatic",
+          "vtm_cfg" : "/path/to/src5.0/cfg/encoder_intra_vtm.cfg",
           "dataset_file" : "dataset_valid.json",
           "encode_script" : "encode_decode_dataset_valid.sh"
         },
       "dataset" : { 
           "//" : "path to store the full dataset which will be used by the training",
           "path" : "/path/to/stage1/dataset",
-          "dataset_file" : "dataset.json"
+          "dataset_file" : "div2k.json"
         },
       "dataset_valid" : { 
           "//" : "path to store the full dataset which will be used by the training",
           "path" : "/path/to/stage1/dataset",
-          "dataset_file" : "dataset_valid.json"
+          "dataset_file" : "div2k_valid.json"
         },
       "training" : { 
           "//" : "out_filename: set to null for stdout. all path relative to save_base_dir",
-          "path" : "/path/to/nnvc/stage1/train",
+          "path" : "/path/to/stage1/train",
           "ckpt_dir" : "ckpt",
           "ckpt_reload" : "last.ckpt",
+          "model_onnx_filename" : "last.onnx",
           "loggers" : { 
               "PrintLogger" : { "out_filename" : "logs/log.txt" },
               "ProgressLogger" : { "out_filename" : null },
               "TensorboardLogger" : { "log_dir" : "tensorboard" }
             }
+        },
+      "conversion" : { 
+          "//" : "path to output the model. input model is taken in training/ckpt_dir",
+          "path" : "/path/to/stage1/train",
+          "model_filename" : "model_float.sadl"
+        }
+    },
+  "stage2" : { 
+      "yuv_tvd" : { 
+          "//" : "path to store yuv files dataset",
+          "path" : "/path/to/stage2/yuv",
+          "dataset_file" : "dataset_tvd.json"
+        },
+      "yuv_tvd_valid" : { 
+          "//" : "path to store yuv files dataset",
+          "path" : "/path/to/stage2/yuv",
+          "dataset_file" : "dataset_tvd_valid.json"
+        },
+      "yuv_bvi" : { 
+          "//" : "path to store yuv files dataset",
+          "path" : "/path/to/stage2/yuv",
+          "dataset_file" : "dataset_bvi.json"
+        },
+      "yuv_bvi_valid" : { 
+          "//" : "path to store yuv files dataset",
+          "path" : "/path/to/stage2/yuv",
+          "dataset_file" : "dataset_bvi_valid.json"
+        },
+      "encdec_bvi" : { 
+          "//" : "path to store the shell script and all the generated files by the encoder/decoder",
+          "path" : "/path/to/stage2/encdec",
+          "dump_dir" : "dump_bvi",
+          "enc_dir" : "enc_bvi",
+          "dec_dir" : "dec_bvi",
+          "cfg_dir" : "cfg_bvi",
+          "qps" : "22 27 32 37",
+          "vtm_enc" : "/path/to/src5.1/bin/EncoderAppStatic",
+          "vtm_dec" : "/path/to/src5.1/bin/DecoderAppStatic",
+          "vtm_cfg" : "/path/to/src5.1/cfg/encoder_randomaccess_vtm.cfg",
+          "vtm_option" : "--NnlfHopDebugOption=1",
+          "vtm_model" : "stage1/conversion", 
+          "dataset_file" : "dataset_bvi.json",
+          "encode_script" : "encode_decode_dataset_bvi.sh"
+        },
+      "encdec_bvi_valid" : { 
+          "//" : "path to store the shell script and all the generated files by the encoder/decoder",
+          "path" : "/path/to/stage2/encdec",
+          "dump_dir" : "dump_bvi_valid",
+          "enc_dir" : "enc_bvi_valid",
+          "dec_dir" : "dec_bvi_valid",
+          "cfg_dir" : "cfg_bvi_valid",
+          "qps" : "22 27 32 37",
+          "vtm_enc" : "/path/to/src5.1/bin/EncoderAppStatic",
+          "vtm_dec" : "/path/to/src5.1/bin/DecoderAppStatic",
+          "vtm_cfg" : "/path/to/src5.1/cfg/encoder_randomaccess_vtm.cfg",
+          "vtm_option" : "--NnlfHopDebugOption=1",
+          "vtm_model" : "stage1/conversion", 
+          "dataset_file" : "dataset_bvi_valid.json",
+          "encode_script" : "encode_decode_dataset_bvi_valid.sh"
+        },
+      "encdec_tvd" : { 
+          "//" : "path to store the shell script and all the generated files by the encoder/decoder",
+          "path" : "/path/to/stage2/encdec",
+          "dump_dir" : "dump_tvd",
+          "enc_dir" : "enc_tvd",
+          "dec_dir" : "dec_tvd",
+          "cfg_dir" : "cfg_tvd",
+          "qps" : "22 27 32 37",
+          "vtm_enc" : "/path/to/src5.1/bin/EncoderAppStatic",
+          "vtm_dec" : "/path/to/src5.1/bin/DecoderAppStatic",
+          "vtm_cfg" : "/path/to/src5.1/cfg/encoder_randomaccess_vtm.cfg",
+          "vtm_option" : "--NnlfHopDebugOption=1",
+          "vtm_model" : "stage1/conversion", 
+          "dataset_file" : "dataset_tvd.json",
+          "encode_script" : "encode_decode_dataset_tvd.sh"
+        },
+      "encdec_tvd_valid" : { 
+          "//" : "path to store the shell script and all the generated files by the encoder/decoder",
+          "path" : "/path/to/stage2/encdec",
+          "dump_dir" : "dump_tvd_valid",
+          "enc_dir" : "enc_tvd_valid",
+          "dec_dir" : "dec_tvd_valid",
+          "cfg_dir" : "cfg_tvd_valid",
+          "qps" : "22 27 32 37",
+          "vtm_enc" : "/path/to/src5.1/bin/EncoderAppStatic",
+          "vtm_dec" : "/path/to/src5.1/bin/DecoderAppStatic",
+          "vtm_cfg" : "/path/to/src5.1/cfg/encoder_randomaccess_vtm.cfg",
+          "vtm_option" : "--NnlfHopDebugOption=1",
+          "vtm_model" : "stage1/conversion", 
+          "dataset_file" : "dataset_tvd_valid.json",
+          "encode_script" : "encode_decode_dataset_tvd_valid.sh"
+        },
+      "dataset" : { 
+          "//" : "path to store the full dataset which will be used by the training",
+          "path" : "/path/to/stage2/dataset",
+          "dataset_files" : { 
+              "div2k" : { 
+                  "dataset_file" : "div2k.json",
+                  "augs" : [  ],
+                  "aug_prob" : 0.0
+                },
+              "bvi" : { 
+                  "dataset_file" : "bvi.json",
+                  "augs" : [ 
+                      "vflip",
+                      "hflip",
+                      "transpose"
+                    ],
+                  "aug_prob" : 0.2
+                },
+              "tvd" : { 
+                  "dataset_file" : "tvd.json",
+                  "augs" : [ 
+                      "vflip",
+                      "hflip",
+                      "transpose"
+                    ],
+                  "aug_prob" : 0.2
+                }
+            }
+        },
+      "dataset_valid" : { 
+          "//" : "path to store the full dataset which will be used by the training",
+          "path" : "/path/to/stage2/dataset",
+          "dataset_files" : { 
+              "div2k" : { 
+                  "dataset_file" : "div2k_valid.json",
+                  "augs" : [  ],
+                  "aug_prob" : 0.0
+                },
+              "bvi" : { 
+                  "dataset_file" : "bvi_valid.json",
+                  "augs" : [  ],
+                  "aug_prob" : 0.2
+                },
+              "tvd" : { 
+                  "dataset_file" : "tvd_valid.json",
+                  "augs" : [  ],
+                  "aug_prob" : 0.2
+                }
+            }
+        },
+      "training" : { 
+          "//" : "out_filename: set to null for stdout. all path relative to save_base_dir",
+          "path" : "/path/to/stage2/train",
+          "ckpt_dir" : "ckpt",
+          "ckpt_reload" : "last.ckpt",
+          "model_onnx_filename" : "last.onnx",
+          "loggers" : { 
+              "PrintLogger" : { "out_filename" : "logs/log.txt" },
+              "ProgressLogger" : { "out_filename" : null },
+              "TensorboardLogger" : { "log_dir" : "tensorboard" }
+            }
+        },
+      "conversion" : { 
+          "//" : "path to output the model. input model is taken in training/ckpt_dir",
+          "path" : "/path/to/stage2/train",
+          "model_filename" : "model_float.sadl"
+        }
+    },
+  "stage3" : { 
+      "encdec_bvi" : { 
+          "//" : "path to store the shell script and all the generated files by the encoder/decoder",
+          "path" : "/path/to/stage3/encdec",
+          "dump_dir" : "dump_bvi",
+          "enc_dir" : "enc_bvi",
+          "dec_dir" : "dec_bvi",
+          "cfg_dir" : "cfg_bvi",
+          "qps" : "22 27 32 37",
+          "vtm_enc" : "/path/to/src5.1/bin/EncoderAppStatic",
+          "vtm_dec" : "/path/to/src5.1/bin/DecoderAppStatic",
+          "vtm_cfg" : "/path/to/src5.1/cfg/encoder_randomaccess_vtm.cfg",
+          "vtm_option" : "",
+          "vtm_model" : "stage2/conversion", 
+          "dataset_file" : "dataset_bvi.json",
+          "encode_script" : "encode_decode_dataset_bvi.sh"
+        },
+      "encdec_bvi_valid" : { 
+          "//" : "path to store the shell script and all the generated files by the encoder/decoder",
+          "path" : "/path/to/stage3/encdec",
+          "dump_dir" : "dump_bvi_valid",
+          "enc_dir" : "enc_bvi_valid",
+          "dec_dir" : "dec_bvi_valid",
+          "cfg_dir" : "cfg_bvi_valid",
+          "qps" : "22 27 32 37",
+          "vtm_enc" : "/path/to/src5.1/bin/EncoderAppStatic",
+          "vtm_dec" : "/path/to/src5.1/bin/DecoderAppStatic",
+          "vtm_cfg" : "/path/to/src5.1/cfg/encoder_randomaccess_vtm.cfg",
+          "vtm_option" : "",
+          "vtm_model" : "stage2/conversion", 
+          "dataset_file" : "dataset_bvi_valid.json",
+          "encode_script" : "encode_decode_dataset_bvi_valid.sh"
+        },
+      "encdec_tvd" : { 
+          "//" : "path to store the shell script and all the generated files by the encoder/decoder",
+          "path" : "/path/to/stage3/encdec",
+          "dump_dir" : "dump_tvd",
+          "enc_dir" : "enc_tvd",
+          "dec_dir" : "dec_tvd",
+          "cfg_dir" : "cfg_tvd",
+          "qps" : "22 27 32 37",
+          "vtm_enc" : "/path/to/src5.1/bin/EncoderAppStatic",
+          "vtm_dec" : "/path/to/src5.1/bin/DecoderAppStatic",
+          "vtm_cfg" : "/path/to/src5.1/cfg/encoder_randomaccess_vtm.cfg",
+          "vtm_option" : "",
+          "vtm_model" : "stage2/conversion", 
+          "dataset_file" : "dataset_tvd.json",
+          "encode_script" : "encode_decode_dataset_tvd.sh"
+        },
+      "encdec_tvd_valid" : { 
+          "//" : "path to store the shell script and all the generated files by the encoder/decoder",
+          "path" : "/path/to/stage3/encdec",
+          "dump_dir" : "dump_tvd_valid",
+          "enc_dir" : "enc_tvd_valid",
+          "dec_dir" : "dec_tvd_valid",
+          "cfg_dir" : "cfg_tvd_valid",
+          "qps" : "22 27 32 37",
+          "vtm_enc" : "/path/to/src5.1/bin/EncoderAppStatic",
+          "vtm_dec" : "/path/to/src5.1/bin/DecoderAppStatic",
+          "vtm_cfg" : "/path/to/src5.1/cfg/encoder_randomaccess_vtm.cfg",
+          "vtm_option" : "",
+          "vtm_model" : "stage2/conversion", 
+          "dataset_file" : "dataset_tvd_valid.json",
+          "encode_script" : "encode_decode_dataset_tvd_valid.sh"
+        },
+      "dataset" : { 
+          "//" : "path to store the full dataset which will be used by the training",
+          "path" : "/path/to/stage3/dataset",
+          "dataset_files" : { 
+              "div2k" : { 
+                  "dataset_file" : "div2k.json",
+                  "augs" : [  ],
+                  "aug_prob" : 0.0
+                },
+              "bvi" : { 
+                  "dataset_file" : "bvi.json",
+                  "augs" : [ 
+                      "vflip",
+                      "hflip",
+                      "transpose"
+                    ],
+                  "aug_prob" : 0.2
+                },
+              "tvd" : { 
+                  "dataset_file" : "tvd.json",
+                  "augs" : [ 
+                      "vflip",
+                      "hflip",
+                      "transpose"
+                    ],
+                  "aug_prob" : 0.2
+                }
+            }
+        },
+      "dataset_valid" : { 
+          "//" : "path to store the full dataset which will be used by the training",
+          "path" : "/path/to/stage3/dataset",
+          "dataset_files" : { 
+              "div2k" : { 
+                  "dataset_file" : "div2k_valid.json",
+                  "augs" : [  ],
+                  "aug_prob" : 0.0
+                },
+              "bvi" : { 
+                  "dataset_file" : "bvi_valid.json",
+                  "augs" : [  ],
+                  "aug_prob" : 0.2
+                },
+              "tvd" : { 
+                  "dataset_file" : "tvd_valid.json",
+                  "augs" : [  ],
+                  "aug_prob" : 0.2
+                }
+            }
+        },
+      "training" : { 
+          "//" : "out_filename: set to null for stdout. all path relative to save_base_dir",
+          "path" : "/path/to/stage3/train",
+          "ckpt_dir" : "ckpt",
+          "ckpt_reload" : "last.ckpt",
+          "model_onnx_filename" : "last.onnx",
+          "loggers" : { 
+              "PrintLogger" : { "out_filename" : "logs/log.txt" },
+              "ProgressLogger" : { "out_filename" : null },
+              "TensorboardLogger" : { "log_dir" : "tensorboard" }
+            }
+        },
+      "conversion" : { 
+          "//" : "path to output the model. input model is taken in training/ckpt_dir",
+          "path" : "/path/to/stage3/train",
+          "model_filename" : "model_float.sadl"
+        },
+     "conversion_int" : { 
+          "//" : "path to output the model. input model is taken in training/ckpt_dir",
+          "path" : "/path/to/stage3/train",
+          "model_filename" : "model_int16.sadl"
         }
     }
 }
