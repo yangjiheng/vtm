@@ -37,6 +37,8 @@ import json
 import os
 import stat
 
+GOPSIZE = 32  # to be read in cfg file
+
 
 def writeCfg(prm, filename):
     fileout = open(filename, "w")
@@ -52,6 +54,9 @@ FramesToBeEncoded: {prm['frame_count']}
 Level:             5.1
 """
     )
+    # to save poc, save it in the cfg
+    if "poc" in prm:
+        fileout.write(f"# POC {prm['poc']}\n")
 
 
 def getKey(prm, s):
@@ -60,6 +65,13 @@ def getKey(prm, s):
     for k in L:
         p = p[k]
     return p
+
+
+def getFullFilename(path, filename):
+    if os.path.basename(filename) == filename:
+        return os.path.join(path, filename)
+    else:
+        return filename
 
 
 parser = argparse.ArgumentParser(
@@ -100,7 +112,8 @@ except Exception:
 
 key_input = getKey(prm, args.input_dataset)
 key_output = getKey(prm, args.output_location)
-input_dataset = os.path.join(key_input["path"], key_input["dataset_file"])
+
+input_dataset = getFullFilename(key_input["path"], key_input["dataset_file"])
 
 if not os.path.isfile(key_output["vtm_enc"]):
     quit(f"[ERROR] missing encoder {key_output['vtm_enc']}")
@@ -129,20 +142,42 @@ for d in dirs:
 
 script = os.path.join(key_output["path"], key_output["encode_script"])
 fileout = open(script, "w")
-N = len(dataset) * len(key_output["qps"].split())
-yuv_dir = os.path.dirname(args.input_dataset)
+N = len(dataset)
+
+
+if "path_yuv" in dataset:
+    yuv_dir = dataset["path_yuv"]
+    N = N - 1
+else:
+    yuv_dir = key_input["path"]
+
+N = N * len(key_output["qps"].split())
+
+optenc = ""
+optdec = ""
+if "vtm_option" in key_output:
+    optenc = key_output["vtm_option"]
+    # dec option shjould be useless
+
+if "vtm_model" in key_output:
+    model_info_key = getKey(prm, key_output["vtm_model"])
+    model_path = os.path.join(model_info_key["path"], model_info_key["model_filename"])
+    optenc += f" --NnlfOption=4 --NnlfHop=1 --NnlfHopModelName={model_path} "
+    optdec += f" --NnlfHopModelName={model_path} "
 
 fileout.write(
     f"""#!/bin/bash
 
-ENC={key_output['vtm_enc']}
-DEC={key_output['vtm_dec']}
-CFG={key_output['vtm_cfg']}
-ENCDIR={key_output["path"]+"/"+key_output["enc_dir"]}
-DECDIR={key_output["path"]+"/"+key_output["dec_dir"]}
-CFGDIR={key_output["path"]+"/"+key_output["cfg_dir"]}
-DUMPDIR={key_output['path']+"/"+key_output["dump_dir"]}
-YUVDIR={key_input["path"]}
+ENC="{key_output['vtm_enc']}";
+DEC="{key_output['vtm_dec']}";
+CFG="{key_output['vtm_cfg']}";
+ENCDIR="{key_output["path"]+"/"+key_output["enc_dir"]}";
+DECDIR="{key_output["path"]+"/"+key_output["dec_dir"]}";
+CFGDIR="{key_output["path"]+"/"+key_output["cfg_dir"]}";
+DUMPDIR="{key_output['path']+"/"+key_output["dump_dir"]}";
+OPTENC="{optenc}";
+OPTDEC="{optdec}";
+YUVDIR="{yuv_dir}";
 
 if [ $# != 1 ]; then
  echo '[ERROR] need a index of the sequence to encode/decode in [0,{N}['
@@ -154,21 +189,30 @@ fi
 
 cpt = 0
 for seq in dataset:
+    if seq == "path_yuv":
+        continue
     basename = seq.replace(".yuv", "")
     writeCfg(
         dataset[seq], f"{key_output['path']+'/'+key_output['cfg_dir']}/{basename}.cfg"
     )
     for qp in key_output["qps"].split():
+        if dataset[seq]["frame_count"] == 1:
+            intraperiod = 1
+        else:
+            intraperiod = (
+                64  # ((dataset[seq]["framerate"] + GOPSIZE - 1) // GOPSIZE ) * GOPSIZE
+            )
         fileout.write(
             f"""if (( $1 == {cpt} )); then
  if [ ! -f ${{ENCDIR}}/{basename}_QP{qp}.log ]; then
-    $ENC -c $CFG -c ${{CFGDIR}}/{basename}.cfg -i ${{YUVDIR}}/{seq} -ip 1 -fs 0 -f {dataset[seq]['frame_count']} -q {qp} --Verbosity=6 --SEIDecodedPictureHash=1  -o /dev/null -b ${{ENCDIR}}/{basename}_QP{qp}.bin > ${{ENCDIR}}/{basename}_QP{qp}.log
+    $ENC -c $CFG -c ${{CFGDIR}}/{basename}.cfg -i ${{YUVDIR}}/{seq} -ip {intraperiod} -fs 0 -f {dataset[seq]['frame_count']} -q {qp} --Verbosity=6 --SEIDecodedPictureHash=1  -o /dev/null -b ${{ENCDIR}}/{basename}_QP{qp}.bin $OPTENC > ${{ENCDIR}}/{basename}_QP{qp}.log
     echo "[INFO] {basename}_QP{qp} encoded"
+    rm -f ${{DECDIR}}/{basename}_QP{qp}.log; # force decode
  else
     echo "[CACHED] {basename}_QP{qp} already encoded"
  fi
  if [ ! -f ${{DECDIR}}/{basename}_QP{qp}.log ]; then
-    $DEC -b ${{ENCDIR}}/{basename}_QP{qp}.bin --DumpBasename=${{DUMPDIR}}/{basename}_QP{qp} > ${{DECDIR}}/{basename}_QP{qp}.log
+    $DEC -b ${{ENCDIR}}/{basename}_QP{qp}.bin --DumpBasename=${{DUMPDIR}}/{basename}_QP{qp} $OPTDEC  > ${{DECDIR}}/{basename}_QP{qp}.log
     echo "[INFO] {basename}_QP{qp} decoded"
  else
     echo "[CACHED] {basename}_QP{qp} already decoded"

@@ -48,6 +48,13 @@ def getKey(prm, s):
     return p
 
 
+def getFullFilename(path, filename):
+    if os.path.basename(filename) == filename:
+        return os.path.join(path, filename)
+    else:
+        return filename
+
+
 def extractEncoderInfo(dir_encoding, log_extension):
     db_logs = {}
     for d in dir_encoding:
@@ -93,7 +100,7 @@ def extractEncoderInfo(dir_encoding, log_extension):
     return db_logs
 
 
-def mergeDatasetEncoderInfo(ds, db_logs):
+def mergeDatasetEncoderInfo(ds, db_logs, more_info):
     for d in ds:
         if d["bsname"] in db_logs:
             info = db_logs[d["bsname"]]
@@ -103,6 +110,9 @@ def mergeDatasetEncoderInfo(ds, db_logs):
             d["original_intra_period"] = int(info["IntraPeriod"])
             #              d['qp_base']=int(info['QP'])
             d["original_bitdepth"] = int(info["InputBitDepth"])
+            key_seq = os.path.basename(d["original_yuv"])
+            if key_seq in more_info:
+                d["poc"] = more_info[key_seq]["poc"]
 
 
 parser = argparse.ArgumentParser(
@@ -112,15 +122,22 @@ parser = argparse.ArgumentParser(
     epilog="""2 modes available:
    concatenate_dataset.py --input_dir dir1 --input_dir dir2 --output_json pre_dataset.json
    concatenate_dataset.py --input_json pre_dataset.json --input_dir_encoder direnc1 --input_dir_encoder direnc2 --output_json dataset.json
-   concatenate_dataset.py --json_config config.json --input_json stage1 --input_dir_encoder stage1 --output_json stage1""",
+   concatenate_dataset.py --json_config config.json [--input_org_json stage1/yuv] --input_dir_json stage1/encdec --output_json stage1/encdec""",
 )
 parser.add_argument(
     "--input_dir_json",
     action="append",
     nargs="+",
     type=str,
-    help="directory containing individual json files. Multiple options possible.",
+    help="directory containing individual json files. Multiple options possible. If json_config is given, interpreted as keys in json file.",
 )
+
+parser.add_argument(
+    "--input_dir_dataset_json",
+    type=str,
+    help="in json config, original dataset used to build the enc/dec dataset.",
+)
+
 parser.add_argument(
     "--dataset_range",
     type=str,
@@ -150,7 +167,7 @@ parser.add_argument(
     action="store",
     nargs="?",
     type=str,
-    help="name of the output file with concatenated files",
+    help="name of the output file with concatenated files. If json_config is given, interpreted as keys in json file.",
     required=True,
 )
 
@@ -220,11 +237,18 @@ if args.input_dir_json is not None:
     jout = header
     jout["data"] = db
     if args.json_config is not None:
+        more_info = {}
+        if args.input_dir_dataset_json is not None:
+            dataset_input = getKey(prm, args.input_dir_dataset_json)
+            input_dataset = getFullFilename(
+                dataset_input["path"], dataset_input["dataset_file"]
+            )
+            with open(input_dataset) as file:
+                more_info = json.load(file)
         enc_logs = extractEncoderInfo(
             [os.path.join(key_input["path"], key_input["enc_dir"])], "log"
         )
-        mergeDatasetEncoderInfo(jout["data"], enc_logs)
-
+        mergeDatasetEncoderInfo(jout["data"], enc_logs, more_info)
     s = json.dumps(jout, indent=1)
     with open(output_json, "w") as file:
         file.write(s)
@@ -236,7 +260,7 @@ if args.input_json is not None:
     output_json = args.output_json
     flat = [d for d1 in args.input_dir_encoder for d in d1]
     db_logs = extractEncoderInfo(flat, args.log_extension)
-    # print(db_logs)
+
     with open(input_json, "r") as file:
         content = file.read()
         dcontent = json.loads(content)

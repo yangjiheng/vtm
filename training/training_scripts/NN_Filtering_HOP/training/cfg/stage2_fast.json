@@ -1,0 +1,17 @@
+{
+    "current_stage" : "stage2",
+    "verbose" : 2,
+    "stage2" : {
+        "training" : {
+            "//" : "the epoch to switch from L1 to L2 loss, default: 80, max_epochs: 100",
+            "mse_epoch" : 8,
+            "max_epochs" : 10,
+            "lr_scheduler" : {
+                "milestones" : [
+                    6,
+                    7
+                ]
+            }
+        }
+    }
+}
