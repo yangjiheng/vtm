@@ -65,7 +65,7 @@ class Trainer:
         self.device = self.config_training["device"] or (
             torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
         )
-
+        print(f"[INFO] tf32 {torch.backends.cuda.matmul.allow_tf32} {torch.backends.cudnn.allow_tf32}")
         self.base_dir = self.config_training["path"]
         self.save_dir = os.path.join(self.base_dir, self.config_training["ckpt_dir"])
         os.makedirs(self.save_dir, exist_ok=True)
