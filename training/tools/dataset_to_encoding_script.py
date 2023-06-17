@@ -212,7 +212,7 @@ for seq in dataset:
     echo "[CACHED] {basename}_QP{qp} already encoded"
  fi
  if [ ! -f ${{DECDIR}}/{basename}_QP{qp}.log ]; then
-    if [ -f ${{ENCDIR}}/{basename}_QP{qp}.bin -a ${{ENCDIR}}/{basename}_QP{qp}.log ]; then
+    if [ -f ${{ENCDIR}}/{basename}_QP{qp}.bin -a -f ${{ENCDIR}}/{basename}_QP{qp}.log ]; then
     $DEC -b ${{ENCDIR}}/{basename}_QP{qp}.bin --DumpBasename=${{DUMPDIR}}/{basename}_QP{qp} $OPTDEC  > ${{DECDIR}}/{basename}_QP{qp}.log
     echo "[INFO] {basename}_QP{qp} decoded"
  else
