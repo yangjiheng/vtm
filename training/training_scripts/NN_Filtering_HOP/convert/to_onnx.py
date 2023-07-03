@@ -68,4 +68,4 @@ modelobj = Trainer.instantiate_from_dict(model, config["model"])
 
 checkpoint = torch.load(args.ckpt, map_location=torch.device("cpu"))
 modelobj.load_state_dict(checkpoint["model"])
-modelobj.SADL_model.to_onnx(args.output, args.batch_size, args.patch_size)
+modelobj.SADL_model.to_onnx(args.output, args.patch_size, args.batch_size)
