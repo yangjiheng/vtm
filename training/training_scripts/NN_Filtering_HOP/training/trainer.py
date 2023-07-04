@@ -65,7 +65,9 @@ class Trainer:
         self.device = self.config_training["device"] or (
             torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
         )
-        print(f"[INFO] tf32 {torch.backends.cuda.matmul.allow_tf32} {torch.backends.cudnn.allow_tf32}")
+        print(
+            f"[INFO] tf32 {torch.backends.cuda.matmul.allow_tf32} {torch.backends.cudnn.allow_tf32}"
+        )
         self.base_dir = self.config_training["path"]
         self.save_dir = os.path.join(self.base_dir, self.config_training["ckpt_dir"])
         os.makedirs(self.save_dir, exist_ok=True)
@@ -232,9 +234,11 @@ class Trainer:
         self.loggers.on_train_start()
         for epoch in range(self.current_epoch, self.config_training["max_epochs"]):
             self.current_epoch = epoch
-            if epoch == self.config_training["mse_epoch"]:
+            if epoch >= self.config_training["mse_epoch"]:
+                print(f"[INFO] epoch {epoch} L2 loss, lr={self.lr_scheduler.get_last_lr()}")
                 self.loss_function = nn.MSELoss()
-
+            else:
+                print(f"[INFO] epoch {epoch} L1 loss, lr={self.lr_scheduler.get_last_lr()}")
             self.loggers.on_train_epoch_start(self.current_epoch)
             self.train_epoch()
             self.loggers.on_train_epoch_end(self.current_epoch)
