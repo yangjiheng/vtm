@@ -216,7 +216,7 @@ static const int NNSR_ENABLING_WIDTH     =                       3840;
 static const int NNSR_ENABLING_HEIGHT    =                       2160;
 #endif
 
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
 static const int MAX_NUM_NN_POST_FILTERS =                          8;
 static const int NNPF_BLOCK_SIZE         =                         64;
 static const int NNPF_PADDING            =                          8;
@@ -552,6 +552,15 @@ static const int SCALE_RATIO_BITS =                              14;
 static const int MAX_SCALING_RATIO =                              2;  // max downsampling ratio for RPR
 static const std::pair<int, int> SCALE_1X = std::pair<int, int>( 1 << SCALE_RATIO_BITS, 1 << SCALE_RATIO_BITS );  // scale ratio 1x
 static const int DELTA_QP_ACT[4] =                  { -5, 1, 3, 1 };
+
+// ====================================================================================================================
+// SEI and related constants
+// ====================================================================================================================
+
+#if NN_POST_FILTERING
+static const uint32_t MAX_NNPFA_ID =                               0xfffffffe; // Maximum supported nnpfa_id
+static const uint32_t MAX_NNPFC_ID =                               0xfffffffe; // Maximum supported nnpfc_id
+#endif
 
 // ====================================================================================================================
 // Macro functions

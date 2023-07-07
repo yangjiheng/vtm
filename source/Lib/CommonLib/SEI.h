@@ -79,7 +79,7 @@ public:
     ALTERNATIVE_TRANSFER_CHARACTERISTICS = 147,
     AMBIENT_VIEWING_ENVIRONMENT          = 148,
     CONTENT_COLOUR_VOLUME                = 149,
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
     NEURAL_NETWORK_POST_FILTER_CHARACTERISTICS = 210,
     NEURAL_NETWORK_POST_FILTER_ACTIVATION      = 211,
 #endif
@@ -438,6 +438,9 @@ public:
   PayloadType payloadType() const { return FRAME_PACKING; }
 
   SEIFramePacking() {}
+#if NN_POST_FILTERING
+  SEIFramePacking(const SEIFramePacking& sei);
+#endif
   virtual ~SEIFramePacking() {}
 
   int  m_arrangementId;
@@ -671,38 +674,58 @@ public:
   std::vector<std::vector<std::vector<int>>> m_refLevelFraction;
 };
 
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
 class SEINeuralNetworkPostFilterCharacteristics : public SEI
 {
 public:
   PayloadType payloadType() const override { return NEURAL_NETWORK_POST_FILTER_CHARACTERISTICS; }
   SEINeuralNetworkPostFilterCharacteristics()
-    : m_id(0)
+    : m_purpose(0)
+    , m_id(0)
     , m_modeIdc(0)
-    , m_purpose(0)
-    , m_outSubWidthCFlag(false)
-    , m_outSubHeightCFlag(false)
+    , m_uriTag("")
+    , m_uri("")
+    , m_propertyPresentFlag(false)
+    , m_baseFlag(false)
+    , m_numInputPicsMinus1(0)
+    , m_outSubCFlag(false)
+    , m_outColourFormatIdc(ChromaFormat::CHROMA_420)
     , m_picWidthInLumaSamples(0)
     , m_picHeightInLumaSamples(0)
-    , m_inpTensorBitDepthMinus8(0)
-    , m_outTensorBitDepthMinus8(0)
     , m_componentLastFlag(false)
-    , m_inpSampleIdc(0)
+    , m_inpFormatIdc(0)
+    , m_inpTensorLumaBitdepthMinus8(0)
+    , m_inpTensorChromaBitdepthMinus8(0)
     , m_inpOrderIdc(0)
-    , m_outSampleIdc(0)
+    , m_auxiliaryInpIdc(0)
+    , m_separateColourDescriptionPresentFlag(false)
+    , m_colourPrimaries(0)
+    , m_transferCharacteristics(0)
+    , m_matrixCoeffs(0)
+    , m_outFormatIdc(0)
+    , m_outTensorLumaBitdepthMinus8(0)
+    , m_outTensorChromaBitdepthMinus8(0)
     , m_outOrderIdc(0)
+    , m_overlap(0)
     , m_constantPatchSizeFlag(false)
     , m_patchWidthMinus1(0)
     , m_patchHeightMinus1(0)
-    , m_overlap(0)
+    , m_extendedPatchWidthCdDeltaMinus1(0)
+    , m_extendedPatchHeightCdDeltaMinus1(0)
     , m_paddingType(0)
-    , m_payloadByte(nullptr)
-    , m_complexityIdc(0)
-    , m_parameterTypeFlag(false)
+    , m_lumaPaddingVal(0)
+    , m_cbPaddingVal(0)
+    , m_crPaddingVal(0)
+    , m_complexityInfoPresentFlag(false)
     , m_log2ParameterBitLengthMinus3(0)
     , m_numParametersIdc(0)
     , m_numKmacOperationsIdc(0)
+    , m_totalKilobyteSize(0)
+    , m_payloadLength(0)
+    , m_payloadByte(nullptr)
   {}
+
+  SEINeuralNetworkPostFilterCharacteristics(const SEINeuralNetworkPostFilterCharacteristics& sei);
 
   ~SEINeuralNetworkPostFilterCharacteristics() override
   {
@@ -713,32 +736,55 @@ public:
     }
   }
 
-  uint32_t       m_id;
-  uint32_t       m_modeIdc;
-  uint32_t       m_purpose;
-  bool           m_outSubWidthCFlag;
-  bool           m_outSubHeightCFlag;
-  uint32_t       m_picWidthInLumaSamples;
-  uint32_t       m_picHeightInLumaSamples;
-  uint32_t       m_inpTensorBitDepthMinus8;
-  uint32_t       m_outTensorBitDepthMinus8;
-  bool           m_componentLastFlag;
-  uint32_t       m_inpSampleIdc;
-  uint32_t       m_inpOrderIdc;
-  uint32_t       m_outSampleIdc;
-  uint32_t       m_outOrderIdc;
-  bool           m_constantPatchSizeFlag;
-  uint32_t       m_patchWidthMinus1;
-  uint32_t       m_patchHeightMinus1;
-  uint32_t       m_overlap;
-  uint32_t       m_paddingType;
-  uint64_t       m_payloadLength;
-  char*          m_payloadByte;
-  uint32_t       m_complexityIdc;
-  bool           m_parameterTypeFlag;
-  uint32_t       m_log2ParameterBitLengthMinus3;
-  uint32_t       m_numParametersIdc;
-  uint32_t       m_numKmacOperationsIdc;
+  bool operator== (const SEINeuralNetworkPostFilterCharacteristics& other) const;
+  static bool compareAfterBaseFlagUpToBeforeComplexityFlag(const SEINeuralNetworkPostFilterCharacteristics& one, const SEINeuralNetworkPostFilterCharacteristics& other);
+
+  uint16_t              m_purpose;
+  uint32_t              m_id;
+  uint32_t              m_modeIdc;
+  std::string           m_uriTag;
+  std::string           m_uri;
+  bool                  m_propertyPresentFlag;
+  bool                  m_baseFlag;
+  uint32_t              m_numInputPicsMinus1;
+  bool                  m_outSubCFlag;
+  ChromaFormat          m_outColourFormatIdc;
+  uint32_t              m_picWidthInLumaSamples;
+  uint32_t              m_picHeightInLumaSamples;
+  std::vector<uint32_t> m_interpolatedPics;
+  std::vector<bool>     m_inputPicOutputFlag;
+  bool                  m_componentLastFlag;
+  uint32_t              m_inpFormatIdc;
+  uint32_t              m_inpTensorLumaBitdepthMinus8;
+  uint32_t              m_inpTensorChromaBitdepthMinus8;
+  uint32_t              m_inpOrderIdc;
+  uint32_t              m_auxiliaryInpIdc;
+  bool                  m_separateColourDescriptionPresentFlag;
+  uint8_t               m_colourPrimaries;
+  uint8_t               m_transferCharacteristics;
+  uint8_t               m_matrixCoeffs;
+  uint32_t              m_outFormatIdc;
+  uint32_t              m_outTensorLumaBitdepthMinus8;
+  uint32_t              m_outTensorChromaBitdepthMinus8;
+  uint32_t              m_outOrderIdc;
+  uint32_t              m_overlap;
+  bool                  m_constantPatchSizeFlag;
+  uint32_t              m_patchWidthMinus1;
+  uint32_t              m_patchHeightMinus1;
+  uint32_t              m_extendedPatchWidthCdDeltaMinus1;
+  uint32_t              m_extendedPatchHeightCdDeltaMinus1;
+  uint32_t              m_paddingType;
+  uint32_t              m_lumaPaddingVal;
+  uint32_t              m_cbPaddingVal;
+  uint32_t              m_crPaddingVal;
+  bool                  m_complexityInfoPresentFlag;
+  uint8_t               m_parameterTypeIdc;
+  uint8_t               m_log2ParameterBitLengthMinus3;
+  uint8_t               m_numParametersIdc;
+  uint32_t              m_numKmacOperationsIdc;
+  uint32_t              m_totalKilobyteSize;
+  uint64_t              m_payloadLength;
+  char*                 m_payloadByte;
 };
 
 class SEINeuralNetworkPostFilterActivation : public SEI
@@ -746,15 +792,22 @@ class SEINeuralNetworkPostFilterActivation : public SEI
 public:
   PayloadType payloadType() const { return NEURAL_NETWORK_POST_FILTER_ACTIVATION; }
   SEINeuralNetworkPostFilterActivation()
-    : m_id(0)
+    : m_targetId(0)
+    , m_cancelFlag(false)
+    , m_persistenceFlag(false)
   {}
+  SEINeuralNetworkPostFilterActivation(const SEINeuralNetworkPostFilterActivation& sei);
   virtual ~SEINeuralNetworkPostFilterActivation() {}
 
-  uint32_t       m_id;
+  uint32_t       m_targetId;
+  bool           m_cancelFlag;
+  bool           m_persistenceFlag;
 };
+
+bool isFirstNnpfcWithGivenId(const SEIMessages &seiList, uint32_t id);
+void checkNnpfc(const SEIMessages &seiList, const SEINeuralNetworkPostFilterCharacteristics* nnpfcCurr);
+SEINeuralNetworkPostFilterCharacteristics* getNnpfcWithGivenId(const SEIMessages &seiList, uint32_t id);
+SEINeuralNetworkPostFilterCharacteristics* getSuperResolutionNnpfc(const SEIMessages &seiList);
 #endif
 
-
 //! \}
-
-

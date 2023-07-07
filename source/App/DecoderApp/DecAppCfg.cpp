@@ -112,9 +112,9 @@ bool DecAppCfg::parseCfg( int argc, char* argv[] )
 #endif
 #endif
 
-#if JVET_AC0055_NN_POST_FILTERING
-  ("NnpfModelPath", m_nnpfModelPath, string(""), "paths to post-filter models: <path_0>,[<path_1>,...,<path_n>]\n")
-  ("NnpfReconFile",  m_postReconFileName, string(""), "path to post-filtered reconstruction")
+#if NN_POST_FILTERING
+  ("NnpfModelPath", m_nnpfModelPath, string(""), "Path to the over-fitted post-filter\n")
+  ("NnpfReconFile", m_nnpfReconFileName, string(""), "path to post-filtered reconstruction")
 #endif
 
 #if NN_FILTERING_SET_LC
@@ -316,8 +316,8 @@ DecAppCfg::DecAppCfg()
 : m_bitstreamFileName()
 , m_reconFileName()
 , m_oplFilename()
-#if JVET_AC0055_NN_POST_FILTERING
-, m_postReconFileName()
+#if NN_POST_FILTERING
+, m_nnpfReconFileName()
 #endif
 , m_iSkipFrame(0)
 // m_outputBitDepth array initialised below

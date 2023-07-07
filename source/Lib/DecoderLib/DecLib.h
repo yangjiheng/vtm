@@ -63,8 +63,8 @@
 #include "CommonLib/NNFilterSet1.h"
 #endif
 
-#if JVET_AC0055_NN_POST_FILTERING
-#include "CommonLib/NNPostFilter.h"
+#if NN_POST_FILTERING
+#include "CommonLib/SEINeuralNetworkPostFiltering.h"
 #endif
 
 #if NN_FILTERING_SET_LC
@@ -97,7 +97,7 @@ private:
   std::string             m_nnlfSet1AlternativeInterLumaModelName;           ///<alternative inter luma nnlf set1 model
 #endif
 #endif
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
   std::string             m_nnpfModelPath;
 #endif
   int                     m_iMaxRefPicNum;
@@ -165,12 +165,12 @@ private:
 #if NN_FILTERING_SET_1
   NNFilterSet1            m_pcNNFilterSet1;
 #endif
-#if JVET_AC0055_NN_POST_FILTERING
-  NNPostFilter            m_nnPostFilter;
+#if NN_POST_FILTERING
+  SEINeuralNetworkPostFiltering m_seiNNPF;
 #endif
 #if NN_FILTERING_SET_LC
   NNFilterSetLC            m_lcNNLF;
-  // std::string             m_lcModelPath;                  ///< LC model path 
+  // std::string             m_lcModelPath;                  ///< LC model path
 #endif
   // decoder side RD cost computation
   RdCost                  m_cRdCost;                      ///< RD cost computation class
@@ -304,7 +304,7 @@ public:
 #endif
 #endif
 
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
   std::string      getNnpfModelPath()                             { return m_nnpfModelPath; }
   void             setNnpfModelPath(std::string path)             { m_nnpfModelPath = path; }
 #endif
@@ -316,10 +316,17 @@ public:
     const std::string& cacheCfgFileName
 #endif
   );
+#if NN_POST_FILTERING
+  bool decode(InputNALUnit& nalu, int& iSkipFrame, int& iPOCLastDisplay, int iTargetOlsIdx, bool isEosPresentInLastPu);
+#else
   bool  decode(InputNALUnit& nalu, int& iSkipFrame, int& iPOCLastDisplay, int iTargetOlsIdx);
+#endif
   void  deletePicBuffer();
 
   void  executeLoopFilters();
+#if NN_POST_FILTERING
+  void executePostFilter();
+#endif
   void finishPicture(int &poc, PicList *&rpcListPic, MsgLevel msgl = INFO, bool associatedWithNewClvs = false);
   void  finishPictureLight(int& poc, PicList*& rpcListPic );
   void  checkNoOutputPriorPics (PicList* rpcListPic);
@@ -416,7 +423,11 @@ protected:
   void  xActivateParameterSets( const InputNALUnit nalu );
   void  xCheckParameterSetConstraints( const int layerId );
   void      xDecodePicHeader( InputNALUnit& nalu );
+#if NN_POST_FILTERING
+  bool      xDecodeSlice(InputNALUnit &nalu, int &iSkipFrame, int iPOCLastDisplay, bool isEosPresentInLastPu);
+#else
   bool      xDecodeSlice(InputNALUnit &nalu, int &iSkipFrame, int iPOCLastDisplay);
+#endif
 #if JVET_S0163_ON_TARGETOLS_SUBLAYERS
   void      xDecodeOPI( InputNALUnit& nalu );
 #endif

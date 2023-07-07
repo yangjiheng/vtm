@@ -991,38 +991,128 @@ void EncApp::xInitLibCfg()
   m_cEncLib.setCcvSEIMinLuminanceValuePresentFlag                (m_ccvSEIMinLuminanceValuePresentFlag);
   m_cEncLib.setCcvSEIMaxLuminanceValuePresentFlag                (m_ccvSEIMaxLuminanceValuePresentFlag);
   m_cEncLib.setCcvSEIAvgLuminanceValuePresentFlag                (m_ccvSEIAvgLuminanceValuePresentFlag);
-#if JVET_AC0055_NN_POST_FILTERING
-  m_cEncLib.setNNPostFilterSEICharacteristicsEnabled             (m_nnPostFilterSEICharacteristicsEnabled);
-  m_cEncLib.setNNPostFilterSEICharacteristicsNumFilters          (m_nnPostFilterSEICharacteristicsNumFilters);
-  for (int i = 0; i < m_nnPostFilterSEICharacteristicsNumFilters; i++)
+#if NN_POST_FILTERING
+  m_cEncLib.setNnpfcSEIEnabled(m_nnpfcSEIEnabled);
+  if (m_nnpfcSEIEnabled)
   {
-    m_cEncLib.setNNPostFilterSEICharacteristicsId                      (m_nnPostFilterSEICharacteristicsId[i], i);
-    m_cEncLib.setNNPostFilterSEICharacteristicsModeIdc                 (m_nnPostFilterSEICharacteristicsModeIdc[i], i);
-    m_cEncLib.setNNPostFilterSEICharacteristicsPurpose                 (m_nnPostFilterSEICharacteristicsPurpose[i], i);
-    m_cEncLib.setNNPostFilterSEICharacteristicsOutSubWidthCFlag        (m_nnPostFilterSEICharacteristicsOutSubWidthCFlag[i], i);
-    m_cEncLib.setNNPostFilterSEICharacteristicsOutSubHeightCFlag       (m_nnPostFilterSEICharacteristicsOutSubHeightCFlag[i], i);
-    m_cEncLib.setNNPostFilterSEICharacteristicsPicWidthInLumaSamples   (m_nnPostFilterSEICharacteristicsPicWidthInLumaSamples[i], i);
-    m_cEncLib.setNNPostFilterSEICharacteristicsPicHeightInLumaSamples  (m_nnPostFilterSEICharacteristicsPicHeightInLumaSamples[i], i);
-    m_cEncLib.setNNPostFilterSEICharacteristicsInpTensorBitDepthMinus8 (m_nnPostFilterSEICharacteristicsInpTensorBitDepthMinus8[i], i);
-    m_cEncLib.setNNPostFilterSEICharacteristicsOutTensorBitDepthMinus8 (m_nnPostFilterSEICharacteristicsOutTensorBitDepthMinus8[i], i);
-    m_cEncLib.setNNPostFilterSEICharacteristicsComponentLastFlag       (m_nnPostFilterSEICharacteristicsComponentLastFlag[i], i);
-    m_cEncLib.setNNPostFilterSEICharacteristicsInpSampleIdc            (m_nnPostFilterSEICharacteristicsInpSampleIdc[i], i);
-    m_cEncLib.setNNPostFilterSEICharacteristicsInpOrderIdc             (m_nnPostFilterSEICharacteristicsInpOrderIdc[i], i);
-    m_cEncLib.setNNPostFilterSEICharacteristicsOutSampleIdc            (m_nnPostFilterSEICharacteristicsOutSampleIdc[i], i);
-    m_cEncLib.setNNPostFilterSEICharacteristicsOutOrderIdc             (m_nnPostFilterSEICharacteristicsOutOrderIdc[i], i);
-    m_cEncLib.setNNPostFilterSEICharacteristicsConstantPatchSizeFlag   ( m_nnPostFilterSEICharacteristicsConstantPatchSizeFlag[i], i);
-    m_cEncLib.setNNPostFilterSEICharacteristicsPatchWidthMinus1        ( m_nnPostFilterSEICharacteristicsPatchWidthMinus1[i], i);
-    m_cEncLib.setNNPostFilterSEICharacteristicsPatchHeightMinus1       ( m_nnPostFilterSEICharacteristicsPatchHeightMinus1[i], i);
-    m_cEncLib.setNNPostFilterSEICharacteristicsOverlap                 ( m_nnPostFilterSEICharacteristicsOverlap[i], i);
-    m_cEncLib.setNNPostFilterSEICharacteristicsPaddingType             ( m_nnPostFilterSEICharacteristicsPaddingType[i], i);
-    m_cEncLib.setNNPostFilterSEICharacteristicsPayloadFilename         ( m_nnPostFilterSEICharacteristicsPayloadFilename[i], i);
-    m_cEncLib.setNNPostFilterSEICharacteristicsComplexityIdc           ( m_nnPostFilterSEICharacteristicsComplexityIdc[i], i);
-    m_cEncLib.setNNPostFilterSEICharacteristicsParameterTypeFlag       ( m_nnPostFilterSEICharacteristicsParameterTypeFlag[i], i);
-    m_cEncLib.setNNPostFilterSEICharacteristicsLog2ParameterBitLengthMinus3     ( m_nnPostFilterSEICharacteristicsLog2ParameterBitLengthMinus3[i], i);
-    m_cEncLib.setNNPostFilterSEICharacteristicsNumParametersIdc        ( m_nnPostFilterSEICharacteristicsNumParametersIdc[i], i);
-    m_cEncLib.setNNPostFilterSEICharacteristicsNumKmacOperationsIdc    ( m_nnPostFilterSEICharacteristicsNumKmacOperationsIdc[i], i);
+    m_cEncLib.setNnpfcSEINumFilters(m_nnpfcSEINumFilters);
+
+    for (int i = 0; i < m_nnpfcSEINumFilters; i++)
+    {
+      m_cEncLib.setNnpfcSEIPurpose(m_nnpfcSEIPurpose[i], i);
+      m_cEncLib.setNnpfcSEIId(m_nnpfcSEIId[i], i);
+      m_cEncLib.setNnpfcSEIModeIdc(m_nnpfcSEIModeIdc[i], i);
+
+      if (m_nnpfcSEIModeIdc[i] == NNPFC_ModeIdc::URI)
+      {
+        m_cEncLib.setNnpfcSEIUriTag(m_nnpfcSEIUriTag[i], i);
+        m_cEncLib.setNnpfcSEIUri(m_nnpfcSEIUri[i], i);
+      }
+
+      m_cEncLib.setNnpfcSEIPropertyPresentFlag(m_nnpfcSEIPropertyPresentFlag[i], i);
+
+      if (m_nnpfcSEIPropertyPresentFlag[i])
+      {
+        m_cEncLib.setNnpfcSEIBaseFlag(m_nnpfcSEIBaseFlag[i], i);
+        m_cEncLib.setNnpfcSEINumInputPicsMinus1(m_nnpfcSEINumInputPicsMinus1[i], i);
+
+        if ((m_nnpfcSEIPurpose[i] & NNPFC_PurposeType::CHROMA_UPSAMPLING) != 0)
+        {
+          m_cEncLib.setNnpfcSEIOutSubCFlag(m_nnpfcSEIOutSubCFlag[i], i);
+        }
+
+        if ((m_nnpfcSEIPurpose[i] & NNPFC_PurposeType::COLOURIZATION) != 0)
+        {
+          m_cEncLib.setNnpfcSEIOutColourFormatIdc(m_nnpfcSEIOutColourFormatIdc[i], i);
+        }
+
+        if ((m_nnpfcSEIPurpose[i] & NNPFC_PurposeType::RESOLUTION_UPSAMPLING) != 0)
+        {
+          m_cEncLib.setNnpfcSEIPicWidthInLumaSamples(m_nnpfcSEIPicWidthInLumaSamples[i], i);
+          m_cEncLib.setNnpfcSEIPicHeightInLumaSamples(m_nnpfcSEIPicHeightInLumaSamples[i], i);
+        }
+
+        if ((m_nnpfcSEIPurpose[i] & NNPFC_PurposeType::FRAME_RATE_UPSAMPLING) != 0)
+        {
+          m_cEncLib.setNnpfcSEIInterpolatedPics(m_nnpfcSEIInterpolatedPics[i], i);
+          m_cEncLib.setNnpfcSEIInputPicOutputFlag(m_nnpfcSEIInputPicOutputFlag[i], i);
+        }
+
+        m_cEncLib.setNnpfcSEIComponentLastFlag(m_nnpfcSEIComponentLastFlag[i], i);
+        m_cEncLib.setNnpfcSEIInpFormatIdc(m_nnpfcSEIInpFormatIdc[i], i);
+
+        if (m_nnpfcSEIInpFormatIdc[i] == 1)
+        {
+          m_cEncLib.setNnpfcSEIInpTensorLumaBitdepthMinus8(m_nnpfcSEIInpTensorLumaBitdepthMinus8[i], i);
+          m_cEncLib.setNnpfcSEIInpTensorChromaBitdepthMinus8(m_nnpfcSEIInpTensorChromaBitdepthMinus8[i], i);
+        }
+
+        m_cEncLib.setNnpfcSEIIInpOrderIdc(m_nnpfcSEIInpOrderIdc[i], i);
+        m_cEncLib.setNnpfcSEIAuxiliaryInpIdc(m_nnpfcSEIAuxiliaryInpIdc[i], i);
+        m_cEncLib.setNnpfcSEISeparateColourDescriptionPresentFlag(m_nnpfcSEISeparateColourDescriptionPresentFlag[i], i);
+        if (m_nnpfcSEISeparateColourDescriptionPresentFlag[i])
+        {
+          m_cEncLib.setNnpfcSEIColourPrimaries(m_nnpfcSEIColourPrimaries[i], i);
+          m_cEncLib.setNnpfcSEITransferCharacteristics(m_nnpfcSEITransferCharacteristics[i], i);
+          m_cEncLib.setNnpfcSEIMatrixCoeffs(m_nnpfcSEIMatrixCoeffs[i], i);
+        }
+
+        m_cEncLib.setNnpfcSEIOutFormatIdc(m_nnpfcSEIOutFormatIdc[i], i);
+        if (m_nnpfcSEIOutFormatIdc[i] == 1)
+        {
+          m_cEncLib.setNnpfcSEIOutTensorLumaBitdepthMinus8(m_nnpfcSEIOutTensorLumaBitdepthMinus8[i], i);
+          m_cEncLib.setNnpfcSEIOutTensorChromaBitdepthMinus8(m_nnpfcSEIOutTensorChromaBitdepthMinus8[i], i);
+        }
+        m_cEncLib.setNnpfcSEIOutOrderIdc(m_nnpfcSEIOutOrderIdc[i], i);
+        m_cEncLib.setNnpfcSEIOverlap(m_nnpfcSEIOverlap[i], i);
+        m_cEncLib.setNnpfcSEIConstantPatchSizeFlag(m_nnpfcSEIConstantPatchSizeFlag[i], i);
+        if (m_nnpfcSEIConstantPatchSizeFlag[i])
+        {
+          m_cEncLib.setNnpfcSEIPatchWidthMinus1(m_nnpfcSEIPatchWidthMinus1[i], i);
+          m_cEncLib.setNnpfcSEIPatchHeightMinus1(m_nnpfcSEIPatchHeightMinus1[i], i);
+        }
+        else
+        {
+          m_cEncLib.setNnpfcSEIExtendedPatchWidthCdDeltaMinus1(m_nnpfcSEIExtendedPatchWidthCdDeltaMinus1[i], i);
+          m_cEncLib.setNnpfcSEIExtendedPatchHeightCdDeltaMinus1(m_nnpfcSEIExtendedPatchHeightCdDeltaMinus1[i], i);
+        }
+        m_cEncLib.setNnpfcSEIPaddingType(m_nnpfcSEIPaddingType[i], i);
+        if (m_nnpfcSEIPaddingType[i] == NNPFC_PaddingType::FIXED_PADDING)
+        {
+          m_cEncLib.setNnpfcSEILumaPaddingVal(m_nnpfcSEILumaPaddingVal[i], i);
+          m_cEncLib.setNnpfcSEICbPaddingVal(m_nnpfcSEICbPaddingVal[i], i);
+          m_cEncLib.setNnpfcSEICrPaddingVal(m_nnpfcSEICrPaddingVal[i], i);
+        }
+        m_cEncLib.setNnpfcSEIComplexityInfoPresentFlag(m_nnpfcSEIComplexityInfoPresentFlag[i], i);
+        if (m_nnpfcSEIComplexityInfoPresentFlag[i])
+        {
+          m_cEncLib.setNnpfcSEIParameterTypeIdc(m_nnpfcSEIParameterTypeIdc[i], i);
+          if (m_nnpfcSEIParameterTypeIdc[i] == 2)
+          {
+            m_cEncLib.setNnpfcSEILog2ParameterBitLengthMinus3(m_nnpfcSEILog2ParameterBitLengthMinus3[i], i);
+          }
+          m_cEncLib.setNnpfcSEINumParametersIdc(m_nnpfcSEINumParametersIdc[i], i);
+          m_cEncLib.setNnpfcSEINumKmacOperationsIdc(m_nnpfcSEINumKmacOperationsIdc[i], i);
+          m_cEncLib.setNnpfcSEITotalKilobyteSize(m_nnpfcSEITotalKilobyteSize[i], i);
+        }
+      }
+
+      if (m_nnpfcSEIModeIdc[i] == NNPFC_ModeIdc::ISO_IEC_15938_17)
+      {
+        m_cEncLib.setNnpfcSEIPayloadFilename(m_nnpfcSEIPayloadFilename[i], i);
+      }
+    }
   }
-  m_cEncLib.setNnPostFilterSEIActivationEnabled                  (m_nnPostFilterSEIActivationEnabled);
+  m_cEncLib.setNnpfaSEIEnabled(m_nnpfaSEIEnabled);
+  if (m_nnpfaSEIEnabled)
+  {
+    m_cEncLib.setNnpfaSEITargetId(m_nnpfaSEITargetId);
+    m_cEncLib.setNnpfaSEICancelFlag(m_nnpfaSEICancelFlag);
+    if (!m_nnpfaSEICancelFlag)
+    {
+      m_cEncLib.setNnpfaSEIPersistenceFlag(m_nnpfaSEIPersistenceFlag);
+    }
+  }
 #endif
   for(int i = 0; i < MAX_NUM_COMPONENT; i++) {
     m_cEncLib.setCcvSEIPrimariesX                                (m_ccvSEIPrimariesX[i], i);
@@ -1160,8 +1250,8 @@ void EncApp::xInitLibCfg()
   m_cEncLib.setReshapeCW                                         ( m_reshapeCW );
   m_cEncLib.setReshapeCSoffset                                   ( m_CSoffset );
 
-#if JVET_AC0055_NN_POST_FILTERING
-  m_cEncLib.setUseNnpf                                           ( m_nnpf );
+#if NN_POST_FILTERING
+  m_cEncLib.setUseSEINNPF();
   m_cEncLib.setPostFilterModelPath                               (m_nnpfModelPath);
 #endif
 

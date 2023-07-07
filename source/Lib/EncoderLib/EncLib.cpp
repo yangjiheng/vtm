@@ -149,10 +149,10 @@ void EncLib::create( const int layerId )
     m_cReshaper.createEnc( getSourceWidth(), getSourceHeight(), m_maxCUWidth, m_maxCUHeight, m_bitDepth[COMPONENT_Y]);
 #endif
   }
-#if JVET_AC0055_NN_POST_FILTERING
-  if (m_nnpf)
+#if NN_POST_FILTERING
+  if (m_useSEINNPF)
   {
-    m_cEncNnpf.loadModels(m_postFilterModelPath);
+    m_cEncSEINNPF.setModelPath(m_nnpfModelPath);
   }
 #endif
   if ( m_RCEnableRateControl )
@@ -200,10 +200,10 @@ void EncLib::destroy ()
 #else
   m_cReshaper.          destroy();
 #endif
-#if JVET_AC0055_NN_POST_FILTERING
-  if (m_nnpf)
+#if NN_POST_FILTERING
+  if (getUseSEINNPF())
   {
-    m_cEncNnpf.destroy();
+    m_cEncSEINNPF.destroy();
   }
 #endif
 #if ENABLE_SPLIT_PARALLELISM

@@ -85,9 +85,9 @@ protected:
   std::string   m_nnlfSet1AlternativeInterLumaModelName;   ///<alternative inter luma nnlf set1 model
 #endif
 #endif
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
   std::string   m_nnpfModelPath;                        ///< Post filter model path
-  std::string   m_postReconFileName;                    ///< output post-filtered reconstruction file name
+  std::string   m_nnpfReconFileName;                    ///< output post-filtered reconstruction file name
 #endif
   int           m_iSkipFrame;                           ///< counter for frames prior to the random access point to skip
   int           m_outputBitDepth[MAX_NUM_CHANNEL_TYPE]; ///< bit depth used for writing output
