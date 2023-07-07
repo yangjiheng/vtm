@@ -86,8 +86,9 @@ public:
   void initSEIContentLightLevel(SEIContentLightLevelInfo *sei);
   void initSEIAmbientViewingEnvironment(SEIAmbientViewingEnvironment *sei);
   void initSEIContentColourVolume(SEIContentColourVolume *sei);
-#if JVET_AC0055_NN_POST_FILTERING
-  void initSEINeuralNetworkPostFilterCharacteristics(SEINeuralNetworkPostFilterCharacteristics *sei, int filterIdx);
+#if NN_POST_FILTERING
+  void initSEINNPFC(SEINeuralNetworkPostFilterCharacteristics *sei, int filterIdx);
+  void initSEINNPFA(SEINeuralNetworkPostFilterActivation *sei);
 #endif
 private:
   EncCfg* m_pcCfg;

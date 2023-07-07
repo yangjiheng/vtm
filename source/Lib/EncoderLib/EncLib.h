@@ -62,8 +62,8 @@
 #include "EncNNFilterSet0.h"
 #endif
 
-#if JVET_AC0055_NN_POST_FILTERING
-#include "EncNNPostFilter.h"
+#if NN_POST_FILTERING
+#include "CommonLib/SEINeuralNetworkPostFiltering.h"
 #endif
 
 class EncLibCommon;
@@ -108,8 +108,8 @@ private:
   EncNNFilterSet0           m_cEncCNNLF;
 #endif
 
-#if JVET_AC0055_NN_POST_FILTERING
-  EncNNPostFilter           m_cEncNnpf;
+#if NN_POST_FILTERING
+  SEINeuralNetworkPostFiltering m_cEncSEINNPF;
 #endif
 
   HLSWriter                 m_HLSWriter;                          ///< CAVLC encoder
@@ -236,8 +236,8 @@ public:
   EncNNFilterSet0*        getCNNLF              ()              { return  &m_cEncCNNLF; }
 #endif
 
-#if JVET_AC0055_NN_POST_FILTERING
-  EncNNPostFilter*        getNnpf               ()              { return &m_cEncNnpf; }
+#if NN_POST_FILTERING
+  SEINeuralNetworkPostFiltering* getSEINNPF     ()              { return &m_cEncSEINNPF; }
 #endif
 
   EncGOP*                 getGOPEncoder         ()              { return  &m_cGOPEncoder;          }
@@ -323,7 +323,6 @@ public:
   bool encode( const InputColourSpaceConversion snrCSC, // used for SNR calculations. Picture in original colour space.
                std::list<PelUnitBuf*>& rcListPicYuvRecOut,
                int& iNumEncoded, bool isTff );
-
 
   void printSummary(bool isField) { m_cGOPEncoder.printOutSummary(m_uiNumAllPicCoded, isField, m_printMSEBasedSequencePSNR, 
     m_printSequenceMSE, m_printMSSSIM, m_printHexPsnr, m_resChangeInClvsEnabled, m_spsMap.getFirstPS()->getBitDepths()); }

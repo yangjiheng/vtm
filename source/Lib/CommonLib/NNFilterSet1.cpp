@@ -598,7 +598,7 @@ void NNFilterSet1::cnnFilterChromaBlock(Picture* pic, UnitArea inferArea, int ex
 #else
   int qp = inter ? seqQp - delta : sliceQp - delta;
 #endif
-  
+
   std::vector<InputData> listInputData;
 
 #if !JVET_AC0089_COMBINE_INTRA_INTER

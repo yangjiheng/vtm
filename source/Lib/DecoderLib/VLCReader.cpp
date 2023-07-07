@@ -101,6 +101,16 @@ void  VLCReader::xReadFlagTr(uint32_t& rValue, const char *pSymbolName)
   DTRACE( g_trace_ctx, D_HEADER, "%-50s u(1)  : %d\n", pSymbolName, rValue );
 }
 
+void VLCReader::xReadStringTr ( std::string &value, const char *pSymbolName)
+{
+#if RExt__DECODER_DEBUG_BIT_STATISTICS
+  xReadString(value, pSymbolName);
+#else
+  xReadString (value);
+#endif
+  DTRACE( g_trace_ctx, D_HEADER, "%-50s u(1)  : %s\n", pSymbolName, value.c_str() );
+}
+
 #endif
 
 #if RExt__DECODER_DEBUG_BIT_STATISTICS || ENABLE_TRACING
@@ -232,6 +242,27 @@ void VLCReader::xReadFlag (uint32_t& ruiCode)
   CodingStatistics::IncrementStatisticEP(pSymbolName, 1, int(/*ruiCode*/0));
 #endif
 }
+
+#if NN_POST_FILTERING
+#if RExt__DECODER_DEBUG_BIT_STATISTICS
+void VLCReader::xReadString( std::string& value, const char *symbolName )
+#else
+void VLCReader::xReadString( std::string& value )
+#endif
+{
+  uint32_t code;
+  value = "";
+  do
+  {
+    m_pcBitstream->read(8, code);
+    if (code != 0)
+    {
+      value += (char) code;
+    }
+  }
+  while ((code != 0) && (m_pcBitstream->getNumBitsLeft() >= 8));
+}
+#endif
 
 void VLCReader::xReadRbspTrailingBits()
 {

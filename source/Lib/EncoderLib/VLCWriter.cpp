@@ -116,6 +116,15 @@ void  VLCWriter::xWriteFlagTr(uint32_t value, const char *pSymbolName)
   }
 }
 
+void VLCWriter::xWriteStringTr( const std::string& value, const char *pSymbolName)
+{
+  xWriteString(value);
+  if( g_HLSTraceEnable )
+  {
+    DTRACE( g_trace_ctx, D_HEADER, "%-50s str(1)  : %s\n", pSymbolName, value.c_str() );
+  }
+}
+
 bool g_HLSTraceEnable = true;
 
 #endif
@@ -160,6 +169,17 @@ void VLCWriter::xWriteFlag( uint32_t uiCode )
 {
   m_pcBitIf->write( uiCode, 1 );
 }
+
+#if NN_POST_FILTERING
+void VLCWriter::xWriteString(const std::string &value)
+{
+  for (char c : value)
+  {
+    m_pcBitIf->write(c, 8);
+  }
+  m_pcBitIf->write('\0', 8);
+}
+#endif
 
 void VLCWriter::xWriteRbspTrailingBits()
 {
