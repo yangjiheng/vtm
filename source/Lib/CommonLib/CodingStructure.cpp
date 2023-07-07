@@ -1109,7 +1109,7 @@ void CodingStructure::rebindPicBufs()
   {
     m_resi.destroy();
   }
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
   if (!picture->M_BUFS(0, PIC_NN_POST_FILTERED).bufs.empty())
   {
     m_nnPostFiltered.createFromBuf(picture->M_BUFS(0, PIC_NN_POST_FILTERED));
@@ -1639,7 +1639,7 @@ const CPelBuf     CodingStructure::getRecoBuf(const CompArea &blk)     const { r
        PelUnitBuf CodingStructure::getRecoBuf(const UnitArea &unit)          { return getBuf(unit, PIC_RECONSTRUCTION); }
 const CPelUnitBuf CodingStructure::getRecoBuf(const UnitArea &unit)    const { return getBuf(unit, PIC_RECONSTRUCTION); }
 
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
        PelBuf     CodingStructure::getNnPostFilteredBuf(const CompArea &blk)           { return getBuf(blk, PIC_NN_POST_FILTERED); }
 const CPelBuf     CodingStructure::getNnPostFilteredBuf(const CompArea &blk)     const { return getBuf(blk, PIC_NN_POST_FILTERED); }
        PelUnitBuf CodingStructure::getNnPostFilteredBuf(const UnitArea &unit)          { return getBuf(unit, PIC_NN_POST_FILTERED); }
@@ -1675,9 +1675,9 @@ PelBuf CodingStructure::getBuf( const CompArea &blk, const PictureType &type )
 
   const ComponentID compID = blk.compID;
 
-#if JVET_AC0055_NN_POST_FILTERING && NN_FILTERING_SET_LC
+#if NN_POST_FILTERING && NN_FILTERING_SET_LC
   PelStorage* buf = type == PIC_PREDICTION ? &m_pred : ( type == PIC_RESIDUAL ? &m_resi : ( type == PIC_RECONSTRUCTION ? &m_reco : ( type == PIC_ORG_RESI ? &m_orgr : (type == PIC_NN_POST_FILTERED ? &m_nnPostFiltered : (type == PIC_DEC_LCNN_FILTERED ? &m_lcnn_filtered : nullptr ) ) ) ) );
-#elif JVET_AC0055_NN_POST_FILTERING
+#elif NN_POST_FILTERING
   PelStorage* buf = type == PIC_PREDICTION ? &m_pred : ( type == PIC_RESIDUAL ? &m_resi : ( type == PIC_RECONSTRUCTION ? &m_reco : ( type == PIC_ORG_RESI ? &m_orgr : (type == PIC_NN_POST_FILTERED ? &m_nnPostFiltered : nullptr ) ) ) );
 #elif NN_FILTERING_SET_LC
   PelStorage* buf = type == PIC_PREDICTION ? &m_pred : ( type == PIC_RESIDUAL ? &m_resi : ( type == PIC_RECONSTRUCTION ? &m_reco : ( type == PIC_ORG_RESI ? &m_orgr : (type == PIC_DEC_LCNN_FILTERED ? &m_lcnn_filtered : nullptr ) ) ) );
@@ -1722,9 +1722,9 @@ const CPelBuf CodingStructure::getBuf( const CompArea &blk, const PictureType &t
   }
 
   const ComponentID compID = blk.compID;
-#if JVET_AC0055_NN_POST_FILTERING && NN_FILTERING_SET_LC
+#if NN_POST_FILTERING && NN_FILTERING_SET_LC
   const PelStorage* buf = type == PIC_PREDICTION ? &m_pred : ( type == PIC_RESIDUAL ? &m_resi : ( type == PIC_RECONSTRUCTION ? &m_reco : ( type == PIC_ORG_RESI ? &m_orgr : ( type == PIC_NN_POST_FILTERED ? &m_nnPostFiltered : ( type == PIC_DEC_LCNN_FILTERED ? &m_lcnn_filtered : nullptr ) ) ) ) );
-#elif JVET_AC0055_NN_POST_FILTERING
+#elif NN_POST_FILTERING
   const PelStorage* buf = type == PIC_PREDICTION ? &m_pred : ( type == PIC_RESIDUAL ? &m_resi : ( type == PIC_RECONSTRUCTION ? &m_reco : ( type == PIC_ORG_RESI ? &m_orgr : ( type == PIC_NN_POST_FILTERED ? &m_nnPostFiltered : nullptr ) ) ) );
 #elif NN_FILTERING_SET_LC
   const PelStorage* buf = type == PIC_PREDICTION ? &m_pred : ( type == PIC_RESIDUAL ? &m_resi : ( type == PIC_RECONSTRUCTION ? &m_reco : ( type == PIC_ORG_RESI ? &m_orgr : ( type == PIC_DEC_LCNN_FILTERED ? &m_lcnn_filtered : nullptr ) ) ) );

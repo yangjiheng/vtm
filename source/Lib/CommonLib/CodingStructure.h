@@ -83,7 +83,7 @@ enum PictureType
 #if JVET_AC0089_NNVC_USE_BPM_INFO
   PIC_BLOCK_PRED_MODE,
 #endif
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
     PIC_NN_POST_FILTERED,
 #endif
   NUM_PIC_TYPES
@@ -266,7 +266,7 @@ private:
   PelStorage m_reco;
   PelStorage m_orgr;
 
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
   PelStorage m_nnPostFiltered;
 #endif
 #if NN_FILTERING_SET_LC
@@ -327,7 +327,7 @@ public:
   const CPelUnitBuf   getRecoBuf(const UnitArea &unit) const;
          PelUnitBuf&  getRecoBufRef() { return m_reco; }
 
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
          PelBuf       getNnPostFilteredBuf(const CompArea &blk);
   const CPelBuf       getNnPostFilteredBuf(const CompArea &blk) const;
          PelUnitBuf   getNnPostFilteredBuf(const UnitArea &unit);
@@ -390,10 +390,10 @@ public:
   const CPelUnitBuf getBlockPredModeBuf() const { return m_block_pred_mode; }
 #endif
 
-#if JVET_AC0055_NN_POST_FILTERING
-  PelBuf       getNnPostFilteredBuf(const ComponentID compID)         { return m_nnPostFiltered.get(compID); }
+#if NN_POST_FILTERING
+         PelBuf       getNnPostFilteredBuf(const ComponentID compID)         { return m_nnPostFiltered.get(compID); }
   const CPelBuf       getNnPostFilteredBuf(const ComponentID compID)   const { return m_nnPostFiltered.get(compID); }
-  PelUnitBuf   getNnPostFilteredBuf()                                 { return m_nnPostFiltered; }
+         PelUnitBuf   getNnPostFilteredBuf()                                 { return m_nnPostFiltered; }
   const CPelUnitBuf   getNnPostFilteredBuf()                           const { return m_nnPostFiltered; }
 #endif
 

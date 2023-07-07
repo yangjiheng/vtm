@@ -66,7 +66,7 @@ class Analyze
 private:
   double    m_dPSNRSum[MAX_NUM_COMPONENT];
   double    m_dAddBits;
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
   double    m_seiMessagesBits;
   bool      m_nnpf = false;
 #endif
@@ -85,7 +85,7 @@ private:
 
 public:
 
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
   void set_nnpf(bool nnpf) { m_nnpf = nnpf; }
   bool get_nnpf() { return m_nnpf; }
 #endif
@@ -93,7 +93,7 @@ public:
   virtual ~Analyze()  {}
   Analyze() { clear(); }
 
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
   void addSEIMessagesBits(double bits)
   {
     m_seiMessagesBits += bits;
@@ -151,7 +151,7 @@ public:
   void    clear()
   {
     m_dAddBits = 0;
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
     m_seiMessagesBits = 0;
 #endif
     for(uint32_t i=0; i<MAX_NUM_COMPONENT; i++)
@@ -501,13 +501,13 @@ public:
               msg( e_msg_level, "\tTotal Frames |   "   "Bitrate     "  "Y-WPSNR   "  "U-WPSNR   "  "V-WPSNR   "  "YUV-WPSNR   " );
             } else
 #endif
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
             if (m_nnpf) {
               msg( e_msg_level, "\tTotal Frames |   "   "Bitrate     "  "SEI Bitrate     "  "Y-PSNR    "  "U-PSNR    "  "V-PSNR    "  "YUV-PSNR " );
             } else {
 #endif
             msg( e_msg_level, "\tTotal Frames |   "   "Bitrate     "  "Y-PSNR    "  "U-PSNR    "  "V-PSNR    "  "YUV-PSNR   " );
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
             }
 #endif
 #if JVET_O0756_CALCULATE_HDRMETRICS
@@ -544,7 +544,7 @@ public:
             }
 
             //msg( e_msg_level, "\t------------ "  " ----------"   " -------- "  " -------- "  " --------\n" );
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
             if (m_nnpf) {
               msg( e_msg_level, "\t %8d    %c "          "%12.4lf  "    "%12.4lf  "         "%8.4lf  "   "%8.4lf  "    "%8.4lf  "   "%8.4lf",
                   getNumPic(), cDelim,
@@ -581,7 +581,7 @@ public:
 #endif
               getPsnr(COMPONENT_Cr) / (double)getNumPic(),
               PSNRyuv );
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
             }
 #endif
 

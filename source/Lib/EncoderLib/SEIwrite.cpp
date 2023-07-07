@@ -127,7 +127,7 @@ void SEIWriter::xWriteSEIpayloadData(OutputBitstream &bs, const SEI& sei, HRD &h
   case SEI::SAMPLE_ASPECT_RATIO_INFO:
     xWriteSEISampleAspectRatioInfo(*static_cast<const SEISampleAspectRatioInfo*>(&sei));
     break;
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
   case SEI::NEURAL_NETWORK_POST_FILTER_CHARACTERISTICS:
     xWriteSEINeuralNetworkPostFilterCharacteristics(*static_cast<const SEINeuralNetworkPostFilterCharacteristics*>(&sei));
     break;
@@ -930,60 +930,123 @@ void SEIWriter::xWriteSEIContentColourVolume(const SEIContentColourVolume &sei)
   }
 }
 
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
 void SEIWriter::xWriteSEINeuralNetworkPostFilterCharacteristics(const SEINeuralNetworkPostFilterCharacteristics &sei)
 {
+  WRITE_CODE(sei.m_purpose, 16, "nnpfc_purpose");
   WRITE_UVLC(sei.m_id, "nnpfc_id");
   WRITE_UVLC(sei.m_modeIdc, "nnpfc_mode_idc");
-  if (sei.m_modeIdc == 1)
+  if (sei.m_modeIdc == NNPFC_ModeIdc::URI)
   {
-    WRITE_UVLC(sei.m_purpose, "nnpfc_purpose");
-
-    if(sei.m_purpose == 2 || sei.m_purpose == 4)
+    while (!isByteAligned())
     {
-      WRITE_FLAG(sei.m_outSubWidthCFlag, "nnpfc_out_sub_width_c_flag");
-      WRITE_FLAG(sei.m_outSubHeightCFlag, "nnpfc_out_sub_height_c_flag");
+      WRITE_FLAG(0, "nnpfc_reserved_zero_bit_a");
     }
-    if(sei.m_purpose == 3 || sei.m_purpose == 4)
+    WRITE_STRING(sei.m_uriTag, "nnpfc_uri_tag");
+    WRITE_STRING(sei.m_uri, "nnpfc_uri");
+  }
+
+  WRITE_FLAG(sei.m_propertyPresentFlag, "nnpfc_property_present_flag");
+  if (sei.m_propertyPresentFlag)
+  {
+    WRITE_FLAG(sei.m_baseFlag, "nnpfc_base_flag");
+    WRITE_UVLC(sei.m_numInputPicsMinus1, "nnpfc_num_input_pics_minus1");
+
+    if ((sei.m_purpose & NNPFC_PurposeType::CHROMA_UPSAMPLING) != 0)
+    {
+      WRITE_FLAG(sei.m_outSubCFlag, "nnpfc_out_sub_c_flag");
+    }
+
+    if ((sei.m_purpose & NNPFC_PurposeType::COLOURIZATION) != 0)
+    {
+      WRITE_CODE(uint32_t(sei.m_outColourFormatIdc), 2, "nnpfc_out_colour_format_idc");
+    }
+
+    if ((sei.m_purpose & NNPFC_PurposeType::RESOLUTION_UPSAMPLING) != 0)
     {
       WRITE_UVLC(sei.m_picWidthInLumaSamples, "nnpfc_pic_width_in_luma_samples");
       WRITE_UVLC(sei.m_picHeightInLumaSamples, "nnpfc_pic_height_in_luma_samples");
     }
 
-    WRITE_FLAG(sei.m_componentLastFlag, "nnpfc_component_last_flag");
-    WRITE_UVLC(sei.m_inpSampleIdc, "nnpfc_inp_sample_idc");
-
-    if(sei.m_inpSampleIdc == 4)
+    if ((sei.m_purpose & NNPFC_PurposeType::FRAME_RATE_UPSAMPLING) != 0)
     {
-      WRITE_UVLC(sei.m_inpTensorBitDepthMinus8, "nnpfc_inp_tensor_bitdepth_minus8");
+      for (int i = 0; i < sei.m_numInputPicsMinus1; ++i)
+      {
+        WRITE_UVLC(sei.m_interpolatedPics[i], "nnpfc_interpolated_pics");
+      }
+      for (int i = 0; i <= sei.m_numInputPicsMinus1; ++i)
+      {
+        WRITE_FLAG(sei.m_inputPicOutputFlag[i], "nnpfc_input_pic_output_flag");
+      }
+    }
+
+    WRITE_FLAG(sei.m_componentLastFlag, "nnpfc_component_last_flag");
+    WRITE_UVLC(sei.m_inpFormatIdc, "nnpfc_inp_format_idc");
+    if (sei.m_inpFormatIdc == 1)
+    {
+      WRITE_UVLC(sei.m_inpTensorLumaBitdepthMinus8, "nnpfc_inp_tensor_bitdepth_luma_minus8");
+      WRITE_UVLC(sei.m_inpTensorChromaBitdepthMinus8, "nnpfc_inp_tensor_bitdepth_chroma_minus8");
     }
 
     WRITE_UVLC(sei.m_inpOrderIdc, "nnpfc_inp_order_idc");
-    WRITE_UVLC(sei.m_outSampleIdc, "nnpfc_out_sample_idc");
-
-    if(sei.m_outSampleIdc == 4)
+    WRITE_UVLC(sei.m_auxiliaryInpIdc, "nnpfc_auxiliary_inp_idc");
+    WRITE_FLAG(sei.m_separateColourDescriptionPresentFlag, "nnpfc_separate_colour_description_present_flag");
+    if (sei.m_separateColourDescriptionPresentFlag)
     {
-      WRITE_UVLC(sei.m_outTensorBitDepthMinus8, "nnpfc_out_tensor_bitdepth_minus8");
+      WRITE_CODE(sei.m_colourPrimaries, 8, "nnpfc_colour_primaries");
+      WRITE_CODE(sei.m_transferCharacteristics, 8, "nnpfc_transfer_characteristics");
+      WRITE_CODE(sei.m_matrixCoeffs, 8, "nnpfc_matrix_coeffs");
+    }
+
+    WRITE_UVLC(sei.m_outFormatIdc, "nnpfc_out_format_idc");
+    if (sei.m_outFormatIdc == 1)
+    {
+      WRITE_UVLC(sei.m_outTensorLumaBitdepthMinus8, "nnpfc_out_tensor_bitdepth_luma_minus8");
+      WRITE_UVLC(sei.m_outTensorChromaBitdepthMinus8, "nnpfc_out_tensor_bitdepth_chroma_minus8");
     }
 
     WRITE_UVLC(sei.m_outOrderIdc, "nnpfc_out_order_idc");
-    WRITE_FLAG(sei.m_constantPatchSizeFlag, "nnpfc_constant_patch_size_flag");
-    WRITE_UVLC(sei.m_patchWidthMinus1, "nnpfc_patch_width_minus1");
-    WRITE_UVLC(sei.m_patchHeightMinus1, "nnpfc_patch_height_minus1");
     WRITE_UVLC(sei.m_overlap, "nnpfc_overlap");
-    WRITE_UVLC(sei.m_paddingType, "nnpfc_padding_type");
-
-    WRITE_UVLC(sei.m_complexityIdc, "nnpfc_complexity_idc");
-    if(sei.m_complexityIdc > 0)
+    WRITE_FLAG(sei.m_constantPatchSizeFlag, "nnpfc_constant_patch_size_flag");
+    if (sei.m_constantPatchSizeFlag)
     {
-      xWriteNNPFCComplexityElement(sei);
+      WRITE_UVLC(sei.m_patchWidthMinus1, "nnpfc_patch_width_minus1");
+      WRITE_UVLC(sei.m_patchHeightMinus1, "nnpfc_patch_height_minus1");
+    }
+    else
+    {
+      WRITE_UVLC(sei.m_extendedPatchWidthCdDeltaMinus1, "nnpfc_extended_patch_width_cd_delta_minus1");
+      WRITE_UVLC(sei.m_extendedPatchHeightCdDeltaMinus1, "nnpfc_extended_patch_height_cd_delta_minus1");
+    }
+
+    WRITE_UVLC(sei.m_paddingType, "nnpfc_padding_type");
+    if (sei.m_paddingType == NNPFC_PaddingType::FIXED_PADDING)
+    {
+      WRITE_UVLC(sei.m_lumaPaddingVal, "nnpfc_luma_padding_val");
+      WRITE_UVLC(sei.m_cbPaddingVal, "nnpfc_cb_padding_val");
+      WRITE_UVLC(sei.m_crPaddingVal, "nnpfc_cr_padding_val");
+    }
+
+    WRITE_FLAG(sei.m_complexityInfoPresentFlag, "nnpfc_complexity_info_present_flag");
+    if (sei.m_complexityInfoPresentFlag)
+    {
+      WRITE_CODE(sei.m_parameterTypeIdc, 2, "nnpfc_parameter_type_idc");
+      if (sei.m_parameterTypeIdc != 2)
+      {
+        WRITE_CODE(sei.m_log2ParameterBitLengthMinus3, 2, "nnpfc_log2_parameter_bit_length_minus3");
+      }
+
+      WRITE_CODE(sei.m_numParametersIdc, 6, "nnpfc_num_parameters_idc");
+      WRITE_UVLC(sei.m_numKmacOperationsIdc, "nnpfc_num_kmac_operations_idc");
+      WRITE_UVLC(sei.m_totalKilobyteSize, "nnpfc_total_kilobyte_size");
     }
   }
-  if (sei.m_modeIdc == 1)
+
+  if (sei.m_modeIdc == NNPFC_ModeIdc::ISO_IEC_15938_17)
   {
     while (!isByteAligned())
     {
-      WRITE_FLAG(0, "nnpfc_reserved_zero_bit");
+      WRITE_FLAG(0, "nnpfc_reserved_zero_bit_b");
     }
     for (long i = 0; i < sei.m_payloadLength; i++)
     {
@@ -992,20 +1055,15 @@ void SEIWriter::xWriteSEINeuralNetworkPostFilterCharacteristics(const SEINeuralN
   }
 }
 
-void SEIWriter::xWriteNNPFCComplexityElement(const SEINeuralNetworkPostFilterCharacteristics &sei)
-{
-  if(sei.m_complexityIdc == 1)
-  {
-    WRITE_FLAG(sei.m_parameterTypeFlag, "nnpfc_parameter_type_flag");
-    WRITE_CODE(sei.m_log2ParameterBitLengthMinus3, 2, "nnpfc_log2_parameter_bit_length_minus3");
-    WRITE_CODE(sei.m_numParametersIdc, 8, "nnpfc_num_parameters_idc");
-    WRITE_UVLC(sei.m_numKmacOperationsIdc, "nnpfc_num_kmac_operations_idc");
-  }
-}
 
 void SEIWriter::xWriteSEINeuralNetworkPostFilterActivation(const SEINeuralNetworkPostFilterActivation &sei)
 {
-  WRITE_UVLC(sei.m_id, "nnpfa_id");
+  WRITE_UVLC(sei.m_targetId, "nnpfa_target_id");
+  WRITE_FLAG(sei.m_cancelFlag, "nnpfa_cancel_flag");
+  if (!sei.m_cancelFlag)
+  {
+    WRITE_FLAG(sei.m_persistenceFlag, "nnpfa_persistence_flag");
+  }
 }
 #endif
 

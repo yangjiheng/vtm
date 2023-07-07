@@ -128,6 +128,11 @@ public:
   VPS * getVPS() { return m_cEncLib.getVPS(); }
   int   getChromaFormatIDC() const { return m_cEncLib.getChromaFormatIdc(); }
   int   getBitDepth() const { return m_cEncLib.getBitDepth(CHANNEL_TYPE_LUMA); }
+
+#if NN_POST_FILTERING
+  bool getNnpfEnabled() { return m_cEncLib.getNnpfcSEIEnabled() && m_cEncLib.getNnpfaSEIEnabled(); };
+#endif
+
 };// END CLASS DEFINITION EncApp
 
 //! \}

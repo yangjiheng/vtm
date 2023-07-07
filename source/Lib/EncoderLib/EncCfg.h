@@ -191,8 +191,8 @@ protected:
   std::string m_ModelPath;                                    ///< model path
 #endif
 
-#if JVET_AC0055_NN_POST_FILTERING
-  std::string m_postFilterModelPath;                          ///< post filter model path
+#if NN_POST_FILTERING
+  std::string m_nnpfModelPath;                          ///< post filter model path
 #endif
   double    m_adLambdaModifier[ MAX_TLAYER ];
   std::vector<double> m_adIntraLambdaModifier;
@@ -629,35 +629,58 @@ protected:
   int                   m_sariAspectRatioIdc;
   int                   m_sariSarWidth;
   int                   m_sariSarHeight;
-#if JVET_AC0055_NN_POST_FILTERING
-  bool                    m_nnPostFilterSEICharacteristicsEnabled;
-  int                     m_nnPostFilterSEICharacteristicsNumFilters;
-  uint32_t                m_nnPostFilterSEICharacteristicsId[MAX_NUM_NN_POST_FILTERS];
-  uint32_t                m_nnPostFilterSEICharacteristicsModeIdc[MAX_NUM_NN_POST_FILTERS];
-  uint32_t                m_nnPostFilterSEICharacteristicsPurpose[MAX_NUM_NN_POST_FILTERS];
-  bool                    m_nnPostFilterSEICharacteristicsOutSubWidthCFlag[MAX_NUM_NN_POST_FILTERS];
-  bool                    m_nnPostFilterSEICharacteristicsOutSubHeightCFlag[MAX_NUM_NN_POST_FILTERS];
-  uint32_t                m_nnPostFilterSEICharacteristicsPicWidthInLumaSamples[MAX_NUM_NN_POST_FILTERS];
-  uint32_t                m_nnPostFilterSEICharacteristicsPicHeightInLumaSamples[MAX_NUM_NN_POST_FILTERS];
-  uint32_t                m_nnPostFilterSEICharacteristicsInpTensorBitDepthMinus8[MAX_NUM_NN_POST_FILTERS];
-  uint32_t                m_nnPostFilterSEICharacteristicsOutTensorBitDepthMinus8[MAX_NUM_NN_POST_FILTERS];
-  bool                    m_nnPostFilterSEICharacteristicsComponentLastFlag[MAX_NUM_NN_POST_FILTERS];
-  uint32_t                m_nnPostFilterSEICharacteristicsInpSampleIdc[MAX_NUM_NN_POST_FILTERS];
-  uint32_t                m_nnPostFilterSEICharacteristicsInpOrderIdc[MAX_NUM_NN_POST_FILTERS];
-  uint32_t                m_nnPostFilterSEICharacteristicsOutSampleIdc[MAX_NUM_NN_POST_FILTERS];
-  uint32_t                m_nnPostFilterSEICharacteristicsOutOrderIdc[MAX_NUM_NN_POST_FILTERS];
-  bool                    m_nnPostFilterSEICharacteristicsConstantPatchSizeFlag[MAX_NUM_NN_POST_FILTERS];
-  uint32_t                m_nnPostFilterSEICharacteristicsPatchWidthMinus1[MAX_NUM_NN_POST_FILTERS];
-  uint32_t                m_nnPostFilterSEICharacteristicsPatchHeightMinus1[MAX_NUM_NN_POST_FILTERS];
-  uint32_t                m_nnPostFilterSEICharacteristicsOverlap[MAX_NUM_NN_POST_FILTERS];
-  uint32_t                m_nnPostFilterSEICharacteristicsPaddingType[MAX_NUM_NN_POST_FILTERS];
-  std::string             m_nnPostFilterSEICharacteristicsPayloadFilename[MAX_NUM_NN_POST_FILTERS];
-  uint32_t                m_nnPostFilterSEICharacteristicsComplexityIdc[MAX_NUM_NN_POST_FILTERS];
-  bool                    m_nnPostFilterSEICharacteristicsParameterTypeFlag [MAX_NUM_NN_POST_FILTERS];
-  uint32_t                m_nnPostFilterSEICharacteristicsLog2ParameterBitLengthMinus3[MAX_NUM_NN_POST_FILTERS];
-  uint32_t                m_nnPostFilterSEICharacteristicsNumParametersIdc[MAX_NUM_NN_POST_FILTERS];
-  uint32_t                m_nnPostFilterSEICharacteristicsNumKmacOperationsIdc[MAX_NUM_NN_POST_FILTERS];
-  bool                    m_nnPostFilterSEIActivationEnabled;
+#if NN_POST_FILTERING
+  bool                  m_nnpfcSEIEnabled;
+  int                   m_nnpfcSEINumFilters;
+  uint16_t              m_nnpfcSEIPurpose[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIId[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIModeIdc[MAX_NUM_NN_POST_FILTERS];
+  std::string           m_nnpfcSEIUriTag[MAX_NUM_NN_POST_FILTERS];
+  std::string           m_nnpfcSEIUri[MAX_NUM_NN_POST_FILTERS];
+  bool                  m_nnpfcSEIPropertyPresentFlag[MAX_NUM_NN_POST_FILTERS];
+  bool                  m_nnpfcSEIBaseFlag[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEINumInputPicsMinus1[MAX_NUM_NN_POST_FILTERS];
+  bool                  m_nnpfcSEIOutSubCFlag[MAX_NUM_NN_POST_FILTERS];
+  uint8_t               m_nnpfcSEIOutColourFormatIdc[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIPicWidthInLumaSamples[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIPicHeightInLumaSamples[MAX_NUM_NN_POST_FILTERS];
+  std::vector<uint32_t> m_nnpfcSEIInterpolatedPics[MAX_NUM_NN_POST_FILTERS];
+  std::vector<bool>     m_nnpfcSEIInputPicOutputFlag[MAX_NUM_NN_POST_FILTERS];
+  bool                  m_nnpfcSEIComponentLastFlag[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIInpFormatIdc[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIInpTensorLumaBitdepthMinus8[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIInpTensorChromaBitdepthMinus8[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIInpOrderIdc[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIAuxiliaryInpIdc[MAX_NUM_NN_POST_FILTERS];
+  bool                  m_nnpfcSEISeparateColourDescriptionPresentFlag[MAX_NUM_NN_POST_FILTERS];
+  uint8_t               m_nnpfcSEIColourPrimaries[MAX_NUM_NN_POST_FILTERS];
+  uint8_t               m_nnpfcSEITransferCharacteristics[MAX_NUM_NN_POST_FILTERS];
+  uint8_t               m_nnpfcSEIMatrixCoeffs[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIOutFormatIdc[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIOutTensorLumaBitdepthMinus8[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIOutTensorChromaBitdepthMinus8[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIOutOrderIdc[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIOverlap[MAX_NUM_NN_POST_FILTERS];
+  bool                  m_nnpfcSEIConstantPatchSizeFlag[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIPatchWidthMinus1[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIPatchHeightMinus1[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIExtendedPatchWidthCdDeltaMinus1[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIExtendedPatchHeightCdDeltaMinus1[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIPaddingType[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEILumaPaddingVal[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEICbPaddingVal[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEICrPaddingVal[MAX_NUM_NN_POST_FILTERS];
+  bool                  m_nnpfcSEIComplexityInfoPresentFlag[MAX_NUM_NN_POST_FILTERS];
+  uint8_t               m_nnpfcSEIParameterTypeIdc[MAX_NUM_NN_POST_FILTERS];
+  uint8_t               m_nnpfcSEILog2ParameterBitLengthMinus3[MAX_NUM_NN_POST_FILTERS];
+  uint8_t               m_nnpfcSEINumParametersIdc[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEINumKmacOperationsIdc[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEITotalKilobyteSize[MAX_NUM_NN_POST_FILTERS];
+  std::string           m_nnpfcSEIPayloadFilename[MAX_NUM_NN_POST_FILTERS];
+  bool                  m_nnpfaSEIEnabled;
+  uint32_t              m_nnpfaSEITargetId;
+  bool                  m_nnpfaSEICancelFlag;
+  bool                  m_nnpfaSEIPersistenceFlag;
 #endif
   bool      m_MCTSEncConstraint;
   SEIMasteringDisplay m_masteringDisplay;
@@ -837,8 +860,8 @@ protected:
   bool        m_nnlfSet1Multiframe;
 #endif
 #endif
-#if JVET_AC0055_NN_POST_FILTERING
-  bool        m_nnpf;
+#if NN_POST_FILTERING
+  bool        m_useSEINNPF;
 #endif
 #if NN_FILTERING_SET_LC
   bool        m_nnlfSetLC;
@@ -1457,9 +1480,9 @@ public:
   std::string  getModelPath()                    { return m_ModelPath; }
 #endif
 
-#if JVET_AC0055_NN_POST_FILTERING
-  void        setPostFilterModelPath(std::string path) { m_postFilterModelPath = path; }
-  std::string getPostFilterModelPath()           const { return m_postFilterModelPath; }
+#if NN_POST_FILTERING
+  void        setPostFilterModelPath(std::string path) { m_nnpfModelPath = path; }
+  std::string getPostFilterModelPath()           const { return m_nnpfModelPath; }
 #endif
 
   //====== Lambda Modifiers ========
@@ -1823,67 +1846,109 @@ public:
   void     setSariSarWidth(const int val)                                                                   { m_sariSarWidth = val; }
   int      getSariSarHeight() const                                                                         { return m_sariSarHeight; }
   void     setSariSarHeight(const int val)                                                                  { m_sariSarHeight = val; }
-#if JVET_AC0055_NN_POST_FILTERING
-  void        setNNPostFilterSEICharacteristicsEnabled(bool enabledFlag)                                                { m_nnPostFilterSEICharacteristicsEnabled = enabledFlag; }
-  bool        getNNPostFilterSEICharacteristicsEnabled() const                                                          { return m_nnPostFilterSEICharacteristicsEnabled; }
-  void        setNNPostFilterSEICharacteristicsNumFilters(int numFilters)                                               { m_nnPostFilterSEICharacteristicsNumFilters = numFilters; }
-  int         getNNPostFilterSEICharacteristicsNumFilters() const                                                       { return m_nnPostFilterSEICharacteristicsNumFilters; }
-  void        setNNPostFilterSEICharacteristicsId(uint32_t id, int filterIdx)                                           { m_nnPostFilterSEICharacteristicsId[filterIdx] = id; }
-  uint32_t    getNNPostFilterSEICharacteristicsId(int filterIdx) const                                                  { return m_nnPostFilterSEICharacteristicsId[filterIdx]; }
-  void        setNNPostFilterSEICharacteristicsModeIdc(uint32_t idc, int filterIdx)                                     { m_nnPostFilterSEICharacteristicsModeIdc[filterIdx] = idc; }
-  uint32_t    getNNPostFilterSEICharacteristicsModeIdc(int filterIdx) const                                             { return m_nnPostFilterSEICharacteristicsModeIdc[filterIdx]; }
-  void        setNNPostFilterSEICharacteristicsPurpose(uint32_t purpose, int filterIdx)                                 { m_nnPostFilterSEICharacteristicsPurpose[filterIdx] = purpose; }
-  uint32_t    getNNPostFilterSEICharacteristicsPurpose(int filterIdx) const                                             { return m_nnPostFilterSEICharacteristicsPurpose[filterIdx]; }
-
-  void        setNNPostFilterSEICharacteristicsOutSubWidthCFlag(bool outSubWidthCFlag, int filterIdx)                   { m_nnPostFilterSEICharacteristicsOutSubWidthCFlag[filterIdx] = outSubWidthCFlag; }
-  bool        getNNPostFilterSEICharacteristicsOutSubWidthCFlag(int filterIdx) const                                    { return m_nnPostFilterSEICharacteristicsOutSubWidthCFlag[filterIdx]; }
-  void        setNNPostFilterSEICharacteristicsOutSubHeightCFlag(bool outSubHeightCFlag, int filterIdx)                 { m_nnPostFilterSEICharacteristicsOutSubHeightCFlag[filterIdx] = outSubHeightCFlag; }
-  bool        getNNPostFilterSEICharacteristicsOutSubHeightCFlag(int filterIdx) const                                   { return m_nnPostFilterSEICharacteristicsOutSubHeightCFlag[filterIdx]; }
-  void        setNNPostFilterSEICharacteristicsPicWidthInLumaSamples(uint32_t picWidthInLumaSamples, int filterIdx)     { m_nnPostFilterSEICharacteristicsPicWidthInLumaSamples[filterIdx] = picWidthInLumaSamples; }
-  uint32_t    getNNPostFilterSEICharacteristicsPicWidthInLumaSamples(int filterIdx) const                               { return m_nnPostFilterSEICharacteristicsPicWidthInLumaSamples[filterIdx]; }
-  void        setNNPostFilterSEICharacteristicsPicHeightInLumaSamples(uint32_t picHeightInLumaSamples, int filterIdx)   { m_nnPostFilterSEICharacteristicsPicHeightInLumaSamples[filterIdx] = picHeightInLumaSamples; }
-  uint32_t    getNNPostFilterSEICharacteristicsPicHeightInLumaSamples(int filterIdx) const                              { return m_nnPostFilterSEICharacteristicsPicHeightInLumaSamples[filterIdx]; }
-  void        setNNPostFilterSEICharacteristicsInpTensorBitDepthMinus8(uint32_t inpTensorBitDepthMinus8, int filterIdx) { m_nnPostFilterSEICharacteristicsInpTensorBitDepthMinus8[filterIdx] = inpTensorBitDepthMinus8; }
-  uint32_t    getNNPostFilterSEICharacteristicsInpTensorBitDepthMinus8(int filterIdx) const                             { return m_nnPostFilterSEICharacteristicsInpTensorBitDepthMinus8[filterIdx]; }
-  void        setNNPostFilterSEICharacteristicsOutTensorBitDepthMinus8(uint32_t outTensorBitDepthMinus8, int filterIdx) { m_nnPostFilterSEICharacteristicsOutTensorBitDepthMinus8[filterIdx] = outTensorBitDepthMinus8; }
-  uint32_t    getNNPostFilterSEICharacteristicsOutTensorBitDepthMinus8(int filterIdx) const                             { return m_nnPostFilterSEICharacteristicsOutTensorBitDepthMinus8[filterIdx]; }
-
-  void        setNNPostFilterSEICharacteristicsComponentLastFlag(bool componentLastFlag, int filterIdx)                 { m_nnPostFilterSEICharacteristicsComponentLastFlag[filterIdx] = componentLastFlag; }
-  bool        getNNPostFilterSEICharacteristicsComponentLastFlag(int filterIdx) const                                   { return m_nnPostFilterSEICharacteristicsComponentLastFlag[filterIdx]; }
-  void        setNNPostFilterSEICharacteristicsInpSampleIdc(uint32_t inpSampleIdc, int filterIdx)                       { m_nnPostFilterSEICharacteristicsInpSampleIdc[filterIdx] = inpSampleIdc; }
-  uint32_t    getNNPostFilterSEICharacteristicsInpSampleIdc(int filterIdx) const                                        { return m_nnPostFilterSEICharacteristicsInpSampleIdc[filterIdx]; }
-  void        setNNPostFilterSEICharacteristicsInpOrderIdc(uint32_t inpOrderIdc, int filterIdx)                         { m_nnPostFilterSEICharacteristicsInpOrderIdc[filterIdx] = inpOrderIdc; }
-  uint32_t    getNNPostFilterSEICharacteristicsInpOrderIdc(int filterIdx) const                                         { return m_nnPostFilterSEICharacteristicsInpOrderIdc[filterIdx]; }
-  void        setNNPostFilterSEICharacteristicsOutSampleIdc(uint32_t outSampleIdc, int filterIdx)                       { m_nnPostFilterSEICharacteristicsOutSampleIdc[filterIdx] = outSampleIdc; }
-  uint32_t    getNNPostFilterSEICharacteristicsOutSampleIdc(int filterIdx) const                                        { return m_nnPostFilterSEICharacteristicsOutSampleIdc[filterIdx]; }
-  void        setNNPostFilterSEICharacteristicsOutOrderIdc(uint32_t outOrderIdc, int filterIdx)                         { m_nnPostFilterSEICharacteristicsOutOrderIdc[filterIdx] = outOrderIdc; }
-  uint32_t    getNNPostFilterSEICharacteristicsOutOrderIdc(int filterIdx) const                                         { return m_nnPostFilterSEICharacteristicsOutOrderIdc[filterIdx]; }
-  void        setNNPostFilterSEICharacteristicsConstantPatchSizeFlag(bool constantPatchSizeFlag, int filterIdx)         { m_nnPostFilterSEICharacteristicsConstantPatchSizeFlag[filterIdx] = constantPatchSizeFlag; }
-  bool        getNNPostFilterSEICharacteristicsConstantPatchSizeFlag(int filterIdx) const                               { return m_nnPostFilterSEICharacteristicsConstantPatchSizeFlag[filterIdx]; }
-  void        setNNPostFilterSEICharacteristicsPatchWidthMinus1(uint32_t patchWidthMinus1, int filterIdx)               { m_nnPostFilterSEICharacteristicsPatchWidthMinus1[filterIdx] = patchWidthMinus1; }
-  uint32_t    getNNPostFilterSEICharacteristicsPatchWidthMinus1(int filterIdx) const                                    { return m_nnPostFilterSEICharacteristicsPatchWidthMinus1[filterIdx]; }
-  void        setNNPostFilterSEICharacteristicsPatchHeightMinus1(uint32_t patchHeightMinus1, int filterIdx)             { m_nnPostFilterSEICharacteristicsPatchHeightMinus1[filterIdx] = patchHeightMinus1; }
-  uint32_t    getNNPostFilterSEICharacteristicsPatchHeightMinus1(int filterIdx) const                                   { return m_nnPostFilterSEICharacteristicsPatchHeightMinus1[filterIdx]; }
-  void        setNNPostFilterSEICharacteristicsOverlap(uint32_t overlap, int filterIdx)                                 { m_nnPostFilterSEICharacteristicsOverlap[filterIdx] = overlap; }
-  uint32_t    getNNPostFilterSEICharacteristicsOverlap(int filterIdx) const                                             { return m_nnPostFilterSEICharacteristicsOverlap[filterIdx]; }
-  void        setNNPostFilterSEICharacteristicsPaddingType(uint32_t paddingType, int filterIdx)                         { m_nnPostFilterSEICharacteristicsPaddingType[filterIdx] = paddingType; }
-  uint32_t    getNNPostFilterSEICharacteristicsPaddingType(int filterIdx) const                                         { return m_nnPostFilterSEICharacteristicsPaddingType[filterIdx]; }
-
-  void        setNNPostFilterSEICharacteristicsComplexityIdc (uint32_t complexityIdc , int filterIdx)                   { m_nnPostFilterSEICharacteristicsComplexityIdc[filterIdx] = complexityIdc ; }
-  uint32_t    getNNPostFilterSEICharacteristicsComplexityIdc (int filterIdx) const                                      { return m_nnPostFilterSEICharacteristicsComplexityIdc[filterIdx]; }
-  void        setNNPostFilterSEICharacteristicsParameterTypeFlag(bool parameterTypeFlag, int filterIdx)                 { m_nnPostFilterSEICharacteristicsParameterTypeFlag[filterIdx] = parameterTypeFlag; }
-  bool        getNNPostFilterSEICharacteristicsParameterTypeFlag(int filterIdx) const                                   { return m_nnPostFilterSEICharacteristicsParameterTypeFlag[filterIdx]; }
-  void        setNNPostFilterSEICharacteristicsLog2ParameterBitLengthMinus3 (uint32_t log2ParameterBitLengthMinus3 , int filterIdx) { m_nnPostFilterSEICharacteristicsLog2ParameterBitLengthMinus3[filterIdx] = log2ParameterBitLengthMinus3 ; }
-  uint32_t    getNNPostFilterSEICharacteristicsLog2ParameterBitLengthMinus3 (int filterIdx) const                       { return m_nnPostFilterSEICharacteristicsLog2ParameterBitLengthMinus3[filterIdx]; }
-  void        setNNPostFilterSEICharacteristicsNumParametersIdc  (uint32_t numParametersIdc  , int filterIdx)           { m_nnPostFilterSEICharacteristicsNumParametersIdc[filterIdx] = numParametersIdc  ; }
-  uint32_t    getNNPostFilterSEICharacteristicsNumParametersIdc  (int filterIdx) const                                  { return m_nnPostFilterSEICharacteristicsNumParametersIdc[filterIdx]; }
-  void        setNNPostFilterSEICharacteristicsNumKmacOperationsIdc(uint32_t numKmacOperationsIdc   , int filterIdx)    { m_nnPostFilterSEICharacteristicsNumKmacOperationsIdc[filterIdx] = numKmacOperationsIdc   ; }
-  uint32_t    getNNPostFilterSEICharacteristicsNumKmacOperationsIdc(int filterIdx) const                                { return m_nnPostFilterSEICharacteristicsNumKmacOperationsIdc[filterIdx]; }
-
-  void        setNNPostFilterSEICharacteristicsPayloadFilename(std::string payloadFilename, int filterIdx)              { m_nnPostFilterSEICharacteristicsPayloadFilename[filterIdx] = payloadFilename; }
-  std::string getNNPostFilterSEICharacteristicsPayloadFilename(int filterIdx) const                                     { return m_nnPostFilterSEICharacteristicsPayloadFilename[filterIdx]; }
-  void        setNnPostFilterSEIActivationEnabled(bool enabledFlag)                                                     { m_nnPostFilterSEIActivationEnabled = enabledFlag; }
-  bool        getNnPostFilterSEIActivationEnabled() const                                                               { return m_nnPostFilterSEIActivationEnabled; }
+#if NN_POST_FILTERING
+  void                   setNnpfcSEIEnabled(bool enabledFlag)                                                                          { m_nnpfcSEIEnabled = enabledFlag; }
+  bool                   getNnpfcSEIEnabled() const                                                                                    { return m_nnpfcSEIEnabled; }
+  void                   setNnpfcSEINumFilters(int numFilters)                                                                         { m_nnpfcSEINumFilters = numFilters; }
+  int                    getNnpfcSEINumFilters() const                                                                                 { return m_nnpfcSEINumFilters; }
+  void                   setNnpfcSEIPurpose(uint16_t purpose, int filterIdx)                                                           { m_nnpfcSEIPurpose[filterIdx] = purpose; }
+  uint16_t               getNnpfcSEIPurpose(int filterIdx) const                                                                       { return m_nnpfcSEIPurpose[filterIdx]; }
+  void                   setNnpfcSEIId(uint32_t id, int filterIdx)                                                                     { m_nnpfcSEIId[filterIdx] = id; }
+  uint32_t               getNnpfcSEIId(int filterIdx) const                                                                            { return m_nnpfcSEIId[filterIdx]; }
+  void                   setNnpfcSEIModeIdc(uint32_t idc, int filterIdx)                                                               { m_nnpfcSEIModeIdc[filterIdx] = idc; }
+  uint32_t               getNnpfcSEIModeIdc(int filterIdx) const                                                                       { return m_nnpfcSEIModeIdc[filterIdx]; }
+  void                   setNnpfcSEIUriTag(std::string uriTag, int filterIdx)                                                          { m_nnpfcSEIUriTag[filterIdx] = uriTag; }
+  std::string            getNnpfcSEIUriTag(int filterIdx) const                                                                        { return m_nnpfcSEIUriTag[filterIdx]; }
+  void                   setNnpfcSEIUri(std::string uri, int filterIdx)                                                                { m_nnpfcSEIUri[filterIdx] = uri; }
+  std::string            getNnpfcSEIUri(int filterIdx) const                                                                           { return m_nnpfcSEIUri[filterIdx]; }
+  void                   setNnpfcSEIPropertyPresentFlag(bool propertyPresentFlag, int filterIdx)                                       { m_nnpfcSEIPropertyPresentFlag[filterIdx] = propertyPresentFlag; }
+  bool                   getNnpfcSEIPropertyPresentFlag(int filterIdx) const                                                           { return m_nnpfcSEIPropertyPresentFlag[filterIdx]; }
+  void                   setNnpfcSEIBaseFlag(bool baseFlag, int filterIdx)                                                             { m_nnpfcSEIBaseFlag[filterIdx] = baseFlag; }
+  bool                   getNnpfcSEIBaseFlag(int filterIdx) const                                                                      { return m_nnpfcSEIBaseFlag[filterIdx]; }
+  void                   setNnpfcSEINumInputPicsMinus1(uint32_t numInputPicsMinus1, int filterIdx)                                     { m_nnpfcSEINumInputPicsMinus1[filterIdx] = numInputPicsMinus1; }
+  uint32_t               getNnpfcSEINumInputPicsMinus1(int filterIdx) const                                                            { return m_nnpfcSEINumInputPicsMinus1[filterIdx]; }
+  void                   setNnpfcSEIOutSubCFlag(bool outSubCFlag, int filterIdx)                                                       { m_nnpfcSEIOutSubCFlag[filterIdx] = outSubCFlag; }
+  bool                   getNnpfcSEIOutSubCFlag(int filterIdx) const                                                                   { return m_nnpfcSEIOutSubCFlag[filterIdx]; }
+  void                   setNnpfcSEIOutColourFormatIdc(uint8_t outColourFormatIdc, int filterIdx)                                      { m_nnpfcSEIOutColourFormatIdc[filterIdx] = outColourFormatIdc; }
+  uint8_t                getNnpfcSEIOutColourFormatIdc(int filterIdx) const                                                            { return m_nnpfcSEIOutColourFormatIdc[filterIdx]; }
+  void                   setNnpfcSEIPicWidthInLumaSamples(uint32_t picWidthInLumaSamples, int filterIdx)                               { m_nnpfcSEIPicWidthInLumaSamples[filterIdx] = picWidthInLumaSamples; }
+  uint32_t               getNnpfcSEIPicWidthInLumaSamples(int filterIdx) const                                                         { return m_nnpfcSEIPicWidthInLumaSamples[filterIdx]; }
+  void                   setNnpfcSEIPicHeightInLumaSamples(uint32_t picHeightInLumaSamples, int filterIdx)                             { m_nnpfcSEIPicHeightInLumaSamples[filterIdx] = picHeightInLumaSamples; }
+  uint32_t               getNnpfcSEIPicHeightInLumaSamples(int filterIdx) const                                                        { return m_nnpfcSEIPicHeightInLumaSamples[filterIdx]; }
+  void                   setNnpfcSEIInterpolatedPics(const std::vector<uint32_t> &interpolatedPics, int filterIdx)                     { m_nnpfcSEIInterpolatedPics[filterIdx] = interpolatedPics; }
+  std::vector<uint32_t>  getNnpfcSEIInterpolatedPics(int filterIdx) const                                                              { return m_nnpfcSEIInterpolatedPics[filterIdx]; }
+  void                   setNnpfcSEIInputPicOutputFlag(const std::vector<bool> &inputPicOutputFlag, int filterIdx)                     { m_nnpfcSEIInputPicOutputFlag[filterIdx] = inputPicOutputFlag; }
+  std::vector<bool>      getNnpfcSEIInputPicOutputFlag(int filterIdx) const                                                            { return m_nnpfcSEIInputPicOutputFlag[filterIdx]; }
+  void                   setNnpfcSEIComponentLastFlag(bool componentLastFlag, int filterIdx)                                           { m_nnpfcSEIComponentLastFlag[filterIdx] = componentLastFlag; }
+  bool                   getNnpfcSEIComponentLastFlag(int filterIdx) const                                                             { return m_nnpfcSEIComponentLastFlag[filterIdx]; }
+  void                   setNnpfcSEIInpFormatIdc(uint32_t inpFormatIdc, int filterIdx)                                                 { m_nnpfcSEIInpFormatIdc[filterIdx] = inpFormatIdc; }
+  uint32_t               getNnpfcSEIInpFormatIdc(int filterIdx) const                                                                  { return m_nnpfcSEIInpFormatIdc[filterIdx]; }
+  void                   setNnpfcSEIInpTensorLumaBitdepthMinus8(uint32_t inpTensorLumaBitdepthMinus8, int filterIdx)                   { m_nnpfcSEIInpTensorLumaBitdepthMinus8[filterIdx] = inpTensorLumaBitdepthMinus8; }
+  uint32_t               getNnpfcSEIInpTensorLumaBitdepthMinus8(int filterIdx) const                                                   { return m_nnpfcSEIInpTensorLumaBitdepthMinus8[filterIdx]; }
+  void                   setNnpfcSEIInpTensorChromaBitdepthMinus8(uint32_t inpTensorLumaBitdepthMinus8, int filterIdx)                 { m_nnpfcSEIInpTensorChromaBitdepthMinus8[filterIdx] = inpTensorLumaBitdepthMinus8; }
+  uint32_t               getNnpfcSEIInpTensorChromaBitdepthMinus8(int filterIdx) const                                                 { return m_nnpfcSEIInpTensorChromaBitdepthMinus8[filterIdx]; }
+  void                   setNnpfcSEIIInpOrderIdc(uint32_t inpOrderIdc, int filterIdx)                                                  { m_nnpfcSEIInpOrderIdc[filterIdx] = inpOrderIdc; }
+  uint32_t               getNnpfcSEIIInpOrderIdc(int filterIdx) const                                                                  { return m_nnpfcSEIInpOrderIdc[filterIdx]; }
+  void                   setNnpfcSEIAuxiliaryInpIdc(uint32_t auxiliaryInpIdc, int filterIdx)                                           { m_nnpfcSEIAuxiliaryInpIdc[filterIdx] = auxiliaryInpIdc; }
+  uint32_t               getNnpfcSEIAuxiliaryInpIdc(int filterIdx) const                                                               { return m_nnpfcSEIAuxiliaryInpIdc[filterIdx]; }
+  void                   setNnpfcSEISeparateColourDescriptionPresentFlag(uint32_t separateColourDescriptionPresentFlag, int filterIdx) { m_nnpfcSEISeparateColourDescriptionPresentFlag[filterIdx] = separateColourDescriptionPresentFlag; }
+  uint32_t               getNnpfcSEISeparateColourDescriptionPresentFlag(int filterIdx) const                                          { return m_nnpfcSEISeparateColourDescriptionPresentFlag[filterIdx]; }
+  void                   setNnpfcSEIColourPrimaries(uint8_t colourPrimaries, int filterIdx)                                            { m_nnpfcSEIColourPrimaries[filterIdx] = colourPrimaries; }
+  uint8_t                getNnpfcSEIColourPrimaries(int filterIdx) const                                                               { return m_nnpfcSEIColourPrimaries[filterIdx]; }
+  void                   setNnpfcSEITransferCharacteristics(uint8_t transferCharacteristics, int filterIdx)                            { m_nnpfcSEITransferCharacteristics[filterIdx] = transferCharacteristics; }
+  uint8_t                getNnpfcSEITransferCharacteristics(int filterIdx) const                                                       { return m_nnpfcSEITransferCharacteristics[filterIdx]; }
+  void                   setNnpfcSEIMatrixCoeffs(uint8_t matrixCoeefs, int filterIdx)                                                  { m_nnpfcSEIMatrixCoeffs[filterIdx] = matrixCoeefs; }
+  uint8_t                getNnpfcSEIMatrixCoeffs(int filterIdx) const                                                                  { return m_nnpfcSEIMatrixCoeffs[filterIdx]; }
+  void                   setNnpfcSEIOutFormatIdc(uint32_t outFormatIdc, int filterIdx)                                                 { m_nnpfcSEIOutFormatIdc[filterIdx] = outFormatIdc; }
+  uint32_t               getNnpfcSEIOutFormatIdc(int filterIdx) const                                                                  { return m_nnpfcSEIOutFormatIdc[filterIdx]; }
+  void                   setNnpfcSEIOutTensorLumaBitdepthMinus8(uint32_t outTensorLumaBitdepthMinus8, int filterIdx)                   { m_nnpfcSEIOutTensorLumaBitdepthMinus8[filterIdx] = outTensorLumaBitdepthMinus8; }
+  uint32_t               getNnpfcSEIOutTensorLumaBitdepthMinus8(int filterIdx) const                                                   { return m_nnpfcSEIOutTensorLumaBitdepthMinus8[filterIdx]; }
+  void                   setNnpfcSEIOutTensorChromaBitdepthMinus8(uint32_t outTensorLumaBitdepthMinus8, int filterIdx)                 { m_nnpfcSEIOutTensorChromaBitdepthMinus8[filterIdx] = outTensorLumaBitdepthMinus8; }
+  uint32_t               getNnpfcSEIOutTensorChromaBitdepthMinus8(int filterIdx) const                                                 { return m_nnpfcSEIOutTensorChromaBitdepthMinus8[filterIdx]; }
+  void                   setNnpfcSEIOutOrderIdc(uint32_t outOrderIdc, int filterIdx)                                                   { m_nnpfcSEIOutOrderIdc[filterIdx] = outOrderIdc; }
+  uint32_t               getNnpfcSEIOutOrderIdc(int filterIdx) const                                                                   { return m_nnpfcSEIOutOrderIdc[filterIdx]; }
+  void                   setNnpfcSEIOverlap(uint32_t overlap, int filterIdx)                                                           { m_nnpfcSEIOverlap[filterIdx] = overlap; }
+  uint32_t               getNnpfcSEIOverlap(int filterIdx) const                                                                       { return m_nnpfcSEIOverlap[filterIdx]; }
+  void                   setNnpfcSEIConstantPatchSizeFlag(bool constantPatchSizeFlag, int filterIdx)                                   { m_nnpfcSEIConstantPatchSizeFlag[filterIdx] = constantPatchSizeFlag; }
+  bool                   getNnpfcSEIConstantPatchSizeFlag(int filterIdx) const                                                         { return m_nnpfcSEIConstantPatchSizeFlag[filterIdx]; }
+  void                   setNnpfcSEIPatchWidthMinus1(uint32_t patchWidthMinus1, int filterIdx)                                         { m_nnpfcSEIPatchWidthMinus1[filterIdx] = patchWidthMinus1; }
+  uint32_t               getNnpfcSEIPatchWidthMinus1(int filterIdx) const                                                              { return m_nnpfcSEIPatchWidthMinus1[filterIdx]; }
+  void                   setNnpfcSEIPatchHeightMinus1(uint32_t patchHeightMinus1, int filterIdx)                                       { m_nnpfcSEIPatchHeightMinus1[filterIdx] = patchHeightMinus1; }
+  uint32_t               getNnpfcSEIPatchHeightMinus1(int filterIdx) const                                                             { return m_nnpfcSEIPatchHeightMinus1[filterIdx]; }
+  void                   setNnpfcSEIExtendedPatchWidthCdDeltaMinus1(uint32_t extendedPatchWidthCdDeltaMinus1, int filterIdx)           { m_nnpfcSEIExtendedPatchWidthCdDeltaMinus1[filterIdx] = extendedPatchWidthCdDeltaMinus1; }
+  uint32_t               getNnpfcSEIExtendedPatchWidthCdDeltaMinus1(int filterIdx) const                                               { return m_nnpfcSEIExtendedPatchWidthCdDeltaMinus1[filterIdx]; }
+  void                   setNnpfcSEIExtendedPatchHeightCdDeltaMinus1(uint32_t extendedPatchHeightCdDeltaMinus1, int filterIdx)         { m_nnpfcSEIExtendedPatchHeightCdDeltaMinus1[filterIdx] = extendedPatchHeightCdDeltaMinus1; }
+  uint32_t               getNnpfcSEIExtendedPatchHeightCdDeltaMinus1(int filterIdx) const                                              { return m_nnpfcSEIExtendedPatchHeightCdDeltaMinus1[filterIdx]; }
+  void                   setNnpfcSEIPaddingType(uint32_t paddingType, int filterIdx)                                                   { m_nnpfcSEIPaddingType[filterIdx] = paddingType; }
+  uint32_t               getNnpfcSEIPaddingType(int filterIdx) const                                                                   { return m_nnpfcSEIPaddingType[filterIdx]; }
+  void                   setNnpfcSEILumaPaddingVal(uint32_t lumaPaddingVal, int filterIdx)                                             { m_nnpfcSEILumaPaddingVal[filterIdx] = lumaPaddingVal; }
+  uint32_t               getNnpfcSEILumaPaddingVal(int filterIdx) const                                                                { return m_nnpfcSEILumaPaddingVal[filterIdx]; }
+  void                   setNnpfcSEICbPaddingVal(uint32_t cbPaddingVal, int filterIdx)                                                 { m_nnpfcSEICbPaddingVal[filterIdx] = cbPaddingVal; }
+  uint32_t               getNnpfcSEICbPaddingVal(int filterIdx) const                                                                  { return m_nnpfcSEICbPaddingVal[filterIdx]; }
+  void                   setNnpfcSEICrPaddingVal(uint32_t crPaddingVal, int filterIdx)                                                 { m_nnpfcSEICrPaddingVal[filterIdx] = crPaddingVal; }
+  uint32_t               getNnpfcSEICrPaddingVal(int filterIdx) const                                                                  { return m_nnpfcSEICrPaddingVal[filterIdx]; }
+  void                   setNnpfcSEIComplexityInfoPresentFlag(bool complexityInfoPresentFlag, int filterIdx)                           { m_nnpfcSEIComplexityInfoPresentFlag[filterIdx] = complexityInfoPresentFlag; }
+  bool                   getNnpfcSEIComplexityInfoPresentFlag(int filterIdx) const                                                     { return m_nnpfcSEIComplexityInfoPresentFlag[filterIdx]; }
+  void                   setNnpfcSEIParameterTypeIdc(uint8_t parameterTypeIdc, int filterIdx)                                          { m_nnpfcSEIParameterTypeIdc[filterIdx] = parameterTypeIdc; }
+  uint8_t                getNnpfcSEIParameterTypeIdc(int filterIdx) const                                                              { return m_nnpfcSEIParameterTypeIdc[filterIdx]; }
+  void                   setNnpfcSEILog2ParameterBitLengthMinus3(uint8_t log2ParameterBitLengthMinus3, int filterIdx)                  { m_nnpfcSEILog2ParameterBitLengthMinus3[filterIdx] = log2ParameterBitLengthMinus3; }
+  uint8_t                getNnpfcSEILog2ParameterBitLengthMinus3(int filterIdx) const                                                  { return m_nnpfcSEILog2ParameterBitLengthMinus3[filterIdx]; }
+  void                   setNnpfcSEINumParametersIdc(uint8_t numParametersIdc, int filterIdx)                                          { m_nnpfcSEINumParametersIdc[filterIdx] = numParametersIdc; }
+  uint8_t                getNnpfcSEINumParametersIdc(int filterIdx) const                                                              { return m_nnpfcSEINumParametersIdc[filterIdx]; }
+  void                   setNnpfcSEINumKmacOperationsIdc(uint32_t numKmacOperationsIdc, int filterIdx)                                 { m_nnpfcSEINumKmacOperationsIdc[filterIdx] = numKmacOperationsIdc; }
+  uint32_t               getNnpfcSEINumKmacOperationsIdc(int filterIdx) const                                                          { return m_nnpfcSEINumKmacOperationsIdc[filterIdx]; }
+  void                   setNnpfcSEITotalKilobyteSize(uint32_t totalKilobyteSize, int filterIdx)                                       { m_nnpfcSEITotalKilobyteSize[filterIdx] = totalKilobyteSize; }
+  uint32_t               getNnpfcSEITotalKilobyteSize(int filterIdx) const                                                             { return m_nnpfcSEITotalKilobyteSize[filterIdx]; }
+  void                   setNnpfcSEIPayloadFilename(const std::string &payloadFilename, int filterIdx)                                 { m_nnpfcSEIPayloadFilename[filterIdx] = payloadFilename; }
+  std::string            getNnpfcSEIPayloadFilename(int filterIdx) const                                                               { return m_nnpfcSEIPayloadFilename[filterIdx]; }
+  void                   setNnpfaSEIEnabled(bool enabledFlag)                                                                          { m_nnpfaSEIEnabled = enabledFlag; }
+  bool                   getNnpfaSEIEnabled() const                                                                                    { return m_nnpfaSEIEnabled; }
+  void                   setNnpfaSEITargetId(uint32_t targetId)                                                                        { m_nnpfaSEITargetId = targetId; }
+  uint32_t               getNnpfaSEITargetId() const                                                                                   { return m_nnpfaSEITargetId; }
+  void                   setNnpfaSEICancelFlag(bool cancelFlag)                                                                        { m_nnpfaSEICancelFlag = cancelFlag; }
+  bool                   getNnpfaSEICancelFlag() const                                                                                 { return m_nnpfaSEICancelFlag; }
+  void                   setNnpfaSEIPersistenceFlag(bool persistenceFlag)                                                              { m_nnpfaSEIPersistenceFlag = persistenceFlag; }
+  bool                   getNnpfaSEIPersistenceFlag() const                                                                            { return m_nnpfaSEIPersistenceFlag; }
 #endif
   void  setMCTSEncConstraint(bool b)                                 { m_MCTSEncConstraint = b; }
   bool  getMCTSEncConstraint()                                       { return m_MCTSEncConstraint; }
@@ -2229,9 +2294,9 @@ public:
   void         setUseNnlfSetLC(bool b)                                 { m_nnlfSetLC = b; }
 #endif
 
-#if JVET_AC0055_NN_POST_FILTERING
-  void         setUseNnpf(bool b)                                      { m_nnpf = b; }
-  bool         getUseNnpf()                                      const { return m_nnpf; }
+#if NN_POST_FILTERING
+  void         setUseSEINNPF()                                         { m_useSEINNPF = m_nnpfcSEIEnabled && m_nnpfaSEIEnabled && m_intraPeriod > 0; }
+  bool         getUseSEINNPF()                                   const { return m_useSEINNPF; }
 #endif
 #if JVET_O0756_CALCULATE_HDRMETRICS
   void        setWhitePointDeltaE( uint32_t index, double value )     { m_whitePointDeltaE[ index ] = value; }

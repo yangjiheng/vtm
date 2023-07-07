@@ -199,6 +199,9 @@ Picture::Picture()
   layerId = NOT_VALID;
   numSlices = 1;
   unscaledPic = nullptr;
+#if NN_POST_FILTERING
+  m_isEosPresentInLastPu = false;
+#endif
 }
 
 void Picture::create( const ChromaFormat &_chromaFormat, const Size &size, const unsigned _maxCUSize, const unsigned _margin, const bool _decoder, const int _layerId, const bool gopBasedTemporalFilterEnabled )
@@ -227,7 +230,7 @@ void Picture::create( const ChromaFormat &_chromaFormat, const Size &size, const
 #if JVET_AC0089_NNVC_USE_BPM_INFO
   M_BUFS(0, PIC_BLOCK_PRED_MODE).create(_chromaFormat, a, _maxCUSize, margin, MEMORY_ALIGN_DEF_SIZE);
 #endif
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
     M_BUFS( 0, PIC_NN_POST_FILTERED ).create(_chromaFormat, a, _maxCUSize, margin, MEMORY_ALIGN_DEF_SIZE);
 #endif
 
@@ -455,7 +458,7 @@ const CPelUnitBuf Picture::getRecoBuf(const UnitArea &unit, bool wrap)     const
        PelUnitBuf Picture::getRecoBuf(bool wrap)                                 { return M_BUFS(scheduler.getSplitPicId(), wrap ? PIC_RECON_WRAP : PIC_RECONSTRUCTION); }
 const CPelUnitBuf Picture::getRecoBuf(bool wrap)                           const { return M_BUFS(scheduler.getSplitPicId(), wrap ? PIC_RECON_WRAP : PIC_RECONSTRUCTION); }
 
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
        PelBuf     Picture::getNnPostFilteredBuf(const ComponentID compID)             { return getBuf(compID, PIC_NN_POST_FILTERED); }
 const CPelBuf     Picture::getNnPostFilteredBuf(const ComponentID compID)       const { return getBuf(compID, PIC_NN_POST_FILTERED); }
        PelUnitBuf Picture::getNnPostFilteredBuf()                                     { return M_BUFS(0, PIC_NN_POST_FILTERED); }

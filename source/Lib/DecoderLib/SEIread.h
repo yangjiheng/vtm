@@ -86,7 +86,7 @@ protected:
   void xParseSEIContentLightLevelInfo         (SEIContentLightLevelInfo& sei,         uint32_t payloadSize,                     std::ostream *pDecodedMessageOutputStream);
   void xParseSEIAmbientViewingEnvironment     (SEIAmbientViewingEnvironment& sei,     uint32_t payloadSize,                     std::ostream *pDecodedMessageOutputStream);
   void xParseSEIContentColourVolume           (SEIContentColourVolume& sei,           uint32_t payloadSize,                     std::ostream *pDecodedMessageOutputStream);
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
   void xParseSEINNPostFilterCharacteristics   (SEINeuralNetworkPostFilterCharacteristics& sei, uint32_t payloadSize,            std::ostream *pDecodedMessageOutputStream);
   void xParseSEINNPostFilterActivation        (SEINeuralNetworkPostFilterActivation& sei,      uint32_t payloadSize,            std::ostream *pDecodedMessageOutputStream);
 #endif
@@ -96,6 +96,9 @@ protected:
   void sei_read_uvlc(std::ostream *pOS,                uint32_t& ruiCode, const char *pSymbolName);
   void sei_read_svlc(std::ostream *pOS,                int&  ruiCode, const char *pSymbolName);
   void sei_read_flag(std::ostream *pOS,                uint32_t& ruiCode, const char *pSymbolName);
+#if NN_POST_FILTERING
+  void sei_read_string(std::ostream* os, std::string& code, const char* symbolName);
+#endif
 
 protected:
   HRD m_nestedHrd;

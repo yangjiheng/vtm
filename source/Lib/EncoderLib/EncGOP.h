@@ -85,8 +85,8 @@
 #include "EncoderLib/EncNNFilterSet1.h"
 #endif
 
-#if JVET_AC0055_NN_POST_FILTERING
-#include "EncoderLib/EncNNPostFilter.h"
+#if NN_POST_FILTERING
+#include "CommonLib/SEINeuralNetworkPostFiltering.h"
 #endif
 
 #if NN_FILTERING_SET_LC
@@ -173,8 +173,8 @@ private:
   HLSWriter*              m_HLSWriter;
   LoopFilter*             m_pcLoopFilter;
 
-#if JVET_AC0055_NN_POST_FILTERING
-  EncNNPostFilter*        m_nnPostFilter;
+#if NN_POST_FILTERING
+  SEINeuralNetworkPostFiltering* m_seiNNPF;
 #endif
 
   SEIWriter               m_seiWriter;
@@ -331,7 +331,7 @@ protected:
   void copyBuftoFrame       ( Picture* pcPic );
 #endif
 
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
   void xCalculateAddSeiBits(const AccessUnit& accessUnit);
 #endif
 
@@ -362,11 +362,7 @@ protected:
 
   void xWriteFillerData (AccessUnit &accessUnit, Slice *slice, uint32_t &fdSize);
 
-#if JVET_AC0055_NN_POST_FILTERING
-  void xCreateIRAPLeadingSEIMessages (SEIMessages& seiMessages, const SPS *sps, const PPS *pps, int poc);
-#else
   void xCreateIRAPLeadingSEIMessages (SEIMessages& seiMessages, const SPS *sps, const PPS *pps);
-#endif
   void xCreatePerPictureSEIMessages (int picInGOP, SEIMessages& seiMessages, SEIMessages& nestedSeiMessages, Slice *slice);
   void xCreateFrameFieldInfoSEI (SEIMessages& seiMessages, Slice *slice, bool isField);
   void xCreatePictureTimingSEI  (int IRAPGOPid, SEIMessages& seiMessages, SEIMessages& nestedSeiMessages, SEIMessages& duInfoSeiMessages, Slice *slice, bool isField, std::deque<DUData> &duData);
