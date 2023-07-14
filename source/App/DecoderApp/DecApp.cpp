@@ -139,6 +139,9 @@ uint32_t DecApp::decode()
   bool isLmcsMappedDecodedWritten = false;
 #endif
   bool isEosPresentInPu = false;
+#if NN_POST_FILTERING
+  bool isEosPresentInLastPu = false;
+#endif
 #if JVET_S0078_NOOUTPUTPRIORPICFLAG
   bool firstSliceInAU = true;
 #endif
@@ -203,16 +206,30 @@ uint32_t DecApp::decode()
           xFlushOutput(pcListPic, nalu.m_nuhLayerId);
 #endif
         }
+#if NN_POST_FILTERING
+        else if (m_cDecLib.getFirstSliceInPicture() && nalu.m_nalUnitType == NAL_UNIT_CODED_SLICE_CRA && isEosPresentInLastPu)
+#else
         if (m_cDecLib.getFirstSliceInPicture() && nalu.m_nalUnitType == NAL_UNIT_CODED_SLICE_CRA && isEosPresentInPu)
+#endif
         {
           // A CRA that is immediately preceded by an EOS is a CLVSS
           m_newCLVS[nalu.m_nuhLayerId] = true;
         }
+#if NN_POST_FILTERING
+        else if (m_cDecLib.getFirstSliceInPicture() && nalu.m_nalUnitType == NAL_UNIT_CODED_SLICE_CRA && !isEosPresentInLastPu)
+#else
         else if (m_cDecLib.getFirstSliceInPicture() && nalu.m_nalUnitType == NAL_UNIT_CODED_SLICE_CRA && !isEosPresentInPu)
+#endif
         {
           // A CRA that is not immediately precede by an EOS is not a CLVSS
           m_newCLVS[nalu.m_nuhLayerId] = false;
         }
+#if NN_POST_FILTERING
+        else if(m_cDecLib.getFirstSliceInPicture() && !isEosPresentInLastPu)
+        {
+          m_newCLVS[nalu.m_nuhLayerId] = false;
+        }
+#endif
 
         // parse NAL unit syntax if within target decoding layer
         if( ( m_iMaxTemporalLayer < 0 || nalu.m_temporalId <= m_iMaxTemporalLayer ) && xIsNaluWithinTargetDecLayerIdSet( &nalu ) )
@@ -235,7 +252,11 @@ uint32_t DecApp::decode()
               bPicSkipped = false;
             }
           }
+#if NN_POST_FILTERING
+          m_cDecLib.decode(nalu, m_iSkipFrame, m_iPOCLastDisplay, m_targetOlsIdx, isEosPresentInLastPu);
+#else
           m_cDecLib.decode(nalu, m_iSkipFrame, m_iPOCLastDisplay, m_targetOlsIdx);
+#endif
 #if JVET_S0163_ON_TARGETOLS_SUBLAYERS
           if (nalu.m_nalUnitType == NAL_UNIT_OPI)
           {
@@ -297,6 +318,9 @@ uint32_t DecApp::decode()
         }
 #endif
         m_cDecLib.executeLoopFilters();
+#if NN_POST_FILTERING
+        m_cDecLib.executePostFilter();
+#endif
         m_cDecLib.finishPicture(poc, pcListPic, INFO, m_newCLVS[nalu.m_nuhLayerId]);
       }
       loopFiltered[nalu.m_nuhLayerId] = (nalu.m_nalUnitType == NAL_UNIT_EOS);
@@ -423,10 +447,10 @@ uint32_t DecApp::decode()
       }
 #endif
 
-#if JVET_AC0055_NN_POST_FILTERING
-      if (!m_postReconFileName.empty() && !m_cVideoIOYuvReconPostFile[nalu.m_nuhLayerId].isOpen())
+#if NN_POST_FILTERING
+      if (!m_nnpfReconFileName.empty() && !m_cVideoIOYuvReconPostFile[nalu.m_nuhLayerId].isOpen())
       {
-        std::string reconPostFileName = m_postReconFileName;
+        std::string reconPostFileName = m_nnpfReconFileName;
         if( reconPostFileName.compare( "/dev/null" ) && m_cDecLib.getVPS() != nullptr && m_cDecLib.getVPS()->getMaxLayers() > 1 && xIsNaluWithinTargetOutputLayerIdSet( &nalu ) )
         {
           size_t pos = reconPostFileName.find_last_of('.');
@@ -464,7 +488,7 @@ uint32_t DecApp::decode()
         if( fileBitdepth + bitdepthShift != reconBitdepth )
         {
           m_cVideoIOYuvReconFile[nalu.m_nuhLayerId].setBitdepthShift(channelType, reconBitdepth - fileBitdepth);
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
           m_cVideoIOYuvReconPostFile[nalu.m_nuhLayerId].setBitdepthShift(channelType, reconBitdepth - fileBitdepth);
 #endif
         }
@@ -545,6 +569,9 @@ uint32_t DecApp::decode()
       m_cDecLib.checkSeiInPictureUnit();
       m_cDecLib.resetPictureSeiNalus();
       // reset the EOS present status for the next PU check
+#if NN_POST_FILTERING
+      isEosPresentInLastPu = isEosPresentInPu;
+#endif
       isEosPresentInPu = false;
     }
     if (bNewPicture || !bitstreamFile || nalu.m_nalUnitType == NAL_UNIT_EOS)
@@ -669,7 +696,7 @@ void DecApp::xCreateDecLib()
 #endif
 #endif
 
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
   m_cDecLib.setNnpfModelPath(m_nnpfModelPath);
 #endif
 
@@ -859,8 +886,8 @@ void DecApp::xWriteOutput( PicList* pcListPic, uint32_t tId )
           }
         }
 
-#if JVET_AC0055_NN_POST_FILTERING
-        if (!m_postReconFileName.empty())
+#if NN_POST_FILTERING
+        if (!m_nnpfReconFileName.empty())
         {
           const Window &conf = pcPicTop->cs->pps->getConformanceWindow();
           const bool isTff = pcPicTop->topField;
@@ -1021,8 +1048,8 @@ void DecApp::xWriteOutput( PicList* pcListPic, uint32_t tId )
         }
 #endif
 
-#if JVET_AC0055_NN_POST_FILTERING
-        if (!m_postReconFileName.empty())
+#if NN_POST_FILTERING
+        if (!m_nnpfReconFileName.empty())
         {
           const Window &conf = pcPic->getConformanceWindow();
           const SPS* sps = pcPic->cs->sps;
@@ -1124,8 +1151,8 @@ void DecApp::xFlushOutput( PicList* pcListPic, const int layerId )
                                         conf.getWindowBottomOffset() * SPS::getWinUnitY( pcPicTop->cs->sps->getChromaFormatIdc() ),
                                         NUM_CHROMA_FORMAT, isTff );
           }
-#if JVET_AC0055_NN_POST_FILTERING
-          if ( !m_postReconFileName.empty() )
+#if NN_POST_FILTERING
+          if ( !m_nnpfReconFileName.empty() )
           {
             const Window &conf = pcPicTop->cs->pps->getConformanceWindow();
             const bool    isTff   = pcPicTop->topField;
@@ -1301,8 +1328,8 @@ void DecApp::xFlushOutput( PicList* pcListPic, const int layerId )
 #endif
           }
 #endif
-#if JVET_AC0055_NN_POST_FILTERING
-          if (!m_postReconFileName.empty())
+#if NN_POST_FILTERING
+          if (!m_nnpfReconFileName.empty())
           {
             const Window &conf = pcPic->getConformanceWindow();
             const SPS* sps = pcPic->cs->sps;

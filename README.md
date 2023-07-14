@@ -447,28 +447,14 @@ For rate matchinng, use following config file when testing class A1 or A2.
 Content-adaptive post-filter
 ------------------------------------------------------------------------
 
-To activate the content-adaptive post-filter use one of the two following config file:
-[cfg/nn-based/nnpf_int16.cfg](cfg/nn-based/nnpf_int16.cfg)
+To activate the content-adaptive post-filter use the corresponding sequence-QP configuration file under the following directory:
+[cfg/nn-based/nnpf/](cfg/nn-based/nnpf/)
 
-`--SEINNPostFilterCharacteristicsPayloadFilename4` should be replaced with the absolute path of the
-corresponding NNR bitstream:
-[models/post_filter/int16/nnr_bitstreams_int16](models/post_filter/int16/nnr_bitstreams_int16)
+Each config files describes the post-filter as well as:
 
-For both encoding and decoding, the models are specified with `--NnpfModelPath`. For each test, 3 models are
-pre-trained models and one is the over-fitted model.
+* NNR bitstream, weight-update, with the parameter: `SEINNPFCPayloadFilename1`.
+* The over-fitted SADL model with the parameter: `NnpfModelPath`. This parameter must be used also when running the decoder.
 
-The following example applies for BlowingBubbles with QP 42:
-
-```shell
-MODEL0=models/post_filter/int16/base_models_int16/model0.sadl
-MODEL1=models/post_filter/int16/base_models_int16/model1.sadl
-MODEL2=models/post_filter/int16/base_models_int16/model2.sadl
-MODEL3=models/post_filter/int16/overfitted_models_int16/nnr_D_BlowingBubbles_42.sadl
-
---NnpfModelPath=${MODEL0},${MODEL1},${MODEL2},${MODEL3}
-```
-
-[overfitted_models.json](models/post_filter/overfitted_models.json) indicates which model was over-fitted.
 
 The NNPFC SEI messages are to be signalled **once** for the whole video sequence (poc = 0).
 The bitrate of the SEI messages is computed in the same fashion as the video bitstream. Therefore,

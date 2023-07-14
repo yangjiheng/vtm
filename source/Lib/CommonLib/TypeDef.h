@@ -141,7 +141,7 @@ using TypeSadlIntra = float;
 #endif
 
 // NN post-filtering
-#define JVET_AC0055_NN_POST_FILTERING                     1 // JVET-AC0055: EE1-1.11: Content-adaptive post-filter
+#define NN_POST_FILTERING                                 1
 
 
 // nn filter set low complexity
@@ -837,6 +837,41 @@ enum SAOEOClasses
   SAO_CLASS_EO_FULL_PEAK   = 4,
   NUM_SAO_EO_CLASSES,
 };
+
+#if NN_POST_FILTERING
+enum NNPFC_PurposeType
+{
+  UNKONWN                    = 0,
+  VISUAL_QUALITY_IMPROVEMENT = 1,
+  CHROMA_UPSAMPLING          = 2,
+  RESOLUTION_UPSAMPLING      = 4,
+  FRAME_RATE_UPSAMPLING      = 8,
+  BIT_DEPTH_UPSAMPLING       = 16,
+  COLOURIZATION              = 32
+};
+
+enum NNPFC_ModeIdc
+{
+  ISO_IEC_15938_17 = 0,
+  URI = 1
+};
+
+enum NNPFC_PaddingType
+{
+  ZERO_PADDING = 0,
+  REPLICATION_PADDING = 1,
+  REFLECTION_PADDING = 2,
+  WRAP_AROUND_PADDING = 3,
+  FIXED_PADDING = 4
+};
+
+enum NNPFC_ParameterType
+{
+  ONLY_INTEGER     = 0,
+  INTEGER_OR_FLOAT = 1,
+  ONLY_BINARY      = 2,
+};
+#endif
 
 #define NUM_SAO_BO_CLASSES_LOG2  5
 #define NUM_SAO_BO_CLASSES       (1<<NUM_SAO_BO_CLASSES_LOG2)

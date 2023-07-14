@@ -46,7 +46,7 @@
 #include "CommonLib/dtrace_next.h"
 #include <iomanip>
 
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
 #include <fstream>
 #endif
 
@@ -98,6 +98,17 @@ void SEIReader::sei_read_flag(std::ostream *pOS, uint32_t& ruiCode, const char *
     (*pOS) << "  " << std::setw(55) << pSymbolName << ": " << (ruiCode?1:0) << "\n";
   }
 }
+
+#if NN_POST_FILTERING
+void SEIReader::sei_read_string(std::ostream* os, std::string& code, const char* symbolName)
+{
+  READ_STRING(code, symbolName);
+  if (os)
+  {
+    (*os) << "  " << std::setw(55) << symbolName << ": " << code << "\n";
+  }
+}
+#endif
 
 static inline void output_sei_message_header(SEI &sei, std::ostream *pDecodedMessageOutputStream, uint32_t payloadSize)
 {
@@ -303,7 +314,7 @@ void SEIReader::xReadSEImessage(SEIMessages& seis, const NalUnitType nalUnitType
       sei = new SEIContentColourVolume;
       xParseSEIContentColourVolume((SEIContentColourVolume&)*sei, payloadSize, pDecodedMessageOutputStream);
       break;
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
     case SEI::NEURAL_NETWORK_POST_FILTER_CHARACTERISTICS:
       sei = new SEINeuralNetworkPostFilterCharacteristics;
       xParseSEINNPostFilterCharacteristics((SEINeuralNetworkPostFilterCharacteristics&)*sei, payloadSize, pDecodedMessageOutputStream);
@@ -1542,110 +1553,201 @@ void SEIReader::xParseSEISampleAspectRatioInfo(SEISampleAspectRatioInfo& sei, ui
   }
 }
 
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
 void SEIReader::xParseSEINNPostFilterCharacteristics(SEINeuralNetworkPostFilterCharacteristics& sei, uint32_t payloadSize, std::ostream *pDecodedMessageOutputStream)
 {
   output_sei_message_header(sei, pDecodedMessageOutputStream, payloadSize);
   uint32_t val;
 
-  sei_read_uvlc( pDecodedMessageOutputStream, val, "nnpfc_id" );
+  sei_read_code(pDecodedMessageOutputStream, 16, val, "nnpfc_purpose");
+  sei.m_purpose = val;
+
+  sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_id");
   sei.m_id = val;
 
-  sei_read_uvlc( pDecodedMessageOutputStream, val, "nnpfc_mode_idc" );
+  sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_mode_idc");
   sei.m_modeIdc = val;
 
-  if (sei.m_modeIdc == 1)
+  if (sei.m_modeIdc == NNPFC_ModeIdc::URI)
   {
-    sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_purpose");
-    sei.m_purpose = val;
-
-    if(sei.m_purpose == 2 || sei.m_purpose == 4)
+    std::string val2;
+    while (!isByteAligned())
     {
-      sei_read_flag(pDecodedMessageOutputStream, val, "nnpfc_out_sub_width_c_flag");
-      sei.m_outSubWidthCFlag = val;
-      sei_read_flag(pDecodedMessageOutputStream, val, "nnpfc_out_sub_height_c_flag");
-      sei.m_outSubHeightCFlag = val;
+      sei_read_flag(pDecodedMessageOutputStream, val, "nnpfc_reserved_zero_bit_a");
     }
-    if(sei.m_purpose == 3 || sei.m_purpose == 4)
+
+    sei_read_string(pDecodedMessageOutputStream, val2, "nnpfc_uri_tag");
+    sei.m_uriTag = val2;
+
+    val2 = "";
+    sei_read_string(pDecodedMessageOutputStream, val2, "nnpfc_uri");
+    sei.m_uri = val2;
+  }
+
+  sei_read_flag(pDecodedMessageOutputStream, val, "nnpfc_property_present_flag");
+  sei.m_propertyPresentFlag = val;
+  if (sei.m_propertyPresentFlag)
+  {
+    sei_read_flag(pDecodedMessageOutputStream, val, "nnpfc_base_flag");
+    sei.m_baseFlag = val;
+
+    sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_num_input_pics_minus1");
+    sei.m_numInputPicsMinus1 = val;
+
+    if ((sei.m_purpose & NNPFC_PurposeType::CHROMA_UPSAMPLING) != 0)
     {
-      sei_read_flag(pDecodedMessageOutputStream, val, "nnpfc_pic_width_in_luma_samples");
+      sei_read_flag(pDecodedMessageOutputStream, val, "nnpfc_out_sub_c_flag");
+    }
+
+    if ((sei.m_purpose & NNPFC_PurposeType::COLOURIZATION) != 0)
+    {
+      sei_read_code(pDecodedMessageOutputStream, 2, val, "nnpfc_out_colour_format_idc");
+      sei.m_outColourFormatIdc = ChromaFormat(val);
+    }
+
+    if ((sei.m_purpose & NNPFC_PurposeType::RESOLUTION_UPSAMPLING) != 0)
+    {
+      sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_pic_width_in_luma_samples");
       sei.m_picWidthInLumaSamples = val;
-      sei_read_flag(pDecodedMessageOutputStream, val, "nnpfc_pic_height_in_luma_samples");
+
+      sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_pic_height_in_luma_samples");
       sei.m_picHeightInLumaSamples = val;
+    }
+
+    if ((sei.m_purpose & NNPFC_PurposeType::FRAME_RATE_UPSAMPLING) != 0)
+    {
+      for (int i = 0; i < sei.m_numInputPicsMinus1; ++i)
+      {
+        sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_interpolated_pics");
+        sei.m_interpolatedPics[i] = val;
+      }
+      for (int i = 0; i <= sei.m_numInputPicsMinus1; ++i)
+      {
+        sei_read_flag(pDecodedMessageOutputStream, val, "nnpfc_input_pic_output_flag");
+        sei.m_inputPicOutputFlag[i] = val;
+      }
     }
 
     sei_read_flag(pDecodedMessageOutputStream, val, "nnpfc_component_last_flag");
     sei.m_componentLastFlag = val;
 
-    sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_inp_sample_idc");
-    sei.m_inpSampleIdc = val;
-
-    if(sei.m_inpSampleIdc == 4)
+    sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_inp_format_idc");
+    sei.m_inpFormatIdc = val;
+    if (sei.m_inpFormatIdc == 1)
     {
-      sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_inp_tensor_bitdepth_minus8");
-      sei.m_inpTensorBitDepthMinus8 = val;
+      sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_inp_tensor_bitdepth_luma_minus8");
+      sei.m_inpTensorLumaBitdepthMinus8 = val;
+
+      sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_inp_tensor_bitdepth_chroma_minus8");
+      sei.m_inpTensorChromaBitdepthMinus8 = val;
     }
 
     sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_inp_order_idc");
     sei.m_inpOrderIdc = val;
 
-    sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_out_sample_idc");
-    sei.m_outSampleIdc = val;
+    sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_auxiliary_inp_idc");
+    sei.m_auxiliaryInpIdc = val;
 
-    if(sei.m_outSampleIdc == 4)
+    sei_read_flag(pDecodedMessageOutputStream, val, "nnpfc_separate_colour_description_present_flag");
+    sei.m_separateColourDescriptionPresentFlag = val;
+
+    if (sei.m_separateColourDescriptionPresentFlag)
     {
-      sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_out_tensor_bitdepth_minus8");
-      sei.m_outTensorBitDepthMinus8 = val;
+      sei_read_code(pDecodedMessageOutputStream, 8, val, "nnpfc_colour_primaries");
+      sei.m_colourPrimaries = val;
+
+      sei_read_code(pDecodedMessageOutputStream, 8, val, "nnpfc_transfer_characteristics");
+      sei.m_transferCharacteristics = val;
+
+      sei_read_code(pDecodedMessageOutputStream, 8, val, "nnpfc_matrix_coeffs");
+      sei.m_matrixCoeffs = val;
+    }
+
+    sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_out_format_idc");
+    sei.m_outFormatIdc = val;
+    if (sei.m_outFormatIdc == 1)
+    {
+      sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_out_tensor_bitdepth_luma_minus8");
+      sei.m_outTensorLumaBitdepthMinus8 = val;
+
+      sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_out_tensor_bitdepth_chroma_minus8");
+      sei.m_outTensorChromaBitdepthMinus8 = val;
     }
 
     sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_out_order_idc");
     sei.m_outOrderIdc = val;
 
-    sei_read_flag(pDecodedMessageOutputStream, val, "nnpfc_constant_patch_size_flag");
-    sei.m_constantPatchSizeFlag = val;
-
-    sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_patch_width_minus1");
-    sei.m_patchWidthMinus1 = val;
-
-    sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_patch_height_minus1");
-    sei.m_patchHeightMinus1 = val;
-
     sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_overlap");
     sei.m_overlap = val;
 
+    sei_read_flag(pDecodedMessageOutputStream, val, "nnpfc_constant_patch_size_flag");
+    sei.m_constantPatchSizeFlag = val;
+    if (sei.m_constantPatchSizeFlag)
+    {
+      sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_patch_width_minus1");
+      sei.m_patchWidthMinus1 = val;
+
+      sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_patch_height_minus1");
+      sei.m_patchHeightMinus1 = val;
+    }
+    else
+    {
+      sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_extended_patch_width_cd_delta_minus1");
+      sei.m_extendedPatchWidthCdDeltaMinus1 = val;
+
+      sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_extended_patch_height_cd_delta_minus1");
+      sei.m_extendedPatchHeightCdDeltaMinus1 = val;
+    }
+
     sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_padding_type");
     sei.m_paddingType = val;
-
-    sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_complexity_idc");
-    sei.m_complexityIdc = val;
-
-    if(sei.m_complexityIdc > 0)
+    if (sei.m_paddingType == NNPFC_PaddingType::FIXED_PADDING)
     {
-      if(sei.m_complexityIdc == 1)
-      {
-        sei_read_flag(pDecodedMessageOutputStream, val, "nnpfc_parameter_type_flag");
-        sei.m_parameterTypeFlag = val;
+      sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_luma_padding_val");
+      sei.m_lumaPaddingVal = val;
 
+      sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_cb_padding_val");
+      sei.m_cbPaddingVal = val;
+
+      sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_cr_padding_val");
+      sei.m_crPaddingVal = val;
+    }
+
+    sei_read_flag(pDecodedMessageOutputStream, val, "nnpfc_complexity_info_present_flag");
+    sei.m_complexityInfoPresentFlag = val;
+    if (sei.m_complexityInfoPresentFlag)
+    {
+      sei_read_code(pDecodedMessageOutputStream, 2, val, "nnpfc_parameter_type_idc");
+      sei.m_parameterTypeIdc = val;
+      if (sei.m_parameterTypeIdc != 2)
+      {
         sei_read_code(pDecodedMessageOutputStream, 2, val, "nnpfc_log2_parameter_bit_length_minus3");
         sei.m_log2ParameterBitLengthMinus3 = val;
-
-        sei_read_code(pDecodedMessageOutputStream, 8, val, "nnpfc_num_parameters_idc");
-        sei.m_numParametersIdc = val;
-
-        sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_num_kmac_operations_idc");
-        sei.m_numKmacOperationsIdc = val;
       }
+
+      sei_read_code(pDecodedMessageOutputStream, 6, val, "nnpfc_num_parameters_idc");
+      sei.m_numParametersIdc = val;
+
+      sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_num_kmac_operations_idc");
+      sei.m_numKmacOperationsIdc = val;
+
+      sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfc_total_kilobyte_size");
+      sei.m_totalKilobyteSize = val;
     }
   }
-  if (sei.m_modeIdc == 1)
+
+  if (sei.m_modeIdc == NNPFC_ModeIdc::ISO_IEC_15938_17)
   {
     while (!isByteAligned())
     {
-      sei_read_flag( pDecodedMessageOutputStream,   val,    "nnpfc_reserved_zero_bit");
-      CHECK (val != 0, "nnpfc_reserved_zero_bit not equal to zero");
+      sei_read_flag(pDecodedMessageOutputStream, val, "nnpfc_reserved_zero_bit_b");
+      CHECK (val != 0, "nnpfc_reserved_zero_bit_b not equal to zero");
     }
 
     int payloadBytesRemaining = getBitstream()->getNumBitsLeft() / 8;
+    sei.m_payloadLength = payloadBytesRemaining;
+    sei.m_payloadByte = new char[sei.m_payloadLength];
+
     int code;
 
     std::string filename = "payloadByte" + std::to_string(sei.m_id) + ".nnr";
@@ -1654,7 +1756,8 @@ void SEIReader::xParseSEINNPostFilterCharacteristics(SEINeuralNetworkPostFilterC
 
     for (int i = 0; i < payloadBytesRemaining; i++)
     {
-      sei_read_scode ( pDecodedMessageOutputStream, 8, code, "nnpfc_payload_byte[i]");
+      sei_read_scode(pDecodedMessageOutputStream, 8, code, "nnpfc_payload_byte[i]");
+      sei.m_payloadByte[i] = (char)code;
       outFile.write((char*)&code, 1);
     }
     outFile.close();
@@ -1666,8 +1769,16 @@ void SEIReader::xParseSEINNPostFilterActivation(SEINeuralNetworkPostFilterActiva
   output_sei_message_header(sei, pDecodedMessageOutputStream, payloadSize);
   uint32_t val;
 
-  sei_read_uvlc( pDecodedMessageOutputStream, val, "nnpfa_id" );
-  sei.m_id =val;
+  sei_read_uvlc(pDecodedMessageOutputStream, val, "nnpfa_target_id");
+  sei.m_targetId = val;
+
+  sei_read_flag(pDecodedMessageOutputStream, val, "nnpfa_cancel_flag");
+  sei.m_cancelFlag = val;
+  if (!sei.m_cancelFlag)
+  {
+    sei_read_flag(pDecodedMessageOutputStream, val, "nnpfa_persistence_flag");
+    sei.m_persistenceFlag = val;
+  }
 }
 #endif
 

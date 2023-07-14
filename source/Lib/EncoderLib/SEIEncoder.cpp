@@ -737,67 +737,198 @@ void SEIEncoder::initSEISubpictureLevelInfo(SEISubpicureLevelInfo *sei, const SP
   }
 }
 
-#if JVET_AC0055_NN_POST_FILTERING
-void SEIEncoder::initSEINeuralNetworkPostFilterCharacteristics(SEINeuralNetworkPostFilterCharacteristics *sei, int filterIdx)
+#if NN_POST_FILTERING
+void SEIEncoder::initSEINNPFC(SEINeuralNetworkPostFilterCharacteristics *sei, int filterIdx)
 {
   CHECK(!(m_isInitialized), "Unspecified error");
-  CHECK(!(sei != NULL), "Unspecified error");
-  sei->m_id = m_pcCfg->getNNPostFilterSEICharacteristicsId(filterIdx);
-  sei->m_modeIdc = m_pcCfg->getNNPostFilterSEICharacteristicsModeIdc(filterIdx);
-  if (sei->m_modeIdc == 1)
+  CHECK(!(nullptr != sei), "Unspecified error");
+  sei->m_purpose = m_pcCfg->getNnpfcSEIPurpose(filterIdx);
+
+  const SPS &sps = *m_pcEncLib->getSPS(0);
+  const ChromaFormat chromaFormatIdc = sps.getChromaFormatIdc();
+  CHECK(
+    chromaFormatIdc == ChromaFormat::CHROMA_444 && (sei->m_purpose & NNPFC_PurposeType::CHROMA_UPSAMPLING) != 0,
+    "When ChromaFormatIdc is equal to 3, nnpfc_purpose & 0x02 shall be equal to 0");
+  CHECK(
+    (chromaFormatIdc == ChromaFormat::CHROMA_400 || (sei->m_purpose & NNPFC_PurposeType::CHROMA_UPSAMPLING) != 0)
+      && (sei->m_purpose & NNPFC_PurposeType::COLOURIZATION) != 0,
+    "When ChromaFormatIdc or nnpfc_purpose & 0x02 is not equal 0, nnpfc_purpose & 0x20 shall be equal to 0");
+
+  sei->m_id = m_pcCfg->getNnpfcSEIId(filterIdx);
+  sei->m_modeIdc = m_pcCfg->getNnpfcSEIModeIdc(filterIdx);
+  if (sei->m_modeIdc == NNPFC_ModeIdc::URI)
   {
-    sei->m_purpose = m_pcCfg->getNNPostFilterSEICharacteristicsPurpose(filterIdx);
+    sei->m_uriTag = m_pcCfg->getNnpfcSEIUriTag(filterIdx);
+    sei->m_uri = m_pcCfg->getNnpfcSEIUri(filterIdx);
+  }
 
-    if(sei->m_purpose == 2 || sei->m_purpose == 4)
-    {
-      sei->m_outSubWidthCFlag = m_pcCfg->getNNPostFilterSEICharacteristicsOutSubWidthCFlag(filterIdx);
-      sei->m_outSubHeightCFlag = m_pcCfg->getNNPostFilterSEICharacteristicsOutSubHeightCFlag(filterIdx);
-    }
-    if(sei->m_purpose == 3 || sei->m_purpose == 4)
-    {
-      sei->m_picWidthInLumaSamples = m_pcCfg->getNNPostFilterSEICharacteristicsPicWidthInLumaSamples(filterIdx);
-      sei->m_picHeightInLumaSamples = m_pcCfg->getNNPostFilterSEICharacteristicsPicHeightInLumaSamples(filterIdx);
-    }
+  sei->m_propertyPresentFlag = m_pcCfg->getNnpfcSEIPropertyPresentFlag(filterIdx);
+  if (sei->m_propertyPresentFlag)
+  {
+    sei->m_baseFlag           = m_pcCfg->getNnpfcSEIBaseFlag(filterIdx);
+    sei->m_numInputPicsMinus1 = m_pcCfg->getNnpfcSEINumInputPicsMinus1(filterIdx);
 
-    sei->m_componentLastFlag = m_pcCfg->getNNPostFilterSEICharacteristicsComponentLastFlag(filterIdx);
-    sei->m_inpSampleIdc = m_pcCfg->getNNPostFilterSEICharacteristicsInpSampleIdc(filterIdx);
-
-    if(sei->m_inpSampleIdc == 4)
+    if ((sei->m_purpose & NNPFC_PurposeType::CHROMA_UPSAMPLING) != 0)
     {
-      sei->m_inpTensorBitDepthMinus8 = m_pcCfg->getNNPostFilterSEICharacteristicsInpTensorBitDepthMinus8(filterIdx);
+      sei->m_outSubCFlag = m_pcCfg->getNnpfcSEIOutSubCFlag(filterIdx);
+      CHECK(
+        chromaFormatIdc == ChromaFormat::CHROMA_422 && !sei->m_outSubCFlag,
+        "When ChromaFormatIdc is equal to 2 and nnpfc_out_sub_c_flag is present, "
+        "the value of nnpfc_out_sub_c_flag shall be equal to 1");
     }
 
-    sei->m_inpOrderIdc = m_pcCfg->getNNPostFilterSEICharacteristicsInpOrderIdc(filterIdx);
-    sei->m_outSampleIdc = m_pcCfg->getNNPostFilterSEICharacteristicsOutSampleIdc(filterIdx);
-
-    if(sei->m_outSampleIdc == 4)
+    if ((sei->m_purpose & NNPFC_PurposeType::COLOURIZATION) != 0)
     {
-      sei->m_outTensorBitDepthMinus8 = m_pcCfg->getNNPostFilterSEICharacteristicsOutTensorBitDepthMinus8(filterIdx);
+      sei->m_outColourFormatIdc = ChromaFormat(m_pcCfg->getNnpfcSEIOutColourFormatIdc(filterIdx));
     }
 
-    sei->m_outOrderIdc = m_pcCfg->getNNPostFilterSEICharacteristicsOutOrderIdc(filterIdx);
-    sei->m_constantPatchSizeFlag = m_pcCfg->getNNPostFilterSEICharacteristicsConstantPatchSizeFlag(filterIdx);
-    sei->m_patchWidthMinus1 = m_pcCfg->getNNPostFilterSEICharacteristicsPatchWidthMinus1(filterIdx);
-    sei->m_patchHeightMinus1 = m_pcCfg->getNNPostFilterSEICharacteristicsPatchHeightMinus1(filterIdx);
-    sei->m_overlap = m_pcCfg->getNNPostFilterSEICharacteristicsOverlap(filterIdx);
-    sei->m_paddingType = m_pcCfg->getNNPostFilterSEICharacteristicsPaddingType(filterIdx);
+    const PPS &pps = *m_pcEncLib->getPPS(0);
+    const int ppsPicWidthInLumaSample  = pps.getPicWidthInLumaSamples();
+    const int ppsPicHeightInLumaSample = pps.getPicHeightInLumaSamples();
 
-    sei->m_complexityIdc = m_pcCfg->getNNPostFilterSEICharacteristicsComplexityIdc(filterIdx);
-    if(sei->m_complexityIdc > 0)
+    const int subWidthC  = SPS::getWinUnitX(chromaFormatIdc);
+    const int subHeightC = SPS::getWinUnitY(chromaFormatIdc);
+
+    const int confWinLeftOffset   = pps.getConformanceWindow().getWindowLeftOffset();
+    const int confWinTopOffset    = pps.getConformanceWindow().getWindowTopOffset();
+    const int confWinRightOffset  = pps.getConformanceWindow().getWindowRightOffset();
+    const int confWinBottomOffset = pps.getConformanceWindow().getWindowBottomOffset();
+
+    const int croppedWidth  = ppsPicWidthInLumaSample - subWidthC * (confWinRightOffset + confWinLeftOffset);
+    const int croppedHeight = ppsPicHeightInLumaSample - subHeightC * (confWinBottomOffset + confWinTopOffset);
+
+    if ((sei->m_purpose & NNPFC_PurposeType::RESOLUTION_UPSAMPLING) != 0)
     {
-      if(sei->m_complexityIdc == 1)
+      sei->m_picWidthInLumaSamples = m_pcCfg->getNnpfcSEIPicWidthInLumaSamples(filterIdx);
+      CHECK(!(sei->m_picWidthInLumaSamples >= croppedWidth && sei->m_picWidthInLumaSamples <= croppedWidth * 16 - 1),
+            "nnpfc_pic_width_in_luma_samples shall be in the range of CroppedWidth to CroppedWidth * 16 - 1");
+
+      sei->m_picHeightInLumaSamples = m_pcCfg->getNnpfcSEIPicHeightInLumaSamples(filterIdx);
+      CHECK(
+        !(sei->m_picHeightInLumaSamples >= croppedHeight && sei->m_picHeightInLumaSamples <= croppedHeight * 16 - 1),
+        "nnpfc_pic_height_in_luma_samples shall be in the range of CroppedHeight to CroppedHeight * 16 - 1");
+    }
+
+    if ((sei->m_purpose & NNPFC_PurposeType::FRAME_RATE_UPSAMPLING) != 0)
+    {
+      sei->m_interpolatedPics   = m_pcCfg->getNnpfcSEIInterpolatedPics(filterIdx);
+      sei->m_inputPicOutputFlag = m_pcCfg->getNnpfcSEIInputPicOutputFlag(filterIdx);
+    }
+
+    sei->m_componentLastFlag = m_pcCfg->getNnpfcSEIComponentLastFlag(filterIdx);
+    sei->m_inpFormatIdc      = m_pcCfg->getNnpfcSEIInpFormatIdc(filterIdx);
+    if (sei->m_inpFormatIdc == 1)
+    {
+      sei->m_inpTensorLumaBitdepthMinus8   = m_pcCfg->getNnpfcSEIInpTensorLumaBitdepthMinus8(filterIdx);
+      sei->m_inpTensorChromaBitdepthMinus8 = m_pcCfg->getNnpfcSEIInpTensorChromaBitdepthMinus8(filterIdx);
+    }
+
+    sei->m_inpOrderIdc = m_pcCfg->getNnpfcSEIIInpOrderIdc(filterIdx);
+    CHECK(chromaFormatIdc != ChromaFormat::CHROMA_420 && sei->m_inpOrderIdc == 3,
+          "When ChromaFormatIdc is not equal to 1, nnpfc_inp_order_idc shall not be equal to 3");
+
+    sei->m_auxiliaryInpIdc                      = m_pcCfg->getNnpfcSEIAuxiliaryInpIdc(filterIdx);
+    sei->m_separateColourDescriptionPresentFlag = m_pcCfg->getNnpfcSEISeparateColourDescriptionPresentFlag(filterIdx);
+    if (sei->m_separateColourDescriptionPresentFlag)
+    {
+      sei->m_colourPrimaries         = m_pcCfg->getNnpfcSEIColourPrimaries(filterIdx);
+      sei->m_transferCharacteristics = m_pcCfg->getNnpfcSEITransferCharacteristics(filterIdx);
+      sei->m_matrixCoeffs            = m_pcCfg->getNnpfcSEIMatrixCoeffs(filterIdx);
+    }
+    else
+    {
+      const VUI &vui                 = *sps.getVuiParameters();
+      sei->m_colourPrimaries         = vui.getColourPrimaries();
+      sei->m_transferCharacteristics = vui.getTransferCharacteristics();
+      sei->m_matrixCoeffs            = vui.getMatrixCoefficients();
+    }
+
+    CHECK(sei->m_matrixCoeffs == 0 && (sei->m_outOrderIdc == 1 || sei->m_outOrderIdc == 3),
+          "When nnpfc_matrix_coeffs is equal to 0, nnpfc_out_order_idc shall not be equal to 1 or 3");
+
+    sei->m_outFormatIdc = m_pcCfg->getNnpfcSEIOutFormatIdc(filterIdx);
+    if (sei->m_outFormatIdc == 1)
+    {
+      sei->m_outTensorLumaBitdepthMinus8   = m_pcCfg->getNnpfcSEIOutTensorLumaBitdepthMinus8(filterIdx);
+      sei->m_outTensorChromaBitdepthMinus8 = m_pcCfg->getNnpfcSEIOutTensorChromaBitdepthMinus8(filterIdx);
+
+      int bitDepthY = sps.getBitDepth(CHANNEL_TYPE_LUMA);
+      int bitDepthC = sps.getBitDepth(CHANNEL_TYPE_CHROMA);
+
+      CHECK((sei->m_purpose & NNPFC_PurposeType::BIT_DEPTH_UPSAMPLING) != 0
+              && (sei->m_outTensorChromaBitdepthMinus8 != 1
+                  || ((sei->m_outTensorLumaBitdepthMinus8 + 8) <= bitDepthY
+                      && (sei->m_outTensorChromaBitdepthMinus8 + 8) <= bitDepthC)),
+            "When nnpfc_purpose & 0x10 is not equal to 0, the value of nnpfc_out_format_idc shall be equal to 1 "
+            "and at least one of the following shall be true: "
+            "(1) nnpfc_out_tensor_luma_bitdepth_minus8 + 8 is greater than BitDepthY; "
+            "(2) nnpfc_out_tensor_chroma_bitdepth_minus8 + 8 is greater than BitDepthC");
+    }
+    sei->m_outOrderIdc = m_pcCfg->getNnpfcSEIOutOrderIdc(filterIdx);
+    CHECK(sei->m_matrixCoeffs == 0 && (sei->m_outOrderIdc == 1 || sei->m_outOrderIdc == 3),
+          "When nnpfc_matrix_coeffs is equal to 0, nnpfc_out_order_idc shall not be equal to 1 or 3");
+
+    sei->m_overlap               = m_pcCfg->getNnpfcSEIOverlap(filterIdx);
+    sei->m_constantPatchSizeFlag = m_pcCfg->getNnpfcSEIConstantPatchSizeFlag(filterIdx);
+
+    if (sei->m_constantPatchSizeFlag)
+    {
+      sei->m_patchWidthMinus1 = m_pcCfg->getNnpfcSEIPatchWidthMinus1(filterIdx);
+      CHECK(sei->m_patchWidthMinus1 > std::min(32766, croppedWidth - 1),
+            "nnpfc_patch_width_minus1 shall be in the range of 0 to Min(32766, CroppedWidth − 1)");
+
+      sei->m_patchHeightMinus1 = m_pcCfg->getNnpfcSEIPatchHeightMinus1(filterIdx);
+      CHECK(sei->m_patchHeightMinus1 > std::min(32766, croppedHeight - 1),
+            "nnpfc_patch_width_minus1 shall be in the range of 0 to Min(32766, CroppedHeight − 1)");
+
+      const uint32_t inpPatchWidth = sei->m_patchWidthMinus1 + 1;
+      const uint32_t outPatchWidth = (sei->m_picWidthInLumaSamples * inpPatchWidth) / croppedWidth;
+      CHECK(outPatchWidth * croppedWidth != sei->m_picWidthInLumaSamples * inpPatchWidth,
+            "outPatchWidth * CroppedWidth shall be equal to nnpfc_pic_width_in_luma_samples * inpPatchWidth");
+
+      const uint32_t inpPatchHeight = sei->m_patchHeightMinus1 + 1;
+      const uint32_t outPatchHeight = (sei->m_picHeightInLumaSamples * inpPatchHeight) / croppedHeight;
+      CHECK(outPatchHeight * croppedHeight != sei->m_picHeightInLumaSamples * inpPatchHeight,
+            "outPatchHeight * CroppedHeight shall be equal to nnpfc_pic_height_in_luma_samples * inpPatchHeight");
+    }
+    else
+    {
+      sei->m_extendedPatchWidthCdDeltaMinus1 = m_pcCfg->getNnpfcSEIExtendedPatchWidthCdDeltaMinus1(filterIdx);
+      CHECK(sei->m_extendedPatchWidthCdDeltaMinus1 > std::min(32766, croppedWidth - 1),
+            "nnpfc_extended_patch_width_cd_delta_minus1 shall be in the range of 0 to Min(32766, CroppedWidth − 1)");
+
+      sei->m_extendedPatchHeightCdDeltaMinus1 = m_pcCfg->getNnpfcSEIExtendedPatchHeightCdDeltaMinus1(filterIdx);
+      CHECK(sei->m_extendedPatchHeightCdDeltaMinus1 > std::min(32766, croppedHeight - 1),
+            "nnpfc_extended_patch_height_cd_delta_minus1 shall be in the range of 0 to Min(32766, CroppedHeight − 1)");
+    }
+
+    sei->m_paddingType = m_pcCfg->getNnpfcSEIPaddingType(filterIdx);
+    CHECK(sei->m_paddingType > 4, "Reserved nnpfc_padding_type value");
+    if (sei->m_paddingType == NNPFC_PaddingType::FIXED_PADDING)
+    {
+      sei->m_lumaPaddingVal = m_pcCfg->getNnpfcSEILumaPaddingVal(filterIdx);
+      sei->m_cbPaddingVal   = m_pcCfg->getNnpfcSEICbPaddingVal(filterIdx);
+      sei->m_crPaddingVal   = m_pcCfg->getNnpfcSEICrPaddingVal(filterIdx);
+    }
+
+    sei->m_complexityInfoPresentFlag = m_pcCfg->getNnpfcSEIComplexityInfoPresentFlag(filterIdx);
+    if (sei->m_complexityInfoPresentFlag)
+    {
+      sei->m_parameterTypeIdc = m_pcCfg->getNnpfcSEIParameterTypeIdc(filterIdx);
+      if (sei->m_parameterTypeIdc == 2)
       {
-        sei->m_parameterTypeFlag = m_pcCfg->getNNPostFilterSEICharacteristicsParameterTypeFlag(filterIdx);
-        sei->m_log2ParameterBitLengthMinus3 = m_pcCfg->getNNPostFilterSEICharacteristicsLog2ParameterBitLengthMinus3(filterIdx);
-        sei->m_numParametersIdc = m_pcCfg->getNNPostFilterSEICharacteristicsNumParametersIdc(filterIdx);
-        sei->m_numKmacOperationsIdc = m_pcCfg->getNNPostFilterSEICharacteristicsNumKmacOperationsIdc(filterIdx);
+        sei->m_log2ParameterBitLengthMinus3 = m_pcCfg->getNnpfcSEILog2ParameterBitLengthMinus3(filterIdx);
       }
+      sei->m_numParametersIdc = m_pcCfg->getNnpfcSEINumParametersIdc(filterIdx);
+      sei->m_numKmacOperationsIdc = m_pcCfg->getNnpfcSEINumKmacOperationsIdc(filterIdx);
+      sei->m_totalKilobyteSize = m_pcCfg->getNnpfcSEITotalKilobyteSize(filterIdx);
     }
   }
-  if (sei->m_modeIdc == 1)
+
+  if (sei->m_modeIdc == NNPFC_ModeIdc::ISO_IEC_15938_17)
   {
-    const string payloadFilename = m_pcCfg->getNNPostFilterSEICharacteristicsPayloadFilename(filterIdx);
-    ifstream bitstreamFile(payloadFilename.c_str(), ifstream::in | ifstream::binary);
+    const std::string payloadFilename = m_pcCfg->getNnpfcSEIPayloadFilename(filterIdx);
+    std::ifstream     bitstreamFile(payloadFilename.c_str(), std::ifstream::in | std::ifstream::binary);
     if (!bitstreamFile)
     {
       EXIT( "Failed to open bitstream file " << payloadFilename.c_str() << " for reading" ) ;
@@ -810,6 +941,18 @@ void SEIEncoder::initSEINeuralNetworkPostFilterCharacteristics(SEINeuralNetworkP
     sei->m_payloadByte = new char[sei->m_payloadLength];
     bitstreamFile.read(sei->m_payloadByte, sei->m_payloadLength);
     bitstreamFile.close();
+  }
+}
+
+void SEIEncoder::initSEINNPFA(SEINeuralNetworkPostFilterActivation *sei)
+{
+  CHECK(!(m_isInitialized), "Unspecified error");
+  CHECK(!(sei != nullptr), "Unspecified error");
+  sei->m_targetId = m_pcCfg->getNnpfaSEITargetId();
+  sei->m_cancelFlag = m_pcCfg->getNnpfaSEICancelFlag();
+  if (!sei->m_cancelFlag)
+  {
+    sei->m_persistenceFlag = m_pcCfg->getNnpfaSEIPersistenceFlag();
   }
 }
 #endif

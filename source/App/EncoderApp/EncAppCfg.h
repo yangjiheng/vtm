@@ -106,8 +106,8 @@ protected:
   std::string m_rdoCnnlfIntraLumaModelNameNNFilter1;          ///< intra luma nnlf set1 model
 #endif
 
-#if JVET_AC0055_NN_POST_FILTERING
-  std::string m_nnpfModelPath;                             ///< post-filter model path
+#if NN_POST_FILTERING
+  std::string m_nnpfModelPath;                                ///< post-filter model path
 #endif
 
   // Lambda modifiers
@@ -626,35 +626,58 @@ protected:
 
   CfgSEISubpictureLevel m_cfgSubpictureLevelInfoSEI;
 
-#if JVET_AC0055_NN_POST_FILTERING
-  bool                  m_nnPostFilterSEICharacteristicsEnabled;
-  int                   m_nnPostFilterSEICharacteristicsNumFilters;
-  uint32_t              m_nnPostFilterSEICharacteristicsId[MAX_NUM_NN_POST_FILTERS];
-  uint32_t              m_nnPostFilterSEICharacteristicsModeIdc[MAX_NUM_NN_POST_FILTERS];
-  uint32_t              m_nnPostFilterSEICharacteristicsPurpose[MAX_NUM_NN_POST_FILTERS];
-  bool                  m_nnPostFilterSEICharacteristicsOutSubWidthCFlag[MAX_NUM_NN_POST_FILTERS];
-  bool                  m_nnPostFilterSEICharacteristicsOutSubHeightCFlag[MAX_NUM_NN_POST_FILTERS];
-  uint32_t              m_nnPostFilterSEICharacteristicsPicWidthInLumaSamples[MAX_NUM_NN_POST_FILTERS];
-  uint32_t              m_nnPostFilterSEICharacteristicsPicHeightInLumaSamples[MAX_NUM_NN_POST_FILTERS];
-  uint32_t              m_nnPostFilterSEICharacteristicsInpTensorBitDepthMinus8[MAX_NUM_NN_POST_FILTERS];
-  uint32_t              m_nnPostFilterSEICharacteristicsOutTensorBitDepthMinus8[MAX_NUM_NN_POST_FILTERS];
-  bool                  m_nnPostFilterSEICharacteristicsComponentLastFlag[MAX_NUM_NN_POST_FILTERS];
-  uint32_t              m_nnPostFilterSEICharacteristicsInpSampleIdc[MAX_NUM_NN_POST_FILTERS];
-  uint32_t              m_nnPostFilterSEICharacteristicsInpOrderIdc[MAX_NUM_NN_POST_FILTERS];
-  uint32_t              m_nnPostFilterSEICharacteristicsOutSampleIdc[MAX_NUM_NN_POST_FILTERS];
-  uint32_t              m_nnPostFilterSEICharacteristicsOutOrderIdc[MAX_NUM_NN_POST_FILTERS];
-  bool                  m_nnPostFilterSEICharacteristicsConstantPatchSizeFlag[MAX_NUM_NN_POST_FILTERS];
-  uint32_t              m_nnPostFilterSEICharacteristicsPatchWidthMinus1[MAX_NUM_NN_POST_FILTERS];
-  uint32_t              m_nnPostFilterSEICharacteristicsPatchHeightMinus1[MAX_NUM_NN_POST_FILTERS];
-  uint32_t              m_nnPostFilterSEICharacteristicsOverlap[MAX_NUM_NN_POST_FILTERS];
-  uint32_t              m_nnPostFilterSEICharacteristicsPaddingType[MAX_NUM_NN_POST_FILTERS];
-  std::string           m_nnPostFilterSEICharacteristicsPayloadFilename[MAX_NUM_NN_POST_FILTERS];
-  uint32_t              m_nnPostFilterSEICharacteristicsComplexityIdc[MAX_NUM_NN_POST_FILTERS];
-  bool                  m_nnPostFilterSEICharacteristicsParameterTypeFlag[MAX_NUM_NN_POST_FILTERS];
-  uint32_t              m_nnPostFilterSEICharacteristicsLog2ParameterBitLengthMinus3[MAX_NUM_NN_POST_FILTERS];
-  uint32_t              m_nnPostFilterSEICharacteristicsNumParametersIdc[MAX_NUM_NN_POST_FILTERS];
-  uint32_t              m_nnPostFilterSEICharacteristicsNumKmacOperationsIdc[MAX_NUM_NN_POST_FILTERS];
-  bool                  m_nnPostFilterSEIActivationEnabled;
+#if NN_POST_FILTERING
+  bool                  m_nnpfcSEIEnabled;
+  int                   m_nnpfcSEINumFilters;
+  uint32_t              m_nnpfcSEIPurpose[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIId[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIModeIdc[MAX_NUM_NN_POST_FILTERS];
+  std::string           m_nnpfcSEIUriTag[MAX_NUM_NN_POST_FILTERS];
+  std::string           m_nnpfcSEIUri[MAX_NUM_NN_POST_FILTERS];
+  bool                  m_nnpfcSEIPropertyPresentFlag[MAX_NUM_NN_POST_FILTERS];
+  bool                  m_nnpfcSEIBaseFlag[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEINumInputPicsMinus1[MAX_NUM_NN_POST_FILTERS];
+  bool                  m_nnpfcSEIOutSubCFlag[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIOutColourFormatIdc[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIPicWidthInLumaSamples[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIPicHeightInLumaSamples[MAX_NUM_NN_POST_FILTERS];
+  std::vector<uint32_t> m_nnpfcSEIInterpolatedPics[MAX_NUM_NN_POST_FILTERS];
+  std::vector<bool>     m_nnpfcSEIInputPicOutputFlag[MAX_NUM_NN_POST_FILTERS];
+  bool                  m_nnpfcSEIComponentLastFlag[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIInpFormatIdc[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIInpTensorLumaBitdepthMinus8[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIInpTensorChromaBitdepthMinus8[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIInpOrderIdc[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIAuxiliaryInpIdc[MAX_NUM_NN_POST_FILTERS];
+  bool                  m_nnpfcSEISeparateColourDescriptionPresentFlag[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIColourPrimaries[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEITransferCharacteristics[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIMatrixCoeffs[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIOutFormatIdc[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIOutTensorLumaBitdepthMinus8[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIOutTensorChromaBitdepthMinus8[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIOutOrderIdc[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIOverlap[MAX_NUM_NN_POST_FILTERS];
+  bool                  m_nnpfcSEIConstantPatchSizeFlag[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIPatchWidthMinus1[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIPatchHeightMinus1[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIExtendedPatchWidthCdDeltaMinus1[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIExtendedPatchHeightCdDeltaMinus1[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIPaddingType[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEILumaPaddingVal[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEICbPaddingVal[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEICrPaddingVal[MAX_NUM_NN_POST_FILTERS];
+  bool                  m_nnpfcSEIComplexityInfoPresentFlag[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEIParameterTypeIdc[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEILog2ParameterBitLengthMinus3[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEINumParametersIdc[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEINumKmacOperationsIdc[MAX_NUM_NN_POST_FILTERS];
+  uint32_t              m_nnpfcSEITotalKilobyteSize[MAX_NUM_NN_POST_FILTERS];
+  std::string           m_nnpfcSEIPayloadFilename[MAX_NUM_NN_POST_FILTERS];
+  bool                  m_nnpfaSEIEnabled;
+  uint32_t              m_nnpfaSEITargetId;
+  bool                  m_nnpfaSEICancelFlag;
+  bool                  m_nnpfaSEIPersistenceFlag;
 #endif
 
   bool                  m_sampleAspectRatioInfoSEIEnabled;
@@ -804,9 +827,6 @@ protected:
   bool        m_nnsrOption;
   int         m_nnsrQpOffset;
   std::string m_sNnsrQpOffsetOverrideByQp;
-#endif
-#if JVET_AC0055_NN_POST_FILTERING
-  bool m_nnpf;
 #endif
 
   bool        m_rprEnabledFlag;

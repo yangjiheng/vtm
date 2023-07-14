@@ -206,7 +206,7 @@ const   CPelBuf     getBsMapBuf(const CompArea &blk) const;
          PelUnitBuf getRecoBuf(bool wrap=false);
   const CPelUnitBuf getRecoBuf(bool wrap=false) const;
 
-#if JVET_AC0055_NN_POST_FILTERING
+#if NN_POST_FILTERING
          PelBuf     getNnPostFilteredBuf(const ComponentID compID);
   const CPelBuf     getNnPostFilteredBuf(const ComponentID compID)  const;
          PelUnitBuf getNnPostFilteredBuf();
@@ -316,6 +316,10 @@ public:
   PelStorage m_bufs[NUM_PIC_TYPES];
 #endif
   const Picture*           unscaledPic;
+
+#if NN_POST_FILTERING
+  bool m_isEosPresentInLastPu;
+#endif
 
   TComHash           m_hashMap;
   TComHash*          getHashMap() { return &m_hashMap; }

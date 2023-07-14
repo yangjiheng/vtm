@@ -716,6 +716,16 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 
   SMultiValueInput<Level::Name>  cfg_sliRefLevels(Level::NONE, Level::LEVEL15_5, 0, 8 * MAX_VPS_SUBLAYERS);
 
+#if NN_POST_FILTERING
+  std::vector<SMultiValueInput<uint32_t>> cfg_nnpfcInterpolatedPics;
+  std::vector<SMultiValueInput<bool>> cfg_nnpfcInputPicOutputFlag;
+  for (int i = 0; i < MAX_NUM_NN_POST_FILTERS; i++)
+  {
+    cfg_nnpfcInterpolatedPics.emplace_back(0, std::numeric_limits<uint32_t>::max(), 1, 0);
+    cfg_nnpfcInputPicOutputFlag.emplace_back(false, true, 1, 0);
+  }
+#endif
+
   int warnUnknowParameter = 0;
 
 #if ENABLE_TRACING
@@ -1590,115 +1600,289 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
     opts.addOptions()(cOSS2.str(), m_olsPtlIdx[i], 0);
   }
 
-#if JVET_AC0055_NN_POST_FILTERING
-  opts.addOptions()("Nnpf", m_nnpf, false, "NN-based post filter option (0: disable nnpf, 1: enable nnpf)");
-  opts.addOptions()("NnpfModelPath", m_nnpfModelPath, string(""), "paths to post-filter models: <path_0>,[<path_1>,...,<path_n>]\n");
-  opts.addOptions()("SEINNPostFilterCharacteristicsEnabled", m_nnPostFilterSEICharacteristicsEnabled, false, "Control generation of the Neural Network Post Filter Characteristics SEI messages");
-  opts.addOptions()( "SEINNPostFilterCharacteristicsNumFilters", m_nnPostFilterSEICharacteristicsNumFilters,  0, "Specifies the number of Neural Network Post Filter Characteristics SEI messages" );
+#if NN_POST_FILTERING
+  opts.addOptions()("NnpfModelPath", m_nnpfModelPath, string(""), "path to the over-fitted model\n");
+  opts.addOptions()(
+    "SEINNPFCEnabled", m_nnpfcSEIEnabled, false, "Control generation of the NNPFC SEI messages");
+  opts.addOptions()(
+    "SEINNPFCNumFilters",  m_nnpfcSEINumFilters, 0, "Specifies the number of NNPFC SEI messages");
   for (int i = 0; i < MAX_NUM_NN_POST_FILTERS; i++)
   {
-    std::ostringstream id;
-    id << "SEINNPostFilterCharacteristicsId" << i;
-    opts.addOptions()(id.str(), m_nnPostFilterSEICharacteristicsId[i], 0u, "Specifies the identifying number in the Neural Network Post Filter Characteristics SEI message");
+    std::ostringstream nnpfcPurpose;
+    nnpfcPurpose << "SEINNPFCPurpose" << i;
+    opts.addOptions()(
+      nnpfcPurpose.str(), m_nnpfcSEIPurpose[i], 0u, "Specifies the purpose in the NNPFC SEI message");
 
-    std::ostringstream modeIdc;
-    modeIdc << "SEINNPostFilterCharacteristicsModeIdc" << i;
-    opts.addOptions()(modeIdc.str(), m_nnPostFilterSEICharacteristicsModeIdc[i], 0u, "Specifies the Neural Network Post Filter IDC in the Neural Network Post Filter Characteristics SEI message");
+    std::ostringstream nnpfcId;
+    nnpfcId << "SEINNPFCId" << i;
+    opts.addOptions()(
+      nnpfcId.str(), m_nnpfcSEIId[i], 0u, "Specifies the identifying number in the NNPFC SEI message");
 
-    std::ostringstream purpose;
-    purpose << "SEINNPostFilterCharacteristicsPurpose" << i;
-    opts.addOptions()(purpose.str(), m_nnPostFilterSEICharacteristicsPurpose[i], 0u, "Specifies the purpose in the Neural Network Post Filter Characteristics SEI message");
+    std::ostringstream nnpfcModeIdc;
+    nnpfcModeIdc << "SEINNPFCModeIdc" << i;
+    opts.addOptions()(
+      nnpfcModeIdc.str(), m_nnpfcSEIModeIdc[i], 0u, "Specifies the moe IDC in the NNPFC SEI message");
 
-    std::ostringstream outSubWidthCFlag;
-    outSubWidthCFlag << "SEINNPostFilterCharacteristicsOutSubWidthCFlag" << i;
-    opts.addOptions()(outSubWidthCFlag.str(), m_nnPostFilterSEICharacteristicsOutSubWidthCFlag[i], false, "Specifies if the output SubWidthC (horizontal chroma subsampling ratio relative to luma) is smaller than the input SubWidthC");
+    std::ostringstream nnpfcUriTag;
+    nnpfcUriTag << "SEINNPFCUriTag" << i;
+    opts.addOptions()(
+      nnpfcUriTag.str(), m_nnpfcSEIUriTag[i], std::string(""),
+      "Specifies the uri tag in the NNPFC SEI message");
 
-    std::ostringstream outSubHeightCFlag;
-    outSubHeightCFlag << "SEINNPostFilterCharacteristicsOutSubHeightCFlag" << i;
-    opts.addOptions()(outSubHeightCFlag.str(), m_nnPostFilterSEICharacteristicsOutSubHeightCFlag[i], false, "Specifies if the output SubHeightC (vertical chroma subsampling ratio relative to luma) is smaller than the input SubHeightC");
+    std::ostringstream nnpfcUri;
+    nnpfcUri << "SEINNPFCUri" << i;
+    opts.addOptions()(
+      nnpfcUri.str(), m_nnpfcSEIUri[i], std::string(""),
+      "Specifies the information uri in the NNPFC SEI message");
 
-    std::ostringstream picWidthInLumaSamples;
-    picWidthInLumaSamples << "SEINNPostFilterCharacteristicsPicWidthInLumaSamples" << i;
-    opts.addOptions()(picWidthInLumaSamples.str(), m_nnPostFilterSEICharacteristicsPicWidthInLumaSamples[i], 0u, "Specifies the horizontal luma sample counts of the output picture in the Neural Network Post Filter Characteristics SEI message");
+    std::ostringstream nnpfcSEIPropertyPresentFlag;
+    nnpfcSEIPropertyPresentFlag << "SEINNPFCPropertyPresentFlag" << i;
+    opts.addOptions()(
+      nnpfcSEIPropertyPresentFlag.str(), m_nnpfcSEIPropertyPresentFlag[i], false,
+      "Specifies whether the properties of the filter are present or not");
 
-    std::ostringstream picHeightInLumaSamples;
-    picHeightInLumaSamples << "SEINNPostFilterCharacteristicsPicHeightInLumaSamples" << i;
-    opts.addOptions()(picHeightInLumaSamples.str(), m_nnPostFilterSEICharacteristicsPicHeightInLumaSamples[i], 0u, "Specifies the vertical luma sample counts of the output picture in the Neural Network Post Filter Characteristics SEI message");
+    std::ostringstream nnpfcBaseFlag;
+    nnpfcBaseFlag << "SEINNPFCBaseFlag" << i;
+    opts.addOptions()(
+      nnpfcBaseFlag.str(), m_nnpfcSEIBaseFlag[i], false,
+      "Specifies whether the filter is a base filter or not");
 
-    std::ostringstream inpTensorBitDepthMinus8;
-    inpTensorBitDepthMinus8 << "SEINNPostFilterCharacteristicsInpTensorBitDepthMinus8" << i;
-    opts.addOptions()(inpTensorBitDepthMinus8.str(), m_nnPostFilterSEICharacteristicsInpTensorBitDepthMinus8[i], 0u, "Specifies the bit depth of the input tensor minus 8 in the Neural Network Post Filter Characteristics SEI message");
+    std::ostringstream nnpfcSEINumInputPicsMinusOne;
+    nnpfcSEINumInputPicsMinusOne << "SEINNPFCNumInputPicsMinusOne" << i;
+    opts.addOptions()(
+      nnpfcSEINumInputPicsMinusOne.str(), m_nnpfcSEINumInputPicsMinus1[i], 0u,
+      "Specifies the number of decoded output pictures used as input for the post processing filter");
 
-    std::ostringstream outTensorBitDepthMinus8;
-    outTensorBitDepthMinus8 << "SEINNPostFilterCharacteristicsOutTensorBitDepthMinus8" << i;
-    opts.addOptions()(outTensorBitDepthMinus8.str(), m_nnPostFilterSEICharacteristicsOutTensorBitDepthMinus8[i], 0u, "Specifies the bit depth of the output tensor minus 8 in the Neural Network Post Filter Characteristics SEI message");
+    std::ostringstream npfcSEIOutSubCFlag;
+    npfcSEIOutSubCFlag << "SEINNPFCOutSubCFlag" << i;
+    opts.addOptions()(
+      npfcSEIOutSubCFlag.str(), m_nnpfcSEIOutSubCFlag[i], false,
+      "Specifies output chroma format when up-sampling");
+
+    std::ostringstream nnpfcSEIOutColourFormatIdc;
+    nnpfcSEIOutColourFormatIdc << "SEINNPFCOutColourFormatIdc" << i;
+    opts.addOptions()(
+      nnpfcSEIOutColourFormatIdc.str(), m_nnpfcSEIOutColourFormatIdc[i], 1u,
+      "Specifies output chroma format for colourisation purpose");
+
+    std::ostringstream nnpfcSEIPicWidthInLumaSamples;
+    nnpfcSEIPicWidthInLumaSamples << "SEINNPFCPicWidthInLumaSamples" << i;
+    opts.addOptions()(
+      nnpfcSEIPicWidthInLumaSamples.str(), m_nnpfcSEIPicWidthInLumaSamples[i], 0u,
+      "Specifies the horizontal luma sample counts of the output picture in the NNPFC SEI message");
+
+    std::ostringstream nnpfcSEIPicHeightInLumaSamples;
+    nnpfcSEIPicHeightInLumaSamples << "SEINNPFCPicHeightInLumaSamples" << i;
+    opts.addOptions()(
+      nnpfcSEIPicHeightInLumaSamples.str(), m_nnpfcSEIPicHeightInLumaSamples[i], 0u,
+      "Specifies the vertical luma sample counts of the output picture in the NNPFC SEI message");
+
+    std::ostringstream interpolatedPictures;
+    interpolatedPictures << "SEINNPFCInterpolatedPictures" << i;
+    opts.addOptions()(
+      interpolatedPictures.str(), cfg_nnpfcInterpolatedPics[i], cfg_nnpfcInterpolatedPics[i],
+      "Number of pictures to interpolate");
+
+    std::ostringstream inputPicOutputFlag;
+    inputPicOutputFlag << "SEINNPFCInputPicOutputFlag" << i;
+    opts.addOptions()(
+      inputPicOutputFlag.str(), cfg_nnpfcInputPicOutputFlag[i], cfg_nnpfcInputPicOutputFlag[i],
+      "Indicates whether NNPF will generate a corresponding output picture for the input picture");
 
     std::ostringstream componentLastFlag;
-    componentLastFlag << "SEINNPostFilterCharacteristicsComponentLastFlag" << i;
-    opts.addOptions()(componentLastFlag.str(), m_nnPostFilterSEICharacteristicsComponentLastFlag[i], false, "Specifies the channel component is located in the last dimension for the Neural Network Post Filter Characteristics SEI message");
+    componentLastFlag << "SEINNPFCComponentLastFlag" << i;
+    opts.addOptions()(
+      componentLastFlag.str(), m_nnpfcSEIComponentLastFlag[i], false,
+      "Specifies the channel component is located in the last dimension for the NNPFC SEI message");
 
-    std::ostringstream inpSampleIdc;
-    inpSampleIdc << "SEINNPostFilterCharacteristicsInpSampleIdc" << i;
-    opts.addOptions()(inpSampleIdc.str(), m_nnPostFilterSEICharacteristicsInpSampleIdc[i], 0u, "Specifies the method of converting an input sample in the the Neural Network Post Filter Characteristics SEI message");
+    std::ostringstream inpFormatIdc;
+    inpFormatIdc << "SEINNPFCInpFormatIdc" << i;
+    opts.addOptions()(
+      inpFormatIdc.str(), m_nnpfcSEIInpFormatIdc[i], 0u,
+      "Specifies the method of converting an input sample in the the NNPFC SEI message");
+
+    std::ostringstream inpTensorLumaBitdepthMinus8;
+    inpTensorLumaBitdepthMinus8 << "SEINNPFCInpTensorLumaBitdepthMinusEight" << i;
+    opts.addOptions()(
+      inpTensorLumaBitdepthMinus8.str(),m_nnpfcSEIInpTensorLumaBitdepthMinus8[i], 0u,
+      "Specifies the bit depth of the input tensor luma minus 8 in the NNPFC SEI message");
+
+    std::ostringstream inpTensorChromaBitdepthMinus8;
+    inpTensorChromaBitdepthMinus8 << "SEINNPFCInpTensorChromaBitdepthMinusEight" << i;
+    opts.addOptions()(
+      inpTensorChromaBitdepthMinus8.str(),m_nnpfcSEIInpTensorChromaBitdepthMinus8[i], 0u,
+      "Specifies the bit depth of the input tensor chroma minus 8 in the NNPFC SEI message");
 
     std::ostringstream inpOrderIdc;
-    inpOrderIdc << "SEINNPostFilterCharacteristicsInpOrderIdc" << i;
-    opts.addOptions()(inpOrderIdc.str(), m_nnPostFilterSEICharacteristicsInpOrderIdc[i], 0u, "Specifies the method of ordering the input sample arrays in the Neural Network Post Filter Characteristics SEI message");
+    inpOrderIdc << "SEINNPFCInpOrderIdc" << i;
+    opts.addOptions()(
+      inpOrderIdc.str(), m_nnpfcSEIInpOrderIdc[i], 0u,
+      "Specifies the method of ordering the input sample arrays in the NNPFC SEI message");
 
-    std::ostringstream outSampleIdc;
-    outSampleIdc << "SEINNPostFilterCharacteristicsOutSampleIdc" << i;
-    opts.addOptions()(outSampleIdc.str(), m_nnPostFilterSEICharacteristicsOutSampleIdc[i], 0u, "Specifies the method of converting an output sample in the the Neural Network Post Filter Characteristics SEI message");
+    std::ostringstream auxiliaryInpIdc;
+    auxiliaryInpIdc << "SEINNPFCAuxiliaryInpIdc" << i;
+    opts.addOptions()(
+      auxiliaryInpIdc.str(), m_nnpfcSEIAuxiliaryInpIdc[i], 0u,
+      "Specifies the auxiliary input index in the NNPFC SEI message");
+
+    std::ostringstream separateColourDescriptionPresentFlag;
+    separateColourDescriptionPresentFlag << "SEINNPFCSeparateColourDescriptionPresentFlag" << i;
+    opts.addOptions()(
+      separateColourDescriptionPresentFlag.str(), m_nnpfcSEISeparateColourDescriptionPresentFlag[i], false,
+      "Specifies the presence of separate color descriptions in the NNPFC SEI message");
+
+    std::ostringstream colourPrimaries;
+    colourPrimaries << "SEINNPFCColourPrimaries" << i;
+    opts.addOptions()(
+      colourPrimaries.str(), m_nnpfcSEIColourPrimaries[i], 0u,
+      "Specifies the colour primaries in the NNPFC SEI message");
+
+    std::ostringstream transferCharacteristics;
+    transferCharacteristics << "SEINNPFCTransferCharacteristics" << i;
+    opts.addOptions()(
+      transferCharacteristics.str(), m_nnpfcSEITransferCharacteristics[i], 0u,
+      "Specifies the transfer characteristics in the NNPFC SEI message");
+
+    std::ostringstream matrixCoeffs;
+    matrixCoeffs << "SEINNPFCMatrixCoeffs" << i;
+    opts.addOptions()(
+      matrixCoeffs.str(), m_nnpfcSEIMatrixCoeffs[i], 0u,
+      "Specifies the coulor matrix coefficients in the NNPFC SEI message");
+
+    std::ostringstream outFormatIdc;
+    outFormatIdc << "SEINNPFCOutFormatIdc" << i;
+    opts.addOptions()(
+    outFormatIdc.str(), m_nnpfcSEIOutFormatIdc[i], 0u,
+    "Specifies the method of converting an output sample in the the NNPFC SEI message");
+
+    std::ostringstream outTensorLumaBitdepthMinus8;
+    outTensorLumaBitdepthMinus8 << "SEINNPFCOutTensorLumaBitdepthMinusEight" << i;
+    opts.addOptions()(
+      outTensorLumaBitdepthMinus8.str(),m_nnpfcSEIOutTensorLumaBitdepthMinus8[i], 0u,
+      "Specifies the bit depth of the output tensor luma minus 8 in the NNPFC SEI message");
+
+    std::ostringstream outTensorChromaBitdepthMinus8;
+    outTensorChromaBitdepthMinus8 << "SEINNPFCOutTensorChromaBitdepthMinusEight" << i;
+    opts.addOptions()(
+      outTensorChromaBitdepthMinus8.str(),m_nnpfcSEIOutTensorChromaBitdepthMinus8[i], 0u,
+      "Specifies the bit depth of the output tensor chroma minus 8 in the NNPFC SEI message");
 
     std::ostringstream outOrderIdc;
-    outOrderIdc << "SEINNPostFilterCharacteristicsOutOrderIdc" << i;
-    opts.addOptions()(outOrderIdc.str(), m_nnPostFilterSEICharacteristicsOutOrderIdc[i], 0u, "Specifies the method of ordering the output sample arrays in the Neural Network Post Filter Characteristics SEI message");
-
-    std::ostringstream constantPatchSizeFlag;
-    constantPatchSizeFlag << "SEINNPostFilterCharacteristicsConstantPatchSizeFlag" << i;
-    opts.addOptions()(constantPatchSizeFlag.str(), m_nnPostFilterSEICharacteristicsConstantPatchSizeFlag[i], false, "Specifies the patch size flag in the the Neural Network Post Filter Characteristics SEI message");
-
-    std::ostringstream patchWidthMinus1;
-    patchWidthMinus1 << "SEINNPostFilterCharacteristicsPatchWidthMinus1" << i;
-    opts.addOptions()(patchWidthMinus1.str(), m_nnPostFilterSEICharacteristicsPatchWidthMinus1[i], 0u, "Specifies the horizontal sample counts of a patch in the Neural Network Post Filter Characteristics SEI message");
-
-    std::ostringstream patchHeightMinus1;
-    patchHeightMinus1 << "SEINNPostFilterCharacteristicsPatchHeightMinus1" << i;
-    opts.addOptions()(patchHeightMinus1.str(), m_nnPostFilterSEICharacteristicsPatchHeightMinus1[i], 0u, "Specifies the vertical sample counts of a patch in the Neural Network Post Filter Characteristics SEI message");
+    outOrderIdc << "SEINNPFCOutOrderIdc" << i;
+    opts.addOptions()(
+      outOrderIdc.str(), m_nnpfcSEIOutOrderIdc[i], 0u,
+      "Specifies the method of ordering the output sample arrays in the NNPFC SEI message");
 
     std::ostringstream overlap;
-    overlap << "SEINNPostFilterCharacteristicsOverlap" << i;
-    opts.addOptions()(overlap.str(), m_nnPostFilterSEICharacteristicsOverlap[i], 0u, "Specifies the overlap in the Neural Network Post Filter Characteristics SEI message");
+    overlap << "SEINNPFCOverlap" << i;
+    opts.addOptions()(
+      overlap.str(), m_nnpfcSEIOverlap[i], 0u,"Specifies the overlap in the NNPFC SEI message");
+
+    std::ostringstream constantPatchSizeFlag;
+    constantPatchSizeFlag << "SEINNPFCConstantPatchSizeFlag" << i;
+    opts.addOptions()(
+      constantPatchSizeFlag.str(), m_nnpfcSEIConstantPatchSizeFlag[i], false,
+      "Specifies the patch size flag in the the NNPFC SEI message");
+
+    std::ostringstream patchWidthMinus1;
+    patchWidthMinus1 << "SEINNPFCPatchWidthMinusOne" << i;
+    opts.addOptions()(
+      patchWidthMinus1.str(), m_nnpfcSEIPatchWidthMinus1[i], 0u,
+      "Specifies the horizontal sample counts of a patch in the NNPFC SEI message");
+
+    std::ostringstream patchHeightMinus1;
+    patchHeightMinus1 << "SEINNPFCPatchHeightMinusOne" << i;
+    opts.addOptions()(
+      patchHeightMinus1.str(), m_nnpfcSEIPatchHeightMinus1[i], 0u,
+      "Specifies the vertical sample counts of a patch in the NNPFC SEI message");
+
+    std::ostringstream extendedPatchWidthCdDeltaMinus1;
+    extendedPatchWidthCdDeltaMinus1 << "SEINNPFCExtendedPatchWidthCdDeltaMinusOne" << i;
+    opts.addOptions()(
+      extendedPatchWidthCdDeltaMinus1.str(), m_nnpfcSEIExtendedPatchWidthCdDeltaMinus1[i], 0u,
+      "Specifies the extended horizontal sample counts of a patch in the NNPFC SEI message");
+
+    std::ostringstream extendedPatchHeightCdDeltaMinus1;
+    extendedPatchHeightCdDeltaMinus1 << "SEINNPFCExtendedPatchHeightCdDeltaMinusOne" << i;
+    opts.addOptions()(
+      extendedPatchHeightCdDeltaMinus1.str(), m_nnpfcSEIExtendedPatchHeightCdDeltaMinus1[i], 0u,
+      "Specifies the extended vertical sample counts of a patch in the NNPFC SEI message");
 
     std::ostringstream paddingType;
-    paddingType << "SEINNPostFilterCharacteristicsPaddingType" << i;
-    opts.addOptions()(paddingType.str(), m_nnPostFilterSEICharacteristicsPaddingType[i], 0u, "Specifies the process of padding when referencing sample locations outside the boundaries of the cropped decoded output picture ");
+    paddingType << "SEINNPFCPaddingType" << i;
+    opts.addOptions()(
+      paddingType.str(), m_nnpfcSEIPaddingType[i], 0u,
+      "Specifies the process of padding when referencing sample locations outside the boundaries of the "
+      "cropped decoded output picture ");
 
-    std::ostringstream complexityIdc;
-    complexityIdc << "SEINNPostFilterCharacteristicsComplexityIdc" << i;
-    opts.addOptions()(complexityIdc.str(), m_nnPostFilterSEICharacteristicsComplexityIdc[i], 0u, "Specifies the value of nnpfc_complexity_idc in the Neural Network Post Filter Characteristics SEI message");
+    std::ostringstream lumaPaddingVal;
+    lumaPaddingVal << "SEINNPFCLumaPaddingVal" << i;
+    opts.addOptions()(
+      lumaPaddingVal.str(), m_nnpfcSEILumaPaddingVal[i], 0u,
+      "Specifies the luma padding when when the padding type is fixed padding");
 
-    std::ostringstream parameterTypeFlag;
-    parameterTypeFlag << "SEINNPostFilterCharacteristicsParameterTypeFlag" << i;
-    opts.addOptions()(parameterTypeFlag.str(), m_nnPostFilterSEICharacteristicsParameterTypeFlag[i], false, "Specifies the data type of parameters in the Neural Network Post Filter Characteristics SEI message");
+    std::ostringstream crPaddingVal;
+    crPaddingVal << "SEINNPFCCbPaddingVal" << i;
+    opts.addOptions()(
+      crPaddingVal.str(), m_nnpfcSEICbPaddingVal[i], 0u,
+      "Specifies the Cr padding when when the padding type is fixed padding");
+
+    std::ostringstream cbPaddingVal;
+    cbPaddingVal << "SEINNPFCCrPaddingVal" << i;
+    opts.addOptions()(
+      cbPaddingVal.str(), m_nnpfcSEICrPaddingVal[i], 0u,
+      "Specifies the Cb padding when when the padding type is fixed padding");
+
+    std::ostringstream complexityInfoPresentFlag;
+    complexityInfoPresentFlag << "SEINNPFCComplexityInfoPresentFlag" << i;
+    opts.addOptions()(
+      complexityInfoPresentFlag.str(), m_nnpfcSEIComplexityInfoPresentFlag[i], false,
+      "Specifies the value of nnpfc_complexity_info_present_flag in the NNPFC SEI message");
+
+    std::ostringstream parameterTypeIdc;
+    parameterTypeIdc << "SEINNPFCParameterTypeIdc" << i;
+    opts.addOptions()(
+      parameterTypeIdc.str(), m_nnpfcSEIParameterTypeIdc[i], 0u,
+      "Specifies the data type of parameters in the NNPFC SEI message");
 
     std::ostringstream log2ParameterBitLengthMinus3;
-    log2ParameterBitLengthMinus3 << "SEINNPostFilterCharacteristicsLog2ParameterBitLengthMinus3" << i;
-    opts.addOptions()(log2ParameterBitLengthMinus3.str(), m_nnPostFilterSEICharacteristicsLog2ParameterBitLengthMinus3[i], 0u, "Indicates that the neural network does not use parameter of bit length greater than 2^(N+3) bits");
+    log2ParameterBitLengthMinus3 << "SEINNPFCLog2ParameterBitLengthMinusThree" << i;
+    opts.addOptions()(
+      log2ParameterBitLengthMinus3.str(), m_nnpfcSEILog2ParameterBitLengthMinus3[i], 0u,
+      "Indicates that the neural network does not use parameter of bit length greater than 2^(N+3) bits");
 
     std::ostringstream numParametersIdc;
-    numParametersIdc << "SEINNPostFilterCharacteristicsNumParametersIdc" << i;
-    opts.addOptions()(numParametersIdc.str(), m_nnPostFilterSEICharacteristicsNumParametersIdc[i], 0u, "Specifies the maximum number of parameters ((2048<<NumParametersIdc)-1) in the Neural Network Post Filter Characteristics SEI message");
+    numParametersIdc << "SEINNPFCNumParametersIdc" << i;
+    opts.addOptions()(
+      numParametersIdc.str(), m_nnpfcSEINumParametersIdc[i], 0u,
+      "Specifies the maximum number of parameters ((2048<<NumParametersIdc)-1) in the NNPFC SEI message");
 
     std::ostringstream numKmacOperationsIdc;
-    numKmacOperationsIdc << "SEINNPostFilterCharacteristicsNumKmacOperationsIdc" << i;
-    opts.addOptions()(numKmacOperationsIdc.str(), m_nnPostFilterSEICharacteristicsNumKmacOperationsIdc[i], 0u, "Specifies the maximum number of operations (KMAC) per pixel in the Neural Network Post Filter Characteristics SEI message");
+    numKmacOperationsIdc << "SEINNPFCNumKmacOperationsIdc" << i;
+    opts.addOptions()(
+      numKmacOperationsIdc.str(), m_nnpfcSEINumKmacOperationsIdc[i], 0u,
+      "Specifies the maximum number of operations (KMAC) per pixel in the NNPFC SEI message");
+
+    std::ostringstream totalKilobyteSize;
+    totalKilobyteSize << "SEINNPFCTotalKilobyteSize" << i;
+    opts.addOptions()(
+      totalKilobyteSize.str(), m_nnpfcSEITotalKilobyteSize[i], 0u,
+      "Indicates the total size in kilobytes required to store the uncompressed NN parameters in the NNPFC SEI message");
 
     std::ostringstream payloadFilename;
-    payloadFilename << "SEINNPostFilterCharacteristicsPayloadFilename" << i;
-    opts.addOptions()(payloadFilename.str(), m_nnPostFilterSEICharacteristicsPayloadFilename[i], string(""), "Specifies the NNR bitstream in the Neural Network Post Filter Characteristics SEI message");
-
-    opts.addOptions()("SEINNPostFilterActivationEnabled", m_nnPostFilterSEIActivationEnabled, false, "Control use of the Neural Network Post Filter SEI on current picture");
+    payloadFilename << "SEINNPFCPayloadFilename" << i;
+    opts.addOptions()(
+      payloadFilename.str(), m_nnpfcSEIPayloadFilename[i], std::string(""),
+      "Specifies the NNR bitstream in the Neural NNPFC SEI message");
   }
+  opts.addOptions()(
+    "SEINNPFAEnabled", m_nnpfaSEIEnabled, false, "Control generation of the NNPFA SEI message");
+  opts.addOptions()(
+    "SEINNPFATargetId", m_nnpfaSEITargetId, 0u, "Indicates the target NNPF, which is specified by one or more NNPFC SEI messages");
+  opts.addOptions()(
+    "SEINNPFACancelFlag", m_nnpfaSEICancelFlag, false, "Specifies the cancel flag of the NNPFA SEI message");
+  opts.addOptions()(
+    "SEINNPFAPersistenceFlag", m_nnpfaSEIPersistenceFlag, false, "Specifies the persistence flag of the NNPFA SEI message");
 #endif
 
   po::setDefaults(opts);
@@ -2093,6 +2277,17 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   m_chromaFormatIDC      = ((tmpChromaFormat == 0) ? (m_InputChromaFormatIDC) : (numberToChromaFormat(tmpChromaFormat)));
 #if EXTENSION_360_VIDEO
   m_ext360.processOptions(ext360CfgContext);
+#endif
+
+#if NN_POST_FILTERING
+  if (m_nnpfcSEIEnabled)
+  {
+    for (int i = 0; i < m_nnpfcSEINumFilters; i++)
+    {
+      m_nnpfcSEIInterpolatedPics[i] = cfg_nnpfcInterpolatedPics[i].values;
+      m_nnpfcSEIInputPicOutputFlag[i] = cfg_nnpfcInputPicOutputFlag[i].values;
+    }
+  }
 #endif
 
   CHECK( !( tmpWeightedPredictionMethod >= 0 && tmpWeightedPredictionMethod <= WP_PER_PICTURE_WITH_HISTOGRAM_AND_PER_COMPONENT_AND_CLIPPING_AND_EXTENSION ), "Error in cfg" );
@@ -4053,6 +4248,123 @@ bool EncAppCfg::xCheckParameter()
       xConfirmPara( m_gcmpSEIGuardBandSamplesMinus1 < 0 || m_gcmpSEIGuardBandSamplesMinus1 > 15, "SEIGcmpGuardBandSamplesMinus1 must be in the range of 0 to 15");
     }
   }
+#if NN_POST_FILTERING
+  if (m_nnpfcSEIEnabled)
+  {
+    for (int filterIdx = 0; filterIdx < m_nnpfcSEINumFilters; filterIdx++)
+    {
+      xConfirmPara(m_nnpfcSEIPurpose[filterIdx] > 63, "nnpfc_purpose shall be in the range of 0 to 63");
+      xConfirmPara(m_nnpfcSEIId[filterIdx] > MAX_NNPFC_ID, "nnpfc_id shall be in the range of 0 to 2^32-2");
+      xConfirmPara(
+        (m_nnpfcSEIId[filterIdx] >= 256 && m_nnpfcSEIId[filterIdx] <= 511) || m_nnpfcSEIId[filterIdx] >= (1 << 31),
+        "Reserved nnpfc_id value");
+      xConfirmPara(m_nnpfcSEIModeIdc[filterIdx] > 1, "nnpfc_mode_idc shall be in the range of 0 to 1");
+      if (m_nnpfcSEIPropertyPresentFlag[filterIdx])
+      {
+        if ((m_nnpfcSEIPurpose[filterIdx] & NNPFC_PurposeType::COLOURIZATION) != 0)
+        {
+          xConfirmPara(m_nnpfcSEIOutColourFormatIdc[filterIdx] == 0, "nnpfc_out_colour_format_idc shall not be equal to 0");
+        }
+
+        xConfirmPara(
+          m_nnpfcSEINumInputPicsMinus1[filterIdx] > 63,
+          "nnpfc_num_input_pics_minus_1 shall be in the range of 0 to 63");
+        xConfirmPara(
+          (m_nnpfcSEIPurpose[filterIdx] & NNPFC_PurposeType::FRAME_RATE_UPSAMPLING) != 0 && m_nnpfcSEINumInputPicsMinus1[filterIdx] == 0,
+          "When nnpfc_purpose & 0x08 is not equal 0, the value of nnpfc_num_input_pics_minus_1 shall be greater than 0");
+
+        if ((m_nnpfcSEIPurpose[filterIdx] & NNPFC_PurposeType::FRAME_RATE_UPSAMPLING) != 0)
+        {
+          for (auto singleInterpolatedPics: m_nnpfcSEIInterpolatedPics[filterIdx])
+          {
+            xConfirmPara(
+              singleInterpolatedPics > 63,
+              "nnpfc_interpolated_pics[i] shall be in the range 0 to 63");
+          }
+
+          bool isOneInterpolatedPicsLargerThanZero = false;
+          for (auto singleInterpolatedPics: m_nnpfcSEIInterpolatedPics[filterIdx])
+          {
+            if (singleInterpolatedPics > 0)
+            {
+              isOneInterpolatedPicsLargerThanZero = true;
+              break;
+            }
+          }
+          xConfirmPara(
+            !isOneInterpolatedPicsLargerThanZero,
+            "The value of nnpfc_interpolated_pictures[i] shall be larger than 0 for at least one i in the range "
+            "0 to nnpfc_num_input_pics_minus_1");
+        }
+
+        xConfirmPara(m_nnpfcSEIInpFormatIdc[filterIdx] > 1, "Reserved value for nnpfc_inp_format_idc");
+        if (m_nnpfcSEIInpFormatIdc[filterIdx] == 1)
+        {
+          xConfirmPara(
+            m_nnpfcSEIInpTensorLumaBitdepthMinus8[filterIdx] > 24,
+            "nnpfc_inp_tensor_bitdepth_luma_minus8 shall be in the range 0 to 24");
+          xConfirmPara(
+            m_nnpfcSEIInpTensorChromaBitdepthMinus8[filterIdx] > 24,
+            "nnpfc_inp_tensor_bitdepth_chroma_minus8 shall be in the range 0 to 24");
+        }
+
+        xConfirmPara(m_nnpfcSEIInpOrderIdc[filterIdx] > 3, "nnpfc_inp_order_idc shall be in the range 0 to 3");
+        xConfirmPara(m_nnpfcSEIAuxiliaryInpIdc[filterIdx] > 1, "nnpfc_auxiliary_inp_idc shall be in the range 0 to 1");
+        xConfirmPara(m_nnpfcSEIOutFormatIdc[filterIdx] > 1, "Reserved nnpfc_out_format_idc value");
+        if (m_nnpfcSEIOutFormatIdc[filterIdx] == 1)
+        {
+          xConfirmPara(
+            m_nnpfcSEIOutTensorLumaBitdepthMinus8[filterIdx] > 24,
+            "nnpfc_out_tensor_luma_bitdepth_minus8 shall be in the range 0 to 24");
+          xConfirmPara(
+            m_nnpfcSEIOutTensorChromaBitdepthMinus8[filterIdx] > 24,
+            "nnpfc_out_tensor_chroma_bitdepth_minus8 shall be in the range 0 to 24");
+        }
+
+        xConfirmPara(m_nnpfcSEIOutOrderIdc[filterIdx] > 3, "nnpfc_out_order_idc shall be in the range of 0 to 3");
+        xConfirmPara(
+          (m_nnpfcSEIPurpose[filterIdx] & NNPFC_PurposeType::CHROMA_UPSAMPLING) != 0 && m_nnpfcSEIOutOrderIdc[filterIdx] == 3,
+          "When nnpfc_purpose & 0x02 is not equal 0, the value of nnpfc_out_order_idc shall not be equal to 3");
+        xConfirmPara(m_nnpfcSEIOverlap[filterIdx] > 16383, "nnpfc_overlap shall be in the range of 0 to 16383");
+        xConfirmPara(m_nnpfcSEIPaddingType[filterIdx] > 15, "nnpfc_padding_type shall be in the range of 0 to 15");
+
+        if (m_nnpfcSEIComplexityInfoPresentFlag[filterIdx])
+        {
+          xConfirmPara(
+            m_nnpfcSEIParameterTypeIdc[filterIdx] > 3,
+            "nnpfc_parameter_type_idc shall be in the range of 0 to 3");
+          xConfirmPara(
+            m_nnpfcSEIParameterTypeIdc[filterIdx] == 3,
+            "Reserved nnpfc_parameter_type_idc is value");
+
+          if (m_nnpfcSEIParameterTypeIdc[filterIdx] != 2)
+          {
+            xConfirmPara(
+              m_nnpfcSEILog2ParameterBitLengthMinus3[filterIdx] > 3,
+              "nnpfc_log2_parameter_bit_length_minus3 shall be in range 0 to 3");
+          }
+
+          xConfirmPara(
+            m_nnpfcSEINumParametersIdc[filterIdx] > 52,
+            "nnpfc_num_parameters_idc shall be in the range of 0 to 52");
+          xConfirmPara(
+            m_nnpfcSEINumKmacOperationsIdc[filterIdx] > (uint32_t) (((uint64_t) 1 << 32) - 2),
+            "nnpfc_num_kmac_operations_idc shall be in the range of 0 to 2^32-2");
+          xConfirmPara(
+            m_nnpfcSEITotalKilobyteSize[filterIdx] > (uint32_t) (((uint64_t) 1 << 32) - 2),
+            "nnpfc_total_kilobyte_size shall be in the range of 0 to 2^32-2");
+        }
+      }
+    }
+  }
+  if (m_nnpfaSEIEnabled)
+  {
+    xConfirmPara(m_nnpfaSEITargetId > MAX_NNPFA_ID, "nnpfa_target_id shall be in the range of 0 to 2^32-2");
+    xConfirmPara(
+      (m_nnpfaSEITargetId>= 256 && m_nnpfaSEITargetId <= 511) || m_nnpfaSEITargetId >= (1 << 31),
+      "Reserved nnpfc_id value");
+  }
+#endif
   xConfirmPara(m_log2ParallelMergeLevel < 2, "Log2ParallelMergeLevel should be larger than or equal to 2");
   xConfirmPara(m_log2ParallelMergeLevel > m_uiCTUSize, "Log2ParallelMergeLevel should be less than or equal to CTU size");
 #if U0033_ALTERNATIVE_TRANSFER_CHARACTERISTICS_SEI
@@ -4293,8 +4605,8 @@ void EncAppCfg::xPrintParameter()
 #if JVET_AC0196_NNSR
   msg( VERBOSE, "NnsrOption:%d ", m_nnsrOption ? 1 : 0);
 #endif
-#if JVET_AC0055_NN_POST_FILTERING
-  msg(VERBOSE, "Nnpf:%d", m_nnpf ? 1 : 0);
+#if NN_POST_FILTERING
+msg(VERBOSE, "Nnpf:%d ", m_nnpfcSEIEnabled && m_nnpfaSEIEnabled ? 1 : 0);
 #endif
   msg( VERBOSE, "SAO:%d ", (m_bUseSAO)?(1):(0));
   msg( VERBOSE, "ALF:%d ", m_alf ? 1 : 0 );
