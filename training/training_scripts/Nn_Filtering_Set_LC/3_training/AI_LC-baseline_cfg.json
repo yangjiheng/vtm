@@ -1,3 +1,33 @@
-version https://git-lfs.github.com/spec/v1
-oid sha256:af1f2f8239c978a455c1b440498055e151dc1279e686a571de04562e1b36ab74
-size 863
+{
+    "training_data":{    
+        "train_dir_list":["$DIV2K_TRAIN_DATA/train"],
+        "valid_dir_list":["$DIV2K_TRAIN_DATA/validation"],
+        "gt_train_dir_list":["$DIV2K_GT_DATA/train"],
+        "gt_valid_dir_list":["$DIV2K_GT_DATA/validation"]
+    },
+    "model_parameters":{
+        "model_arch":"X0140",
+        "M":72,
+        "K":24,
+        "N":11,
+        "luma_output":true,
+        "chroma_output":true,
+        "qp_list":[35,40,45],
+        "DSC_layers":[],
+        "CP_layers":{},
+        "ref_model":"",
+        "ref_model_type":""
+    },
+    "training_parameters":{
+        "batch_size":16,
+        "num_epochs":100,
+        "num_workers":8,
+        "learning_rate":0.0002,
+        "resume_chkpt":"",
+	    "encode_cfg": "AI",
+        "augment_data":false
+    },
+    "out_artifacts":{
+        "out_dir":"$TRAIN_OUT/model1_LC_baseline"
+    }
+}
