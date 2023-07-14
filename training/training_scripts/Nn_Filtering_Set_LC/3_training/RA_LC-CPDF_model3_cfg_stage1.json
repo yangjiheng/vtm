@@ -1,3 +1,47 @@
-version https://git-lfs.github.com/spec/v1
-oid sha256:60011bf124c123a3e5fd3cf79002fed19cd58c18a8939ad2ec033a0c1c58a68e
-size 1931
+{
+    "training_data":{    
+        "train_dir_list":["$BVIDVC_TRAIN_DATA/class_a/train",
+                          "$BVIDVC_TRAIN_DATA/class_b/train1",
+                          "$BVIDVC_TRAIN_DATA/class_b/train2",
+                          "$BVIDVC_TRAIN_DATA/class_c/train",
+                          "$BVIDVC_TRAIN_DATA/class_d/train"],
+        "valid_dir_list":["$BVIDVC_TRAIN_DATA/class_a/validation",
+                          "$BVIDVC_TRAIN_DATA/class_b/validation",
+                          "$BVIDVC_TRAIN_DATA/class_c/validation",
+                          "$BVIDVC_TRAIN_DATA/class_d/validation"],
+        "gt_train_dir_list":["$BVIDVC_GT_DATA/class_a/train",
+                             "$BVIDVC_GT_DATA/class_b/train1",
+                             "$BVIDVC_GT_DATA/class_b/train2",
+                             "$BVIDVC_GT_DATA/class_c/train",
+                             "$BVIDVC_GT_DATA/class_d/train"],
+        "gt_valid_dir_list":["$BVIDVC_GT_DATA/class_a/validation",
+                             "$BVIDVC_GT_DATA/class_b/validation",
+                             "$BVIDVC_GT_DATA/class_c/validation",
+                             "$BVIDVC_GT_DATA/class_d/validation"]
+    },
+    "model_parameters":{
+        "model_arch":"X0140",
+        "M":72,
+        "K":24,
+        "N":11,
+        "luma_output":true,
+        "chroma_output":true,
+        "qp_list":[35, 40, 45],
+        "DSC_layers":[],
+        "CP_layers":{"0":24,"1":24,"2":24,"3":24,"4":24,"5":24,"6":24,"7":24,"8":24,"9":24,"10":24},
+        "ref_model":"$TRAIN_OUT/model1_LC_CPDF/model",
+        "ref_model_type":"cp_fused"
+    },
+    "training_parameters":{
+        "batch_size":16,
+        "num_epochs":40,
+        "num_workers":8,
+        "learning_rate":0.0002,
+        "resume_chkpt":"",
+        "augment_data":false,
+        "encode_cfg": "RA_stage1"
+    },
+    "out_artifacts":{
+        "out_dir":"$TRAIN_OUT/model3_LC_CPDF_stage1"
+    }
+}
