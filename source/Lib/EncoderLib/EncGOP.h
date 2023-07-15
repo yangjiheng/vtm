@@ -73,7 +73,7 @@
 #include <chrono>
 #endif
 
-#if JVET_AB0068_AC0328_NNLF_RDO
+#if JVET_AB0068_AC0328_NNLF_RDO || NN_HOP_RDO
 #include "EncNNFilter.h"
 #endif
 
@@ -190,7 +190,7 @@ private:
   EncSampleAdaptiveOffset*  m_pcSAO;
   EncAdaptiveLoopFilter*    m_pcALF;
 
-#if JVET_AB0068_AC0328_NNLF_RDO
+#if JVET_AB0068_AC0328_NNLF_RDO || NN_HOP_RDO
   EncNNFilter               m_cCNNLFEncoder;
 #endif
 #if NN_FILTERING_SET_0
@@ -288,7 +288,7 @@ public:
   void      setLastLTRefPoc(int iLastLTRefPoc) { m_lastLTRefPoc = iLastLTRefPoc; }
   int       getLastLTRefPoc() const { return m_lastLTRefPoc; }
 
-#if JVET_AB0068_AC0328_NNLF_RDO
+#if JVET_AB0068_AC0328_NNLF_RDO || NN_HOP_RDO
   EncNNFilter* getEncCnnFilter() { return &m_cCNNLFEncoder; }
 #endif
 

@@ -206,7 +206,7 @@ void  EncGOP::destroy()
     delete m_picOrig;
     m_picOrig = NULL;
   }
-#if JVET_AB0068_AC0328_NNLF_RDO
+#if JVET_AB0068_AC0328_NNLF_RDO || NN_HOP_RDO
   m_cCNNLFEncoder.destroyEnc();
 #endif
 #if NN_FILTERING_SET_1
@@ -230,7 +230,7 @@ void EncGOP::init ( EncLib* pcEncLib )
   m_pcALF                = pcEncLib->getALF();
 
 
-#if JVET_AB0068_AC0328_NNLF_RDO
+#if JVET_AB0068_AC0328_NNLF_RDO || NN_HOP_RDO
   m_cCNNLFEncoder.createEnc(m_pcCfg->getSourceWidth(), m_pcCfg->getSourceHeight(), m_pcCfg->getMaxCUWidth(), m_pcCfg->getMaxCUHeight(), m_pcCfg->getChromaFormatIdc(), m_pcCfg->getNnlfSet1MaxNumParams());
 #endif
 
@@ -2888,11 +2888,26 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
     {
       m_pcSliceEncoder->setJointCbCrModes(*pcPic->cs, Position(0, 0), pcPic->cs->area.lumaSize());
     }
+
+#if JVET_AB0068_AC0328_NNLF_RDO || NN_HOP_RDO
+    bool bUseNnlfRdo = false;
+    string rdoModelNameInter(""), rdoModelNameIntra("");
+
 #if JVET_AB0068_AC0328_NNLF_RDO
-    if (m_pcEncLib->getUseNnlfSet0())
-      m_cCNNLFEncoder.initEnc(m_pcEncLib->getUseEncNnlfOpt() ? 1 : 0, m_pcEncLib->getUseNnlfSet0(), m_pcEncLib->getRdoCnnlfInterLumaModelNameNNFilter0(), m_pcEncLib->getRdoCnnlfIntraLumaModelNameNNFilter0());
-    else
-      m_cCNNLFEncoder.initEnc(m_pcEncLib->getUseEncNnlfOpt() ? 1 : 0, m_pcEncLib->getUseNnlfSet0(), m_pcEncLib->getRdoCnnlfInterLumaModelNameNNFilter1(), m_pcEncLib->getRdoCnnlfIntraLumaModelNameNNFilter1());
+    bUseNnlfRdo = m_pcEncLib->getUseEncNnlfOpt() ? true : bUseNnlfRdo;
+    rdoModelNameInter = m_pcEncLib->getUseNnlfSet1() ? m_pcEncLib->getRdoCnnlfInterLumaModelNameNNFilter1() : rdoModelNameInter;
+    rdoModelNameIntra = m_pcEncLib->getUseNnlfSet1() ? m_pcEncLib->getRdoCnnlfIntraLumaModelNameNNFilter1() : rdoModelNameIntra;
+    rdoModelNameInter = m_pcEncLib->getUseNnlfSet0() ? m_pcEncLib->getRdoCnnlfInterLumaModelNameNNFilter0() : rdoModelNameInter;
+    rdoModelNameIntra = m_pcEncLib->getUseNnlfSet0() ? m_pcEncLib->getRdoCnnlfIntraLumaModelNameNNFilter0() : rdoModelNameIntra;
+#endif
+    
+#if NN_HOP_RDO
+    bUseNnlfRdo = m_pcEncLib->getUseEncNnlfHopOpt() ? true : bUseNnlfRdo;
+    rdoModelNameInter = m_pcEncLib->getUseEncNnlfHopOpt() ? m_pcEncLib->getRdoNnlfHopModelName() : rdoModelNameInter;
+    rdoModelNameIntra = m_pcEncLib->getUseEncNnlfHopOpt() ? m_pcEncLib->getRdoNnlfHopModelName() : rdoModelNameIntra;
+#endif
+
+    m_cCNNLFEncoder.initEnc(bUseNnlfRdo ? 1 : 0, rdoModelNameInter, rdoModelNameIntra);
 #endif
 
     if( encPic )

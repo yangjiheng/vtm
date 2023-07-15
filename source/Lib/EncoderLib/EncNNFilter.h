@@ -44,7 +44,7 @@
 
 #include "CommonLib/CommonDef.h"
 
-#if JVET_AB0068_AC0328_NNLF_RDO
+#if JVET_AB0068_AC0328_NNLF_RDO || NN_HOP_RDO
 
 #include "Picture.h"
 #include <fstream>
@@ -59,12 +59,16 @@ template<typename T> class Tensor;
 class EncNNFilter
 {
 public:
+  int                      m_NumModelsValid;
+#if NN_HOP_RDO
+  std::string              m_rdoNnlfHopModelName;
+#endif
+#if JVET_AB0068_AC0328_NNLF_RDO
   std::string              m_interLumaRdNNFilter0;
   std::string              m_intraLumaRdNNFilter0;
-
-  int                      m_NumModelsValid;
   std::string              m_interLumaRdNNFilter1;
   std::string              m_intraLumaRdNNFilter1;
+#endif
 
   PelStorage               m_tempBuf;
   PelStorage               m_tempRecBuf  [MAX_NUM_COMPONENT];
@@ -72,7 +76,7 @@ public:
   PelStorage               m_tempSplitBuf[MAX_NUM_COMPONENT];
   void                     createEnc(const int picWidth, const int picHeight, const int maxCuWidth, const int maxCuHeight, const ChromaFormat format, const int nnlfSet1NumParams);
   void                     destroyEnc();
-  void                     initEnc(int numModels, bool nnlfSet0Flag, std::string interLuma, std::string intraLuma);
+  void                     initEnc(const int numModels, const std::string& interLuma, const std::string& intraLuma);
   
 private:  
   template<typename T> 

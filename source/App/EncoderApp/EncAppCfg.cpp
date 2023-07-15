@@ -1184,6 +1184,10 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   ( "NnlfHopTemporalFiltering",                       m_nnlfHopTemporalFiltering,                       false, "Use HOP temporal filtering"                          )
   ( "NnlfHopTemporalModelName",                       m_nnlfHopTemporalModelName, string("models/nnlf_hop_temporal_model_int16.sadl"), "HOP temporal loop filter model name")
 #endif
+#if NN_HOP_RDO
+  ( "EncNnlfHopOpt",                                  m_encNnlfHopOpt,                                  false, "Encoder optimization with NN-based loop filter")
+  ( "RdoNnlfHopModelName",                            m_rdoNnlfHopModelName, string("models/rd_nnlf_hop_model_int16.sadl"), "HOP NN-based loop filter model name for RDO")
+#endif
 #endif
   ("SAO",                                             m_bUseSAO,                                         true, "Enable Sample Adaptive Offset")
   ("TestSAODisableAtPictureLevel",                    m_bTestSAODisableAtPictureLevel,                  false, "Enables the testing of disabling SAO at the picture level after having analysed all blocks")
@@ -2709,6 +2713,10 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
     m_nnlfHop = m_nnlfSet == 3 ? true : false;
 #endif
   }
+#endif
+
+#if NN_HOP_RDO
+  m_encNnlfHopOpt = m_nnlfHop ? m_encNnlfHopOpt : false;
 #endif
 
 #if JVET_AB0068_AC0328_NNLF_RDO
@@ -4597,6 +4605,9 @@ void EncAppCfg::xPrintParameter()
 #endif
 #if NN_HOP_UNIFIED_FORCE_USE
   msg(VERBOSE, "NnlfHopDebugOption:%d ",    m_nnlfHopOption);
+#endif
+#if NN_HOP_RDO
+  msg(VERBOSE, "EncNnlfHopOpt:%d ", m_encNnlfHopOpt ? 1 : 0);
 #endif
 #endif
 #if JVET_AB0068_AC0328_NNLF_RDO

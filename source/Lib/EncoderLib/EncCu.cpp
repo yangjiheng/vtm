@@ -235,7 +235,7 @@ void EncCu::init( EncLib* pcEncLib, const SPS& sps PARL_PARAM( const int tId ) )
   m_pcEncLib           = pcEncLib;
   m_dataId             = tId;
 #endif
-#if JVET_AB0068_AC0328_NNLF_RDO
+#if JVET_AB0068_AC0328_NNLF_RDO || NN_HOP_RDO
   m_pcCNNLFEncoder     = pcEncLib->getGOPEncoder()->getEncCnnFilter();
 #endif
   m_pcLoopFilter       = pcEncLib->getLoopFilter();
@@ -1335,7 +1335,7 @@ void EncCu::xCheckModeSplit(CodingStructure *&tempCS, CodingStructure *&bestCS, 
         tempCS->cost = MAX_DOUBLE;
         tempCS->costDbOffset = 0;
         tempCS->useDbCost = m_pcEncCfg->getUseEncDbOpt();
-#if JVET_AB0068_AC0328_NNLF_RDO
+#if JVET_AB0068_AC0328_NNLF_RDO || NN_HOP_RDO
         tempCS->costNnOffset = 0;
         tempCS->useNnCost = false;
 #endif
@@ -1381,7 +1381,7 @@ void EncCu::xCheckModeSplit(CodingStructure *&tempCS, CodingStructure *&bestCS, 
           tempCS->cost = MAX_DOUBLE;
           tempCS->costDbOffset = 0;
           tempCS->useDbCost = m_pcEncCfg->getUseEncDbOpt();
-#if JVET_AB0068_AC0328_NNLF_RDO
+#if JVET_AB0068_AC0328_NNLF_RDO || NN_HOP_RDO
           tempCS->costNnOffset = 0;
           tempCS->useNnCost = false;
 #endif
@@ -1574,7 +1574,7 @@ void EncCu::xCheckModeSplit(CodingStructure *&tempCS, CodingStructure *&bestCS, 
     }
   }
 
-#if JVET_AB0068_AC0328_NNLF_RDO
+#if JVET_AB0068_AC0328_NNLF_RDO || NN_HOP_RDO
   UnitArea unitArea = clipArea(bestCS->area, *bestCS->picture);
   
   bool useEncNnOpt = false;
@@ -1672,7 +1672,7 @@ void EncCu::xCheckModeSplit(CodingStructure *&tempCS, CodingStructure *&bestCS, 
   tempCS->prevQP[partitioner.chType] = oldPrevQp;
 }
 
-#if JVET_AB0068_AC0328_NNLF_RDO
+#if JVET_AB0068_AC0328_NNLF_RDO || NN_HOP_RDO
 void EncCu::xCheckCnnlf(CodingStructure& cs, UnitArea unitArea)
 {
   if (cs.useNnCost)
@@ -4516,7 +4516,7 @@ Distortion EncCu::getDistortionDb( CodingStructure &cs, CPelBuf org, CPelBuf rec
   Distortion dist = 0;
 #if WCG_EXT
   m_pcRdCost->setChromaFormat(cs.sps->getChromaFormatIdc());
-#if JVET_AB0068_AC0328_NNLF_RDO
+#if JVET_AB0068_AC0328_NNLF_RDO || NN_HOP_RDO
   // CPelBuf orgLuma = cs.picture->getOrigBuf(clipArea(cs.area.blocks[COMPONENT_Y], cs.picture->blocks[COMPONENT_Y]));
   CPelBuf orgLuma = cs.picture->getOrigBuf(clipArea(compArea, cs.picture->blocks[COMPONENT_Y]));
 #else
@@ -4856,7 +4856,7 @@ void EncCu::xEncodeInterResidual(   CodingStructure *&tempCS
       if( bestCost == bestCS->cost ) //The first EMT pass didn't become the bestCS, so we clear the TUs generated
       {
         tempCS->clearTUs();
-#if JVET_AB0068_AC0328_NNLF_RDO
+#if JVET_AB0068_AC0328_NNLF_RDO || NN_HOP_RDO
         cu = tempCS->getCU(partitioner.chType);
 #endif
       }
@@ -4882,7 +4882,7 @@ void EncCu::xEncodeInterResidual(   CodingStructure *&tempCS
       tempCS->cost = MAX_DOUBLE;
       cu->skip = false;
 
-#if JVET_AB0068_AC0328_NNLF_RDO
+#if JVET_AB0068_AC0328_NNLF_RDO || NN_HOP_RDO
       tempCS->useNnCost = false;
       tempCS->costNnOffset = 0;
 #endif

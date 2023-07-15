@@ -38,7 +38,7 @@
 #include "EncNNFilter.h"
 #include <sadl/model.h>
 
-#if JVET_AB0068_AC0328_NNLF_RDO
+#if JVET_AB0068_AC0328_NNLF_RDO || NN_HOP_RDO
 void EncNNFilter::createEnc(const int picWidth, const int picHeight, const int maxCuWidth, const int maxCuHeight, const ChromaFormat format, const int nnlfSet1NumParams)
 {
   if (m_tempBuf.getOrigin(0) == NULL)
@@ -66,20 +66,21 @@ void EncNNFilter::destroyEnc()
   m_tempSplitBuf[0].destroy();
 }
 
-void EncNNFilter::initEnc(int numModels, bool nnlfSet0Flag, std::string interLuma, std::string intraLuma)
+#if JVET_AB0068_AC0328_NNLF_RDO || NN_HOP_RDO
+void EncNNFilter::initEnc(const int numModels, const std::string& interLuma, const std::string& intraLuma)
 {
   m_NumModelsValid = numModels;
-  if (nnlfSet0Flag)
-  {
-    m_interLumaRdNNFilter0 = interLuma;
-    m_intraLumaRdNNFilter0 = intraLuma;
-  }
-  else
-  {
-    m_interLumaRdNNFilter1 = interLuma;
-    m_intraLumaRdNNFilter1 = intraLuma;
-  }
+#if JVET_AB0068_AC0328_NNLF_RDO
+  m_interLumaRdNNFilter1 = interLuma;
+  m_intraLumaRdNNFilter1 = intraLuma;
+  m_interLumaRdNNFilter0 = interLuma;
+  m_intraLumaRdNNFilter0 = intraLuma;
+#endif
+#if NN_HOP_RDO
+  m_rdoNnlfHopModelName = interLuma;
+#endif
 }
+#endif
 
 template<typename T>
 struct ModelData {
@@ -218,34 +219,52 @@ void EncNNFilter::prepareInputsLumaRd (Picture* pic, UnitArea inferArea, vector<
   PelBuf bufPartition = m_tempSplitBuf[0].getBuf(tempLumaArea);
 
   sadl::Tensor<T>* inputRec, *inputPred, *inputSliceQp, *inputBaseQp, *inputPartition, *inputQp;
-  if (inter)
+
+#if NN_HOP_RDO
+  bool nnlfHopFlag = pic->cs->sps->getNnlfHopEnabledFlag();
+  sadl::Tensor<T>* inputGlobalQp, *inputLocalQp;
+  if (nnlfHopFlag)
   {
     inputRec = &inputs[0];
     inputPred = &inputs[1];
-    if (nnlfSet0Flag)
-    {
-      inputSliceQp = &inputs[2];
-      inputBaseQp = &inputs[3];
-    }
-    else
-    {
-      inputQp = &inputs[2];
-    }
+    inputGlobalQp = &inputs[2];
+    inputLocalQp = &inputs[3];
   }
   else
   {
-    inputRec = &inputs[0];
-    inputPred = &inputs[1];
-    if (nnlfSet0Flag)
+#endif
+
+    if (inter)
     {
-      inputBaseQp = &inputs[2];
+      inputRec = &inputs[0];
+      inputPred = &inputs[1];
+      if (nnlfSet0Flag)
+      {
+        inputSliceQp = &inputs[2];
+        inputBaseQp = &inputs[3];
+      }
+      else
+      {
+        inputQp = &inputs[2];
+      }
     }
     else
     {
-      inputPartition = &inputs[2];
-      inputQp = &inputs[3];
+      inputRec = &inputs[0];
+      inputPred = &inputs[1];
+      if (nnlfSet0Flag)
+      {
+        inputBaseQp = &inputs[2];
+      }
+      else
+      {
+        inputPartition = &inputs[2];
+        inputQp = &inputs[3];
+      }
     }
+#if NN_HOP_RDO
   }
+#endif
   
   int hor = inferArea.lwidth();
   int ver = inferArea.lheight();
@@ -256,22 +275,35 @@ void EncNNFilter::prepareInputsLumaRd (Picture* pic, UnitArea inferArea, vector<
     {
       (*inputRec)(0, yy, xx, 0) = (T)(bufRec.at(xx, yy) / inputScale * (1 << shiftInput));
       (*inputPred)(0, yy, xx, 0) = (T)(bufPred.at(xx, yy) / inputScale * (1 << shiftInput));
-      if (nnlfSet0Flag)
+
+#if NN_HOP_RDO
+      if (nnlfHopFlag)
       {
-        if (inter)
-        {
-          (*inputSliceQp)(0, yy, xx, 0) = (T)(sliceQp / inputScale * (1 << shiftInput));
-        }
-        (*inputBaseQp)(0, yy, xx, 0) = (T)(baseQp / inputScale * (1 << shiftInput));
+        (*inputGlobalQp)(0, yy, xx, 0) = (T)(baseQp  / inputScale * (1 << shiftInput));
+        (*inputLocalQp) (0, yy, xx, 0) = (T)(sliceQp / inputScale * (1 << shiftInput));
       }
       else
       {
-        (*inputQp)(0, yy, xx, 0) = (T)(baseQp / 64.0 * (1 << shiftInput));
-        if (!inter)
+#endif
+        if (nnlfSet0Flag)
         {
-          (*inputPartition)(0, yy, xx, 0) = (T)(bufPartition.at(xx, yy) / inputScale * (1 << shiftInput));
+          if (inter)
+          {
+            (*inputSliceQp)(0, yy, xx, 0) = (T)(sliceQp / inputScale * (1 << shiftInput));
+          }
+          (*inputBaseQp)(0, yy, xx, 0) = (T)(baseQp / inputScale * (1 << shiftInput));
         }
+        else
+        {
+          (*inputQp)(0, yy, xx, 0) = (T)(baseQp / 64.0 * (1 << shiftInput));
+          if (!inter)
+          {
+            (*inputPartition)(0, yy, xx, 0) = (T)(bufPartition.at(xx, yy) / inputScale * (1 << shiftInput));
+          }
+        }
+#if NN_HOP_RDO
       }
+#endif
     }
   }
 }
@@ -323,12 +355,22 @@ template<typename T>
 void EncNNFilter::cnnFilterLumaBlockRd(Picture* pic, UnitArea inferArea, bool inter)
 {
   // get model
+  string modelName("");
+
+#if JVET_AB0068_AC0328_NNLF_RDO
   bool nnlfSet0Flag = pic->cs->sps->getNnlfSet0EnabledFlag();
   string m_interLumaRd, m_intraLumaRd;
   m_interLumaRd = nnlfSet0Flag ? m_interLumaRdNNFilter0 : m_interLumaRdNNFilter1;
   m_intraLumaRd = nnlfSet0Flag ? m_intraLumaRdNNFilter0 : m_intraLumaRdNNFilter1;
+  modelName = inter ? m_interLumaRd : m_intraLumaRd;
+#endif
+  
+#if NN_HOP_RDO
+  bool nnlfHopFlag = pic->cs->sps->getNnlfHopEnabledFlag();
+  modelName = nnlfHopFlag? m_rdoNnlfHopModelName : modelName;
+#endif
 
-  ModelData<T> &m = getModelRd<T>(inferArea.lheight(), inferArea.lwidth(), true, inter, inter ? m_interLumaRd : m_intraLumaRd);
+  ModelData<T> &m = getModelRd<T>(inferArea.lheight(), inferArea.lwidth(), true, inter, modelName);
   sadl::Model<T> &model = m.model;
   
   // get inputs
@@ -344,10 +386,27 @@ void EncNNFilter::cnnFilterLumaBlockRd(Picture* pic, UnitArea inferArea, bool in
   }
   int qp = inter ? baseQp - delta : sliceQp - delta;
   
-  if (nnlfSet0Flag)
+#if NN_HOP_RDO
+  if (nnlfHopFlag)
+  {
     prepareInputsLumaRd<T>(pic, inferArea, inputs, sliceQp, baseQp, inter);
+  }
   else
-    prepareInputsLumaRd<T>(pic, inferArea, inputs, sliceQp, qp, inter);
+  {
+#endif
+#if JVET_AB0068_AC0328_NNLF_RDO
+    if (nnlfSet0Flag)
+    {
+      prepareInputsLumaRd<T>(pic, inferArea, inputs, sliceQp, baseQp, inter);
+    }
+    else
+    {
+      prepareInputsLumaRd<T>(pic, inferArea, inputs, sliceQp, qp, inter);
+    }
+#endif 
+#if NN_HOP_RDO
+  }
+#endif
   
   // inference
   if (!model.apply(inputs))
