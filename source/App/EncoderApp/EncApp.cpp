@@ -1217,6 +1217,10 @@ void EncApp::xInitLibCfg()
   m_cEncLib.setUseNnlfHopTemporalFiltering                       (m_nnlfHopTemporalFiltering);
   m_cEncLib.setNnlfHopTemporalModelName                          (m_nnlfHopTemporalModelName);
 #endif
+#if NN_HOP_RDO
+  m_cEncLib.setUseEncNnlfHopOpt                                  (m_encNnlfHopOpt);
+  m_cEncLib.setRdoNnlfHopModelName                               (m_rdoNnlfHopModelName);
+#endif
 #endif
 
 #if NN_FILTERING_SET_0

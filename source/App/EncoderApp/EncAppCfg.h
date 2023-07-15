@@ -790,6 +790,10 @@ protected:
   bool        m_nnlfHopTemporalFiltering;
   std::string m_nnlfHopTemporalModelName;                     ///<nnlf temporal hop model
 #endif
+#if NN_HOP_RDO
+  bool        m_encNnlfHopOpt;
+  std::string m_rdoNnlfHopModelName;
+#endif
 #endif
 
 #if NN_FILTERING_SET_0

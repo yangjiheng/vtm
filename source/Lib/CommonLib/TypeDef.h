@@ -56,6 +56,7 @@
 using TypeSadlHOP=float;
 #define NN_HOP_UNIFIED_FORCE_USE          1 // for debug of stage 1
 #define NN_HOP_UNIFIED_TEMPORAL_FILTERING 1 // hop temporal filtering
+#define NN_HOP_RDO                        1 // hop rdo
 #endif
 
 

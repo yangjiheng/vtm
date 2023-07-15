@@ -847,6 +847,12 @@ protected:
 #endif
 #endif
 
+
+#if NN_HOP_RDO
+  bool        m_encNnlfHopOpt;
+  std::string m_rdoNnlfHopModelName;
+#endif
+
 #if NN_FILTERING_SET_0
   bool        m_nnlfSet0;                                     ///< Cnn Lopp Filter
 #endif
@@ -2256,6 +2262,14 @@ public:
   uint32_t     getNnlfHopMaxNumPrms()                           const { return m_nnlfHopMaxNumPrms;   }
   void               setNnlfHopModelName(std::string s)               { m_nnlfHopModelName = std::move(s); }
   const std::string &getNnlfHopModelName()                            { return m_nnlfHopModelName;         }
+
+#if NN_HOP_RDO
+  const std::string &getRdoNnlfHopModelName()                   const { return m_rdoNnlfHopModelName;   }
+  void         setRdoNnlfHopModelName(std::string s)                  { m_rdoNnlfHopModelName = std::move(s);      }
+  bool         getUseEncNnlfHopOpt()                            const { return m_encNnlfHopOpt;         };
+  void         setUseEncNnlfHopOpt(bool b)                            { m_encNnlfHopOpt = b;            };
+#endif
+
 #if NN_HOP_UNIFIED_FORCE_USE
   void         setNnlfHopOption( int i )                              { m_nnlfHopOption = i;          }
   int          getNnlfHopOption() const                               { return m_nnlfHopOption;       }
