@@ -55,7 +55,7 @@ NNSuperResolution::~NNSuperResolution() {}
 
 void NNSuperResolution::initCNNModel()
 {
-    if (m_initFlag)
+  if (m_initFlag)
   {
     return;
   }
