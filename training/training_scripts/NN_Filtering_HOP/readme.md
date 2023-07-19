@@ -259,7 +259,7 @@ for DS in $LIST; do
   --output_location stage2/dataset/dataset_files/${DS}
 
   python3 tools/create_unified_dataset.py --json_config training_scripts/NN_Filtering_HOP/config.json \
-  --nb_patches -1 --patch_size 128 --border_size 8 --input_dataset stage2/encdec_valid_${DS}   \
+  --nb_patches -1 --patch_size 128 --border_size 8 --input_dataset stage2/encdec_${DS}_valid   \
   --components org_Y,org_U,org_V,pred_Y,pred_U,pred_V,rec_before_dbf_Y,rec_before_dbf_U,rec_before_dbf_V,bs_Y,bs_U,bs_V,qp_base,qp_slice,ipb_Y \
   --output_location stage2/dataset_valid/dataset_files/${DS}
 done
@@ -396,7 +396,7 @@ for DS in $LIST; do
   --output_location stage3/dataset/dataset_files/${DS}
 
   python3 tools/create_unified_dataset.py --json_config training_scripts/NN_Filtering_HOP/config.json \
-  --nb_patches -1 --patch_size 128 --border_size 8 --input_dataset stage3/encdec_valid_${DS}   \
+  --nb_patches -1 --patch_size 128 --border_size 8 --input_dataset stage3/encdec_${DS}_valid   \
   --components org_Y,org_U,org_V,pred_Y,pred_U,pred_V,rec_before_dbf_Y,rec_before_dbf_U,rec_before_dbf_V,bs_Y,bs_U,bs_V,qp_base,qp_slice,ipb_Y \
   --output_location stage3/dataset_valid/dataset_files/${DS}
 done
