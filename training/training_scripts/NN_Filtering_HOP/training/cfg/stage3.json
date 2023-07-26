@@ -6,6 +6,7 @@
             "//" : "the epoch to switch from L1 to L2 loss, default: 80, max_epochs: 100",
             "mse_epoch" : 18,
             "max_epochs" : 20,
+            "override_scheduler" : false,
             "lr_scheduler" : {
                 "milestones" : [
                     15,
