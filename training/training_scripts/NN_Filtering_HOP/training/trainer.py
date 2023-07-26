@@ -211,10 +211,26 @@ class Trainer:
 
     def load_checkpoint(self, filename: str):
         checkpoint = torch.load(filename, map_location=self.device)
-        self.current_epoch = checkpoint["epoch"]
+        self.current_epoch = checkpoint["epoch"] + 1
         self.model.load_state_dict(checkpoint["model"])
         self.optimizer.load_state_dict(checkpoint["optimizer"])
-        self.lr_scheduler.load_state_dict(checkpoint["lr_scheduler"])
+        if (
+            "override_scheduler" in self.config_training
+            and self.config_training["override_scheduler"]
+        ):
+            # hack lr scheduler
+            self.lr_scheduler._step_count = self.current_epoch + 1
+            self.lr_scheduler.last_epoch = self.current_epoch
+            self.lr_scheduler._last_lr = checkpoint["optimizer"]["param_groups"][0][
+                "lr"
+            ]
+            print("[INFO] scheduler parameters from new file")
+        else:
+            self.lr_scheduler.load_state_dict(checkpoint["lr_scheduler"])
+            print("[INFO] scheduler parameters from checkpoint")
+        print(
+            f"[INFO] resume at epoch {self.current_epoch} with lr={self.lr_scheduler._last_lr}"
+        )
 
     def loss_merger(self, Y_loss: torch.Tensor, UV_loss: torch.Tensor) -> torch.Tensor:
         return (
@@ -234,12 +250,20 @@ class Trainer:
         self.loggers.on_train_start()
         for epoch in range(self.current_epoch, self.config_training["max_epochs"]):
             self.current_epoch = epoch
+            print("")
+            info = ""
             if epoch >= self.config_training["mse_epoch"]:
-                print(f"[INFO] epoch {epoch} L2 loss, lr={self.lr_scheduler.get_last_lr()}")
+                info += f"[INFO] epoch {epoch} L2 loss, lr={self.lr_scheduler.get_last_lr()} {self.optimizer.param_groups[0]['lr']}\n"
                 self.loss_function = nn.MSELoss()
             else:
-                print(f"[INFO] epoch {epoch} L1 loss, lr={self.lr_scheduler.get_last_lr()}")
-            self.loggers.on_train_epoch_start(self.current_epoch)
+                info += f"[INFO] epoch {epoch} L1 loss, lr={self.lr_scheduler.get_last_lr()} {self.optimizer.param_groups[0]['lr']}\n"
+            info += "[INFO] optimizer: "
+            for p in self.optimizer.param_groups[0]:
+                if p != "params":
+                    info += f"{p}={self.optimizer.param_groups[0][p]} "
+            info += f"\n[INFO] scheduler: {self.lr_scheduler.state_dict()}"
+            print(info)
+            self.loggers.on_train_epoch_start(self.current_epoch, info)
             self.train_epoch()
             self.loggers.on_train_epoch_end(self.current_epoch)
 

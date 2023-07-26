@@ -46,7 +46,7 @@ class BaseLogger:
     def on_train_end(self) -> None:
         pass
 
-    def on_train_epoch_start(self, epoch: int) -> None:
+    def on_train_epoch_start(self, epoch: int, info: str) -> None:
         pass
 
     def on_train_epoch_end(self, epoch: int) -> None:
@@ -83,9 +83,9 @@ class LoggerList(BaseLogger):
         for logger in self.loggers:
             logger.on_train_end()
 
-    def on_train_epoch_start(self, epoch: int) -> None:
+    def on_train_epoch_start(self, epoch: int, info: str) -> None:
         for logger in self.loggers:
-            logger.on_train_epoch_start(epoch)
+            logger.on_train_epoch_start(epoch, info)
 
     def on_train_epoch_end(self, epoch: int) -> None:
         for logger in self.loggers:
@@ -211,10 +211,10 @@ class ProgressLogger(BaseLogger):
             if self.out_file is not None:
                 self.out_file.flush()
 
-    def on_train_epoch_start(self, epoch: int):
+    def on_train_epoch_start(self, epoch: int, info: str):
         if self.log_train_epochs:
             print(
-                f"{datetime.datetime.now()}: Training started epoch {epoch}",
+                f"{datetime.datetime.now()}: Training started epoch {epoch}\n{info}",
                 file=self.out_file,
             )
             if self.out_file is not None:
@@ -296,7 +296,7 @@ class TensorboardLogger(BaseLogger):
         if self.log_train_interval > 0:
             self.global_iteration = 0
 
-    def on_train_epoch_start(self, epoch: int):
+    def on_train_epoch_start(self, epoch: int, info: str):
         if self.log_train_progress:
             self.writer.add_scalar("epochs", epoch, global_step=epoch)
 
