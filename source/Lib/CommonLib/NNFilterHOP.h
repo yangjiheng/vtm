@@ -54,6 +54,7 @@ public:
   static constexpr float nnResidueScaleDerivationUpBound = 1.25f;
   static constexpr float nnResidueScaleDerivationLowBound = 0.0625f;
   static constexpr int max_scale=(1<<log2ResidueScale);
+  static constexpr int nb_inputs=6;
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
   static constexpr int minimumTidUseTemporalFiltering = 3;
 #endif
@@ -130,7 +131,7 @@ public:
 #endif
 private:
   int  m_blocksize[2];   // current inputs size
-  int  m_input_quantizer = 0;
+  int  m_input_quantizer[nb_inputs] = {};
   void resizeInputs(int width, int height);
   std::unique_ptr<sadl::Model<TypeSadlHOP>> m_model;
   std::vector<sadl::Tensor<TypeSadlHOP>>    m_inputs;
