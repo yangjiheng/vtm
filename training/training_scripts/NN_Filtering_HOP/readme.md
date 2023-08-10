@@ -26,7 +26,7 @@ dataset files are placed in the target directory (as set in the config.json ["st
 ** Note ** After conversion, the dataset size is about 21GB.
 
 #### 2. Prepare scripts for encoding/decoding of the dataset
-Please note that a VTM without NN tools is used. NNVC-5.0 or NNVC-4.0 tags can be used to generate the binaries and cfg file. The configuration file is the vanilla VTM one (see config.json).
+Please note that a VTM without NN tools is used. NNVC-4.0 to NNVC-6.0 tags can be used to generate the binaries and cfg file. The configuration file is the vanilla VTM one (see config.json).
 The macro for data dump should be:
 ```
 // which data are used for inference/dump
@@ -177,7 +177,14 @@ The flag ``NnlfHopDebugOption`` is also needed at decoder since it forces the us
 ## II- Model Stage 2
 Total size required for stage2 (without deleting intermediate data) is about 5TB.
 
+
+ 
 ### A- Data extraction
+
+##### 0. Training from stage II
+An official model at the end of stage I is available in the directory ``models`` in order to train directly from stage II (in order to skip stage I).
+To do so, the model ``HOP_float.I.sadl`` is used to generate the dataset for stage II. Please replace the model path by the one of ``HOP_float.I.sadl`` in your ``config.json`` in order to use the official model. 
+
 #### 1. Dataset preparation - bvi/tvd conversion
 
 Convert BVI-DVC 64 frames sequence into 65 frames sequence, and create the TVD dataset file (YUV are still taken from source).
@@ -296,11 +303,19 @@ python3 training_scripts/NN_Filtering_HOP/convert/to_sadl.py  --json_config  tra
 
 **Note:** the directory in dataset can now be deleted if there is no need to retrain.
 
-#### 3. Test model
-To test the float model, the type should be set as float in ``TypeDef.h``:
+#### 3. Integerize model
+The float model is integerized into int16 SADL format using a naive quantization (all quantizers to 2^11).
+First the ``naive_quantization`` software should be build. Please refer to SADL documentation to build the software.
+```sh
+python3 training_scripts/NN_Filtering_HOP/quantize/quantize.py | naive_quantization model_float.sadl model_int16.sadl 
+```
+
+
+#### 4. Test model
+To test the int16 model, the type should be set as int16 in ``TypeDef.h``:
 ```
 #if NN_HOP_UNIFIED
-using TypeSadlHOP=float;
+using TypeSadlHOP=int16_t;
 #endif
 ```
 and the correct data macros should be set:
@@ -315,9 +330,9 @@ and the correct data macros should be set:
 
 The model is tested with NNVC-5.1 using the following parameters:
 ```
---NnlfOption=4 --NnlfHopModelName=stage2/train/model_float.sadl
+--NnlfOption=4 --NnlfHopModelName=stage2/train/model_int16.sadl
 ```
-The configuration file is ``encoder_xxx_vtm.cfg`` and the anchor VTM-11.0\_NNVC.
+The configuration file is ``encoder_xxx_nnvc.cfg``  and the anchor VTM-11.0\_NNVC v5.1.
 
 
 
@@ -329,11 +344,16 @@ The configuration file is ``encoder_xxx_vtm.cfg`` and the anchor VTM-11.0\_NNVC.
 ## III- Model Stage 3
 ### A- Data extraction
 #### 1. Dataset preparation
+##### 1.1
 All previously prepared datasets will be reused for stage 3.
 
+##### 1.2 Training from stage III
+An official model at the end of stage II is available in the directory ``models`` in order to train directly from stage III.
+To do so, the model ``HOP_int16.II.sadl`` is used to generate the dataset for stage III. Please replace the model path by the one of ``HOP_int16.II.sadl`` in your ``config.json`` in order to use the official model. Checksums for the resulting dataset are also available in the nnvc-ctc repository.
+ 
 #### 2. Prepare script for encoding/decoding of the dataset
-This step is similar to II-A-2, only the used model is different.
-Please note that a VTM with the model of stqge 1 is used. NNVC-5.1 can be used to generate the binaries and cfg file. The configuration file is the vanilla VTM one (see config.json), the input model is added automatically.
+This step is similar to II-A-2, only the used model is different. Please note that the int16 model is used to generate the dataset.
+Please note that a VTM with the model of stage 1 is used. NNVC-5.1 can be used to generate the binaries and cfg file. The configuration file is the vanilla VTM one (see config.json), the input model is added automatically.
 The macro for data dump should be:
 ```
 // which data are used for inference/dump
@@ -425,18 +445,18 @@ python3 training_scripts/NN_Filtering_HOP/convert/to_sadl.py  --json_config trai
    --input_model stage3/training --output_model stage3/conversion
 ```
 
-#### 3. Integerize model
-The float model is integerized into int16 SADL format.
+#### 3. Integerized model
+The float model is integerized into int16 SADL format using a naive quantization (all quantizers to 2^11).
+First the ``naive_quantization`` software should be build. Please refer to SADL documentation to build the software.
 ```sh
-python3 training_scripts/NN_Filtering_HOP/convert/quantize.py  --json_config training_scripts/NN_Filtering_HOP/config.json \
-   --input_model stage3/conversion --output_model stage3/conversion_int --quantize  training_scripts/NN_Filtering_HOP/convert/quantize.json
+python3 training_scripts/NN_Filtering_HOP/quantize/quantize.py | naive_quantization model_float.sadl model_int16.sadl 
 ```
 
 
 **Note:** the directory in dataset can now be deleted if there is no need to retrain.
 
-#### 3. Test model
-To test the int16 model, the type should be set as in16 in ``TypeDef.h``:
+#### 4. Test model
+To test the int16 model, the type should be set as int16 in ``TypeDef.h``:
 ```
 #if NN_HOP_UNIFIED
 using TypeSadlHOP=int16_t;
@@ -452,11 +472,11 @@ and the correct data macros should be set:
 #define JVET_AC0089_NNVC_USE_BPM_INFO   1 // JVET-AC0089: dump Block Prediction Mode
 ```
 
-The model is tested with NNVC-5.1 using the following parameters:
+The model is tested with the last NNVC version using the following parameters:
 ```
 --NnlfOption=4 --NnlfHopModelName=stage2/train/model_int16.sadl
 ```
-The configuration file is ``encoder_xxx_vtm.cfg`` and the anchor VTM-11.0\_NNVC.
+The configuration file is ``encoder_xxx_nnvc.cfg`` and the anchor the last NNVC version.
 
 ## IV-Advanced
 
