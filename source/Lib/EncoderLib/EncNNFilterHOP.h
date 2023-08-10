@@ -56,7 +56,7 @@ public:
 private:
   void   scaleFactorDerivation(Picture &pic, FilterParameters &prms, int prmId);
   void   scalePicture(Picture &pic, int scaleId);
-  void   parameterSearch(Picture &pic, double& minCost, int scaleId);
+  void   parameterSearch(Picture &pic, double& minCost, std::vector<int> &bestPrmId, int scaleId);
   double getSignalingCost(Picture &pic);
 
   CABACWriter                          *m_CABACEstimator = nullptr;

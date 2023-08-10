@@ -135,26 +135,26 @@ void EncNNFilterHOP::chooseParameters(Picture &pic)
   }
 
   double minCost = MAX_DOUBLE, minScaledCost = MAX_DOUBLE;
+  std::vector<int> bestPrmId(picprms.prmId);
 
   // find best parameters without scaling and store them
-  parameterSearch(pic, minCost, -1);
+  parameterSearch(pic, minCost, bestPrmId, -1);
   int mode = picprms.sprm.mode;
-  std::vector<int> prmId (picprms.prmId);
   
   // find best parameters with scaling
   for (int scaleId = 0; scaleId < 4; scaleId++) 
   {
     scalePicture(pic, scaleId);
-    parameterSearch(pic, minScaledCost, scaleId);
+    parameterSearch(pic, minScaledCost, bestPrmId, scaleId);
   }
   
   // compare w/ scaling and w/o scaling
   if (minCost <= minScaledCost)
   {
-    picprms.prmId = prmId;
     picprms.sprm.mode = mode;
     picprms.sprm.scaleFlag = -1;
   }
+  picprms.prmId = bestPrmId;
 
   if (picprms.sprm.mode < picprms.prmNum)
   {
@@ -190,7 +190,7 @@ void EncNNFilterHOP::chooseParameters(Picture &pic)
   }
 }
 
-void EncNNFilterHOP::parameterSearch(Picture& pic, double& minCost, int scaleId)
+void EncNNFilterHOP::parameterSearch(Picture &pic, double &minCost, std::vector<int> &bestPrmId, int scaleId)
 {
   CodingStructure&  cs            = *pic.cs;
   const PreCalcValues& pcv        = *cs.pcv;
@@ -263,6 +263,7 @@ void EncNNFilterHOP::parameterSearch(Picture& pic, double& minCost, int scaleId)
       {
         picprms.sprm.scaleFlag = scaleId + 4;
       }
+      bestPrmId = picprms.prmId;
     }
   }
 }
