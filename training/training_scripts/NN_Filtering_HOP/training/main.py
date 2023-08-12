@@ -32,34 +32,38 @@
 * THE POSSIBILITY OF SUCH DAMAGE.
 """
 
-import sys
+import argparse
 import json
-import jsonmerge
 from trainer import Trainer
 
+parser = argparse.ArgumentParser(
+    prog="train HOP model",
+    usage="main.py --json_config my_config.json --stage N\nN: stage number in [1-3]",
+    formatter_class=argparse.RawDescriptionHelpFormatter,
+)
 
-# CLI: python main.py [CONFIG]...
-config = {"verbose": 0}
-default_training = {}
-for config_filename in sys.argv[1:]:
-    with open(config_filename, "r") as file:
-        j = json.load(file)
-        if "training" in j:
-            default_training = j
-        else:
-            config = jsonmerge.merge(config, j)
+parser.add_argument(
+    "--json_config",
+    action="store",
+    type=str,
+    help="global configuration file",
+    required=True,
+)
 
-if "current_stage" in config:
-    print(f"[INFO] training for {config['current_stage']}")
-    if "training" in default_training:
-        config[config["current_stage"]] = jsonmerge.merge(
-            default_training, config[config["current_stage"]]
-        )
-else:
-    quit("[ERROR] no current stage found in config files")
+parser.add_argument(
+    "--stage", action="store", type=int, help="stage number in [1-3]", required=True
+)
+
+args = parser.parse_args()
+try:
+    with open(args.json_config) as file:
+        config = json.load(file)
+except Exception:
+    quit("[ERROR] unable to open json config")
+
 
 if config["verbose"] > 1:
     print(json.dumps(config, indent=1))
 
-trainer = Trainer(config)
+trainer = Trainer(config, args.stage)
 trainer.train()

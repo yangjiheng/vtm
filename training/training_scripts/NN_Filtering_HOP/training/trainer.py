@@ -52,13 +52,13 @@ import model  # noqa: E402
 class Trainer:
     """Training procedure."""
 
-    def __init__(self, config: Dict[str, Any]):
+    def __init__(self, config: Dict[str, Any], stage: int):
         """
         Args:
             config: config hyperparameters stored in dictionary. See cfg/base_desc.txt for more details.
         """
         self.config = config
-        self.config_stage = config[config["current_stage"]]
+        self.config_stage = config[f"stage{stage}"]
         self.config_training = self.config_stage["training"]
         self.current_epoch = 0
         self.current_iteration = 0
