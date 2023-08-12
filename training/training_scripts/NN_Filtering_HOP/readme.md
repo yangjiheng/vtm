@@ -1,12 +1,87 @@
 # High Operating Point model training
 ## Overview
-First edit the file ``training_scripts/NN_Filtering_HOP/config.json`` to adapt all the paths.
-All key with the name ``path`` should be edited to fit your particular environement.
-Additionally, you should also edit the variable ``vtm_xx`` to point to the VTM binaries and configuration files, the ``sadl_path`` to point to the sadl repository.
-Other keys like filenames can be let as is, except for debugging purpose.
 
- Once the paths are setup, you should be able to run the process just by copy/pasting all lines of shell below.
+### Preparation of the directory
+At minima, paths should first be set. The file ``training/training_scripts/NN_Filtering_HOP/paths.json`` should be copy and edited to match your environment.
+All keys with the name ``path`` should be edited to fit your particular environement.
+Additionally, you should also edit the variable ``vtm_xx`` to point to the VTM binaries and configuration files, the ``sadl_path`` to point to the sadl repository.
+
+Assuming that all data are on the same storage, then the following directory structure can be used:
+```
+ - src [ contains the NNVC repository]
+ - DIV2K [ contains the original div2k dataset]
+ - bviorg [ contains the original BVI dataset ]
+ - tvdorg [ contains the original TVD dataset ]
+ 
+ - stage1 [ will be created by the scripts]
+ - stage2 [ will be created by the scripts]
+ - stage3 [ will be created by the scripts] 
+```
+
+To create ``src`` the following commands can be used:
+```sh
+git clone https://vcgit.hhi.fraunhofer.de/jvet-ahg-nnvc/VVCSoftware_VTM.git src;
+cd src;
+git checkout VTM-11.0_nnvc
+git submodule init
+git submodule update
+mkdir build
+cd build
+cmake -DCMAKE_BUILD_TYPE=Release ..
+make -j
+cd ../..
+```
+
+To create the DIV2K directory:
+```sh
+mkdir DIV2K;
+cd DIV2K;
+wget http://data.vision.ee.ethz.ch/cvl/DIV2K/DIV2K_train_HR.zip
+unzip DIV2K_train_HR.zip
+wget http://data.vision.ee.ethz.ch/cvl/DIV2K/DIV2K_valid_HR.zip
+unzip DIV2K_valid_HR.zip
+cd ..
+```
+
+To create the bviorg directory:
+```sh
+mkdir bviorg;
+cd bviorg;
+wget https://data.bris.ac.uk/datasets/tar/3h0hduxrq4awq2ffvhabjzbzi1.zip
+unzip 3h0hduxrq4awq2ffvhabjzbzi1.zip
+cd ..
+```
+
+To create the tvdorg directory:
+```sh
+mkdir tvdorg;
+# download TVD dataset from https://multimedia.tencent.com/resources/tvd
+```
+
+
+With this file structure, the ``paths.json`` is simply edited by just replacing ``/path/to`` by the absolute path of the root directory of the experiment.
+If your datasets are on different storages, just edit the relevant lines in ``paths.json``.
+
+### Creation of the consolidated configuration file
+The main configuration file is ``default_config.json`` and will be merged with the ``paths.json`` file to create a unique configuration file. 
+A unique configuration is create by merging all the different files using the following command:
+```sh
+cp src/training_scripts/NN_Filtering_HOP/paths.json .
+# edit paths.json
+python3 src/training_scripts/tools/create_config.py src/training_scripts/NN_Filtering_HOP/default_config.json src/training_scripts/NN_Filtering_HOP/model/model.json paths.json > my_config.json
+```
+
+Then this file will be used in command line below, you should be able to run the process just by copy/pasting all lines of shell below.
+
 Other keys should not be edited except for testing reasons.
+
+### Advanced customization
+The folllowing keys can be edited to adapt to your needs without affecting the results:
+```
+/verbose
+/stageX/training/dataloader/num_workers
+/stageX/training/loggers/*
+```
 
 
 ## I- Model Stage I
@@ -18,8 +93,8 @@ Total size required for stage1 (without deleting intermediate data) is about 331
 Convert div2k  (4:4:4 RGB -> YUV420 10 bits):
 
 ```sh
-   python3 tools/convert_dataset.py --json_config training_scripts/NN_Filtering_HOP/config.json --input_dataset dataset/div2k_train --augmentation --output_location stage1/yuv
-   python3 tools/convert_dataset.py --json_config training_scripts/NN_Filtering_HOP/config.json --input_dataset dataset/div2k_valid  --output_location stage1/yuv_valid
+   python3 tools/convert_dataset.py --json_config my_config.json --input_dataset dataset/div2k_train --augmentation --output_location stage1/yuv
+   python3 tools/convert_dataset.py --json_config my_config.json --input_dataset dataset/div2k_valid  --output_location stage1/yuv_valid
 ```
 dataset files are placed in the target directory (as set in the config.json ["stage1"]["yuv"]["path"]), a json file named ["stage1"]["yuv"]["dataset_filename"] is updated with the new data.
 
@@ -40,8 +115,8 @@ Other macros can be set to 0.
     
 Extract cfg files and encoding/decoding script:
 ```sh
- python3 tools/dataset_to_encoding_script.py --json_config training_scripts/NN_Filtering_HOP/config.json --input_dataset stage1/yuv --output_location stage1/encdec
- python3 tools/dataset_to_encoding_script.py --json_config training_scripts/NN_Filtering_HOP/config.json --input_dataset stage1/yuv_valid --output_location stage1/encdec_valid
+ python3 tools/dataset_to_encoding_script.py --json_config my_config.json --input_dataset stage1/yuv --output_location stage1/encdec
+ python3 tools/dataset_to_encoding_script.py --json_config my_config.json --input_dataset stage1/yuv_valid --output_location stage1/encdec_valid
 ```
 It will generate the cfg files for the dataset and a shell script to encode and decode all sequences in the dataset in the directory ["stage1"]["encdec"]["path"].
 
@@ -70,8 +145,8 @@ The script will perform the following step for each sequence:
 #### 4. Create a consolidated dataset
 
 ```sh
-python3 tools/concatenate_dataset.py --json_config training_scripts/NN_Filtering_HOP/config.json --input_dir_json stage1/encdec  --output_json stage1/encdec
-python3 tools/concatenate_dataset.py --json_config training_scripts/NN_Filtering_HOP/config.json --input_dir_json stage1/encdec_valid  --output_json stage1/encdec_valid
+python3 tools/concatenate_dataset.py --json_config my_config.json --input_dir_json stage1/encdec  --output_json stage1/encdec
+python3 tools/concatenate_dataset.py --json_config my_config.json --input_dir_json stage1/encdec_valid  --output_json stage1/encdec_valid
 ```
 It will generate a unique dataset in ["stage1"]["encdec"]["path"] from all individual datasets in ["stage1"]["encdec"]["path"]/["dump_dir"] and encoder logs in ["stage1"]["encdec"]["enc_dir"].
 
@@ -79,11 +154,11 @@ It will generate a unique dataset in ["stage1"]["encdec"]["path"] from all indiv
 #### 5a. Create an offline dataset with all batches
 
 ```sh
-python3 tools/create_unified_dataset.py --json_config training_scripts/NN_Filtering_HOP/config.json \
+python3 tools/create_unified_dataset.py --json_config my_config.json \
   --nb_patches -1 --patch_size 128 --border_size 8 --input_dataset stage1/encdec   \
   --components org_Y,org_U,org_V,pred_Y,pred_U,pred_V,rec_before_dbf_Y,rec_before_dbf_U,rec_before_dbf_V,bs_Y,bs_U,bs_V,qp_base,qp_slice,ipb_Y \
   --output_location stage1/dataset
-python3 tools/create_unified_dataset.py --json_config training_scripts/NN_Filtering_HOP/config.json \
+python3 tools/create_unified_dataset.py --json_config my_config.json \
   --nb_patches -1 --patch_size 128 --border_size 8 --input_dataset stage1/encdec_valid   \
   --components org_Y,org_U,org_V,pred_Y,pred_U,pred_V,rec_before_dbf_Y,rec_before_dbf_U,rec_before_dbf_V,bs_Y,bs_U,bs_V,qp_base,qp_slice,ipb_Y \
   --output_location stage1/dataset_valid
@@ -109,11 +184,7 @@ If you need to adapt the settings of your device for training, please edit the f
 When ready, simply run:
 
 ```sh
-python3 training_scripts/NN_Filtering_HOP/training/main.py  \
-  training_scripts/NN_Filtering_HOP/config.json \
-  training_scripts/NN_Filtering_HOP/model/model.json  \
-  training_scripts/NN_Filtering_HOP/training/cfg/training_default.json \
-  training_scripts/NN_Filtering_HOP/training/cfg/stage1.json
+python3 training_scripts/NN_Filtering_HOP/training/main.py --json_config my_config.json --stage 1
 ```
 ** Note ** The training is expected to be about 7h per epoch on a A100.
 
@@ -121,7 +192,7 @@ python3 training_scripts/NN_Filtering_HOP/training/main.py  \
 The last ONNX model is converted into float SADL format.
 ```sh
 python3 training_scripts/NN_Filtering_HOP/convert/to_sadl.py \
-      --json_config training_scripts/NN_Filtering_HOP/config.json \
+      --json_config my_config.json \
       --input_model stage1/training --output_model stage1/conversion
 ```
 
@@ -190,10 +261,10 @@ To do so, the model ``HOP_float.I.sadl`` is used to generate the dataset for sta
 Convert BVI-DVC 64 frames sequence into 65 frames sequence, and create the TVD dataset file (YUV are still taken from source).
 
 ```sh
-   python3 tools/convert_dataset.py --json_config training_scripts/NN_Filtering_HOP/config.json --input_dataset dataset/bvi  --output_location stage2/yuv_bvi --extend 65
-   python3 tools/convert_dataset.py --json_config training_scripts/NN_Filtering_HOP/config.json --input_dataset dataset/bvi_valid --output_location stage2/yuv_bvi_valid --extend 65
-   python3 tools/convert_dataset.py --json_config training_scripts/NN_Filtering_HOP/config.json --input_dataset dataset/tvd   --output_location stage2/yuv_tvd
-   python3 tools/convert_dataset.py --json_config training_scripts/NN_Filtering_HOP/config.json --input_dataset dataset/tvd_valid   --output_location stage2/yuv_tvd_valid
+   python3 tools/convert_dataset.py --json_config my_config.json --input_dataset dataset/bvi  --output_location stage2/yuv_bvi --extend 65
+   python3 tools/convert_dataset.py --json_config my_config.json --input_dataset dataset/bvi_valid --output_location stage2/yuv_bvi_valid --extend 65
+   python3 tools/convert_dataset.py --json_config my_config.json --input_dataset dataset/tvd   --output_location stage2/yuv_tvd
+   python3 tools/convert_dataset.py --json_config my_config.json --input_dataset dataset/tvd_valid   --output_location stage2/yuv_tvd_valid
 ```
 dataset files are placed in the target directory (as set in the config.json ["stage2"]["yuv"]["path"]), a json file named ["stage2"]["yuv"]["dataset_filename"] is updated with the new data.
 
@@ -214,10 +285,10 @@ Other macros can be set to 0.
 
 Extract cfg files and encoding/decoding script:
 ```sh
-python3 tools/dataset_to_encoding_script.py --json_config training_scripts/NN_Filtering_HOP/config.json --input_dataset stage2/yuv_tvd --output_location stage2/encdec_tvd
-python3 tools/dataset_to_encoding_script.py --json_config training_scripts/NN_Filtering_HOP/config.json --input_dataset stage2/yuv_tvd_valid --output_location stage2/encdec_tvd_valid
-python3 tools/dataset_to_encoding_script.py --json_config training_scripts/NN_Filtering_HOP/config.json --input_dataset stage2/yuv_bvi --output_location stage2/encdec_bvi
-python3 tools/dataset_to_encoding_script.py --json_config training_scripts/NN_Filtering_HOP/config.json --input_dataset stage2/yuv_bvi_valid --output_location stage2/encdec_bvi_valid
+python3 tools/dataset_to_encoding_script.py --json_config my_config.json --input_dataset stage2/yuv_tvd --output_location stage2/encdec_tvd
+python3 tools/dataset_to_encoding_script.py --json_config my_config.json --input_dataset stage2/yuv_tvd_valid --output_location stage2/encdec_tvd_valid
+python3 tools/dataset_to_encoding_script.py --json_config my_config.json --input_dataset stage2/yuv_bvi --output_location stage2/encdec_bvi
+python3 tools/dataset_to_encoding_script.py --json_config my_config.json --input_dataset stage2/yuv_bvi_valid --output_location stage2/encdec_bvi_valid
 ```
 It will generate the cfg files for the dataset and a shell script to encode and decode all sequences in the dataset in the directory ["stage2"]["encdec"]["path"].
 
@@ -248,7 +319,7 @@ or you can use the script to encode on your cluster. N is the number of sequence
 ```sh
 LIST="bvi bvi_valid tvd tvd_valid";
 for DS in $LIST; do
- python3 tools/concatenate_dataset.py --json_config training_scripts/NN_Filtering_HOP/config.json --input_dir_json stage2/encdec_${DS}  --input_dir_dataset_json stage2/yuv_${DS}  --output_json stage2/encdec_${DS}
+ python3 tools/concatenate_dataset.py --json_config my_config.json --input_dir_json stage2/encdec_${DS}  --input_dir_dataset_json stage2/yuv_${DS}  --output_json stage2/encdec_${DS}
 done
 ```
 It will generate a unique dataset for each dataset in ["stage2"]["encdec"]["path"] from all individual datasets in ["stage2"]["encdec_xxx"]["path"]/["dump_dir"] and encoder logs in ["stage2"]["encdec_xxx"]["enc_dir"].
@@ -260,12 +331,12 @@ It will generate a unique dataset for each dataset in ["stage2"]["encdec"]["path
 ```sh
 LIST="bvi tvd";
 for DS in $LIST; do
-  python3 tools/create_unified_dataset.py --json_config training_scripts/NN_Filtering_HOP/config.json \
+  python3 tools/create_unified_dataset.py --json_config my_config.json \
   --nb_patches -1 --patch_size 128 --border_size 8 --input_dataset stage2/encdec_${DS}   \
   --components org_Y,org_U,org_V,pred_Y,pred_U,pred_V,rec_before_dbf_Y,rec_before_dbf_U,rec_before_dbf_V,bs_Y,bs_U,bs_V,qp_base,qp_slice,ipb_Y \
   --output_location stage2/dataset/dataset_files/${DS}
 
-  python3 tools/create_unified_dataset.py --json_config training_scripts/NN_Filtering_HOP/config.json \
+  python3 tools/create_unified_dataset.py --json_config my_config.json \
   --nb_patches -1 --patch_size 128 --border_size 8 --input_dataset stage2/encdec_${DS}_valid   \
   --components org_Y,org_U,org_V,pred_Y,pred_U,pred_V,rec_before_dbf_Y,rec_before_dbf_U,rec_before_dbf_V,bs_Y,bs_U,bs_V,qp_base,qp_slice,ipb_Y \
   --output_location stage2/dataset_valid/dataset_files/${DS}
@@ -288,16 +359,13 @@ If you need to adapt the settings of your device for training, please edit the f
 When ready, simply run:
 
 ```sh
-python3 training_scripts/NN_Filtering_HOP/training/main.py training_scripts/NN_Filtering_HOP/config.json \
-  training_scripts/NN_Filtering_HOP/model/model.json  \
-  training_scripts/NN_Filtering_HOP/training/cfg/training_default.json \
-  training_scripts/NN_Filtering_HOP/training/cfg/stage2.json
+python3 training_scripts/NN_Filtering_HOP/training/main.py  --json_config my_config.json --stage 2
 ```
 
 #### 2. Convert model
 The last ONNX model is converted into float SADL format.
 ```sh
-python3 training_scripts/NN_Filtering_HOP/convert/to_sadl.py  --json_config  training_scripts/NN_Filtering_HOP/config.json \
+python3 training_scripts/NN_Filtering_HOP/convert/to_sadl.py  --json_config  my_config.json \
    --input_model stage2/training --output_model stage2/conversion
 ```
 
@@ -367,10 +435,10 @@ Other macros can be set to 0.
 
 Extract cfg files and encoding/decoding script:
 ```sh
-python3 tools/dataset_to_encoding_script.py --json_config training_scripts/NN_Filtering_HOP/config.json --input_dataset stage2/yuv_tvd --output_location stage3/encdec_tvd
-python3 tools/dataset_to_encoding_script.py --json_config training_scripts/NN_Filtering_HOP/config.json --input_dataset stage2/yuv_tvd_valid --output_location stage3/encdec_tvd_valid
-python3 tools/dataset_to_encoding_script.py --json_config training_scripts/NN_Filtering_HOP/config.json --input_dataset stage2/yuv_bvi --output_location stage3/encdec_bvi
-python3 tools/dataset_to_encoding_script.py --json_config training_scripts/NN_Filtering_HOP/config.json --input_dataset stage2/yuv_bvi_valid --output_location stage3/encdec_bvi_valid
+python3 tools/dataset_to_encoding_script.py --json_config my_config.json --input_dataset stage2/yuv_tvd --output_location stage3/encdec_tvd
+python3 tools/dataset_to_encoding_script.py --json_config my_config.json --input_dataset stage2/yuv_tvd_valid --output_location stage3/encdec_tvd_valid
+python3 tools/dataset_to_encoding_script.py --json_config my_config.json --input_dataset stage2/yuv_bvi --output_location stage3/encdec_bvi
+python3 tools/dataset_to_encoding_script.py --json_config my_config.json --input_dataset stage2/yuv_bvi_valid --output_location stage3/encdec_bvi_valid
 ```
 It will generate the cfg files for the dataset and a shell script to encode and decode all sequences in the dataset in the directory ["stage3"]["encdec"]["path"].
 
@@ -400,7 +468,7 @@ This step is similar to II-A-4.
 ```sh
 LIST="bvi bvi_valid tvd tvd_valid";
 for DS in $LIST; do
- python3 tools/concatenate_dataset.py --json_config training_scripts/NN_Filtering_HOP/config.json --input_dir_json stage3/encdec_${DS}  --input_dir_dataset_json stage2/yuv_${DS} --output_json stage3/encdec_${DS}
+ python3 tools/concatenate_dataset.py --json_config my_config.json --input_dir_json stage3/encdec_${DS}  --input_dir_dataset_json stage2/yuv_${DS} --output_json stage3/encdec_${DS}
 done
 ```
 It will generate a unique dataset for each dataset in ["stage3"]["encdec"]["path"] from all individual datasets in ["stage3"]["encdec_xxx"]["path"]/["dump_dir"] and encoder logs in ["stage3"]["encdec_xxx"]["enc_dir"].
@@ -410,12 +478,12 @@ This step is similar to II-A-5a.
 ```sh
 LIST="bvi tvd";
 for DS in $LIST; do
-  python3 tools/create_unified_dataset.py --json_config training_scripts/NN_Filtering_HOP/config.json \
+  python3 tools/create_unified_dataset.py --json_config my_config.json \
   --nb_patches -1 --patch_size 128 --border_size 8 --input_dataset stage3/encdec_${DS}   \
   --components org_Y,org_U,org_V,pred_Y,pred_U,pred_V,rec_before_dbf_Y,rec_before_dbf_U,rec_before_dbf_V,bs_Y,bs_U,bs_V,qp_base,qp_slice,ipb_Y \
   --output_location stage3/dataset/dataset_files/${DS}
 
-  python3 tools/create_unified_dataset.py --json_config training_scripts/NN_Filtering_HOP/config.json \
+  python3 tools/create_unified_dataset.py --json_config my_config.json \
   --nb_patches -1 --patch_size 128 --border_size 8 --input_dataset stage3/encdec_${DS}_valid   \
   --components org_Y,org_U,org_V,pred_Y,pred_U,pred_V,rec_before_dbf_Y,rec_before_dbf_U,rec_before_dbf_V,bs_Y,bs_U,bs_V,qp_base,qp_slice,ipb_Y \
   --output_location stage3/dataset_valid/dataset_files/${DS}
@@ -432,16 +500,13 @@ If you need to adapt the settings of your device for training, please edit the f
 When ready, simply run:
 
 ```sh
-python3 training_scripts/NN_Filtering_HOP/training/main.py  --json_config training_scripts/NN_Filtering_HOP/config.json \
-  training_scripts/NN_Filtering_HOP/model/model.json  \
-  training_scripts/NN_Filtering_HOP/training/cfg/training_default.json \
-  training_scripts/NN_Filtering_HOP/training/cfg/stage3.json
+python3 training_scripts/NN_Filtering_HOP/training/main.py  --json_config my_config.json --stage 3
 ```
 
 #### 2. Convert model
 The last ONNX model is converted into float SADL format.
 ```sh
-python3 training_scripts/NN_Filtering_HOP/convert/to_sadl.py  --json_config training_scripts/NN_Filtering_HOP/config.json \
+python3 training_scripts/NN_Filtering_HOP/convert/to_sadl.py  --json_config my_config.json \
    --input_model stage3/training --output_model stage3/conversion
 ```
 

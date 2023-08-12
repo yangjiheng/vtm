@@ -109,8 +109,7 @@ parser.add_argument(
     "--json_config",
     action="store",
     type=str,
-    help="global configuration file",
-    required=True,
+    help="global configuration file"
 )
 
 parser.add_argument(
