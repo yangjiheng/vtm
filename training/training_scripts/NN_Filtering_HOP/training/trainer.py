@@ -142,8 +142,6 @@ class Trainer:
         self.model = self.instantiate_from_dict(model, self.config["model"])
         if self.config["verbose"] > 2:
             print(f"[INFO] model: {self.config['model']}")
-        if self.config_training["multi_gpu"]:
-            self.model = nn.parallel.DistributedDataParallel(self.model)
         self.model.to(self.device)
 
         # Optimisation
