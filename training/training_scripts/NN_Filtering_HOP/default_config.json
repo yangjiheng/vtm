@@ -330,7 +330,7 @@
    "multi_gpu": false,
    "validation_interval": 1,
    "mse_epoch": 18,
-   "max_epochs": 20,
+   "max_epochs": 19,
    "component_loss_weightings": [
     6,
     2
