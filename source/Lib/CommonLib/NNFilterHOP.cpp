@@ -34,6 +34,7 @@
 #include "NNFilterHOP.h"
 #include "NNInference.h"
 #include <sadl/model.h>
+#include <fstream>
 using namespace std;
 
 // some constants
