@@ -36,6 +36,8 @@
 */
 
 #include "SEINeuralNetworkPostFiltering.h"
+#include <fstream>
+using namespace std;
 
 #if NN_POST_FILTERING
 #include <sadl/model.h>
