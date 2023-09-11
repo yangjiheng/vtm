@@ -33,6 +33,7 @@
 """
 
 from typing import Iterable, Optional, Dict, Any
+import shutil
 import datetime
 import os
 
@@ -129,9 +130,19 @@ class PrintLogger(BaseLogger):
         """
         self.log_train_interval = log_train_interval
         self.log_val_metrics = log_val_metrics
-        if out_filename is not None:
-            os.makedirs(os.path.dirname(out_filename), exist_ok=True)
-        self.out_file = open(out_filename, "w") if out_filename is not None else None
+        if out_filename is None:
+            self.out_file = None
+            return
+        os.makedirs(os.path.dirname(out_filename), exist_ok=True)
+        out_bak = out_filename
+        i = 1
+        while os.path.exists(out_bak):
+            out_bak = out_filename + "." + str(i)
+            i = i + 1
+        if i > 1:
+            shutil.copy2(out_filename, out_bak)
+        self.out_file = open(out_filename, "w")
+        self.time = datetime.datetime.now()
 
     def __del__(self):
         if self.out_file is not None:
@@ -149,9 +160,10 @@ class PrintLogger(BaseLogger):
             and (iteration + 1) % self.log_train_interval == 0
         ):
             print(
-                f"Epoch {epoch}, iteration {iteration}: {self.format_metrics(train_metrics)}",
+                f"Epoch {epoch}, iteration {iteration}: {self.format_metrics(train_metrics)} dt={datetime.datetime.now()-self.time}",
                 file=self.out_file,
             )
+            self.time = datetime.datetime.now()
             if self.out_file is not None:
                 self.out_file.flush()
 
@@ -192,9 +204,19 @@ class ProgressLogger(BaseLogger):
         self.log_val_epochs = log_val_epochs
         self.log_train_iterations = log_train_iterations
         self.log_stage_ends = log_stage_ends
-        if out_filename is not None:
-            os.makedirs(os.path.dirname(out_filename), exist_ok=True)
-        self.out_file = open(out_filename, "w") if out_filename is not None else None
+        if out_filename is None:
+            self.out_file = None
+            return
+
+        os.makedirs(os.path.dirname(out_filename), exist_ok=True)
+        out_bak = out_filename
+        i = 1
+        while os.path.exists(out_bak):
+            out_bak = out_filename + "." + str(i)
+            i = i + 1
+        if i > 1:
+            shutil.copy2(out_filename, out_bak)
+        self.out_file = open(out_filename, "w")
 
     def __del__(self):
         if self.out_file is not None:
