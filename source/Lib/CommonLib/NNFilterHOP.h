@@ -33,6 +33,7 @@
 
 #pragma once
 
+#include <memory>
 #include "CommonDef.h"
 #include "Unit.h"
 // fwd

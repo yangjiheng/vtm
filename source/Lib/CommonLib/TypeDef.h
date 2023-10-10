@@ -49,7 +49,7 @@
 #include <cstring>
 #include <assert.h>
 #include <cassert>
-
+#include <cstdint>
 
 #define NN_HOP_UNIFIED        1
 #if NN_HOP_UNIFIED
