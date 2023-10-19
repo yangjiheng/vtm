@@ -83,6 +83,7 @@ class HOPDataset(Dataset):
         norm_value: Dict[str, Union[int, float]],
         augs: Iterable[str] = [],
         aug_prob: float = 0.2,
+        nb_worker: int = 1,
         out_type: str = "float32",
     ):
         """
@@ -111,6 +112,9 @@ class HOPDataset(Dataset):
             self.luma_patch_size,
             len(self.description["components"]),
         )
+        self.files = []
+        for i in range(nb_worker):
+            self.files.append(open(self.description["data"], "rb"))
 
     def __len__(self) -> int:
         return self.description["nb_patches"]
@@ -119,15 +123,18 @@ class HOPDataset(Dataset):
         if torch.is_tensor(idx):
             idx = idx.tolist()
 
-        with open(self.description["data"]) as f:
-            block = np.fromfile(
-                f,
-                dtype=self.description["type"],
-                count=self.block_volume,
-                offset=self.block_volume
-                * idx
-                * np.dtype(self.description["type"]).itemsize,
-            ).reshape(self.shape_input)
+        id_file = torch.utils.data.get_worker_info().id
+        offset = self.block_volume * idx * np.dtype(self.description["type"]).itemsize
+        self.files[id_file].seek(offset, 0)
+        v = self.files[id_file].read(
+            self.block_volume * np.dtype(self.description["type"]).itemsize
+        )
+        block = np.frombuffer(
+            v,
+            dtype=self.description["type"],
+            count=self.block_volume,
+        ).reshape(self.shape_input)
+
         components = dict(
             zip(
                 self.description["components"],

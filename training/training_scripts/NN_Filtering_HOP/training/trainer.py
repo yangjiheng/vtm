@@ -90,6 +90,7 @@ class Trainer:
                 arg["norm_value"] = self.config_training["dataset_config"]["quantizer"]
                 arg["augs"] = value["augs"]
                 arg["aug_prob"] = value["aug_prob"]
+                arg["nb_worker"] = self.config_training["dataloader"]["num_workers"]
                 train_args.append(arg)
         else:  # old way for stage1
             arg = {}
@@ -100,6 +101,7 @@ class Trainer:
             arg["norm_value"] = self.config_training["dataset_config"]["quantizer"]
             arg["augs"] = []
             arg["aug_prob"] = 0.2
+            arg["nb_worker"] = self.config_training["dataloader"]["num_workers"]
             train_args.append(arg)
         train_dataset = ConcatDataset([DataSetCls(**args) for args in train_args])
         print(f"[INFO] total number of samples {train_dataset.__len__()}")
@@ -120,6 +122,7 @@ class Trainer:
                 arg["norm_value"] = self.config_training["dataset_config"]["quantizer"]
                 arg["augs"] = value["augs"]
                 arg["aug_prob"] = value["aug_prob"]
+                arg["nb_worker"] = self.config_training["dataloader"]["num_workers"]
                 valid_args.append(arg)
             val_dataset = ConcatDataset([DataSetCls(**args) for args in valid_args])
         else:  # old way for stage1
@@ -131,6 +134,7 @@ class Trainer:
             arg["norm_value"] = self.config_training["dataset_config"]["quantizer"]
             arg["augs"] = []
             arg["aug_prob"] = 0.2
+            arg["nb_worker"] = self.config_training["dataloader"]["num_workers"]
             valid_args.append(arg)
         val_dataset = ConcatDataset([DataSetCls(**args) for args in valid_args])
         print(f"[INFO] total number of validation samples {val_dataset.__len__()}")
