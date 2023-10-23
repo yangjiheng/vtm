@@ -3194,6 +3194,13 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
 #if NN_HOP_UNIFIED
       if (pcSlice->getSPS()->getNnlfHopEnabledFlag())
       {
+#if JVET_AF0043_AF0205_PADDING
+        pcPic->paddingBsMapBufBorder(8);
+        pcPic->paddingRecBeforeDbfBufBorder(8);
+        pcPic->paddingPredBufBorder(8);
+        pcPic->paddingBPMBufBorder(8);
+#endif
+
         m_nnfilterHOP.initCabac( m_pcEncLib->getCABACEncoder(), m_pcEncLib->getCtxCache(), *pcSlice);
         m_nnfilterHOP.setPicprms(&pcPic->m_picprm);
 #if NN_HOP_UNIFIED_FORCE_USE

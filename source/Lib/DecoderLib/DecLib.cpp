@@ -756,6 +756,12 @@ void DecLib::executeLoopFilters()
 #if NN_HOP_UNIFIED
   if (cs.sps->getNnlfHopEnabledFlag())
   {
+#if JVET_AF0043_AF0205_PADDING
+    m_pcPic->paddingBsMapBufBorder(8);
+    m_pcPic->paddingRecBeforeDbfBufBorder(8);
+    m_pcPic->paddingPredBufBorder(8);
+    m_pcPic->paddingBPMBufBorder(8);
+#endif
     m_nnfilterHOP.setPicprms(&m_pcPic->m_picprm);
     m_nnfilterHOP.setSliceprms(m_pcPic->cs->slice->getNnlfHopParameters());
 #if NN_HOP_UNIFIED_FORCE_USE

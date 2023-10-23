@@ -455,12 +455,19 @@ void NNFilterHOP::filter(Picture &pic, const bool isDec)
       int height =
         (yPos + m_picprm->block_size > (int) pcv.lumaHeight) ? (pcv.lumaHeight - yPos) : m_picprm->block_size;
 
+#if JVET_AF0043_AF0205_PADDING
+      int extLeft = m_picprm->extension;
+      int extRight = m_picprm->extension;
+      int extTop = m_picprm->extension;
+      int extBottom = m_picprm->extension;
+#else
       int extLeft   = xPos > 0 ? m_picprm->extension : 0;
       int extRight  = (xPos + width + m_picprm->extension > (int) pcv.lumaWidth) ? (pcv.lumaWidth - xPos - width)
                                                                                  : m_picprm->extension;
       int extTop    = yPos > 0 ? m_picprm->extension : 0;
       int extBottom = (yPos + height + m_picprm->extension > (int) pcv.lumaHeight) ? (pcv.lumaHeight - yPos - height)
                                                                                    : m_picprm->extension;
+#endif
 
       int            extXPos   = xPos - extLeft;
       int            extYPos   = yPos - extTop;

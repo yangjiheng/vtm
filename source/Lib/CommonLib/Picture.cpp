@@ -314,7 +314,11 @@ void Picture::createTempBuffers( const unsigned _maxCUSize )
 #if NNVC_USE_PRED
     const Area aTemp( Position{ 0, 0 }, lumaSize() );
     if (getPredBufCustom().bufs.empty())
+#if JVET_AF0043_AF0205_PADDING
+      M_BUFS( jId, PIC_PREDICTION_CUSTOM          ).create( chromaFormat, aTemp,   _maxCUSize, 8, MEMORY_ALIGN_DEF_SIZE);
+#else
       M_BUFS( jId, PIC_PREDICTION_CUSTOM          ).create( chromaFormat, aTemp,   _maxCUSize );
+#endif
 #endif
 #if ENABLE_SPLIT_PARALLELISM
     if (jId > 0)
@@ -1381,6 +1385,56 @@ void Picture::restoreSubPicBorder(int POC, int subPicX0, int subPicY0, int subPi
   m_bufWrapSubPicAbove.destroy();
   m_bufWrapSubPicBelow.destroy();
 }
+
+#if JVET_AF0043_AF0205_PADDING
+void Picture::paddingPicBufBorder(const PictureType &picType, const int &padSize)
+{
+  for(int comp=0; comp<getNumberValidComponents( cs->area.chromaFormat ); comp++)
+  {
+    ComponentID compID = ComponentID( comp );
+    PelBuf p = M_BUFS( 0, picType).get( compID );
+    Pel *piTxt = p.bufAt(0,0);
+    int xmargin = padSize >> getComponentScaleX( compID, cs->area.chromaFormat );
+    int ymargin = padSize >> getComponentScaleY( compID, cs->area.chromaFormat );
+
+    Pel*  pi = piTxt;
+    // do left and right margins
+    for (int y = 0; y < p.height; y++)
+    {
+      for (int x = 0; x < xmargin; x++)
+      {
+        pi[-xmargin + x] = 0;
+        pi[p.width + x]  = 0;
+      }
+      pi += p.stride;
+    }
+
+    // pi is now the (0,height) (bottom left of image within bigger picture
+    pi -= xmargin;
+    // pi is now the (-marginX, height), set zero all
+    for (int x = 0; x < (p.width + (xmargin << 1)); x++)
+    {
+      pi[x] = 0;
+    }
+    for (int y = 0; y < ymargin - 1; y++ )
+    {
+      ::memcpy( pi + (y+1)*p.stride, pi, sizeof(Pel)*(p.width + (xmargin << 1)));
+    }
+
+    // pi is still (-marginX, height)
+    pi -= ((p.height+1) * p.stride);
+    // pi is now (-marginX, -1), set zero all
+    for (int x = 0; x < (p.width + (xmargin << 1)); x++)
+    {
+      pi[x] = 0;
+    }
+    for (int y = 0; y < ymargin - 1; y++ )
+    {
+      ::memcpy( pi - (y+1)*p.stride, pi, sizeof(Pel)*(p.width + (xmargin << 1)));
+    }
+  }
+}
+#endif
 
 void Picture::extendPicBorder( const PPS *pps )
 {
