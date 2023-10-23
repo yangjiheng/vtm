@@ -22,7 +22,7 @@ if( NOT CMAKE_BUILD_TYPE )
 endif()
 
 if( NOT DEFINED NNLF_BUILD_WITH_AVX512 )
-  set( NNLF_BUILD_WITH_AVX512 "1" CACHE STRING "Enable/Disable AVX512, options are: 0 (disable) 1 (enable)" )
+  set( NNLF_BUILD_WITH_AVX512 "0" CACHE STRING "Enable/Disable AVX512, options are: 0 (disable) 1 (enable). When disabled, AVX2 is activated" )
 endif()
 
 if( CMAKE_SYSTEM_NAME STREQUAL "Linux" )
