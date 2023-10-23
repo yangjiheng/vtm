@@ -540,7 +540,7 @@
    "mse_epoch": 18,
    "max_epochs": 20,
    "component_loss_weightings": [
-    6,
+    12,
     2
    ],
    "dataset_config": {
