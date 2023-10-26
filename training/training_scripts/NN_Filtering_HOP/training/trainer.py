@@ -143,9 +143,13 @@ class Trainer:
         }
 
         # Model
-        self.model = self.instantiate_from_dict(model, self.config["model"])
+        if "model" in self.config_stage:  # use particular model for this stage
+            json_model = self.config_stage["model"]
+        else:
+            json_model = self.config["model"]
+        self.model = self.instantiate_from_dict(model, json_model)
         if self.config["verbose"] > 2:
-            print(f"[INFO] model: {self.config['model']}")
+            print(f"[INFO] model: {json_model}")
         self.model.to(self.device)
 
         # Optimisation
