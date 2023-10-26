@@ -4306,6 +4306,41 @@ void HLSyntaxReader::parseSliceHeader (Slice* pcSlice, PicHeader* picHeader, Par
             }
           }
         }
+
+#if JVET_AF0085_RESIDUAL_ADJ
+        int offset_i = (prm.scaleFlag == -1) ? 4 : ((prm.scaleFlag >= 4) ? prm.scaleFlag - 4 : prm.scaleFlag);
+        if (prm.mode < sps->getNnlfHopMaxNumPrms())
+        {
+          READ_FLAG(uiCode, "y_roa_flag");
+          if (uiCode == 0) prm.offset[COMPONENT_Y][prm.mode][offset_i] = 0;
+          else { READ_FLAG(uiCode, "y_roa_offset"); prm.offset[COMPONENT_Y][prm.mode][offset_i] = uiCode + 1; }
+
+          READ_FLAG(uiCode, "u_roa_flag");
+          if (uiCode == 0) prm.offset[COMPONENT_Cb][prm.mode][offset_i] = 0;
+          else { READ_FLAG(uiCode, "u_roa_offset"); prm.offset[COMPONENT_Cb][prm.mode][offset_i] = uiCode + 1; }
+
+          READ_FLAG(uiCode, "v_roa_flag");
+          if (uiCode == 0) prm.offset[COMPONENT_Cr][prm.mode][offset_i] = 0;
+          else { READ_FLAG(uiCode, "v_roa_offset"); prm.offset[COMPONENT_Cr][prm.mode][offset_i] = uiCode + 1; }
+        }
+        else
+        {
+          for (int prmId = 0; prmId < sps->getNnlfHopMaxNumPrms(); prmId++)
+          {
+            READ_FLAG(uiCode, "y_roa_flag");
+            if (uiCode == 0) prm.offset[COMPONENT_Y][prmId][offset_i] = 0;
+            else { READ_FLAG(uiCode, "y_roa_offset"); prm.offset[COMPONENT_Y][prmId][offset_i] = uiCode + 1; }
+
+            READ_FLAG(uiCode, "u_roa_flag");
+            if (uiCode == 0) prm.offset[COMPONENT_Cb][prmId][offset_i] = 0;
+            else { READ_FLAG(uiCode, "u_roa_offset"); prm.offset[COMPONENT_Cb][prmId][offset_i] = uiCode + 1; }
+
+            READ_FLAG(uiCode, "v_roa_flag");
+            if (uiCode == 0) prm.offset[COMPONENT_Cr][prmId][offset_i] = 0;
+            else { READ_FLAG(uiCode, "v_roa_offset"); prm.offset[COMPONENT_Cr][prmId][offset_i] = uiCode + 1; }
+          }
+        }
+#endif
       }
       pcSlice->setNnlfHopParameters(prm);
     }
