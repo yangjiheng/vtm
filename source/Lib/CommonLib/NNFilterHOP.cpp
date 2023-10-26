@@ -500,13 +500,28 @@ void NNFilterHOP::filter(Picture &pic, const bool isDec)
         {
           ComponentID compID = ComponentID(compIdx);
           scaleIdx == 0 ? scaleResidualBlock(pic, compID, inferAreaNoExt, scaledBuf.get(compID), recBuf.get(compID),
-                                             m_picprm->sprm.scale[compID][prmId])
+                                             m_picprm->sprm.scale[compID][prmId]
+#if JVET_AF0085_RESIDUAL_ADJ
+            , m_picprm->sprm.offset[compID][prmId][scaleIdx]
+#endif
+          )
                         : scaleResidualBlock(pic, compID, inferAreaNoExt, scaledBuf.get(compID), recBuf.get(compID),
-                                             scale_candidates[scaleIdx]);
+                                             scale_candidates[scaleIdx]
+#if JVET_AF0085_RESIDUAL_ADJ
+                          , m_picprm->sprm.offset[compID][prmId][scaleIdx]
+#endif
+                        );
         }
       }
       else
       {
+#if JVET_AF0085_RESIDUAL_ADJ
+        for (int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++)
+        {
+          ComponentID compID = ComponentID(compIdx);
+          scaleResidualBlock(pic, compID, inferAreaNoExt, scaledBuf.get(compID), filteredBuf.get(compID), 0, m_picprm->sprm.offset[compID][prmId][4]);
+        }
+#endif
         recBuf.copyFrom(filteredBuf);
       }
     }
@@ -514,7 +529,11 @@ void NNFilterHOP::filter(Picture &pic, const bool isDec)
 }
 
 void NNFilterHOP::scaleResidualBlock(Picture &pic, ComponentID compID, UnitArea inferAreaNoExt, CPelBuf src, PelBuf tgt,
-                                     int scale) const
+                                     int scale
+#if JVET_AF0085_RESIDUAL_ADJ
+  , int roa_offset
+#endif
+) const
 {
   const CodingStructure &cs            = *pic.cs;
   const Slice &          slice         = *cs.slice;
@@ -525,6 +544,9 @@ void NNFilterHOP::scaleResidualBlock(Picture &pic, ComponentID compID, UnitArea 
   CPelBuf                rec           = pic.getRecoBuf(inferAreaNoExt).get(compID);
   int                    width         = inferAreaNoExt.lwidth();
   int                    height        = inferAreaNoExt.lheight();
+#if JVET_AF0085_RESIDUAL_ADJ
+  CPelBuf                recBeforeDbf = pic.getRecBeforeDbfBuf(inferAreaNoExt).get(compID);
+#endif
 
   if (compID)
   {
@@ -536,8 +558,32 @@ void NNFilterHOP::scaleResidualBlock(Picture &pic, ComponentID compID, UnitArea 
   {
     for (int x = 0; x < width; ++x)
     {
+#if JVET_AF0085_RESIDUAL_ADJ
+      if (scale > 0)
+      {
+        // positive-, negative+
+        int v = 0;
+        if ((src.at(x, y) - (recBeforeDbf.at(x, y) << shift)) >= (roa_offset << shift))
+          v = (((int)rec.at(x, y) << shift2) + (src.at(x, y) - (rec.at(x, y) << shift) - (roa_offset << shift)) * scale + offset) >> shift2;
+        else if ((src.at(x, y) - (recBeforeDbf.at(x, y) << shift)) <= (-roa_offset << shift))
+          v = (((int)rec.at(x, y) << shift2) + (src.at(x, y) - (rec.at(x, y) << shift) + (roa_offset << shift)) * scale + offset) >> shift2;
+        else
+          v = (((int)rec.at(x, y) << shift2) + (src.at(x, y) - (rec.at(x, y) << shift)) * scale + offset) >> shift2;
+        tgt.at(x, y) = Pel(Clip3<int>(0, (1 << inputBitdepth) - 1, v));
+      }
+      else
+      {
+        if ((src.at(x, y) - (recBeforeDbf.at(x, y) << shift)) >= (roa_offset << shift))
+          tgt.at(x, y) = Pel(Clip3<int>(0, (1 << inputBitdepth) - 1, tgt.at(x, y) - roa_offset));
+        else if ((src.at(x, y) - (recBeforeDbf.at(x, y) << shift)) <= (-roa_offset << shift))
+          tgt.at(x, y) = Pel(Clip3<int>(0, (1 << inputBitdepth) - 1, tgt.at(x, y) + roa_offset));
+        else
+          tgt.at(x, y) = Pel(Clip3<int>(0, (1 << inputBitdepth) - 1, tgt.at(x, y)));
+      }
+#else
       int v = (((int) rec.at(x, y) << shift2) + (src.at(x, y) - (rec.at(x, y) << shift)) * scale + offset) >> shift2;
       tgt.at(x, y) = Pel(Clip3<int>(0, (1 << inputBitdepth) - 1, v));
+#endif
     }
   }
 }

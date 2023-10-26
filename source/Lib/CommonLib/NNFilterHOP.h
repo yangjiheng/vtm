@@ -65,7 +65,10 @@ public:
     int mode; // -1: off
     int scaleFlag;
     int scale[MAX_NUM_COMPONENT][2];
-    
+#if JVET_AF0085_RESIDUAL_ADJ
+    int offset[MAX_NUM_COMPONENT][2][5];
+#endif
+
     SliceParameters()
     {
       reset();
@@ -75,6 +78,9 @@ public:
       mode = -1;
       scaleFlag = -1;
       std::memset( scale, 0, sizeof( scale ) );
+#if JVET_AF0085_RESIDUAL_ADJ
+      std::memset(offset, 0, sizeof(offset));
+#endif
     }
   };
   
@@ -111,7 +117,11 @@ public:
 
   // put scaled res+rec in tgt from the filtered src
   void scaleResidualBlock(Picture &pic, ComponentID compID, UnitArea inferArea, CPelBuf src, PelBuf tgt,
-                          int scale) const;
+                          int scale
+#if JVET_AF0085_RESIDUAL_ADJ
+    , int roa_offset
+#endif
+  ) const;
   
   PelUnitBuf  getFilteredBuf (const int prmId)                              { return m_filtered[prmId];              }
   CPelUnitBuf getFilteredBuf (const int prmId)                        const { return m_filtered[prmId];              }

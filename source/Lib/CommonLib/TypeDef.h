@@ -58,6 +58,9 @@ using TypeSadlHOP=int16_t;
 #define NN_HOP_UNIFIED_TEMPORAL_FILTERING 1 // hop temporal filtering
 #define NN_HOP_RDO                        1 // hop rdo
 #define JVET_AF0043_AF0205_PADDING        1 // JVET-AF0043/JVET-AF0205: padding zero at picture boundary for LOP and HOP
+
+#define JVET_AF0085_RESIDUAL_ADJ          1 // JVET-AF0085: residual offset adjustment for LOP and HOP
+
 #endif
 
 

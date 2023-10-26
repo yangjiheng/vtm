@@ -2581,6 +2581,35 @@ void HLSWriter::codeSliceHeader         ( Slice* pcSlice, PicHeader *picHeader )
             }
           }
         }
+
+#if JVET_AF0085_RESIDUAL_ADJ
+        int offset_i = (prm.scaleFlag == -1) ? 4 : ((prm.scaleFlag >= 4) ? prm.scaleFlag - 4 : prm.scaleFlag);
+        if (prm.mode < pcSlice->getSPS()->getNnlfHopMaxNumPrms())
+        {
+          if (prm.offset[COMPONENT_Y][prm.mode][offset_i] == 0) WRITE_FLAG(0, "y_roa_flag");
+          else { WRITE_FLAG(1, "y_roa_flag"); WRITE_FLAG(prm.offset[COMPONENT_Y][prm.mode][offset_i] - 1, "y_roa_offset"); }
+
+          if (prm.offset[COMPONENT_Cb][prm.mode][offset_i] == 0) WRITE_FLAG(0, "u_roa_flag");
+          else { WRITE_FLAG(1, "u_roa_flag"); WRITE_FLAG(prm.offset[COMPONENT_Cb][prm.mode][offset_i] - 1, "u_roa_offset"); }
+
+          if (prm.offset[COMPONENT_Cr][prm.mode][offset_i] == 0) WRITE_FLAG(0, "v_roa_flag");
+          else { WRITE_FLAG(1, "v_roa_flag"); WRITE_FLAG(prm.offset[COMPONENT_Cr][prm.mode][offset_i] - 1, "v_roa_offset"); }
+        }
+        else
+        {
+          for (int prmId = 0; prmId < pcSlice->getSPS()->getNnlfHopMaxNumPrms(); prmId++)
+          {
+            if (prm.offset[COMPONENT_Y][prmId][offset_i] == 0) WRITE_FLAG(0, "y_roa_flag");
+            else { WRITE_FLAG(1, "y_roa_flag"); WRITE_FLAG(prm.offset[COMPONENT_Y][prmId][offset_i] - 1, "y_roa_offset"); }
+
+            if (prm.offset[COMPONENT_Cb][prmId][offset_i] == 0) WRITE_FLAG(0, "u_roa_flag");
+            else { WRITE_FLAG(1, "u_roa_flag"); WRITE_FLAG(prm.offset[COMPONENT_Cb][prmId][offset_i] - 1, "u_roa_offset"); }
+
+            if (prm.offset[COMPONENT_Cr][prmId][offset_i] == 0) WRITE_FLAG(0, "v_roa_flag");
+            else { WRITE_FLAG(1, "v_roa_flag"); WRITE_FLAG(prm.offset[COMPONENT_Cr][prmId][offset_i] - 1, "v_roa_offset"); }
+          }
+        }
+#endif
       }
     }
 #endif

@@ -54,7 +54,11 @@ public:
   void setNnlfHopInferGranularity(const Picture &pic, Slice &pcSlice);
 
 private:
-  void   scaleFactorDerivation(Picture &pic, FilterParameters &prms, int prmId);
+  void   scaleFactorDerivation(Picture &pic, FilterParameters &prms, int prmId
+#if JVET_AF0085_RESIDUAL_ADJ
+    , int scaleId
+#endif
+  );
   void   scalePicture(Picture &pic, int scaleId);
   void   parameterSearch(Picture &pic, double& minCost, std::vector<int> &bestPrmId, int scaleId);
   double getSignalingCost(Picture &pic);
