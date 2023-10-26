@@ -73,6 +73,10 @@ struct InputTemporal
 void NNFilterHOP::init(const std::string &filename, int picWidth, int picHeight, ChromaFormat format, int prmNum)
 {
   ifstream file(filename, ios::binary);
+  if (!file) {
+    cerr << "[ERROR] unable to open NNFilter model " << filename << endl;
+    exit(-1);
+  }
   if (!m_model)
   {
     m_model.reset(new sadl::Model<TypeSadlHOP>());
@@ -110,6 +114,10 @@ void NNFilterHOP::init(const std::string &filename, int picWidth, int picHeight,
 void NNFilterHOP::initTemporal(const std::string &filename)
 {
   ifstream file(filename, ios::binary);
+  if (!file) {
+    std::cerr << "[ERROR] unable to open NNFilter temporal model " << filename << std::endl;
+    exit(-1);
+  }
   if (!m_modelTemporal)
   {
     m_modelTemporal.reset(new sadl::Model<TypeSadlHOP>());
