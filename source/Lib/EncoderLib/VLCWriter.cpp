@@ -2561,17 +2561,17 @@ void HLSWriter::codeSliceHeader         ( Slice* pcSlice, PicHeader *picHeader )
       WRITE_UVLC( prm.mode + 1, "slice_nnlf_hop_mode" );
       if (prm.mode != -1)
       {
-        writeHopScalingMode(prm);
-        if (prm.scaleFlag != -1)
+        WRITE_UVLC( prm.scaleFlag + 1, "slice_nnlf_hop_scale_flag" );
+        if (prm.scaleFlag == 0)
         {
           int numprms = pcSlice->getSPS()->getNnlfHopMaxNumPrms();
-          if (prm.scaleFlag == 0) 
+          if (prm.mode < numprms)
           {
             WRITE_SCODE(prm.scale[COMPONENT_Y][prm.mode] - (1 << NNFilterHOP::log2ResidueScale), NNFilterHOP::log2ResidueScale + 1, "y nnScale");
             WRITE_SCODE(prm.scale[COMPONENT_Cb][prm.mode] - (1 << NNFilterHOP::log2ResidueScale), NNFilterHOP::log2ResidueScale + 1, "cb nnScale");
             WRITE_SCODE(prm.scale[COMPONENT_Cr][prm.mode] - (1 << NNFilterHOP::log2ResidueScale), NNFilterHOP::log2ResidueScale + 1, "cr nnScale");
           }
-          else if (prm.scaleFlag == 4)
+          else
           {
             for (int prmId = 0; prmId < numprms; prmId++)
             {

@@ -4286,17 +4286,17 @@ void HLSyntaxReader::parseSliceHeader (Slice* pcSlice, PicHeader* picHeader, Par
       READ_UVLC(uiCode, "slice_nnlf_hop_mode");  prm.mode = uiCode - 1;
       if (prm.mode != -1)
       {
-        readHopScalingMode(prm);
-        if (prm.scaleFlag != -1)
+        READ_UVLC(uiCode, "slice_nnlf_hop_scale_flag");  prm.scaleFlag = uiCode - 1;
+        if (prm.scaleFlag == 0)
         {
           int numprms = sps->getNnlfHopMaxNumPrms();
-          if (prm.scaleFlag == 0) 
+          if (prm.mode < numprms)
           {
             READ_SCODE(NNFilterHOP::log2ResidueScale + 1, iCode, "y nnScale"); prm.scale[COMPONENT_Y][prm.mode] = iCode + (1 << NNFilterHOP::log2ResidueScale);
             READ_SCODE(NNFilterHOP::log2ResidueScale + 1, iCode, "cb nnScale"); prm.scale[COMPONENT_Cb][prm.mode] = iCode + (1 << NNFilterHOP::log2ResidueScale);
             READ_SCODE(NNFilterHOP::log2ResidueScale + 1, iCode, "cr nnScale"); prm.scale[COMPONENT_Cr][prm.mode] = iCode + (1 << NNFilterHOP::log2ResidueScale);
           }
-          else if (prm.scaleFlag == 4)
+          else
           {
             for (int prmId = 0; prmId < numprms; prmId++)
             {

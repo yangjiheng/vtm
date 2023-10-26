@@ -494,8 +494,7 @@ void NNFilterHOP::filter(Picture &pic, const bool isDec)
       }
       if (m_picprm->sprm.scaleFlag != -1)
       {
-        int scaleIdx = -1;
-        m_picprm->sprm.scaleFlag > 3 ? scaleIdx = m_picprm->sprm.scaleFlag - 4 : scaleIdx = m_picprm->sprm.scaleFlag;
+        int scaleIdx = m_picprm->sprm.scaleFlag;
         for (int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++)
         {
           ComponentID compID = ComponentID(compIdx);

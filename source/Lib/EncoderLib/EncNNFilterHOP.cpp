@@ -178,8 +178,7 @@ void EncNNFilterHOP::chooseParameters(Picture &pic)
 
       if (picprms.sprm.scaleFlag != -1)
       {
-        int scaleIdx = -1;
-        picprms.sprm.scaleFlag > 3 ? scaleIdx = picprms.sprm.scaleFlag - 4 : scaleIdx = picprms.sprm.scaleFlag;
+        int scaleIdx = picprms.sprm.scaleFlag;
         pic.getRecoBuf(block).copyFrom(getScaledBuf(scaleIdx, picprms.prmId[cpt], block));
       }
       else
@@ -297,10 +296,6 @@ void EncNNFilterHOP::parameterSearch(Picture &pic, double &minCost, std::vector<
       minCost = cost;
       picprms.sprm.mode = mode;
       picprms.sprm.scaleFlag = scaleId;
-      if (scaleId != -1 && picprms.sprm.mode == prmNum) 
-      {
-        picprms.sprm.scaleFlag = scaleId + 4;
-      }
       bestPrmId = picprms.prmId;
     }
   }
