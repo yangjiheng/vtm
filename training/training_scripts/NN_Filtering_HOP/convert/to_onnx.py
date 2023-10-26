@@ -60,11 +60,28 @@ parser.add_argument(
     default=144,
     help="patch size used in export's forward call",
 )
+parser.add_argument(
+    "--stage",
+    type=int,
+    choices=range(1, 4),
+    help="if specified use a model from a particular stage [1-3]",
+)
+
 args = parser.parse_args()
 
 with open(args.config, "r") as f:
     config = json.load(f)
-modelobj = Trainer.instantiate_from_dict(model, config["model"])
+
+# Model
+if args.stage:
+    if "model" in config[f"stage{args.stage}"]:
+        json_model = config[f"stage{args.stage}"]["model"]
+    else:
+        quit("[WARNING] stage specified but no model available for this stage")
+else:
+    json_model = config["model"]
+
+modelobj = Trainer.instantiate_from_dict(model, json_model)
 
 checkpoint = torch.load(args.ckpt, map_location=torch.device("cpu"))
 modelobj.load_state_dict(checkpoint["model"])
