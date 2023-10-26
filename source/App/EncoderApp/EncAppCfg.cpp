@@ -1188,6 +1188,9 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   ( "EncNnlfHopOpt",                                  m_encNnlfHopOpt,                                  false, "Encoder optimization with NN-based loop filter")
   ( "RdoNnlfHopModelName",                            m_rdoNnlfHopModelName, string("models/rd_nnlf_hop_model_int16.sadl"), "HOP NN-based loop filter model name for RDO")
 #endif
+#if JVET_AF0193_DECODER_OPTIMIZATION
+  ( "NnlfDecOpt",                                     m_nnlfDecOpt,                                     false, "Decoder complexity optimization for NNVC in-loop filter")
+#endif
 #endif
   ("SAO",                                             m_bUseSAO,                                         true, "Enable Sample Adaptive Offset")
   ("TestSAODisableAtPictureLevel",                    m_bTestSAODisableAtPictureLevel,                  false, "Enables the testing of disabling SAO at the picture level after having analysed all blocks")
@@ -2721,6 +2724,10 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 
 #if JVET_AB0068_AC0328_NNLF_RDO
   m_encNnlfOpt = (m_nnlfSet0 || m_nnlfSet1) ? m_encNnlfOpt : false;
+#endif
+
+#if JVET_AF0193_DECODER_OPTIMIZATION
+  m_nnlfDecOpt = m_nnlfHop ? m_nnlfDecOpt : false;
 #endif
 
   if ( m_alf )
@@ -4608,6 +4615,9 @@ void EncAppCfg::xPrintParameter()
 #endif
 #if NN_HOP_RDO
   msg(VERBOSE, "EncNnlfHopOpt:%d ", m_encNnlfHopOpt ? 1 : 0);
+#endif
+#if JVET_AF0193_DECODER_OPTIMIZATION
+  msg(VERBOSE, "NnlfDecOpt:%d ", m_nnlfDecOpt ? 1 : 0);
 #endif
 #endif
 #if JVET_AB0068_AC0328_NNLF_RDO

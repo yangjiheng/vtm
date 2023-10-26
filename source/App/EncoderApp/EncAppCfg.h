@@ -794,6 +794,9 @@ protected:
   bool        m_encNnlfHopOpt;
   std::string m_rdoNnlfHopModelName;
 #endif
+#if JVET_AF0193_DECODER_OPTIMIZATION
+  bool        m_nnlfDecOpt;
+#endif
 #endif
 
 #if NN_FILTERING_SET_0
