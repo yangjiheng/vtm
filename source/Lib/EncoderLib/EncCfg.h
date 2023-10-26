@@ -853,6 +853,10 @@ protected:
   std::string m_rdoNnlfHopModelName;
 #endif
 
+#if JVET_AF0193_DECODER_OPTIMIZATION
+  bool        m_nnlfDecOpt;
+#endif
+
 #if NN_FILTERING_SET_0
   bool        m_nnlfSet0;                                     ///< Cnn Lopp Filter
 #endif
@@ -2279,6 +2283,11 @@ public:
   bool         getUseNnlfHopTemporalFiltering()                 const { return m_nnlfHopTemporalFiltering;         }
   void               setNnlfHopTemporalModelName(std::string s)       { m_nnlfHopTemporalModelName = std::move(s); }
   const std::string &getNnlfHopTemporalModelName()                    { return m_nnlfHopTemporalModelName;         }
+#endif
+
+#if JVET_AF0193_DECODER_OPTIMIZATION
+  bool         getUseNnlfDecOpt()                               const { return m_nnlfDecOpt;         };
+  void         setUseNnlfDecOpt(bool b)                               { m_nnlfDecOpt = b;            };
 #endif
 #endif
   

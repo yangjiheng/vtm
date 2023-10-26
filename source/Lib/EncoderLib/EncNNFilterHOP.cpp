@@ -105,6 +105,17 @@ void EncNNFilterHOP::setNnlfHopInferGranularity(const Picture& pic, Slice& pcSli
   pcSlice.setNnlfHopInferGranularity(hopInferGranularity);
 }
 
+#if JVET_AF0193_DECODER_OPTIMIZATION
+void EncNNFilterHOP::setNnlfDecOpt(bool b) 
+{
+  useNnlfDecOpt = b;
+}
+bool EncNNFilterHOP::getNnlfDecOpt() 
+{
+  return useNnlfDecOpt;
+}
+#endif
+
 double EncNNFilterHOP::getSignalingCost(Picture &pic)
 {
   // calculate RD cost
@@ -189,6 +200,11 @@ void EncNNFilterHOP::parameterSearch(Picture &pic, double &minCost, std::vector<
   
   std::vector<uint64_t> dist(prmNum + 2, 0LL);
   uint64_t* pDist = &dist[1]; // pDist[-1]: slice off distortion, pDist[picprms.prmNum]: block level adaptation distortion, pDist[i]: slice on distortion
+
+#if JVET_AF0193_DECODER_OPTIMIZATION
+  std::vector<double> ssdRec(picprms.nb_blocks_height * picprms.nb_blocks_width, 0LL);
+  std::map<int, double> euclideanDist;
+#endif
   
   int cpt = 0;
   for (int y = 0; y < picprms.nb_blocks_height; ++y)
@@ -209,6 +225,12 @@ void EncNNFilterHOP::parameterSearch(Picture &pic, double &minCost, std::vector<
       {
         const CPelUnitBuf tempBuf = prmId == -1 ? pic.getRecoBuf(block) : (scaleId == -1 ? getFilteredBuf(prmId, block) : getScaledBuf(scaleId, prmId, block));
         uint64_t distTemp = xCalcSSD(pic.getOrigBuf(block), tempBuf);
+#if JVET_AF0193_DECODER_OPTIMIZATION
+        if (prmId == -1) 
+        {
+          ssdRec[cpt] = (double) distTemp;
+        }
+#endif
         if (distTemp < distBest)
         {
           distBest = distTemp;
@@ -218,6 +240,12 @@ void EncNNFilterHOP::parameterSearch(Picture &pic, double &minCost, std::vector<
       }
       pDist[prmNum] += distBest;
       picprms.prmId[cpt] = prmIdBest;
+#if JVET_AF0193_DECODER_OPTIMIZATION
+      if ((double)distBest - ssdRec[cpt] < 0)
+      { 
+        euclideanDist[cpt] = ssdRec[cpt] - (double)distBest;
+      }
+#endif
     }
   }
   
@@ -276,6 +304,33 @@ void EncNNFilterHOP::parameterSearch(Picture &pic, double &minCost, std::vector<
       bestPrmId = picprms.prmId;
     }
   }
+#if JVET_AF0193_DECODER_OPTIMIZATION
+  if (getNnlfDecOpt() && picprms.sprm.mode == 2 && (scaleId == -1 || scaleId == 3)) // This optimzation is used only for block-level mode 
+  {
+    std::vector<pair<int, double>> vtEuclideanDist;
+    double                         ratio = 0.01;
+    int                            offNum = 0;
+    for (auto it = euclideanDist.begin(); it != euclideanDist.end(); it++) 
+    {
+      vtEuclideanDist.push_back(make_pair(it->first, it->second));
+    }
+    sort(vtEuclideanDist.begin(), vtEuclideanDist.end(), [](const pair<int, double> &x, const pair<int, double> &y) -> int { return x.second < y.second; });
+
+    for (auto it = vtEuclideanDist.begin(); it != vtEuclideanDist.end(); it++)
+    {
+      if ((double)(it->second / ssdRec[it->first]) > ratio)
+      {
+        break;
+      }
+      offNum++;
+    }
+
+    for (int i = 0; i < offNum; i++) 
+    {
+      bestPrmId[vtEuclideanDist[i].first] = -1;
+    }
+  }
+#endif
 }
 
 void EncNNFilterHOP::scaleFactorDerivation(Picture &pic, FilterParameters &prms, int prmId

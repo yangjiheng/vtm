@@ -2823,6 +2823,9 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
 #if NN_HOP_UNIFIED
     if (pcSlice->getSPS()->getNnlfHopEnabledFlag())
     {
+#if JVET_AF0193_DECODER_OPTIMIZATION
+      m_nnfilterHOP.setNnlfDecOpt(m_pcEncLib->getUseNnlfDecOpt());
+#endif
       m_nnfilterHOP.setNnlfHopInferGranularity(*pcPic, *pcSlice);
       pcPic->initPicprms(*pcSlice);
     }

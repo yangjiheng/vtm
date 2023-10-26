@@ -52,6 +52,11 @@ public:
   void initCabac(CABACEncoder *cabacEncoder, CtxCache *ctxCache, const Slice &slice);
   void chooseParameters(Picture &pic);
   void setNnlfHopInferGranularity(const Picture &pic, Slice &pcSlice);
+#if JVET_AF0193_DECODER_OPTIMIZATION
+  void setNnlfDecOpt(bool b);
+  bool getNnlfDecOpt();
+#endif
+
 
 private:
   void   scaleFactorDerivation(Picture &pic, FilterParameters &prms, int prmId
@@ -66,4 +71,7 @@ private:
   CABACWriter                          *m_CABACEstimator = nullptr;
   CtxCache                             *m_CtxCache       = nullptr;
   std::array<double, MAX_NUM_COMPONENT> m_lambda;
+#if JVET_AF0193_DECODER_OPTIMIZATION
+  bool                                  useNnlfDecOpt = false;
+#endif
 };

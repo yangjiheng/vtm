@@ -1221,6 +1221,9 @@ void EncApp::xInitLibCfg()
   m_cEncLib.setUseEncNnlfHopOpt                                  (m_encNnlfHopOpt);
   m_cEncLib.setRdoNnlfHopModelName                               (m_rdoNnlfHopModelName);
 #endif
+#if JVET_AF0193_DECODER_OPTIMIZATION
+  m_cEncLib.setUseNnlfDecOpt                                     (m_nnlfDecOpt);
+#endif
 #endif
 
 #if NN_FILTERING_SET_0
