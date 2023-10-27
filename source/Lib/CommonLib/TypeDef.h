@@ -51,10 +51,10 @@
 #include <cassert>
 #include <cstdint>
 
-#define NN_HOP_UNIFIED        1
-#if NN_HOP_UNIFIED
+#define NN_LF_UNIFIED        1
+#if NN_LF_UNIFIED
 using TypeSadlHOP=int16_t;
-#define NN_HOP_UNIFIED_FORCE_USE          1 // for debug of stage 1
+#define NN_LF_FORCE_USE          1 // for debug of stage 1
 #define NN_HOP_UNIFIED_TEMPORAL_FILTERING 1 // hop temporal filtering
 #define NN_HOP_RDO                        1 // hop rdo
 #define JVET_AF0043_AF0205_PADDING        1 // JVET-AF0043/JVET-AF0205: padding zero at picture boundary for LOP and HOP
@@ -547,7 +547,7 @@ enum NnlfSet1InferGranularity
 };
 #endif
 
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
 enum NnlfHopInferGranularity
 {
   NNLF_HOP_INFER_GRANULARITY_SMALL   = 0,   // half size
@@ -572,7 +572,7 @@ enum NNInputType
 #endif
   NN_INPUT_REF_LIST_0,
   NN_INPUT_REF_LIST_1,
-#if NN_HOP_UNIFIED_FORCE_USE
+#if NN_LF_FORCE_USE
   NN_INPUT_ZERO,
 #endif
   MAX_NUM_NN_INPUT

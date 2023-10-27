@@ -61,7 +61,7 @@
 
 #define ENCODE_SUB_SET 0
 
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
 #include <sadl/model.h>
 #endif
 
@@ -212,7 +212,7 @@ void  EncGOP::destroy()
 #if NN_FILTERING_SET_1
   m_pcNNFilterSet1.destroy();
 #endif
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
   m_nnfilterHOP.destroy();
 #endif
 }
@@ -252,10 +252,10 @@ void EncGOP::init ( EncLib* pcEncLib )
   }
 #endif
 
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
   if (m_pcCfg->getUseNnlfHop())
   {
-    m_nnfilterHOP.init(m_pcCfg->getNnlfHopModelName(), m_pcCfg->getSourceWidth(), m_pcCfg->getSourceHeight(), m_pcCfg->getChromaFormatIdc(), m_pcCfg->getNnlfHopMaxNumPrms());
+    m_nnfilterHOP.init(m_pcCfg->getNnlfModelName(), m_pcCfg->getSourceWidth(), m_pcCfg->getSourceHeight(), m_pcCfg->getChromaFormatIdc(), m_pcCfg->getNnlfHopMaxNumPrms());
   }
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
   if (m_pcCfg->getUseNnlfHopTemporalFiltering())
@@ -2820,7 +2820,7 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
       pcPic->resizeAlfCtbFilterIndex(numberOfCtusInFrame);
     }
     
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
     if (pcSlice->getSPS()->getNnlfHopEnabledFlag())
     {
 #if JVET_AF0193_DECODER_OPTIMIZATION
@@ -3194,7 +3194,7 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
 #endif
 
 
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
       if (pcSlice->getSPS()->getNnlfHopEnabledFlag())
       {
 #if JVET_AF0043_AF0205_PADDING
@@ -3206,9 +3206,9 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
 
         m_nnfilterHOP.initCabac( m_pcEncLib->getCABACEncoder(), m_pcEncLib->getCtxCache(), *pcSlice);
         m_nnfilterHOP.setPicprms(&pcPic->m_picprm);
-#if NN_HOP_UNIFIED_FORCE_USE
-        m_nnfilterHOP.forceIntraType(m_pcCfg->getNnlfHopOption() == 2 ? true : false);
-        if (m_pcCfg->getNnlfHopOption() != 1 || pcSlice->isIntra()) // when m_nnlfHopOption == 1, skip NN filtering for inter slice (note m_picprm.sprm.mode = -1 by default)
+#if NN_LF_FORCE_USE
+        m_nnfilterHOP.forceIntraType(m_pcCfg->getNnlfDebugOption() == 2 ? true : false);
+        if (m_pcCfg->getNnlfDebugOption() != 1 || pcSlice->isIntra()) // when m_nnlfHopOption == 1, skip NN filtering for inter slice (note m_picprm.sprm.mode = -1 by default)
 #endif
         m_nnfilterHOP.chooseParameters(*pcPic);
         pcSlice->setNnlfHopParameters(m_nnfilterHOP.getSliceprms());

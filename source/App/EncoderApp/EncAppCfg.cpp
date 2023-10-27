@@ -1170,15 +1170,14 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   ("AlignCABACBeforeBypass",                          m_cabacBypassAlignmentEnabledFlag,                false, "Align the CABAC engine to a defined fraction of a bit prior to coding bypass data. Must be 1 in high bit rate profile, 0 otherwise")
 #if NN_COMMON_SPS
   ("NnlfOption",                                      m_nnlfOption,                                         0, "NN-based in-loop filter option (0:disable nnlf, 1: enable nnlf-0, 2: enable nnlf-1, 3: enable nnlf-LC, 4: enable nnlf HOP)")
+  ("NnlfModelName",                                   m_nnlfModelName, string("models/nnlf_hop_model_int16.sadl"), "loop filter model name"                   )
 #endif
-#if NN_HOP_UNIFIED
-  ( "NnlfHop",                                        m_nnlfHop,                                         true, "High operation point (HOP) of NN-based loop filter"  )
-  ( "NnlfHopBlockSize",                               m_nnlfHopBlockSize,                                128u, "Base inference size of NN-based in-loop filter for HOP")
-  ( "NnlfHopInfSizeExt",                              m_nnlfHopInfSizeExt,                                 8u, "Extension of inference size of HOP loop filter"      )
-  ( "NnlfHopMaxNumPrms",                              m_nnlfHopMaxNumPrms,                                 2u, "Number of conditional parameters of HOP loop filter" )
-  ( "NnlfHopModelName",                               m_nnlfHopModelName, string("models/nnlf_hop_model_int16.sadl"), "HOP loop filter model name"                   )
-#if NN_HOP_UNIFIED_FORCE_USE
-  ( "NnlfHopDebugOption",                             m_nnlfHopOption,                                      0, "Option used to debug stage 1 model. 0: default, 1: apply only on I slice, 2: apply on all slices using I type as input"  )
+#if NN_LF_UNIFIED
+  ( "NnlfBlockSize",                                  m_nnlfBlockSize,                                   128u, "Base inference size of NN-based in-loop filter")
+  ( "NnlfInfSizeExt",                                 m_nnlfInfSizeExt,                                    8u, "Extension of inference size of loop filter"      )
+  ( "NnlfMaxNumPrms",                                 m_nnlfMaxNumPrms,                                    2u, "Number of conditional parameters of loop filter" )
+#if NN_LF_FORCE_USE
+  ( "NnlfDebugOption",                                m_nnlfDebugOption,                                    0, "Option used to debug stage 1 model. 0: default, 1: apply only on I slice, 2: apply on all slices using I type as input"  )
 #endif
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
   ( "NnlfHopTemporalFiltering",                       m_nnlfHopTemporalFiltering,                       false, "Use HOP temporal filtering"                          )
@@ -1470,7 +1469,6 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   ( "CCALF",                                           m_ccalf,                                  true, "Cross-component Adaptive Loop Filter" )
   ( "CCALFQpTh",                                       m_ccalfQpThreshold,                         37, "QP threshold above which encoder reduces CCALF usage")
 #if NN_FILTERING_SET_1
-  ( "NnlfSet1",                                       m_nnlfSet1,                                true, "NN-based loop filter set 1" )
   ( "NnlfSet1InferSizeBase",                          m_nnlfSet1InferSizeBase,                   128u, "Base inference size of NN-based loop filter set 1" )
   ( "NnlfSet1InferSizeExtension",                     m_nnlfSet1InferSizeExtension,                8u, "Extension of inference size of NN-based loop filter set 1" )
 #if JVET_AD0107_SIMPLIFICATION
@@ -1555,14 +1553,6 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
     ;
 
   opts.addOptions()
-
-#if NN_FILTERING_SET_0
-  ("NnlfSet0",                                        m_nnlfSet0,                               true,             "NN-based loop filter set 0\n")
-#endif
-
-#if NN_FILTERING_SET_LC
-  ("NnlfSetLC",                                        m_nnlfSetLC,                               true,             "NN-based loop filter set 2\n")
-#endif
 
     ("TemporalFilter",                                m_gopBasedTemporalFilterEnabled,          false,            "Enable GOP based temporal filter. Disabled per default")
     ("TemporalFilterFutureReference",                 m_gopBasedTemporalFilterFutureReference,   true,            "Enable referencing of future frames in the GOP based temporal filter. This is typically disabled for Low Delay configurations.")
@@ -2673,15 +2663,6 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 
 #if NN_COMMON_SPS
   CHECK(m_nnlfOption <0 || m_nnlfOption >4 , "Undefined NN-based in-loop filter option");
-#if NN_FILTERING_SET_0
-  m_nnlfSet0 = true;
-#endif
-#if NN_FILTERING_SET_1
-  m_nnlfSet1 = true;
-#endif
-#if NN_FILTERING_SET_LC
-  m_nnlfSetLC = true;
-#endif
   if (m_nnlfOption == 0)
   {
     m_nnlf = false;
@@ -2694,7 +2675,7 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 #if NN_FILTERING_SET_LC
     m_nnlfSetLC = false;
 #endif
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
     m_nnlfHop = false;
 #endif
   }
@@ -2712,7 +2693,7 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 #if NN_FILTERING_SET_LC
     m_nnlfSetLC = m_nnlfSet == 2 ? true : false;
 #endif
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
     m_nnlfHop = m_nnlfSet == 3 ? true : false;
 #endif
   }
@@ -3388,7 +3369,7 @@ bool EncAppCfg::xCheckParameter()
   }
     
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
-  if (!m_nnlfHop)
+  if (m_nnlfOption != 4)
   {
     xConfirmPara( m_nnlfHopTemporalFiltering, "Temporal HOP cannot be enabled when HOP is disabled" );
   }
@@ -4605,13 +4586,13 @@ void EncAppCfg::xPrintParameter()
 #if NN_FILTERING_SET_LC
   msg( VERBOSE, "NnlfSetLC:%d ", m_nnlfSetLC?1:0);
 #endif
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
   msg(VERBOSE, "NnlfHop:%d ",    m_nnlfHop ? 1 : 0);
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
   msg(VERBOSE, "NnlfHopTemporalFiltering:%d ",    m_nnlfHopTemporalFiltering ? 1 : 0);
 #endif
-#if NN_HOP_UNIFIED_FORCE_USE
-  msg(VERBOSE, "NnlfHopDebugOption:%d ",    m_nnlfHopOption);
+#if NN_LF_FORCE_USE
+  msg(VERBOSE, "NnlfDebugOption:%d ",    m_nnlfDebugOption);
 #endif
 #if NN_HOP_RDO
   msg(VERBOSE, "EncNnlfHopOpt:%d ", m_encNnlfHopOpt ? 1 : 0);

@@ -142,7 +142,7 @@ void CABACReader::coding_tree_unit( CodingStructure& cs, const UnitArea& area, i
   cs.treeType = partitioner.treeType = TREE_D;
   cs.modeType = partitioner.modeType = MODE_TYPE_ALL;
 
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
   if (cs.sps->getNnlfHopEnabledFlag() && ctuRsAddr == 0)
   {
     readNnlfHopParameters(cs);
@@ -337,7 +337,7 @@ void CABACReader::coding_tree_unit( CodingStructure& cs, const UnitArea& area, i
 
 }
 
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
 void CABACReader::readNnlfHopParameters(CodingStructure& cs)
 {
   // parse parameter id of each block

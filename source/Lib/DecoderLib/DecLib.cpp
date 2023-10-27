@@ -58,7 +58,7 @@
 #include "CommonLib/CodingStatistics.h"
 #endif
 
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
 #include <sadl/model.h>
 #endif
 
@@ -539,7 +539,7 @@ void DecLib::destroy()
 #if NN_FILTERING_SET_1
   m_pcNNFilterSet1.destroy();
 #endif
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
   m_nnfilterHOP.destroy();
 #endif
 
@@ -753,7 +753,7 @@ void DecLib::executeLoopFilters()
 #endif
   
   //CNN filter
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
   if (cs.sps->getNnlfHopEnabledFlag())
   {
 #if JVET_AF0043_AF0205_PADDING
@@ -764,8 +764,8 @@ void DecLib::executeLoopFilters()
 #endif
     m_nnfilterHOP.setPicprms(&m_pcPic->m_picprm);
     m_nnfilterHOP.setSliceprms(m_pcPic->cs->slice->getNnlfHopParameters());
-#if NN_HOP_UNIFIED_FORCE_USE
-    m_nnfilterHOP.forceIntraType(getNnlfHopOption() == 2 ? true : false);
+#if NN_LF_FORCE_USE
+    m_nnfilterHOP.forceIntraType(getNnlfDebugOption() == 2 ? true : false);
 #endif
     m_nnfilterHOP.filter(*m_pcPic);
   }
@@ -1828,10 +1828,10 @@ void DecLib::xActivateParameterSets( const InputNALUnit nalu )
 #if NN_POST_FILTERING
     m_seiNNPF.setModelPath(m_nnpfModelPath);
 #endif
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
     if (sps->getNnlfHopEnabledFlag())
     {
-      m_nnfilterHOP.init(m_nnlfHopModelName, pps->getPicWidthInLumaSamples(), pps->getPicHeightInLumaSamples(), sps->getChromaFormatIdc(), sps->getNnlfHopMaxNumPrms());
+      m_nnfilterHOP.init(m_nnlfModelName, pps->getPicWidthInLumaSamples(), pps->getPicHeightInLumaSamples(), sps->getChromaFormatIdc(), sps->getNnlfHopMaxNumPrms());
 
       NnlfHopInferGranularity hopInferGranularity = NNLF_HOP_INFER_GRANULARITY_BASE;
       if (pSlice->getSliceType() == I_SLICE)

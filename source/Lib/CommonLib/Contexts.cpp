@@ -805,7 +805,7 @@ const CtxSet ContextSetCfg::ctbAlfFlag = ContextSetCfg::addCtxSet
   {   0,   0,   0,   4,   0,   0,   1,   0,   0, },
 });
 
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
 const CtxSet ContextSetCfg::nnlfHopParams = ContextSetCfg::addCtxSet
 ({
   {  33, 52 },

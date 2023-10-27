@@ -1574,7 +1574,7 @@ void EncLib::xInitSPS( SPS& sps )
   sps.setNnlfSet(m_nnlfSet);
 #endif
   
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
   sps.setNnlfHopEnabledFlag(m_nnlfHop);
   if (sps.getNnlfHopEnabledFlag())
   {

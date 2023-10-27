@@ -263,7 +263,7 @@ public:
   static const CtxSet   ChromaQpAdjIdc;
   static const CtxSet   ImvFlag;
   static const CtxSet   BcwIdx;
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
   static const CtxSet   nnlfHopParams;
 #endif
 #if NN_FILTERING_SET_0

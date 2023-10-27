@@ -202,7 +202,7 @@ void Slice::initSlice()
   m_tileGroupCcAlfCbApsId = -1;
   m_tileGroupCcAlfCrApsId = -1;
   m_nuhLayerId = 0;
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
   m_nnlfHopParam.reset();
 #endif
 }
@@ -2940,7 +2940,7 @@ SPS::SPS()
     m_maxNumReorderPics[i]    = 0;
   }
   
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
   for (int i = 0; i < MAX_NUM_NNLF_HOP_INFER_GRANULARITY; i++) 
   {
     m_nnlfHopInferSize[i] = 128;

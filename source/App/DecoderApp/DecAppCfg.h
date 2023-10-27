@@ -58,10 +58,10 @@ class DecAppCfg
 protected:
   std::string   m_bitstreamFileName;                    ///< input bitstream file name
   std::string   m_reconFileName;                        ///< output reconstruction file name
-#if NN_HOP_UNIFIED
-  std::string   m_nnlfHopModelName;                     ///< nnlf hop model
-#if NN_HOP_UNIFIED_FORCE_USE
-  int           m_nnlfHopOption;
+#if NN_LF_UNIFIED
+  std::string   m_nnlfModelName;                        ///< nnlf model
+#if NN_LF_FORCE_USE
+  int           m_nnlfDebugOption;
 #endif
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
   std::string   m_nnlfHopTemporalModelName;             ///<nnlf temporal hop model

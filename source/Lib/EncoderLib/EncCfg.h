@@ -832,14 +832,14 @@ protected:
   bool        m_nnlf;
   uint32_t    m_nnlfSet;
 #endif
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
   bool        m_nnlfHop;
   uint32_t    m_nnlfHopBlockSize;
   uint32_t    m_nnlfHopInfSizeExt;
   uint32_t    m_nnlfHopMaxNumPrms;
   std::string m_nnlfHopModelName;
-#if NN_HOP_UNIFIED_FORCE_USE
-  int         m_nnlfHopOption;
+#if NN_LF_FORCE_USE
+  int         m_nnlfDebugOption;
 #endif
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
   bool        m_nnlfHopTemporalFiltering;
@@ -2255,17 +2255,17 @@ public:
   void         setUseNnlfSet(uint32_t ui)                             { m_nnlfSet = ui; }
 #endif
 
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
   void         setUseNnlfHop( bool b )                                { m_nnlfHop = b;                }
   bool         getUseNnlfHop()                                  const { return m_nnlfHop;             }
-  void         setNnlfHopBlockSize(uint32_t ui)                       { m_nnlfHopBlockSize = ui; }
+  void         setNnlfBlockSize(uint32_t ui)                       { m_nnlfHopBlockSize = ui; }
   uint32_t     getNnlfHopBLockSize()                            const { return m_nnlfHopBlockSize; }
-  void         setNnlfHopInfSizeExt( uint32_t ui )                     { m_nnlfHopInfSizeExt = ui;      }
+  void         setNnlfInfSizeExt( uint32_t ui )                     { m_nnlfHopInfSizeExt = ui;      }
   uint32_t     getNnlfHopInfSizeExt()                           const { return m_nnlfHopInfSizeExt;   }
-  void         setNnlfHopMaxNumPrms( uint32_t ui )                     { m_nnlfHopMaxNumPrms = ui;      }
+  void         setNnlfMaxNumPrms( uint32_t ui )                     { m_nnlfHopMaxNumPrms = ui;      }
   uint32_t     getNnlfHopMaxNumPrms()                           const { return m_nnlfHopMaxNumPrms;   }
-  void               setNnlfHopModelName(std::string s)               { m_nnlfHopModelName = std::move(s); }
-  const std::string &getNnlfHopModelName()                            { return m_nnlfHopModelName;         }
+  void         setNnlfModelName(std::string s)                     { m_nnlfHopModelName = std::move(s); }
+  const std::string &getNnlfModelName()                            { return m_nnlfHopModelName;         }
 
 #if NN_HOP_RDO
   const std::string &getRdoNnlfHopModelName()                   const { return m_rdoNnlfHopModelName;   }
@@ -2274,9 +2274,9 @@ public:
   void         setUseEncNnlfHopOpt(bool b)                            { m_encNnlfHopOpt = b;            };
 #endif
 
-#if NN_HOP_UNIFIED_FORCE_USE
-  void         setNnlfHopOption( int i )                              { m_nnlfHopOption = i;          }
-  int          getNnlfHopOption() const                               { return m_nnlfHopOption;       }
+#if NN_LF_FORCE_USE
+  void         setNnlfDebugOption( int i )                              { m_nnlfDebugOption = i;          }
+  int          getNnlfDebugOption() const                               { return m_nnlfDebugOption;       }
 #endif
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
   void         setUseNnlfHopTemporalFiltering( bool b )               { m_nnlfHopTemporalFiltering = b;            }

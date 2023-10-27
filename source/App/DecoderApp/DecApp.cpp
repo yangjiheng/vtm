@@ -673,10 +673,10 @@ void DecApp::xCreateDecLib()
 #endif
   );
   m_cDecLib.setDecodedPictureHashSEIEnabled(m_decodedPictureHashSEIEnabled);
-#if NN_HOP_UNIFIED
-  m_cDecLib.setNnlfHopModelName(m_nnlfHopModelName);
-#if NN_HOP_UNIFIED_FORCE_USE
-  m_cDecLib.setNnlfHopOption(m_nnlfHopOption);
+#if NN_LF_UNIFIED
+  m_cDecLib.setNnlfModelName(m_nnlfModelName);
+#if NN_LF_FORCE_USE
+  m_cDecLib.setNnlfDebugOption(m_nnlfDebugOption);
 #endif
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
   m_cDecLib.setNnlfHopTemporalModelName(m_nnlfHopTemporalModelName);

@@ -1033,7 +1033,7 @@ void HLSWriter::codeSPS( const SPS* pcSPS )
   }
 #endif
   
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
 #if !NN_COMMON_SPS
   WRITE_FLAG( pcSPS->getNnlfHopEnabledFlag(),                                           "sps_nnlf_hop_enabled_flag" );
 #endif
@@ -2554,7 +2554,7 @@ void HLSWriter::codeSliceHeader         ( Slice* pcSlice, PicHeader *picHeader )
       WRITE_FLAG(pcSlice->getUseChromaQpAdj(), "sh_cu_chroma_qp_offset_enabled_flag");
     }
   
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
     if (pcSlice->getSPS()->getNnlfHopEnabledFlag())
     {
       const NNFilterHOP::SliceParameters prm = pcSlice->getNnlfHopParameters();
@@ -3300,6 +3300,8 @@ void HLSWriter::alfFilter( const AlfParam& alfParam, const bool isChroma, const 
     }
   }
 }
+
+
 
 #if NN_FILTERING_SET_0
 void HLSWriter::cnnlf(const CnnlfSliceParam& cnnlfSliceParam)
