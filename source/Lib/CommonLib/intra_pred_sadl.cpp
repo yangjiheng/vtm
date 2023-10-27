@@ -88,6 +88,10 @@ int fill_map_height_width_target_vector_tensors_input(std::map<SizeNn,std::vecto
 int read_graph_init_model(sadl::Model<TypeSadlIntra>& model,const std::string& path_to_graph_output,std::vector<sadl::Tensor<TypeSadlIntra>>& vector_tensors_input)
 {
   std::ifstream file(path_to_graph_output,std::ios::binary);
+  if (!file) {
+    std::cerr << "[ERROR] unable to open intra NN model " << path_to_graph_output << std::endl;
+    exit(-1);
+  }
   if (!model.load(file))
   {
     return -1;

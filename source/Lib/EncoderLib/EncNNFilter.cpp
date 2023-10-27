@@ -125,6 +125,10 @@ static ModelData<T> &getModelRd(int ver, int hor, bool luma, bool inter, const s
     ptr = &modelsRd.back();
     ModelData<T> &m = *ptr;
     ifstream file(modelName, ios::binary);
+    if (!file) {
+      std::cerr << "[ERROR] unable to open NNFilter RDO " << modelName << std::endl;
+      exit(-1);
+    }
     m.model.load(file);
     m.luma = luma;
     m.inter = inter;
