@@ -53,7 +53,7 @@
 //! \ingroup CommonLib
 //! \{
 #include "CommonLib/MotionInfo.h"
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
 #include "CommonLib/NNFilterHOP.h"
 #endif
 
@@ -1485,7 +1485,7 @@ private:
   uint32_t          m_nnlfSet;
 #endif
   
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
   bool              m_nnlfHopEnabledFlag;
   uint32_t          m_nnlfHopInferSize[MAX_NUM_NNLF_HOP_INFER_GRANULARITY];
   uint32_t          m_nnlfHopInfSizeExt;
@@ -1777,7 +1777,7 @@ public:
   uint32_t                getNnlfSet() const                                                              { return m_nnlfSet; }
   void                    setNnlfSet(uint32_t ui)                                                         { m_nnlfSet = ui; }
 #endif
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
   bool                    getNnlfHopEnabledFlag() const                                                   { return m_nnlfHopEnabledFlag;   }
   void                    setNnlfHopEnabledFlag( bool b )                                                 { m_nnlfHopEnabledFlag = b;      }
   void                    setNnlfHopInferSize(uint32_t* nnlfHopInferSize)                                 { m_nnlfHopInferSize[0] = nnlfHopInferSize[0]; m_nnlfHopInferSize[1] = nnlfHopInferSize[1]; m_nnlfHopInferSize[2] = nnlfHopInferSize[2]; }
@@ -2697,7 +2697,7 @@ class Slice
 private:
   //  Bitstream writing
   bool                       m_saoEnabledFlag[MAX_NUM_CHANNEL_TYPE];
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
   NNFilterHOP::SliceParameters m_nnlfHopParam;
   NnlfHopInferGranularity      m_nnlfHopInferGranularity;
 #endif
@@ -2860,7 +2860,7 @@ public:
   APS**                       getAlfAPSs()                                           { return m_alfApss;                                             }
   void                        setSaoEnabledFlag(ChannelType chType, bool s)          {m_saoEnabledFlag[chType] =s;                                   }
   bool                        getSaoEnabledFlag(ChannelType chType) const            { return m_saoEnabledFlag[chType];                              }
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
   void                        setNnlfHopParameters(const NNFilterHOP::SliceParameters &prm) {m_nnlfHopParam = prm; }
   const NNFilterHOP::SliceParameters getNnlfHopParameters() const                    { return m_nnlfHopParam; }
   void                        setNnlfHopInferGranularity(NnlfHopInferGranularity nnlfHopInferGranularity){ m_nnlfHopInferGranularity = nnlfHopInferGranularity; }
@@ -3220,7 +3220,7 @@ public:
     , widthInCtus         ( (pps.getPicWidthInLumaSamples () + sps.getMaxCUWidth () - 1) / sps.getMaxCUWidth () )
     , heightInCtus        ( (pps.getPicHeightInLumaSamples() + sps.getMaxCUHeight() - 1) / sps.getMaxCUHeight() )
     , sizeInCtus          ( widthInCtus * heightInCtus )
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
     , widthInNnlfHopInferSize {(pps.getPicWidthInLumaSamples () + sps.getNnlfHopInferSize(NNLF_HOP_INFER_GRANULARITY_SMALL) - 1) / sps.getNnlfHopInferSize(NNLF_HOP_INFER_GRANULARITY_SMALL), (pps.getPicWidthInLumaSamples () + sps.getNnlfHopInferSize(NNLF_HOP_INFER_GRANULARITY_BASE) - 1) / sps.getNnlfHopInferSize(NNLF_HOP_INFER_GRANULARITY_BASE), (pps.getPicWidthInLumaSamples () + sps.getNnlfHopInferSize(NNLF_HOP_INFER_GRANULARITY_LARGE) - 1) / sps.getNnlfHopInferSize(NNLF_HOP_INFER_GRANULARITY_LARGE)}
     , heightInNnlfHopInferSize {(pps.getPicHeightInLumaSamples () + sps.getNnlfHopInferSize(NNLF_HOP_INFER_GRANULARITY_SMALL) - 1) / sps.getNnlfHopInferSize(NNLF_HOP_INFER_GRANULARITY_SMALL), (pps.getPicHeightInLumaSamples () + sps.getNnlfHopInferSize(NNLF_HOP_INFER_GRANULARITY_BASE) - 1) / sps.getNnlfHopInferSize(NNLF_HOP_INFER_GRANULARITY_BASE), (pps.getPicHeightInLumaSamples () + sps.getNnlfHopInferSize(NNLF_HOP_INFER_GRANULARITY_LARGE) - 1) / sps.getNnlfHopInferSize(NNLF_HOP_INFER_GRANULARITY_LARGE)}
     , sizeInNnlfHopInferSize {widthInNnlfHopInferSize[NNLF_HOP_INFER_GRANULARITY_SMALL] * heightInNnlfHopInferSize[NNLF_HOP_INFER_GRANULARITY_SMALL], widthInNnlfHopInferSize[NNLF_HOP_INFER_GRANULARITY_BASE] * heightInNnlfHopInferSize[NNLF_HOP_INFER_GRANULARITY_BASE], widthInNnlfHopInferSize[NNLF_HOP_INFER_GRANULARITY_LARGE] * heightInNnlfHopInferSize[NNLF_HOP_INFER_GRANULARITY_LARGE]}
@@ -3263,7 +3263,7 @@ public:
   const unsigned     widthInCtus;
   const unsigned     heightInCtus;
   const unsigned     sizeInCtus;
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
   const uint32_t     widthInNnlfHopInferSize[MAX_NUM_NNLF_HOP_INFER_GRANULARITY];
   const uint32_t     heightInNnlfHopInferSize[MAX_NUM_NNLF_HOP_INFER_GRANULARITY];
   const uint32_t     sizeInNnlfHopInferSize[MAX_NUM_NNLF_HOP_INFER_GRANULARITY];

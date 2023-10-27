@@ -1767,12 +1767,12 @@ void HLSyntaxReader::parseSPS(SPS* pcSPS)
 #if NN_FILTERING_SET_LC
   pcSPS->setNnlfSetLCEnabledFlag(pcSPS->getNnlfEnabledFlag() && pcSPS->getNnlfSet() == 2 ? true : false);
 #endif
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
   pcSPS->setNnlfHopEnabledFlag(pcSPS->getNnlfEnabledFlag() && pcSPS->getNnlfSet() == 3 ? true : false);
 #endif
 #endif
   
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
 #if !NN_COMMON_SPS
   READ_FLAG( uiCode, "sps_nnlf_hop_enabled_flag" );                    pcSPS->setNnlfHopEnabledFlag ( uiCode ? true : false );
 #endif
@@ -4279,7 +4279,7 @@ void HLSyntaxReader::parseSliceHeader (Slice* pcSlice, PicHeader* picHeader, Par
       pcSlice->setUseChromaQpAdj(false);
     }
   
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
     if (sps->getNnlfHopEnabledFlag())
     {
       NNFilterHOP::SliceParameters prm;
@@ -5430,6 +5430,8 @@ void HLSyntaxReader::alfFilter( AlfParam& alfParam, const bool isChroma, const i
     }
   }
 }
+ 
+
 
 #if NN_FILTERING_SET_0
 void HLSyntaxReader::cnnlf(CnnlfSliceParam& cnnlfSliceParam)

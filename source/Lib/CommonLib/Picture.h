@@ -54,7 +54,7 @@
 #include "NNSuperResolution.h"
 #endif
 
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
 #include "CommonLib/NNFilterHOP.h"
 #endif
 
@@ -419,7 +419,7 @@ public:
   }
 #endif
   
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
   NNFilterHOP::FilterParameters m_picprm;
   void initPicprms( const Slice& slice)
   {

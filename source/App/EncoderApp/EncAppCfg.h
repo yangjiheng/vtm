@@ -777,14 +777,14 @@ protected:
   uint32_t    m_nnlfSet;
 #endif
   
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
   bool        m_nnlfHop;
-  uint32_t    m_nnlfHopBlockSize;
-  uint32_t    m_nnlfHopInfSizeExt;
-  uint32_t    m_nnlfHopMaxNumPrms;
-  std::string m_nnlfHopModelName;                             ///<nnlf hop model
-#if NN_HOP_UNIFIED_FORCE_USE
-  int         m_nnlfHopOption;
+  uint32_t    m_nnlfBlockSize;
+  uint32_t    m_nnlfInfSizeExt;
+  uint32_t    m_nnlfMaxNumPrms;
+  std::string m_nnlfModelName;                                ///<nnlf model
+#if NN_LF_FORCE_USE
+  int         m_nnlfDebugOption;
 #endif
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
   bool        m_nnlfHopTemporalFiltering;

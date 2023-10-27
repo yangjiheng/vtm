@@ -184,7 +184,7 @@ public:
 #if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
   void setAreCostsWritten(const bool& areCostsWritten) {m_areCostsWritten = areCostsWritten;}
 #endif
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
   void writeNnlfHopParameters(const CodingStructure &cs);
 #endif
 

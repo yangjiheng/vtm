@@ -162,7 +162,7 @@ void CABACWriter::coding_tree_unit( CodingStructure& cs, const UnitArea& area, i
 
   partitioner.initCtu(area, CH_L, *cs.slice);
 
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
   if (cs.sps->getNnlfHopEnabledFlag() && !skipSao && ctuRsAddr == 0)
   {
     writeNnlfHopParameters(cs);
@@ -3684,7 +3684,7 @@ void CABACWriter::codeAlfCtuAlternative( CodingStructure& cs, uint32_t ctuRsAddr
   }
 }
 
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
 void CABACWriter::writeNnlfHopParameters(const CodingStructure& cs)
 {
   // signal parameter id of each block
