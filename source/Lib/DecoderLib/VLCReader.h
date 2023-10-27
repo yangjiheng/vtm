@@ -206,9 +206,6 @@ public:
   void ccAlfFilter( Slice *pcSlice );
   void dpb_parameters(int maxSubLayersMinus1, bool subLayerInfoFlag, SPS *pcSPS);
 private:
-#if NN_HOP_UNIFIED
-  void readHopScalingMode(NNFilterHOP::SliceParameters &prms);
-#endif
 #if NN_FILTERING_SET_0
   void cnnlf(CnnlfSliceParam& cnnlfSliceParam);
 #if JVET_AB0083_QPADJ

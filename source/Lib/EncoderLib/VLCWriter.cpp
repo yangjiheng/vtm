@@ -3301,16 +3301,6 @@ void HLSWriter::alfFilter( const AlfParam& alfParam, const bool isChroma, const 
   }
 }
 
-#if NN_HOP_UNIFIED
-void HLSWriter::writeHopScalingMode(const NNFilterHOP::SliceParameters &prms) 
-{
-  const int map_list[9] = { 2, 0, 3, 5, 7, 1, 4, 6, 8 };
-  int code = prms.scaleFlag + 1;
-  CHECK(code < 0 || code > 8, " Invalid scaling mode ");
-  WRITE_UVLC(map_list[code], "nn scaling mode");
-}
-#endif
-
 #if NN_FILTERING_SET_0
 void HLSWriter::cnnlf(const CnnlfSliceParam& cnnlfSliceParam)
 {

@@ -5430,17 +5430,6 @@ void HLSyntaxReader::alfFilter( AlfParam& alfParam, const bool isChroma, const i
     }
   }
 }
- 
-#if NN_HOP_UNIFIED
-void HLSyntaxReader::readHopScalingMode(NNFilterHOP::SliceParameters &prms) 
-{
-  const int inv_map_list[9] = { 1, 5, 0, 2, 6, 3, 7, 4, 8 };
-  uint32_t code;
-  READ_UVLC(code, "nn scaling mode");
-  CHECK(code < 0 || code > 8, " Invalid scaling mode ");
-  prms.scaleFlag = inv_map_list[code] - 1;
-}
-#endif
 
 #if NN_FILTERING_SET_0
 void HLSyntaxReader::cnnlf(CnnlfSliceParam& cnnlfSliceParam)
