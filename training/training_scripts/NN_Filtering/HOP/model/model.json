@@ -1,4 +1,5 @@
 { "model" : { 
+      "path": "../../HOP/model/model.py",
       "class" : "Net",
       "input_channels" : [ 
           [ 

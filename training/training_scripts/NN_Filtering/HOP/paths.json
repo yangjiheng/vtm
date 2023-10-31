@@ -2,6 +2,10 @@
  "binaries": {
   "sadl_path": "/path/to/src/sadl"
  },
+
+ "model" : {
+   "path": "/path/to/src/training/training_scripts/NN_Filtering/HOP/model/model.py"  
+ },
  
  "dataset": {
   "div2k_train": {
@@ -14,22 +18,22 @@
   "bvi": {
    "//": "dataset of yuv",
    "path": "/path/to/bviorg",
-   "dataset_file": "/path/to/src/training/training_scripts/NN_Filtering_HOP/datasets/bvi.json"
+   "dataset_file": "/path/to/src/training/training_scripts/NN_Filtering/common/datasets/bvi.json"
   },
   "bvi_valid": {
    "//": "dataset of yuv",
    "path": "/path/to/bviorg",
-   "dataset_file": "/path/to/src/training/training_scripts/NN_Filtering_HOP/datasets/bvi_valid.json"
+   "dataset_file": "/path/to/src/training/training_scripts/NN_Filtering/common/datasets/bvi_valid.json"
   },
   "tvd": {
    "//": "dataset of yuv",
    "path": "/path/to/tvdorg",
-   "dataset_file": "/path/to/src/training/training_scripts/NN_Filtering_HOP/datasets/tvd.json"
+   "dataset_file": "/path/to/src/training/training_scripts/NN_Filtering/common/datasets/tvd.json"
   },
   "tvd_valid": {
    "//": "dataset of yuv",
    "path": "/path/to/tvdorg",
-   "dataset_file": "/path/to/src/training/training_scripts/NN_Filtering_HOP/datasets/tvd_valid.json"
+   "dataset_file": "/path/to/src/training/training_scripts/NN_Filtering/common/datasets/tvd_valid.json"
   }
  },
  
@@ -69,8 +73,8 @@
    "path": "/path/to/stage1/train"
   },
   "conversion": {
-   "//": "path to output the model. input model is taken in training/ckpt_dir",
-   "path": "/path/to/stage1/train"
+   "//": "full path to output the model. input model is taken in training/ckpt_dir",
+   "full_path_filename": "/path/to/stage1/train/model_float.sadl"
   }
  },
  
@@ -132,8 +136,12 @@
    "path": "/path/to/stage2/train"
   },
   "conversion": {
-   "//": "path to output the model. input model is taken in training/ckpt_dir",
-   "path": "/path/to/stage2/train"
+   "//": "full path to output the model. input model is taken in training/ckpt_dir",
+   "full_path_filename": "/path/to/stage2/train/model_float.sadl"
+  },
+  "quantize": {
+   "//": "full path to output the quantized model",
+   "full_path_filename": "/path/to/stage2/train/model_int16.sadl"
   }
  },
  
@@ -179,8 +187,12 @@
    "path": "/path/to/stage3/train"
   },
   "conversion": {
-   "//": "path to output the model. input model is taken in training/ckpt_dir",
-   "path": "/path/to/stage3/train"
+   "//": "full path to output the model. input model is taken in training/ckpt_dir",
+   "full_path_filename": "/path/to/stage3/train/model_float.sadl"
+  },
+  "quantize": {
+   "//": "full path to output the quantized model",
+   "full_path_filename": "/path/to/stage3/train/model_int16.sadl"
   }
  }
 

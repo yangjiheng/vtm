@@ -63,12 +63,15 @@ With this file structure, the ``paths.json`` is simply edited by just replacing 
 If your datasets are on different storages, just edit the relevant lines in ``paths.json``.
 
 ### Creation of the consolidated configuration file
-The main configuration file is ``default_config.json`` and will be merged with the ``paths.json`` file to create a unique configuration file. 
+The main configuration file is ``common/common_config.json``.
+The HOP specific parameters are in ``HOP/hop_config.json``.
+The variables specific to your environment is ``HOP/paths.json``.
+The model is in ``HOP/model/model.json``. 
 A unique configuration is create by merging all the different files using the following command:
 ```sh
-cp src/training_scripts/NN_Filtering_HOP/paths.json .
+cp src/training_scripts/NN_Filtering/HOP/paths.json .
 # edit paths.json
-python3 src/training_scripts/tools/create_config.py src/training_scripts/NN_Filtering_HOP/default_config.json src/training_scripts/NN_Filtering_HOP/model/model.json paths.json > my_config.json
+python3 src/training/tools/create_config.py src/training/training_scripts/NN_Filtering/common/common_config.json src/training/training_scripts/NN_Filtering/HOP/hop_config.json src/training/training_scripts/NN_Filtering/HOP/model/model.json paths.json > my_config.json
 ```
 
 Then this file will be used in command line below, you should be able to run the process just by copy/pasting all lines of shell below.
@@ -180,20 +183,20 @@ TODO
 
 ### B- Training stage
 #### 1. Train HOP model on intra frames
-If you need to adapt the settings of your device for training, please edit the file ``training_default.json`` (default parameters) or ``stage1.json`` (parameters specific to stage1). You can also change the loggers verbosity in these files.
+If you need to adapt the settings of your device for training, please edit the file ``my_config.json`` (default parameters). You can also change the loggers verbosity in these files.
 When ready, simply run:
 
 ```sh
-python3 training_scripts/NN_Filtering_HOP/training/main.py --json_config my_config.json --stage 1
+python3 training_scripts/NN_Filtering/common/training/main.py --json_config my_config.json --stage 1
 ```
 ** Note ** The training is expected to be about 7h per epoch on a A100.
 
 #### 2. Convert model to SADL
 The last ONNX model is converted into float SADL format.
 ```sh
-python3 training_scripts/NN_Filtering_HOP/convert/to_sadl.py \
+python3 training_scripts/NN_Filtering/common/convert/to_sadl.py \
       --json_config my_config.json \
-      --input_model stage1/training --output_model stage1/conversion
+      --input_model stage1/training --output_model stage1/conversion/full_path_filename
 ```
 
 The converter will use:
@@ -254,7 +257,7 @@ Total size required for stage2 (without deleting intermediate data) is about 5TB
 
 ##### 0. Training from stage II
 An official model at the end of stage I is available in the directory ``models`` in order to train directly from stage II (in order to skip stage I).
-To do so, the model ``HOP_float.I.sadl`` is used to generate the dataset for stage II. Please replace the model path by the one of ``HOP_float.I.sadl`` in your ``config.json`` in order to use the official model. 
+To do so, the model ``HOP_float.I.sadl`` is used to generate the dataset for stage II. Please replace the model path by the one of ``HOP_float.I.sadl`` in your ``my_config.json`` in order to use the official model. 
 
 #### 1. Dataset preparation - bvi/tvd conversion
 
@@ -355,18 +358,18 @@ TODO
 
 ### B- Training stage
 #### 1. Train HOP model
-If you need to adapt the settings of your device for training, please edit the file ``training_default.json`` (default parameters) or ``stage2.json`` (parameters specific to stage2). You can also change the loggers verbosity in these files.
+If you need to adapt the settings of your device for training, please edit the file ``my_config.json``. You can also change the loggers verbosity in these files.
 When ready, simply run:
 
 ```sh
-python3 training_scripts/NN_Filtering_HOP/training/main.py  --json_config my_config.json --stage 2
+python3 training_scripts/NN_Filtering/common/training/main.py  --json_config my_config.json --stage 2
 ```
 
 #### 2. Convert model
 The last ONNX model is converted into float SADL format.
 ```sh
-python3 training_scripts/NN_Filtering_HOP/convert/to_sadl.py  --json_config  my_config.json \
-   --input_model stage2/training --output_model stage2/conversion
+python3 training_scripts/NN_Filtering/common/convert/to_sadl.py  --json_config  my_config.json \
+   --input_model stage2/training --output_model stage2/conversion/full_path_filename
 ```
 
 **Note:** the directory in dataset can now be deleted if there is no need to retrain.
@@ -375,9 +378,9 @@ python3 training_scripts/NN_Filtering_HOP/convert/to_sadl.py  --json_config  my_
 The float model is integerized into int16 SADL format using a naive quantization (all quantizers to 2^11).
 First the ``naive_quantization`` software should be build. Please refer to SADL documentation to build the software.
 ```sh
-python3 training_scripts/NN_Filtering_HOP/quantize/quantize.py | naive_quantization model_float.sadl model_int16.sadl 
+python3 training_scripts/NN_Filtering/HOP/quantize/quantize.py --json_config my_config.json --input_model stage2/conversion/full_path_filename --output_model stage2/quantize/full_path_filename 
 ```
-
+Please note that the command should be run in the directory 
 
 #### 4. Test model
 To test the int16 model, the type should be set as int16 in ``TypeDef.h``:
@@ -507,14 +510,14 @@ python3 training_scripts/NN_Filtering_HOP/training/main.py  --json_config my_con
 The last ONNX model is converted into float SADL format.
 ```sh
 python3 training_scripts/NN_Filtering_HOP/convert/to_sadl.py  --json_config my_config.json \
-   --input_model stage3/training --output_model stage3/conversion
+   --input_model stage3/training --output_model stage3/conversion/full_path_filename
 ```
 
 #### 3. Integerized model
 The float model is integerized into int16 SADL format using a naive quantization (all quantizers to 2^11).
 First the ``naive_quantization`` software should be build. Please refer to SADL documentation to build the software.
 ```sh
-python3 training_scripts/NN_Filtering_HOP/quantize/quantize.py | naive_quantization model_float.sadl model_int16.sadl 
+python3 training_scripts/NN_Filtering/HOP/quantize/quantize.py --json_config my_config.json --input_model stage3/conversion/full_path_filename --output_model stage3/quantize/full_path_filename
 ```
 
 

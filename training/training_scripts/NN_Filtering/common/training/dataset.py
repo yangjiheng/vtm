@@ -74,7 +74,7 @@ class Augment:
         return sample
 
 
-class HOPDataset(Dataset):
+class FilterDataset(Dataset):
     """Binary dataset created using the common data dumping framework"""
 
     def __init__(
@@ -150,7 +150,7 @@ class HOPDataset(Dataset):
 
 
 # to todo later
-class HOPDatasetOnTheFly(Dataset):
+class FilterDatasetOnTheFly(Dataset):
     """Binary dataset created on the fly"""
 
     @staticmethod

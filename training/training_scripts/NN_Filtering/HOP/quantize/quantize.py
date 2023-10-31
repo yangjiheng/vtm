@@ -4,7 +4,7 @@
 * and contributor rights, including patent rights, and no such rights are
 * granted under this license.
 *
-* Copyright (c) 2010-2022, ITU/ISO/IEC
+* Copyright (c) 2010-2023, ITU/ISO/IEC
 * All rights reserved.
 *
 * Redistribution and use in source and binary forms, with or without
@@ -31,10 +31,10 @@
 * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF
 * THE POSSIBILITY OF SUCH DAMAGE.
 """
-
-import json
 import argparse
+import json
 import os
+import subprocess
 
 
 def getKey(prm, s):
@@ -45,25 +45,102 @@ def getKey(prm, s):
     return p
 
 
-parser = argparse.ArgumentParser()
-parser.add_argument(
-    "--json_config",
-    action="store",
-    type=str,
-    help="global configuration file. If specified, read model paths from the json",
+# inputs: REC, PRED, BS, QPb, QPs, IBP
+Q = 11
+s = f"0 {Q} 1 {Q} 2 {Q} 3 {Q} 4 {Q} 5 {Q} "
+
+# conv2D + biais on inputs
+Q = 11
+s += f"6 {Q} 8 {Q} 12 {Q} 14 {Q} 18 {Q} 20 {Q} 24 {Q} 26 {Q} 30 {Q} 32 {Q} 36 {Q} 38 {Q} "
+
+# conv2D internal quantization offset
+L = [7, 13, 19, 25, 31, 37, 45, 51]
+for i in L:
+    s += f" {i} 0 "
+
+# leaky relu
+Q = 11
+L = [10, 16, 22, 28, 34, 40, 48, 54]
+for i in L:
+    s += f" {i} {Q} "
+
+
+# concatenate result NO QUANTIZATION on attribute
+s += " 42 0 "
+
+# conv2D+bias channel reduction
+Q = 11
+s += f" 44 {Q} 46 {Q} "
+
+# conv2d+bias
+Q = 11
+s += f" 50 {Q} 52 {Q} "
+
+
+# building blocks
+Q = 11
+for i in range(24):
+    # conv internal quantization offset
+    s += f"{57+i*31} 0 "
+    s += f"{63+i*31} 0 "
+    s += f"{67+i*31} 0 "
+    s += f"{75+i*31} 0 "
+    s += f"{79+i*31} 0 "
+    s += f"{83+i*31} 0 "
+
+    s += f"{72+i*31} 0 "
+
+    # conv+bias
+    s += f"{56+i*31} {Q} "
+    s += f"{58+i*31} {Q} "
+    s += f"{62+i*31} {Q} "
+    s += f"{64+i*31} {Q} "
+    s += f"{66+i*31} {Q} "
+    s += f"{68+i*31} {Q} "
+    s += f"{74+i*31} {Q} "
+    s += f"{76+i*31} {Q} "
+    s += f"{78+i*31} {Q} "
+    s += f"{80+i*31} {Q} "
+    s += f"{82+i*31} {Q} "
+    s += f"{84+i*31} {Q} "
+
+    # leaky relu
+    s += f"{70+i*31} {Q} "
+    s += f"{60+i*31} {Q} "
+
+# final conv+bias
+Q = 11
+s += f" 800 {Q} 802 {Q} 806 {Q} 808 {Q}"
+
+# leaky relu
+s += f" 804 {Q} "
+
+# conv internal quantization offset
+s += " 801 0 807 0 "
+
+parser = argparse.ArgumentParser(
+    prog="quantize SADL float model in in16 model",
+    formatter_class=argparse.RawDescriptionHelpFormatter,
 )
+parser.add_argument(
+    "--json_config", action="store", type=str, help="global configuration file"
+)
+
 parser.add_argument(
     "--input_model",
     type=str,
-    help="onnx model name or training section name in the config.json",
+    help="SADL float model name or training section name in the config.json",
 )
 parser.add_argument(
     "--output_model",
     type=str,
-    help="sadl model name or conversion section name in the config.json",
+    help="sadl int16 model name or conversion section name in the config.json",
 )
 
-parser.add_argument("--sadl_converter", type=str, help="full path to sadl converter")
+parser.add_argument(
+    "--sadl_quantize", type=str, help="full path to sadl naive_quantizer"
+)
+
 
 args = parser.parse_args()
 
@@ -71,7 +148,7 @@ args = parser.parse_args()
 if args.json_config is None:
     infile = args.input_model
     outfile = args.output_model
-    sadl_conv = args.sadl_converter
+    sadl_quantize = args.sadl_quantize
 else:
     try:
         with open(args.json_config) as file:
@@ -80,14 +157,18 @@ else:
         quit("[ERROR] unable to open json config")
     key_input = getKey(prm, args.input_model)
     key_output = getKey(prm, args.output_model)
-    infile = os.path.join(
-        key_input["path"], key_input["ckpt_dir"], key_input["model_onnx_filename"]
-    )
+    infile = os.path.join(key_input["path"], key_input["model_filename"])
     if not os.path.isdir(key_output["path"]):
         os.makedirs(key_output["path"], exist_ok=True)
     outfile = os.path.join(key_output["path"], key_output["model_filename"])
-    sadl_conv = os.path.join(prm["binaries"]["sadl_path"], "converter", "main.py")
+    sadl_quantize = os.path.join(
+        prm["binaries"]["sadl_path"], "sample_test", "naive_quantization"
+    )
+
+if not os.path.isfile(sadl_quantize):
+    quit(f"[ERROR] missing binary {sadl_quantize}. Please compile")
 
 # call with system, to be changed to python module
-os.system("python3 " + sadl_conv + " --input_onnx " + infile + " --output " + outfile)
+p = subprocess.Popen([sadl_quantize, infile, outfile], stdin=subprocess.PIPE)
+p.communicate(input=s.encode())
 print(f"[INFO] output model {outfile}")
