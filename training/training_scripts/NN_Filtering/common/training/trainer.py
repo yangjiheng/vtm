@@ -37,16 +37,13 @@ import json
 from typing import Dict, Any
 import random
 import numpy as np
-import sys
-
 import torch
 from torch import nn
 from torch.utils.data import ConcatDataset, DataLoader
 import dataset
 import logger
 
-sys.path.append(os.path.join(os.path.dirname(__file__), "..", "model"))
-import model  # noqa: E402
+import importlib.util
 
 
 class Trainer:
@@ -147,6 +144,9 @@ class Trainer:
             json_model = self.config_stage["model"]
         else:
             json_model = self.config["model"]
+        spec_model = importlib.util.spec_from_file_location("model", json_model["path"])
+        model = importlib.util.module_from_spec(spec_model)
+        spec_model.loader.exec_module(model)
         self.model = self.instantiate_from_dict(model, json_model)
         if self.config["verbose"] > 2:
             print(f"[INFO] model: {json_model}")

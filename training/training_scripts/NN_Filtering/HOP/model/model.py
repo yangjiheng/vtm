@@ -117,7 +117,7 @@ class Conv(nn.Sequential):
 
 class MultiBranchModule(nn.Module):
     """A module representing multple, parallel branches. If the input is a list, each element in the list is fed into the corresponding branch,
-       otherwise the input is fed into every branch. The outputs of each branch are then merged."""
+    otherwise the input is fed into every branch. The outputs of each branch are then merged."""
 
     def __init__(self, *branch_modules, merge_dimension: int = -3):
         """
@@ -261,6 +261,7 @@ class Net(nn.Module):
         C21: int = 32,
         C22: int = 32,
         C31: int = 64,
+        path: str = None,
     ):
         super(Net, self).__init__()
         assert len(input_channels) == len(

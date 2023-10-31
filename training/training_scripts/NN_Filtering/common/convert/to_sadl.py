@@ -34,55 +34,60 @@
 
 import json
 import argparse
-import torch
-import sys
 import os
 
-sys.path.append(os.path.join(os.path.dirname(__file__), "..", "model"))
-sys.path.append(os.path.join(os.path.dirname(__file__), "..", "training"))
-print(sys.path)
-import model  # noqa: E402
-from trainer import Trainer  # noqa: E402
+
+def getKey(prm, s):
+    L = s.split("/")
+    p = prm
+    for k in L:
+        p = p[k]
+    return p
 
 
 parser = argparse.ArgumentParser()
 parser.add_argument(
-    "--config", "-c", type=str, help="config file corresponding to checkpoint"
-)
-parser.add_argument("--ckpt", type=str, help="path to training checkpoint")
-parser.add_argument("--output", type=str, help="path to export onnx")
-parser.add_argument(
-    "--batch_size", type=int, default=1, help="batch size used in export's forward call"
+    "--json_config",
+    action="store",
+    type=str,
+    help="global configuration file. If specified, read model paths from the json",
 )
 parser.add_argument(
-    "--patch_size",
-    type=int,
-    default=144,
-    help="patch size used in export's forward call",
+    "--input_model",
+    type=str,
+    help="onnx model name or training section name in the config.json",
 )
 parser.add_argument(
-    "--stage",
-    type=int,
-    choices=range(1, 4),
-    help="if specified use a model from a particular stage [1-3]",
+    "--output_model",
+    type=str,
+    help="sadl model full path name or conversion/full_path_filename section name in the config.json",
 )
+
+parser.add_argument("--sadl_converter", type=str, help="full path to sadl converter")
 
 args = parser.parse_args()
 
-with open(args.config, "r") as f:
-    config = json.load(f)
 
-# Model
-if args.stage:
-    if "model" in config[f"stage{args.stage}"]:
-        json_model = config[f"stage{args.stage}"]["model"]
-    else:
-        quit("[WARNING] stage specified but no model available for this stage")
+if args.json_config is None:
+    infile = args.input_model
+    outfile = args.output_model
+    sadl_conv = args.sadl_converter
 else:
-    json_model = config["model"]
+    try:
+        with open(args.json_config) as file:
+            prm = json.load(file)
+    except Exception:
+        quit("[ERROR] unable to open json config")
+    key_input = getKey(prm, args.input_model)
+    outfile = getKey(prm, args.output_model)
+    infile = os.path.join(
+        key_input["path"], key_input["ckpt_dir"], key_input["model_onnx_filename"]
+    )
+    dd = os.path.dirname(outfile)
+    if not os.path.isdir(dd):
+        os.makedirs(dd, exist_ok=True)
+    sadl_conv = os.path.join(prm["binaries"]["sadl_path"], "converter", "main.py")
 
-modelobj = Trainer.instantiate_from_dict(model, json_model)
-
-checkpoint = torch.load(args.ckpt, map_location=torch.device("cpu"))
-modelobj.load_state_dict(checkpoint["model"])
-modelobj.SADL_model.to_onnx(args.output, args.patch_size, args.batch_size)
+# call with system, to be changed to python module
+os.system("python3 " + sadl_conv + " --input_onnx " + infile + " --output " + outfile)
+print(f"[INFO] output model {outfile}")

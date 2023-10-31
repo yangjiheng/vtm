@@ -4,7 +4,7 @@
 * and contributor rights, including patent rights, and no such rights are
 * granted under this license.
 *
-* Copyright (c) 2010-2023, ITU/ISO/IEC
+* Copyright (c) 2010-2022, ITU/ISO/IEC
 * All rights reserved.
 *
 * Redistribution and use in source and binary forms, with or without
@@ -32,38 +32,58 @@
 * THE POSSIBILITY OF SUCH DAMAGE.
 """
 
-import argparse
 import json
-from trainer import Trainer
+import argparse
+import torch
+import sys
+import os
+import importlib.util
 
-parser = argparse.ArgumentParser(
-    prog="train HOP model",
-    usage="main.py --json_config my_config.json --stage N\nN: stage number in [1-3]",
-    formatter_class=argparse.RawDescriptionHelpFormatter,
-)
+sys.path.append(os.path.join(os.path.dirname(__file__), "..", "training"))
+print(sys.path)
+from trainer import Trainer  # noqa: E402
 
+
+parser = argparse.ArgumentParser()
 parser.add_argument(
-    "--json_config",
-    action="store",
-    type=str,
-    help="global configuration file",
-    required=True,
+    "--config", "-c", type=str, help="config file corresponding to checkpoint"
 )
-
+parser.add_argument("--ckpt", type=str, help="path to training checkpoint")
+parser.add_argument("--output", type=str, help="path to export onnx")
 parser.add_argument(
-    "--stage", action="store", type=int, help="stage number in [1-3]", required=True
+    "--batch_size", type=int, default=1, help="batch size used in export's forward call"
 )
-
+parser.add_argument(
+    "--patch_size",
+    type=int,
+    default=144,
+    help="patch size used in export's forward call",
+)
+parser.add_argument(
+    "--stage",
+    type=int,
+    choices=range(1, 4),
+    help="if specified use a model from a particular stage [1-3]",
+)
 args = parser.parse_args()
-try:
-    with open(args.json_config) as file:
-        config = json.load(file)
-except Exception:
-    quit("[ERROR] unable to open json config")
 
+with open(args.config, "r") as f:
+    config = json.load(f)
 
-if config["verbose"] > 1:
-    print(json.dumps(config, indent=1))
+# Model
+if args.stage:
+    if "model" in config[f"stage{args.stage}"]:
+        json_model = config[f"stage{args.stage}"]["model"]
+    else:
+        quit("[WARNING] stage specified but no model available for this stage")
+else:
+    json_model = config["model"]
 
-trainer = Trainer(config, args.stage)
-trainer.train()
+spec_model = importlib.util.spec_from_file_location("model", json_model["path"])
+model = importlib.util.module_from_spec(spec_model)
+spec_model.loader.exec_module(model)
+modelobj = Trainer.instantiate_from_dict(model, json_model)
+
+checkpoint = torch.load(args.ckpt, map_location=torch.device("cpu"))
+modelobj.load_state_dict(checkpoint["model"])
+modelobj.SADL_model.to_onnx(args.output, args.patch_size, args.batch_size)

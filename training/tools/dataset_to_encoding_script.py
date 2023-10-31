@@ -36,6 +36,7 @@ import argparse
 import json
 import os
 import stat
+import re
 
 GOPSIZE = 32  # to be read in cfg file
 
@@ -65,6 +66,15 @@ def getKey(prm, s):
     for k in L:
         p = p[k]
     return p
+
+
+def replaceKey(s, prm):
+    m = re.search(r"\[.*\]", s)
+    if m:
+        k = m.group()[1:-1]
+        model_path = getKey(prm, k)
+        s = s.replace(m.group(), model_path)
+    return s
 
 
 def getFullFilename(path, filename):
@@ -157,13 +167,11 @@ optenc = ""
 optdec = ""
 if "vtm_option" in key_output:
     optenc = key_output["vtm_option"]
-    # dec option shjould be useless
+    optenc = replaceKey(optenc, prm)
 
-if "vtm_model" in key_output:
-    model_info_key = getKey(prm, key_output["vtm_model"])
-    model_path = os.path.join(model_info_key["path"], model_info_key["model_filename"])
-    optenc += f" --NnlfOption=4 --NnlfHop=1 --NnlfHopModelName={model_path} "
-    optdec += f" --NnlfHopModelName={model_path} "
+if "vtm_dec_option" in key_output:
+    optdec = key_output["vtm_dec_option"]
+    optdec = replaceKey(optdec, prm)
 
 fileout.write(
     f"""#!/bin/bash
