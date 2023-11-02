@@ -2,7 +2,7 @@
 ## Overview
 
 ### Preparation of the directory
-At minima, paths should first be set. The file ``training/training_scripts/NN_Filtering_HOP/paths.json`` should be copy and edited to match your environment.
+At minima, paths should first be set. The file ``training/training_scripts/NN_Filtering/HOP/paths.json`` should be copy and edited to match your environment.
 All keys with the name ``path`` should be edited to fit your particular environement.
 Additionally, you should also edit the variable ``vtm_xx`` to point to the VTM binaries and configuration files, the ``sadl_path`` to point to the sadl repository.
 
@@ -210,7 +210,7 @@ The converter will use:
 #### 3. Test model
 To test the float model, the type should be set as float in ``TypeDef.h``:
 ```
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
 using TypeSadlHOP=float;
 #endif
 ```
@@ -227,17 +227,17 @@ and the correct data macros should be set:
 ##### 3.1 Test on intra only
 The model is tested with NNVC-5.1 using the following parameters:
 ```
---NnlfOption=4 --NnlfHopModelName=stage1/train/model_float.sadl --NnlfHopDebugOption=1
+--NnlfOption=4 --NnlfModelName=stage1/train/model_float.sadl --NnlfDebugOption=1
 ```
 The configuration file is ``encoder_xxx_vtm.cfg`` and the anchor VTM-11.0\_NNVC.
 
 ##### 3.2 Test with forced usage
 The model is tested with NNVC-5.1 using the following parameters:
 ```
---NnlfOption=4 --NnlfHopModelName=stage1/train/model_float.sadl --NnlfHopDebugOption=2
+--NnlfOption=4 --NnlfModelName=stage1/train/model_float.sadl --NnlfDebugOption=2
 ```
 The configuration file is ``encoder_xxx_vtm.cfg`` and the anchor VTM-11.0\_NNVC.
-The flag ``NnlfHopDebugOption`` is also needed at decoder since it forces the usage of the model on inter slice using the intra "part" of the model.
+The flag ``NnlfDebugOption`` is also needed at decoder since it forces the usage of the model on inter slice using the intra "part" of the model.
 
 
 
@@ -385,7 +385,7 @@ Please note that the command should be run in the directory
 #### 4. Test model
 To test the int16 model, the type should be set as int16 in ``TypeDef.h``:
 ```
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
 using TypeSadlHOP=int16_t;
 #endif
 ```
@@ -401,7 +401,7 @@ and the correct data macros should be set:
 
 The model is tested with NNVC-5.1 using the following parameters:
 ```
---NnlfOption=4 --NnlfHopModelName=stage2/train/model_int16.sadl
+--NnlfOption=4 --NnlfModelName=stage2/train/model_int16.sadl
 ```
 The configuration file is ``encoder_xxx_nnvc.cfg``  and the anchor VTM-11.0\_NNVC v5.1.
 
@@ -503,13 +503,13 @@ If you need to adapt the settings of your device for training, please edit the f
 When ready, simply run:
 
 ```sh
-python3 training_scripts/NN_Filtering_HOP/training/main.py  --json_config my_config.json --stage 3
+python3 training_scripts/NN_Filtering/common/training/main.py  --json_config my_config.json --stage 3
 ```
 
 #### 2. Convert model
 The last ONNX model is converted into float SADL format.
 ```sh
-python3 training_scripts/NN_Filtering_HOP/convert/to_sadl.py  --json_config my_config.json \
+python3 training_scripts/NN_Filtering/common/convert/to_sadl.py  --json_config my_config.json \
    --input_model stage3/training --output_model stage3/conversion/full_path_filename
 ```
 
@@ -526,7 +526,7 @@ python3 training_scripts/NN_Filtering/HOP/quantize/quantize.py --json_config my_
 #### 4. Test model
 To test the int16 model, the type should be set as int16 in ``TypeDef.h``:
 ```
-#if NN_HOP_UNIFIED
+#if NN_LF_UNIFIED
 using TypeSadlHOP=int16_t;
 #endif
 ```
