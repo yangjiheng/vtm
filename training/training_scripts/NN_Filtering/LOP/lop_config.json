@@ -67,19 +67,19 @@
  
  "stage3": {
   "encdec_bvi": {
-   "vtm_option": "--NnlfOption=4 --NnlfModelName=[stage2/quantize/full_path_filename]",
+   "vtm_option": "--NnlfOption=1 --NnlfModelName=[stage2/quantize/full_path_filename]",
    "vtm_dec_option": "--NnlfModelName=[stage2/conversion]"
   },
   "encdec_bvi_valid": {
-   "vtm_option": "--NnlfOption=4 --NnlfModelName=[stage2/quantize/full_path_filename]",
+   "vtm_option": "--NnlfOption=1 --NnlfModelName=[stage2/quantize/full_path_filename]",
    "vtm_dec_option": "--NnlfModelName=[stage2/conversion]"
   },
   "encdec_tvd": {
-   "vtm_option": "--NnlfOption=4 --NnlfModelName=[stage2/quantize/full_path_filename]",
+   "vtm_option": "--NnlfOption=1 --NnlfModelName=[stage2/quantize/full_path_filename]",
    "vtm_dec_option": "--NnlfModelName=[stage2/conversion]"
   },
   "encdec_tvd_valid": {
-   "vtm_option": "--NnlfOption=4 --NnlfModelName=[stage2/quantize/full_path_filename]",
+   "vtm_option": "--NnlfOption=1 --NnlfModelName=[stage2/quantize/full_path_filename]",
    "vtm_dec_option": "--NnlfModelName=[stage2/conversion]"
   },
   "training": {
