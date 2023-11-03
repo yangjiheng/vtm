@@ -81,7 +81,7 @@ bool DecAppCfg::parseCfg( int argc, char* argv[] )
   ("DumpBasename",              m_dumpBasename,                        string(""), "basename for data dumping\n")
 #endif
 #if NN_LF_UNIFIED
-  ("NnlfModelName",          m_nnlfModelName,                    string("models/nnlf_hop_model_int16.sadl"), "loop filter model name\n")
+  ("NnlfModelName",          m_nnlfModelName,                    string("models/nnlf_lop2_model_int16.sadl"), "loop filter model name\n")
 #if NN_LF_FORCE_USE
   ( "NnlfUnifiedDebugOption",       m_nnlfDebugOption,  0, "Option used to debug stage 1 model. 0: default, 1: apply only on I slice, 2: apply on all slices using I type as input"  )
 #endif

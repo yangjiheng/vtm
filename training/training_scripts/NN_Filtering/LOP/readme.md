@@ -1,6 +1,9 @@
 # Low Operating Point model training
 ## Overview
 
+### Notes
+The following training stages should be performed using specified NNVC version in order to reproduce current models. Note that some options or performance results might differ when using the latest NNVC version.
+
 ### Preparation of the directory
 At minima, paths should first be set. The file ``training/training_scripts/NN_Filtering/LOP/paths.json`` should be copy and edited to match your environment.
 All keys with the name ``path`` should be edited to fit your particular environement.
@@ -542,9 +545,10 @@ and the correct data macros should be set:
 
 The model is tested with the last NNVC version using the following parameters:
 ```
---NnlfOption=4 --NnlfModelName=stage2/train/model_int16.sadl
+--NnlfOption=1 --NnlfModelName=stage2/train/model_int16.sadl
 ```
 The configuration file is ``encoder_xxx_nnvc.cfg`` and the anchor the last NNVC version.
+Note: the NnlfOption has been changed to 1 from NNVC-7.0.
 
 ## IV-Advanced
 

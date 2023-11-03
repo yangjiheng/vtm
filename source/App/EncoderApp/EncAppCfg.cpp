@@ -1169,8 +1169,8 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   ("GolombRiceParameterAdaptation",                   m_persistentRiceAdaptationEnabledFlag,            false, "Enable the adaptation of the Golomb-Rice parameter over the course of each slice")
   ("AlignCABACBeforeBypass",                          m_cabacBypassAlignmentEnabledFlag,                false, "Align the CABAC engine to a defined fraction of a bit prior to coding bypass data. Must be 1 in high bit rate profile, 0 otherwise")
 #if NN_COMMON_SPS
-  ("NnlfOption",                                      m_nnlfOption,                                         0, "NN-based in-loop filter option (0:disable nnlf, 1: enable nnlf-0, 2: enable nnlf-1, 3: enable nnlf-LC, 4: enable nnlf HOP)")
-  ("NnlfModelName",                                   m_nnlfModelName, string("models/nnlf_hop_model_int16.sadl"), "loop filter model name"                   )
+  ("NnlfOption",                                      m_nnlfOption,                                         1, "NN-based in-loop filter option (0:disable nnlf, 1: enable unified nnlf, [legacy: 10: enable nnlf-0, 11: enable nnlf-1, 12: enable nnlf-LC])")
+  ("NnlfModelName",                                   m_nnlfModelName,                                  string("models/nnlf_lop2_model_int16.sadl"), "unified nnlf model name."                   )
 #endif
 #if NN_LF_UNIFIED
   ( "NnlfBlockSize",                                  m_nnlfBlockSize,                                   128u, "Base inference size of NN-based in-loop filter")
@@ -2662,9 +2662,6 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   }
 
 #if NN_COMMON_SPS
-  CHECK(m_nnlfOption <0 || m_nnlfOption >4 , "Undefined NN-based in-loop filter option");
-  if (m_nnlfOption == 0)
-  {
     m_nnlf = false;
 #if NN_FILTERING_SET_0
     m_nnlfSet0 = false;
@@ -2678,27 +2675,43 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 #if NN_LF_UNIFIED
     m_nnlfUnified = false;
 #endif
-  }
-  else
-  {
+   switch(m_nnlfOption) {
+    case 0: break;
+#if NN_LF_UNIFIED
+    case 1:
     m_nnlf = true;
-    m_nnlfSet = m_nnlfOption - 1;
+     m_nnlfSet = 3;
+     m_nnlfUnified = true;
+     break;
+#endif
 #if NN_FILTERING_SET_0
-    m_nnlfSet0 = m_nnlfSet == 0 ? true : false;
+   case 10:
+    m_nnlf = true;
+    m_nnlfSet = 0;
+    m_nnlfSet0 = true;
+     break;
 #endif
 #if NN_FILTERING_SET_1
-    m_nnlfSet1 = m_nnlfSet == 1 ? true : false;
-    m_encDbOpt = m_nnlfSet1 ? true : m_encDbOpt;
+   case 11:
+    m_nnlf = true;
+    m_nnlfSet = 1;
+    m_nnlfSet1 = true;
+    m_encDbOpt = true;
+     break;
 #endif
-#if NN_FILTERING_SET_LC
-    m_nnlfSetLC = m_nnlfSet == 2 ? true : false;
+#if NN_FILTERING_SET_0
+   case 12:
+    m_nnlf = true;
+    m_nnlfSet = 2;
+    m_nnlfSetLC = true;
+     break;
 #endif
-#if NN_LF_UNIFIED
-    m_nnlfUnified = m_nnlfSet == 3 ? true : false;
-#endif
+    default:
+     std::cerr<<"[ERROR] unknown NNLF type"<<std::endl;
+     exit(-1);
+    break;
   }
 #endif
-
 #if NN_HOP_RDO
   m_encNnlfHopOpt = m_nnlfUnified ? m_encNnlfHopOpt : false;
 #endif
