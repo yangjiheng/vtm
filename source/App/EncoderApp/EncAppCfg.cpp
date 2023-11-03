@@ -2676,7 +2676,7 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
     m_nnlfSetLC = false;
 #endif
 #if NN_LF_UNIFIED
-    m_nnlfHop = false;
+    m_nnlfUnified = false;
 #endif
   }
   else
@@ -2694,13 +2694,13 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
     m_nnlfSetLC = m_nnlfSet == 2 ? true : false;
 #endif
 #if NN_LF_UNIFIED
-    m_nnlfHop = m_nnlfSet == 3 ? true : false;
+    m_nnlfUnified = m_nnlfSet == 3 ? true : false;
 #endif
   }
 #endif
 
 #if NN_HOP_RDO
-  m_encNnlfHopOpt = m_nnlfHop ? m_encNnlfHopOpt : false;
+  m_encNnlfHopOpt = m_nnlfUnified ? m_encNnlfHopOpt : false;
 #endif
 
 #if JVET_AB0068_AC0328_NNLF_RDO
@@ -2708,7 +2708,7 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 #endif
 
 #if JVET_AF0193_DECODER_OPTIMIZATION
-  m_nnlfDecOpt = m_nnlfHop ? m_nnlfDecOpt : false;
+  m_nnlfDecOpt = m_nnlfUnified ? m_nnlfDecOpt : false;
 #endif
 
   if ( m_alf )
@@ -4587,7 +4587,7 @@ void EncAppCfg::xPrintParameter()
   msg( VERBOSE, "NnlfSetLC:%d ", m_nnlfSetLC?1:0);
 #endif
 #if NN_LF_UNIFIED
-  msg(VERBOSE, "NnlfHop:%d ",    m_nnlfHop ? 1 : 0);
+  msg(VERBOSE, "NnlfUnified:%d ",    m_nnlfUnified ? 1 : 0);
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
   msg(VERBOSE, "NnlfHopTemporalFiltering:%d ",    m_nnlfHopTemporalFiltering ? 1 : 0);
 #endif

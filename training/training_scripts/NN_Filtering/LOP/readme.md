@@ -211,7 +211,7 @@ The converter will use:
 To test the float model, the type should be set as float in ``TypeDef.h``:
 ```
 #if NN_LF_UNIFIED
-using TypeSadlHOP=float;
+using TypeSadlLFUnified=float;
 #endif
 ```
 and the correct data macros should be set:
@@ -386,7 +386,7 @@ Please note that the command should be run in the directory
 To test the int16 model, the type should be set as int16 in ``TypeDef.h``:
 ```
 #if NN_LF_UNIFIED
-using TypeSadlHOP=int16_t;
+using TypeSadlLFUnified=int16_t;
 #endif
 ```
 and the correct data macros should be set:
@@ -527,7 +527,7 @@ python3 training_scripts/NN_Filtering/LOP/quantize/quantize.py --json_config my_
 To test the int16 model, the type should be set as int16 in ``TypeDef.h``:
 ```
 #if NN_LF_UNIFIED
-using TypeSadlHOP=int16_t;
+using TypeSadlLFUnified=int16_t;
 #endif
 ```
 and the correct data macros should be set:

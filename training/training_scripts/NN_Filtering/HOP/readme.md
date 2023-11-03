@@ -211,7 +211,7 @@ The converter will use:
 To test the float model, the type should be set as float in ``TypeDef.h``:
 ```
 #if NN_LF_UNIFIED
-using TypeSadlHOP=float;
+using TypeSadlLFUnified=float;
 #endif
 ```
 and the correct data macros should be set:
@@ -386,7 +386,7 @@ Please note that the command should be run in the directory
 To test the int16 model, the type should be set as int16 in ``TypeDef.h``:
 ```
 #if NN_LF_UNIFIED
-using TypeSadlHOP=int16_t;
+using TypeSadlLFUnified=int16_t;
 #endif
 ```
 and the correct data macros should be set:
@@ -527,7 +527,7 @@ python3 training_scripts/NN_Filtering/HOP/quantize/quantize.py --json_config my_
 To test the int16 model, the type should be set as int16 in ``TypeDef.h``:
 ```
 #if NN_LF_UNIFIED
-using TypeSadlHOP=int16_t;
+using TypeSadlLFUnified=int16_t;
 #endif
 ```
 and the correct data macros should be set:
@@ -542,7 +542,7 @@ and the correct data macros should be set:
 
 The model is tested with the last NNVC version using the following parameters:
 ```
---NnlfOption=4 --NnlfHopModelName=stage2/train/model_int16.sadl
+--NnlfOption=4 --NnlfModelName=stage2/train/model_int16.sadl
 ```
 The configuration file is ``encoder_xxx_nnvc.cfg`` and the anchor the last NNVC version.
 

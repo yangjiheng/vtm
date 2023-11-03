@@ -25,19 +25,19 @@
 
  "stage2": {
   "encdec_bvi": {
-   "vtm_option": "--NnlfHopDebugOption=1  --NnlfOption=4 --NnlfModelName=[stage1/conversion/full_path_filename]",
+   "vtm_option": "--NnlfUnifiedDebugOption=1  --NnlfOption=4 --NnlfModelName=[stage1/conversion/full_path_filename]",
    "vtm_dec_option": "--NnlfModelName=[stage1/conversion]"
   },
   "encdec_bvi_valid": {
-   "vtm_option": "--NnlfHopDebugOption=1  --NnlfOption=4 --NnlfModelName=[stage1/conversion/full_path_filename]",
+   "vtm_option": "--NnlfUnifiedDebugOption=1  --NnlfOption=4 --NnlfModelName=[stage1/conversion/full_path_filename]",
    "vtm_dec_option": "--NnlfModelName=[stage1/conversion]"
   },
   "encdec_tvd": {
-   "vtm_option": "--NnlfHopDebugOption=1  --NnlfOption=4 --NnlfModelName=[stage1/conversion/full_path_filename]",
+   "vtm_option": "--NnlfUnifiedDebugOption=1  --NnlfOption=4 --NnlfModelName=[stage1/conversion/full_path_filename]",
    "vtm_dec_option": "--NnlfModelName=[stage1/conversion]"
   },
   "encdec_tvd_valid": {
-   "vtm_option": "--NnlfHopDebugOption=1 --NnlfOption=4 --NnlfModelName=[stage1/conversion/full_path_filename]",
+   "vtm_option": "--NnlfUnifiedDebugOption=1 --NnlfOption=4 --NnlfModelName=[stage1/conversion/full_path_filename]",
    "vtm_dec_option": "--NnlfModelName=[stage1/conversion]"
   },
   "training": {

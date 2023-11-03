@@ -213,7 +213,7 @@ void  EncGOP::destroy()
   m_pcNNFilterSet1.destroy();
 #endif
 #if NN_LF_UNIFIED
-  m_nnfilterHOP.destroy();
+  m_nnfilterUnified.destroy();
 #endif
 }
 
@@ -253,14 +253,14 @@ void EncGOP::init ( EncLib* pcEncLib )
 #endif
 
 #if NN_LF_UNIFIED
-  if (m_pcCfg->getUseNnlfHop())
+  if (m_pcCfg->getUseNnlfUnified())
   {
-    m_nnfilterHOP.init(m_pcCfg->getNnlfModelName(), m_pcCfg->getSourceWidth(), m_pcCfg->getSourceHeight(), m_pcCfg->getChromaFormatIdc(), m_pcCfg->getNnlfHopMaxNumPrms());
+    m_nnfilterUnified.init(m_pcCfg->getNnlfUnifiedModelName(), m_pcCfg->getSourceWidth(), m_pcCfg->getSourceHeight(), m_pcCfg->getChromaFormatIdc(), m_pcCfg->getNnlfUnifiedMaxNumPrms());
   }
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
   if (m_pcCfg->getUseNnlfHopTemporalFiltering())
   {
-    m_nnfilterHOP.initTemporal(m_pcCfg->getNnlfHopTemporalModelName());
+    m_nnfilterUnified.initTemporal(m_pcCfg->getNnlfHopTemporalModelName());
   }
 #endif
 #endif
@@ -2821,12 +2821,12 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
     }
     
 #if NN_LF_UNIFIED
-    if (pcSlice->getSPS()->getNnlfHopEnabledFlag())
+    if (pcSlice->getSPS()->getNnlfUnifiedEnabledFlag())
     {
 #if JVET_AF0193_DECODER_OPTIMIZATION
-      m_nnfilterHOP.setNnlfDecOpt(m_pcEncLib->getUseNnlfDecOpt());
+      m_nnfilterUnified.setNnlfDecOpt(m_pcEncLib->getUseNnlfDecOpt());
 #endif
-      m_nnfilterHOP.setNnlfHopInferGranularity(*pcPic, *pcSlice);
+      m_nnfilterUnified.setNnlfInferGranularity(*pcPic, *pcSlice);
       pcPic->initPicprms(*pcSlice);
     }
 #endif
@@ -3195,7 +3195,7 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
 
 
 #if NN_LF_UNIFIED
-      if (pcSlice->getSPS()->getNnlfHopEnabledFlag())
+      if (pcSlice->getSPS()->getNnlfUnifiedEnabledFlag())
       {
 #if JVET_AF0043_AF0205_PADDING
         pcPic->paddingBsMapBufBorder(8);
@@ -3204,14 +3204,14 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
         pcPic->paddingBPMBufBorder(8);
 #endif
 
-        m_nnfilterHOP.initCabac( m_pcEncLib->getCABACEncoder(), m_pcEncLib->getCtxCache(), *pcSlice);
-        m_nnfilterHOP.setPicprms(&pcPic->m_picprm);
+        m_nnfilterUnified.initCabac( m_pcEncLib->getCABACEncoder(), m_pcEncLib->getCtxCache(), *pcSlice);
+        m_nnfilterUnified.setPicprms(&pcPic->m_picprm);
 #if NN_LF_FORCE_USE
-        m_nnfilterHOP.forceIntraType(m_pcCfg->getNnlfDebugOption() == 2 ? true : false);
-        if (m_pcCfg->getNnlfDebugOption() != 1 || pcSlice->isIntra()) // when m_nnlfHopOption == 1, skip NN filtering for inter slice (note m_picprm.sprm.mode = -1 by default)
+        m_nnfilterUnified.forceIntraType(m_pcCfg->getNnlfDebugOption() == 2 ? true : false);
+        if (m_pcCfg->getNnlfDebugOption() != 1 || pcSlice->isIntra()) // when m_nnlfOption == 1, skip NN filtering for inter slice (note m_picprm.sprm.mode = -1 by default)
 #endif
-        m_nnfilterHOP.chooseParameters(*pcPic);
-        pcSlice->setNnlfHopParameters(m_nnfilterHOP.getSliceprms());
+        m_nnfilterUnified.chooseParameters(*pcPic);
+        pcSlice->setNnlfUnifiedParameters(m_nnfilterUnified.getSliceprms());
       }
 #endif
 

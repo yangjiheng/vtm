@@ -1768,21 +1768,21 @@ void HLSyntaxReader::parseSPS(SPS* pcSPS)
   pcSPS->setNnlfSetLCEnabledFlag(pcSPS->getNnlfEnabledFlag() && pcSPS->getNnlfSet() == 2 ? true : false);
 #endif
 #if NN_LF_UNIFIED
-  pcSPS->setNnlfHopEnabledFlag(pcSPS->getNnlfEnabledFlag() && pcSPS->getNnlfSet() == 3 ? true : false);
+  pcSPS->setNnlfUnifiedEnabledFlag(pcSPS->getNnlfEnabledFlag() && pcSPS->getNnlfSet() == 3 ? true : false);
 #endif
 #endif
   
 #if NN_LF_UNIFIED
 #if !NN_COMMON_SPS
-  READ_FLAG( uiCode, "sps_nnlf_hop_enabled_flag" );                    pcSPS->setNnlfHopEnabledFlag ( uiCode ? true : false );
+  READ_FLAG( uiCode, "sps_nnlf_unified_enabled_flag" );                    pcSPS->setNnlfUnifiedEnabledFlag ( uiCode ? true : false );
 #endif
-  if (pcSPS->getNnlfHopEnabledFlag())
+  if (pcSPS->getNnlfUnifiedEnabledFlag())
   {
-    READ_UVLC(uiCode, "sps_nnlf_hop_infer_size_base");
-    uint32_t nnlfHopInferSize[] = { uiCode >> 1, uiCode, uiCode << 1 };
-    pcSPS->setNnlfHopInferSize(nnlfHopInferSize);
-    READ_UVLC( uiCode, "sps_nnlf_hop_inf_size_ext" );                  pcSPS->setNnlfHopInfSizeExt ( uiCode );
-    READ_UVLC( uiCode, "sps_nnlf_hop_max_num_prms" );                  pcSPS->setNnlfHopMaxNumPrms (uiCode );
+    READ_UVLC(uiCode, "sps_nnlf_unified_infer_size_base");
+    uint32_t nnlfInferSize[] = { uiCode >> 1, uiCode, uiCode << 1 };
+    pcSPS->setNnlfUnifiedInferSize(nnlfInferSize);
+    READ_UVLC( uiCode, "sps_nnlf_unified_inf_size_ext" );                  pcSPS->setNnlfUnifiedInfSizeExt ( uiCode );
+    READ_UVLC( uiCode, "sps_nnlf_unified_max_num_prms" );                  pcSPS->setNnlfUnifiedMaxNumPrms (uiCode );
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
     READ_FLAG( uiCode, "sps_nnlf_hop_temporal_filtering_enabled_flag" ); pcSPS->setNnlfHopTemporalFilteringEnabledFlag ( uiCode ? true : false );
 #endif
@@ -4280,36 +4280,36 @@ void HLSyntaxReader::parseSliceHeader (Slice* pcSlice, PicHeader* picHeader, Par
     }
   
 #if NN_LF_UNIFIED
-    if (sps->getNnlfHopEnabledFlag())
+    if (sps->getNnlfUnifiedEnabledFlag())
     {
-      NNFilterHOP::SliceParameters prm;
-      READ_UVLC(uiCode, "slice_nnlf_hop_mode");  prm.mode = uiCode - 1;
+      NNFilterUnified::SliceParameters prm;
+      READ_UVLC(uiCode, "slice_nnlf_unified_mode");  prm.mode = uiCode - 1;
       if (prm.mode != -1)
       {
-        READ_UVLC(uiCode, "slice_nnlf_hop_scale_flag");  prm.scaleFlag = uiCode - 1;
+        READ_UVLC(uiCode, "slice_nnlf_unified_scale_flag");  prm.scaleFlag = uiCode - 1;
         if (prm.scaleFlag == 0)
         {
-          int numprms = sps->getNnlfHopMaxNumPrms();
+          int numprms = sps->getNnlfUnifiedMaxNumPrms();
           if (prm.mode < numprms)
           {
-            READ_SCODE(NNFilterHOP::log2ResidueScale + 1, iCode, "y nnScale"); prm.scale[COMPONENT_Y][prm.mode] = iCode + (1 << NNFilterHOP::log2ResidueScale);
-            READ_SCODE(NNFilterHOP::log2ResidueScale + 1, iCode, "cb nnScale"); prm.scale[COMPONENT_Cb][prm.mode] = iCode + (1 << NNFilterHOP::log2ResidueScale);
-            READ_SCODE(NNFilterHOP::log2ResidueScale + 1, iCode, "cr nnScale"); prm.scale[COMPONENT_Cr][prm.mode] = iCode + (1 << NNFilterHOP::log2ResidueScale);
+            READ_SCODE(NNFilterUnified::log2ResidueScale + 1, iCode, "y nnScale"); prm.scale[COMPONENT_Y][prm.mode] = iCode + (1 << NNFilterUnified::log2ResidueScale);
+            READ_SCODE(NNFilterUnified::log2ResidueScale + 1, iCode, "cb nnScale"); prm.scale[COMPONENT_Cb][prm.mode] = iCode + (1 << NNFilterUnified::log2ResidueScale);
+            READ_SCODE(NNFilterUnified::log2ResidueScale + 1, iCode, "cr nnScale"); prm.scale[COMPONENT_Cr][prm.mode] = iCode + (1 << NNFilterUnified::log2ResidueScale);
           }
           else
           {
             for (int prmId = 0; prmId < numprms; prmId++)
             {
-              READ_SCODE(NNFilterHOP::log2ResidueScale + 1, iCode, "y nnScale"); prm.scale[COMPONENT_Y][prmId] = iCode + (1 << NNFilterHOP::log2ResidueScale);
-              READ_SCODE(NNFilterHOP::log2ResidueScale + 1, iCode, "cb nnScale"); prm.scale[COMPONENT_Cb][prmId] = iCode + (1 << NNFilterHOP::log2ResidueScale);
-              READ_SCODE(NNFilterHOP::log2ResidueScale + 1, iCode, "cr nnScale"); prm.scale[COMPONENT_Cr][prmId] = iCode + (1 << NNFilterHOP::log2ResidueScale);
+              READ_SCODE(NNFilterUnified::log2ResidueScale + 1, iCode, "y nnScale"); prm.scale[COMPONENT_Y][prmId] = iCode + (1 << NNFilterUnified::log2ResidueScale);
+              READ_SCODE(NNFilterUnified::log2ResidueScale + 1, iCode, "cb nnScale"); prm.scale[COMPONENT_Cb][prmId] = iCode + (1 << NNFilterUnified::log2ResidueScale);
+              READ_SCODE(NNFilterUnified::log2ResidueScale + 1, iCode, "cr nnScale"); prm.scale[COMPONENT_Cr][prmId] = iCode + (1 << NNFilterUnified::log2ResidueScale);
             }
           }
         }
 
 #if JVET_AF0085_RESIDUAL_ADJ
         int offset_i = (prm.scaleFlag == -1) ? 4 : ((prm.scaleFlag >= 4) ? prm.scaleFlag - 4 : prm.scaleFlag);
-        if (prm.mode < sps->getNnlfHopMaxNumPrms())
+        if (prm.mode < sps->getNnlfUnifiedMaxNumPrms())
         {
           READ_FLAG(uiCode, "y_roa_flag");
           if (uiCode == 0) prm.offset[COMPONENT_Y][prm.mode][offset_i] = 0;
@@ -4325,7 +4325,7 @@ void HLSyntaxReader::parseSliceHeader (Slice* pcSlice, PicHeader* picHeader, Par
         }
         else
         {
-          for (int prmId = 0; prmId < sps->getNnlfHopMaxNumPrms(); prmId++)
+          for (int prmId = 0; prmId < sps->getNnlfUnifiedMaxNumPrms(); prmId++)
           {
             READ_FLAG(uiCode, "y_roa_flag");
             if (uiCode == 0) prm.offset[COMPONENT_Y][prmId][offset_i] = 0;
@@ -4342,7 +4342,7 @@ void HLSyntaxReader::parseSliceHeader (Slice* pcSlice, PicHeader* picHeader, Par
         }
 #endif
       }
-      pcSlice->setNnlfHopParameters(prm);
+      pcSlice->setNnlfUnifiedParameters(prm);
     }
 #endif
 

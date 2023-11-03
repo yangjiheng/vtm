@@ -31,7 +31,7 @@
  * THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include "NNFilterHOP.h"
+#include "NNFilterUnified.h"
 #include "NNInference.h"
 #include <sadl/model.h>
 #include <fstream>
@@ -70,7 +70,7 @@ struct InputTemporal
   };
 };
 #endif
-void NNFilterHOP::init(const std::string &filename, int picWidth, int picHeight, ChromaFormat format, int prmNum)
+void NNFilterUnified::init(const std::string &filename, int picWidth, int picHeight, ChromaFormat format, int prmNum)
 {
   ifstream file(filename, ios::binary);
   if (!file) {
@@ -79,10 +79,10 @@ void NNFilterHOP::init(const std::string &filename, int picWidth, int picHeight,
   }
   if (!m_model)
   {
-    m_model.reset(new sadl::Model<TypeSadlHOP>());
+    m_model.reset(new sadl::Model<TypeSadlLFUnified>());
     if (!m_model->load(file))
     {
-      cerr << "[ERROR] issue loading model NNFilterHOP " << filename << endl;
+      cerr << "[ERROR] issue loading model NNFilter " << filename << endl;
       exit(-1);
     }
   }
@@ -111,7 +111,7 @@ void NNFilterHOP::init(const std::string &filename, int picWidth, int picHeight,
   }
 }
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
-void NNFilterHOP::initTemporal(const std::string &filename)
+void NNFilterUnified::initTemporal(const std::string &filename)
 {
   ifstream file(filename, ios::binary);
   if (!file) {
@@ -120,10 +120,10 @@ void NNFilterHOP::initTemporal(const std::string &filename)
   }
   if (!m_modelTemporal)
   {
-    m_modelTemporal.reset(new sadl::Model<TypeSadlHOP>());
+    m_modelTemporal.reset(new sadl::Model<TypeSadlLFUnified>());
     if (!m_modelTemporal->load(file))
     {
-      cerr << "[ERROR] issue loading temporal model NNFilterHOP " << filename << endl;
+      cerr << "[ERROR] issue loading temporal model NNFilter " << filename << endl;
       exit(-1);
     }
   }
@@ -132,7 +132,7 @@ void NNFilterHOP::initTemporal(const std::string &filename)
   resizeInputsTemporal(defaultInputSize + defaultBlockExt * 2, defaultInputSize + defaultBlockExt * 2);
 }
 #endif
-void NNFilterHOP::destroy()
+void NNFilterUnified::destroy()
 {
   for (int i = 0; i < (int)m_filtered.size(); i++)
   {
@@ -148,7 +148,7 @@ void NNFilterHOP::destroy()
 }
 
 // default is square block + extension
-void NNFilterHOP::resizeInputs(int width, int height)
+void NNFilterUnified::resizeInputs(int width, int height)
 {
   int sizeW = width;
   int sizeH = height;
@@ -168,7 +168,7 @@ void NNFilterHOP::resizeInputs(int width, int height)
 
   if (!m_model->init(m_inputs))
   {
-    cerr << "[ERROR] issue init model NNFilterHOP " << endl;
+    cerr << "[ERROR] issue init model NNFilterUnified " << endl;
     exit(-1);
   }
   assert(nb_inputs==m_inputs.size());
@@ -178,7 +178,7 @@ void NNFilterHOP::resizeInputs(int width, int height)
 }
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
 // default is square block + extension
-void NNFilterHOP::resizeInputsTemporal(int width, int height) // assume using same quantizer as the primary model
+void NNFilterUnified::resizeInputsTemporal(int width, int height) // assume using same quantizer as the primary model
 {
   int sizeW = width;
   int sizeH = height;
@@ -208,7 +208,7 @@ void roundToOutputBitdepth(const PelUnitBuf &src, PelUnitBuf &dst, const ClpRngs
 {
   for (int c = 0; c < MAX_NUM_COMPONENT; c++)
   {
-    const int shift  = NNFilterHOP::log2OutputScale - clpRngs.comp[ComponentID(c)].bd;
+    const int shift  = NNFilterUnified::log2OutputScale - clpRngs.comp[ComponentID(c)].bd;
     const int offset = 1 << (shift - 1);
     assert(shift >= 0);
     const PelBuf &bufSrc = src.get(ComponentID(c));
@@ -234,8 +234,8 @@ static void extractOutputs(const Picture &pic, sadl::Model<T> &m, PelUnitBuf &bu
   const int log2InputBitdepth = pic.cs->slice->clpRng(COMPONENT_Y).bd;   // internal bitdepth
   auto      output            = m.result(0);
   const int q_output_sadl     = output.quantizer;
-  const int shiftInput        = NNFilterHOP::log2OutputScale - log2InputBitdepth;
-  const int shiftOutput       = NNFilterHOP::log2OutputScale - q_output_sadl;
+  const int shiftInput        = NNFilterUnified::log2OutputScale - log2InputBitdepth;
+  const int shiftOutput       = NNFilterUnified::log2OutputScale - q_output_sadl;
   assert(shiftInput >= 0);
   assert(shiftOutput >= 0);
 
@@ -257,7 +257,7 @@ static void extractOutputs(const Picture &pic, sadl::Model<T> &m, PelUnitBuf &bu
           continue;
         }
         int out;
-        if constexpr (std::is_same<TypeSadlHOP, float>::value)
+        if constexpr (std::is_same<TypeSadlLFUnified, float>::value)
         {
           out = round((output(0, y, x, c) * (1 << shiftOutput) + (float) bufRecY.at(xx, yy) * (1 << shiftInput)));
         }
@@ -266,7 +266,7 @@ static void extractOutputs(const Picture &pic, sadl::Model<T> &m, PelUnitBuf &bu
           out = ((output(0, y, x, c) << shiftOutput) + (bufRecY.at(xx, yy) << shiftInput));
         }
 
-        bufDstY.at(xx, yy) = Pel(Clip3<int>(0, (1 << NNFilterHOP::log2OutputScale) - 1, out));
+        bufDstY.at(xx, yy) = Pel(Clip3<int>(0, (1 << NNFilterUnified::log2OutputScale) - 1, out));
       }
     }
   }
@@ -287,7 +287,7 @@ static void extractOutputs(const Picture &pic, sadl::Model<T> &m, PelUnitBuf &bu
 
       int outCb;
       int outCr;
-      if constexpr (std::is_same<TypeSadlHOP, float>::value)
+      if constexpr (std::is_same<TypeSadlLFUnified, float>::value)
       {
         outCb = round(output(0, y, x, 4) * (1 << shiftOutput) + (float) bufRecCb.at(x, y) * (1 << shiftInput));
         outCr = round(output(0, y, x, 5) * (1 << shiftOutput) + (float) bufRecCr.at(x, y) * (1 << shiftInput));
@@ -298,8 +298,8 @@ static void extractOutputs(const Picture &pic, sadl::Model<T> &m, PelUnitBuf &bu
         outCr = ((output(0, y, x, 5) << shiftOutput) + (bufRecCr.at(x, y) << shiftInput));
       }
 
-      bufDstCb.at(x, y) = Pel(Clip3<int>(0, (1 << NNFilterHOP::log2OutputScale) - 1, outCb));
-      bufDstCr.at(x, y) = Pel(Clip3<int>(0, (1 << NNFilterHOP::log2OutputScale) - 1, outCr));
+      bufDstCb.at(x, y) = Pel(Clip3<int>(0, (1 << NNFilterUnified::log2OutputScale) - 1, outCb));
+      bufDstCr.at(x, y) = Pel(Clip3<int>(0, (1 << NNFilterUnified::log2OutputScale) - 1, outCr));
     }
   }
 }
@@ -313,8 +313,8 @@ static void extractOutputsTemporal(const Picture &pic, sadl::Model<T> &m, PelUni
   const int log2InputBitdepth = pic.cs->slice->clpRng(COMPONENT_Y).bd;   // internal bitdepth
   auto      output            = m.result(0);
   const int q_output_sadl     = output.quantizer;
-  const int shiftInput        = NNFilterHOP::log2OutputScale - log2InputBitdepth;
-  const int shiftOutput       = NNFilterHOP::log2OutputScale - q_output_sadl;
+  const int shiftInput        = NNFilterUnified::log2OutputScale - log2InputBitdepth;
+  const int shiftOutput       = NNFilterUnified::log2OutputScale - q_output_sadl;
   assert(shiftInput >= 0);
   assert(shiftOutput >= 0);
 
@@ -336,7 +336,7 @@ static void extractOutputsTemporal(const Picture &pic, sadl::Model<T> &m, PelUni
           continue;
         }
         int out;
-        if constexpr (std::is_same<TypeSadlHOP, float>::value)
+        if constexpr (std::is_same<TypeSadlLFUnified, float>::value)
         {
           out = round((output(0, y, x, c) * (1 << shiftOutput) + (float) bufRecY.at(xx, yy) * (1 << shiftInput)));
         }
@@ -345,7 +345,7 @@ static void extractOutputsTemporal(const Picture &pic, sadl::Model<T> &m, PelUni
           out = ((output(0, y, x, c) << shiftOutput) + (bufRecY.at(xx, yy) << shiftInput));
         }
 
-        bufDstY.at(xx, yy) = Pel(Clip3<int>(0, (1 << NNFilterHOP::log2OutputScale) - 1, out));
+        bufDstY.at(xx, yy) = Pel(Clip3<int>(0, (1 << NNFilterUnified::log2OutputScale) - 1, out));
       }
     }
   }
@@ -367,13 +367,13 @@ static void extractOutputsTemporal(const Picture &pic, sadl::Model<T> &m, PelUni
       int outCb = (bufRecCb.at(x, y) << shiftInput);
       int outCr = (bufRecCr.at(x, y) << shiftInput);
 
-      bufDstCb.at(x, y) = Pel(Clip3<int>(0, (1 << NNFilterHOP::log2OutputScale) - 1, outCb));
-      bufDstCr.at(x, y) = Pel(Clip3<int>(0, (1 << NNFilterHOP::log2OutputScale) - 1, outCr));
+      bufDstCb.at(x, y) = Pel(Clip3<int>(0, (1 << NNFilterUnified::log2OutputScale) - 1, outCb));
+      bufDstCr.at(x, y) = Pel(Clip3<int>(0, (1 << NNFilterUnified::log2OutputScale) - 1, outCr));
     }
   }
 }
 #endif
-void NNFilterHOP::filterBlock(Picture &pic, UnitArea inferArea, int extLeft, int extRight, int extTop, int extBottom,
+void NNFilterUnified::filterBlock(Picture &pic, UnitArea inferArea, int extLeft, int extRight, int extTop, int extBottom,
                               int prmId)
 {
   // get model
@@ -402,16 +402,16 @@ void NNFilterHOP::filterBlock(Picture &pic, UnitArea inferArea, int extLeft, int
 #endif
   listInputData.push_back({ NN_INPUT_IPB, 5, inputScaleIpb, m_input_quantizer[5] - log2InputIbpScale, true, false });
 
-  NNInference::prepareInputs<TypeSadlHOP>(&pic, inferArea, m_inputs, seqQp, sliceQp, -1 /* sliceType */, listInputData);
+  NNInference::prepareInputs<TypeSadlLFUnified>(&pic, inferArea, m_inputs, seqQp, sliceQp, -1 /* sliceType */, listInputData);
 
-  NNInference::infer<TypeSadlHOP>(model, m_inputs);
+  NNInference::infer<TypeSadlLFUnified>(model, m_inputs);
 
   PelUnitBuf bufDst = m_scaled[0][prmId].getBuf(inferArea);
 
   extractOutputs(pic, model, bufDst, inferArea, extLeft, extRight, extTop, extBottom);
 }
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
-void NNFilterHOP::filterBlockTemporal(Picture &pic, UnitArea inferArea, int extLeft, int extRight, int extTop, int extBottom,
+void NNFilterUnified::filterBlockTemporal(Picture &pic, UnitArea inferArea, int extLeft, int extRight, int extTop, int extBottom,
                               int prmId)
 {
   // get model
@@ -432,16 +432,16 @@ void NNFilterHOP::filterBlockTemporal(Picture &pic, UnitArea inferArea, int extL
   listInputData.push_back({ NN_INPUT_REF_LIST_1, 3, inputScalePred, m_input_quantizer_temporal - log2InputBitdepth, true, false });
   listInputData.push_back({ NN_INPUT_GLOBAL_QP, 4, inputScaleQp, m_input_quantizer_temporal - log2InputQpScale, true, false });
 
-  NNInference::prepareInputs<TypeSadlHOP>(&pic, inferArea, m_inputsTemporal, seqQp, -1 /* localQp */, -1 /* sliceType */, listInputData);
+  NNInference::prepareInputs<TypeSadlLFUnified>(&pic, inferArea, m_inputsTemporal, seqQp, -1 /* localQp */, -1 /* sliceType */, listInputData);
 
-  NNInference::infer<TypeSadlHOP>(model, m_inputsTemporal);
+  NNInference::infer<TypeSadlLFUnified>(model, m_inputsTemporal);
 
   PelUnitBuf bufDst = m_scaled[0][prmId].getBuf(inferArea);
 
   extractOutputsTemporal(pic, model, bufDst, inferArea, extLeft, extRight, extTop, extBottom);
 }
 #endif
-void NNFilterHOP::filter(Picture &pic, const bool isDec)
+void NNFilterUnified::filter(Picture &pic, const bool isDec)
 {
   const CodingStructure &cs  = *pic.cs;
   const PreCalcValues &  pcv = *cs.pcv;
@@ -535,7 +535,7 @@ void NNFilterHOP::filter(Picture &pic, const bool isDec)
   }
 }
 
-void NNFilterHOP::scaleResidualBlock(Picture &pic, ComponentID compID, UnitArea inferAreaNoExt, CPelBuf src, PelBuf tgt,
+void NNFilterUnified::scaleResidualBlock(Picture &pic, ComponentID compID, UnitArea inferAreaNoExt, CPelBuf src, PelBuf tgt,
                                      int scale
 #if JVET_AF0085_RESIDUAL_ADJ
   , int roa_offset

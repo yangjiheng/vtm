@@ -833,11 +833,11 @@ protected:
   uint32_t    m_nnlfSet;
 #endif
 #if NN_LF_UNIFIED
-  bool        m_nnlfHop;
-  uint32_t    m_nnlfHopBlockSize;
-  uint32_t    m_nnlfHopInfSizeExt;
-  uint32_t    m_nnlfHopMaxNumPrms;
-  std::string m_nnlfHopModelName;
+  bool        m_nnlfUnified;
+  uint32_t    m_nnlfUnifiedBlockSize;
+  uint32_t    m_nnlfUnifiedInfSizeExt;
+  uint32_t    m_nnlfUnifiedMaxNumPrms;
+  std::string m_nnlfUnifiedModelName;
 #if NN_LF_FORCE_USE
   int         m_nnlfDebugOption;
 #endif
@@ -2256,16 +2256,16 @@ public:
 #endif
 
 #if NN_LF_UNIFIED
-  void         setUseNnlfHop( bool b )                                { m_nnlfHop = b;                }
-  bool         getUseNnlfHop()                                  const { return m_nnlfHop;             }
-  void         setNnlfBlockSize(uint32_t ui)                       { m_nnlfHopBlockSize = ui; }
-  uint32_t     getNnlfHopBLockSize()                            const { return m_nnlfHopBlockSize; }
-  void         setNnlfInfSizeExt( uint32_t ui )                     { m_nnlfHopInfSizeExt = ui;      }
-  uint32_t     getNnlfHopInfSizeExt()                           const { return m_nnlfHopInfSizeExt;   }
-  void         setNnlfMaxNumPrms( uint32_t ui )                     { m_nnlfHopMaxNumPrms = ui;      }
-  uint32_t     getNnlfHopMaxNumPrms()                           const { return m_nnlfHopMaxNumPrms;   }
-  void         setNnlfModelName(std::string s)                     { m_nnlfHopModelName = std::move(s); }
-  const std::string &getNnlfModelName()                            { return m_nnlfHopModelName;         }
+  void         setUseNnlfUnified( bool b )                                { m_nnlfUnified = b;                }
+  bool         getUseNnlfUnified()                                  const { return m_nnlfUnified;             }
+  void         setNnlfUnifiedBlockSize(uint32_t ui)                       { m_nnlfUnifiedBlockSize = ui; }
+  uint32_t     getNnlfUnifiedBLockSize()                            const { return m_nnlfUnifiedBlockSize; }
+  void         setNnlfUnifiedInfSizeExt( uint32_t ui )                     { m_nnlfUnifiedInfSizeExt = ui;      }
+  uint32_t     getNnlfUnifiedInfSizeExt()                           const { return m_nnlfUnifiedInfSizeExt;   }
+  void         setNnlfUnifiedMaxNumPrms( uint32_t ui )                     { m_nnlfUnifiedMaxNumPrms = ui;      }
+  uint32_t     getNnlfUnifiedMaxNumPrms()                           const { return m_nnlfUnifiedMaxNumPrms;   }
+  void         setNnlfUnifiedModelName(std::string s)                     { m_nnlfUnifiedModelName = std::move(s); }
+  const std::string &getNnlfUnifiedModelName()                            { return m_nnlfUnifiedModelName;         }
 
 #if NN_HOP_RDO
   const std::string &getRdoNnlfHopModelName()                   const { return m_rdoNnlfHopModelName;   }
