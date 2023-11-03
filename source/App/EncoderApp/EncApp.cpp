@@ -1205,11 +1205,11 @@ void EncApp::xInitLibCfg()
 #endif
   
 #if NN_LF_UNIFIED
-  m_cEncLib.setUseNnlfHop                                        (m_nnlfHop);
-  m_cEncLib.setNnlfBlockSize                                     (m_nnlfBlockSize);
-  m_cEncLib.setNnlfInfSizeExt                                    (m_nnlfInfSizeExt);
-  m_cEncLib.setNnlfMaxNumPrms                                    (m_nnlfMaxNumPrms);
-  m_cEncLib.setNnlfModelName                                     (m_nnlfModelName);
+  m_cEncLib.setUseNnlfUnified                                        (m_nnlfUnified);
+  m_cEncLib.setNnlfUnifiedBlockSize                                     (m_nnlfBlockSize);
+  m_cEncLib.setNnlfUnifiedInfSizeExt                                    (m_nnlfInfSizeExt);
+  m_cEncLib.setNnlfUnifiedMaxNumPrms                                    (m_nnlfMaxNumPrms);
+  m_cEncLib.setNnlfUnifiedModelName                                     (m_nnlfModelName);
 #if NN_LF_FORCE_USE
   m_cEncLib.setNnlfDebugOption                                   (m_nnlfDebugOption);
 #endif

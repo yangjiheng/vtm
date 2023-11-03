@@ -540,7 +540,7 @@ void DecLib::destroy()
   m_pcNNFilterSet1.destroy();
 #endif
 #if NN_LF_UNIFIED
-  m_nnfilterHOP.destroy();
+  m_nnfilterUnified.destroy();
 #endif
 
 #if NN_POST_FILTERING
@@ -754,7 +754,7 @@ void DecLib::executeLoopFilters()
   
   //CNN filter
 #if NN_LF_UNIFIED
-  if (cs.sps->getNnlfHopEnabledFlag())
+  if (cs.sps->getNnlfUnifiedEnabledFlag())
   {
 #if JVET_AF0043_AF0205_PADDING
     m_pcPic->paddingBsMapBufBorder(8);
@@ -762,12 +762,12 @@ void DecLib::executeLoopFilters()
     m_pcPic->paddingPredBufBorder(8);
     m_pcPic->paddingBPMBufBorder(8);
 #endif
-    m_nnfilterHOP.setPicprms(&m_pcPic->m_picprm);
-    m_nnfilterHOP.setSliceprms(m_pcPic->cs->slice->getNnlfHopParameters());
+    m_nnfilterUnified.setPicprms(&m_pcPic->m_picprm);
+    m_nnfilterUnified.setSliceprms(m_pcPic->cs->slice->getNnlfUnifiedParameters());
 #if NN_LF_FORCE_USE
-    m_nnfilterHOP.forceIntraType(getNnlfDebugOption() == 2 ? true : false);
+    m_nnfilterUnified.forceIntraType(getNnlfDebugOption() == 2 ? true : false);
 #endif
-    m_nnfilterHOP.filter(*m_pcPic);
+    m_nnfilterUnified.filter(*m_pcPic);
   }
 #endif
 
@@ -1829,35 +1829,35 @@ void DecLib::xActivateParameterSets( const InputNALUnit nalu )
     m_seiNNPF.setModelPath(m_nnpfModelPath);
 #endif
 #if NN_LF_UNIFIED
-    if (sps->getNnlfHopEnabledFlag())
+    if (sps->getNnlfUnifiedEnabledFlag())
     {
-      m_nnfilterHOP.init(m_nnlfModelName, pps->getPicWidthInLumaSamples(), pps->getPicHeightInLumaSamples(), sps->getChromaFormatIdc(), sps->getNnlfHopMaxNumPrms());
+      m_nnfilterUnified.init(m_nnlfModelName, pps->getPicWidthInLumaSamples(), pps->getPicHeightInLumaSamples(), sps->getChromaFormatIdc(), sps->getNnlfUnifiedMaxNumPrms());
 
-      NnlfHopInferGranularity hopInferGranularity = NNLF_HOP_INFER_GRANULARITY_BASE;
+      NnlfUnifiedInferGranularity unifiedInferGranularity = NNLF_UNIFIED_INFER_GRANULARITY_BASE;
       if (pSlice->getSliceType() == I_SLICE)
       {
-        hopInferGranularity = NNLF_HOP_INFER_GRANULARITY_LARGE;
+        unifiedInferGranularity = NNLF_UNIFIED_INFER_GRANULARITY_LARGE;
       }
       else if (pSlice->getSliceQp() < 23)
       {
-        hopInferGranularity = NNLF_HOP_INFER_GRANULARITY_BASE;
+        unifiedInferGranularity = NNLF_UNIFIED_INFER_GRANULARITY_BASE;
       }
       else if (pSlice->getSliceQp() < 29)
       {
-        hopInferGranularity = NNLF_HOP_INFER_GRANULARITY_BASE;
+        unifiedInferGranularity = NNLF_UNIFIED_INFER_GRANULARITY_BASE;
       }
       else
       {
-        hopInferGranularity = pps->getPicWidthInLumaSamples() <= 832 ? NNLF_HOP_INFER_GRANULARITY_BASE : NNLF_HOP_INFER_GRANULARITY_LARGE;
+        unifiedInferGranularity = pps->getPicWidthInLumaSamples() <= 832 ? NNLF_UNIFIED_INFER_GRANULARITY_BASE : NNLF_UNIFIED_INFER_GRANULARITY_LARGE;
       }
-      pSlice->setNnlfHopInferGranularity(hopInferGranularity);
+      pSlice->setNnlfUnifiedInferGranularity(unifiedInferGranularity);
 
       m_pcPic->initPicprms(*pSlice);
     }
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
     if (sps->getNnlfHopTemporalFilteringEnabledFlag())
     {
-      m_nnfilterHOP.initTemporal(m_nnlfHopTemporalModelName);
+      m_nnfilterUnified.initTemporal(m_nnlfHopTemporalModelName);
     }
 #endif
 #endif

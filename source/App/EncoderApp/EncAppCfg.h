@@ -778,7 +778,7 @@ protected:
 #endif
   
 #if NN_LF_UNIFIED
-  bool        m_nnlfHop;
+  bool        m_nnlfUnified;
   uint32_t    m_nnlfBlockSize;
   uint32_t    m_nnlfInfSizeExt;
   uint32_t    m_nnlfMaxNumPrms;

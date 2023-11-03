@@ -203,7 +203,7 @@ void Slice::initSlice()
   m_tileGroupCcAlfCrApsId = -1;
   m_nuhLayerId = 0;
 #if NN_LF_UNIFIED
-  m_nnlfHopParam.reset();
+  m_nnlfUnifiedParam.reset();
 #endif
 }
 
@@ -2941,9 +2941,9 @@ SPS::SPS()
   }
   
 #if NN_LF_UNIFIED
-  for (int i = 0; i < MAX_NUM_NNLF_HOP_INFER_GRANULARITY; i++) 
+  for (int i = 0; i < MAX_NUM_NNLF_UNIFIED_INFER_GRANULARITY; i++) 
   {
-    m_nnlfHopInferSize[i] = 128;
+    m_nnlfUnifiedInferSize[i] = 128;
   }
 #endif
 

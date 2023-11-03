@@ -225,9 +225,9 @@ void EncNNFilter::prepareInputsLumaRd (Picture* pic, UnitArea inferArea, vector<
   sadl::Tensor<T>* inputRec, *inputPred, *inputSliceQp, *inputBaseQp, *inputPartition, *inputQp;
 
 #if NN_HOP_RDO
-  bool nnlfHopFlag = pic->cs->sps->getNnlfHopEnabledFlag();
+  bool nnlfUnifiedFlag = pic->cs->sps->getNnlfUnifiedEnabledFlag();
   sadl::Tensor<T>* inputGlobalQp, *inputLocalQp;
-  if (nnlfHopFlag)
+  if (nnlfUnifiedFlag)
   {
     inputRec = &inputs[0];
     inputPred = &inputs[1];
@@ -281,7 +281,7 @@ void EncNNFilter::prepareInputsLumaRd (Picture* pic, UnitArea inferArea, vector<
       (*inputPred)(0, yy, xx, 0) = (T)(bufPred.at(xx, yy) / inputScale * (1 << shiftInput));
 
 #if NN_HOP_RDO
-      if (nnlfHopFlag)
+      if (nnlfUnifiedFlag)
       {
         (*inputGlobalQp)(0, yy, xx, 0) = (T)(baseQp  / inputScale * (1 << shiftInput));
         (*inputLocalQp) (0, yy, xx, 0) = (T)(sliceQp / inputScale * (1 << shiftInput));
@@ -370,8 +370,8 @@ void EncNNFilter::cnnFilterLumaBlockRd(Picture* pic, UnitArea inferArea, bool in
 #endif
   
 #if NN_HOP_RDO
-  bool nnlfHopFlag = pic->cs->sps->getNnlfHopEnabledFlag();
-  modelName = nnlfHopFlag? m_rdoNnlfHopModelName : modelName;
+  bool nnlfUnifiedFlag = pic->cs->sps->getNnlfUnifiedEnabledFlag();
+  modelName = nnlfUnifiedFlag? m_rdoNnlfHopModelName : modelName;
 #endif
 
   ModelData<T> &m = getModelRd<T>(inferArea.lheight(), inferArea.lwidth(), true, inter, modelName);
@@ -391,7 +391,7 @@ void EncNNFilter::cnnFilterLumaBlockRd(Picture* pic, UnitArea inferArea, bool in
   int qp = inter ? baseQp - delta : sliceQp - delta;
   
 #if NN_HOP_RDO
-  if (nnlfHopFlag)
+  if (nnlfUnifiedFlag)
   {
     prepareInputsLumaRd<T>(pic, inferArea, inputs, sliceQp, baseQp, inter);
   }

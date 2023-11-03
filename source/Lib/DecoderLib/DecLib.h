@@ -72,7 +72,7 @@
 #endif
 
 #if NN_LF_UNIFIED
-#include "CommonLib/NNFilterHOP.h"
+#include "CommonLib/NNFilterUnified.h"
 #endif
 
 class InputNALUnit;
@@ -147,7 +147,7 @@ private:
 
 #if NN_LF_UNIFIED
   std::string             m_nnlfModelName;
-  NNFilterHOP             m_nnfilterHOP;
+  NNFilterUnified         m_nnfilterUnified;
 #if NN_LF_FORCE_USE
   int                     m_nnlfDebugOption;
 #endif

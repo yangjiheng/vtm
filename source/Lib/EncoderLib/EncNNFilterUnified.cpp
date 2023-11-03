@@ -32,7 +32,7 @@
 */
 
 
-#include "EncNNFilterHOP.h"
+#include "EncNNFilterUnified.h"
 #include "UnitTools.h"
 #include "CodingStructure.h"
 #include "CABACWriter.h"
@@ -69,7 +69,7 @@ static uint64_t xCalcSSD(const CPelUnitBuf& refBuf, const CPelUnitBuf& cmpBuf)
 }
 
 
-void EncNNFilterHOP::initCabac( CABACEncoder* cabacEncoder, CtxCache* ctxCache, const Slice &slice )
+void EncNNFilterUnified::initCabac( CABACEncoder* cabacEncoder, CtxCache* ctxCache, const Slice &slice )
 {
   m_CABACEstimator = cabacEncoder->getCABACEstimator( slice.getSPS() );
   m_CtxCache       = ctxCache;
@@ -81,53 +81,53 @@ void EncNNFilterHOP::initCabac( CABACEncoder* cabacEncoder, CtxCache* ctxCache, 
   }
 }
 
-void EncNNFilterHOP::setNnlfHopInferGranularity(const Picture& pic, Slice& pcSlice)
+void EncNNFilterUnified::setNnlfInferGranularity(const Picture& pic, Slice& pcSlice)
 {
   
-  NnlfHopInferGranularity hopInferGranularity = NNLF_HOP_INFER_GRANULARITY_BASE;
+  NnlfUnifiedInferGranularity inferGranularity = NNLF_UNIFIED_INFER_GRANULARITY_BASE;
   if (pcSlice.getSliceType() == I_SLICE) 
   {
-    pcSlice.setNnlfHopInferGranularity(NNLF_HOP_INFER_GRANULARITY_LARGE);
+    pcSlice.setNnlfUnifiedInferGranularity(NNLF_UNIFIED_INFER_GRANULARITY_LARGE);
     return;
   }
   if (pcSlice.getSliceQp() < 23) 
   {
-    hopInferGranularity = NNLF_HOP_INFER_GRANULARITY_BASE;
+    inferGranularity = NNLF_UNIFIED_INFER_GRANULARITY_BASE;
   }
   else if (pcSlice.getSliceQp() < 29)
   {
-    hopInferGranularity   = NNLF_HOP_INFER_GRANULARITY_BASE;
+    inferGranularity   = NNLF_UNIFIED_INFER_GRANULARITY_BASE;
   }
   else
   {
-    hopInferGranularity = pic.getPicWidthInLumaSamples() <= 832 ? NNLF_HOP_INFER_GRANULARITY_BASE : NNLF_HOP_INFER_GRANULARITY_LARGE;
+    inferGranularity = pic.getPicWidthInLumaSamples() <= 832 ? NNLF_UNIFIED_INFER_GRANULARITY_BASE : NNLF_UNIFIED_INFER_GRANULARITY_LARGE;
   }
-  pcSlice.setNnlfHopInferGranularity(hopInferGranularity);
+  pcSlice.setNnlfUnifiedInferGranularity(inferGranularity);
 }
 
 #if JVET_AF0193_DECODER_OPTIMIZATION
-void EncNNFilterHOP::setNnlfDecOpt(bool b) 
+void EncNNFilterUnified::setNnlfDecOpt(bool b)
 {
   useNnlfDecOpt = b;
 }
-bool EncNNFilterHOP::getNnlfDecOpt() 
+bool EncNNFilterUnified::getNnlfDecOpt()
 {
   return useNnlfDecOpt;
 }
 #endif
 
-double EncNNFilterHOP::getSignalingCost(Picture &pic)
+double EncNNFilterUnified::getSignalingCost(Picture &pic)
 {
   // calculate RD cost
-  const TempCtx  ctxStart ( m_CtxCache, SubCtx( Ctx::nnlfHopParams, m_CABACEstimator->getCtx() ) );
-  m_CABACEstimator->getCtx() = SubCtx( Ctx::nnlfHopParams, ctxStart );
+  const TempCtx  ctxStart ( m_CtxCache, SubCtx( Ctx::nnlfUnifiedParams, m_CABACEstimator->getCtx() ) );
+  m_CABACEstimator->getCtx() = SubCtx( Ctx::nnlfUnifiedParams, ctxStart );
   m_CABACEstimator->resetBits();
-  m_CABACEstimator->writeNnlfHopParameters(*pic.cs);
+  m_CABACEstimator->writeNnlfUnifiedParameters(*pic.cs);
   double rate = FRAC_BITS_SCALE * m_CABACEstimator->getEstFracBits();
   return rate;
 }
 
-void EncNNFilterHOP::chooseParameters(Picture &pic)
+void EncNNFilterUnified::chooseParameters(Picture &pic)
 {
   // find the best scale and qp offset
   const CodingStructure &cs         = *pic.cs;
@@ -189,7 +189,7 @@ void EncNNFilterHOP::chooseParameters(Picture &pic)
   }
 }
 
-void EncNNFilterHOP::parameterSearch(Picture &pic, double &minCost, std::vector<int> &bestPrmId, int scaleId)
+void EncNNFilterUnified::parameterSearch(Picture &pic, double &minCost, std::vector<int> &bestPrmId, int scaleId)
 {
   CodingStructure&  cs            = *pic.cs;
   const PreCalcValues& pcv        = *cs.pcv;
@@ -328,7 +328,7 @@ void EncNNFilterHOP::parameterSearch(Picture &pic, double &minCost, std::vector<
 #endif
 }
 
-void EncNNFilterHOP::scaleFactorDerivation(Picture &pic, FilterParameters &prms, int prmId
+void EncNNFilterUnified::scaleFactorDerivation(Picture &pic, FilterParameters &prms, int prmId
 #if JVET_AF0085_RESIDUAL_ADJ
   , int scaleId
 #endif
@@ -465,7 +465,7 @@ void EncNNFilterHOP::scaleFactorDerivation(Picture &pic, FilterParameters &prms,
   }
 }
 
-void EncNNFilterHOP::scalePicture(Picture &pic, int scaleId)
+void EncNNFilterUnified::scalePicture(Picture &pic, int scaleId)
 {
 #if JVET_AF0085_RESIDUAL_ADJ
   if (scaleId > 3)

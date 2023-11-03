@@ -1575,13 +1575,13 @@ void EncLib::xInitSPS( SPS& sps )
 #endif
   
 #if NN_LF_UNIFIED
-  sps.setNnlfHopEnabledFlag(m_nnlfHop);
-  if (sps.getNnlfHopEnabledFlag())
+  sps.setNnlfUnifiedEnabledFlag(m_nnlfUnified);
+  if (sps.getNnlfUnifiedEnabledFlag())
   {
-    uint32_t nnlfHopInferSize[] = { m_nnlfHopBlockSize >> 1, m_nnlfHopBlockSize, m_nnlfHopBlockSize << 1 };
-    sps.setNnlfHopInferSize(nnlfHopInferSize);
-    sps.setNnlfHopInfSizeExt(m_nnlfHopInfSizeExt);
-    sps.setNnlfHopMaxNumPrms(m_intraPeriod == 1 ? 1 : m_nnlfHopMaxNumPrms); // only on/off for all-intra
+    uint32_t nnlfInferSize[] = { m_nnlfUnifiedBlockSize >> 1, m_nnlfUnifiedBlockSize, m_nnlfUnifiedBlockSize << 1 };
+    sps.setNnlfUnifiedInferSize(nnlfInferSize);
+    sps.setNnlfUnifiedInfSizeExt(m_nnlfUnifiedInfSizeExt);
+    sps.setNnlfUnifiedMaxNumPrms(m_intraPeriod == 1 ? 1 : m_nnlfUnifiedMaxNumPrms); // only on/off for all-intra
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
     sps.setNnlfHopTemporalFilteringEnabledFlag(m_nnlfHopTemporalFiltering);
 #endif

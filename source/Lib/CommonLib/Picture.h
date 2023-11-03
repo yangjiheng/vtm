@@ -55,7 +55,7 @@
 #endif
 
 #if NN_LF_UNIFIED
-#include "CommonLib/NNFilterHOP.h"
+#include "CommonLib/NNFilterUnified.h"
 #endif
 
 #if ENABLE_SPLIT_PARALLELISM
@@ -420,20 +420,20 @@ public:
 #endif
   
 #if NN_LF_UNIFIED
-  NNFilterHOP::FilterParameters m_picprm;
+  NNFilterUnified::FilterParameters m_picprm;
   void initPicprms( const Slice& slice)
   {
     const SPS& sps = *slice.getSPS();
-    NnlfHopInferGranularity hopInferGranularity = slice.getNnlfHopInferGranularity();
-    m_picprm.block_size = sps.getNnlfHopInferSize(hopInferGranularity);
-    m_picprm.extension  = sps.getNnlfHopInfSizeExt();
-    m_picprm.prmNum = sps.getNnlfHopMaxNumPrms();
+    NnlfUnifiedInferGranularity inferGranularity = slice.getNnlfUnifiedInferGranularity();
+    m_picprm.block_size = sps.getNnlfUnifiedInferSize(inferGranularity);
+    m_picprm.extension  = sps.getNnlfUnifiedInfSizeExt();
+    m_picprm.prmNum = sps.getNnlfUnifiedMaxNumPrms();
     m_picprm.nb_blocks_height = (sps.getMaxPicHeightInLumaSamples() + m_picprm.block_size - 1) / m_picprm.block_size;
     m_picprm.nb_blocks_width  = (sps.getMaxPicWidthInLumaSamples() + m_picprm.block_size - 1) / m_picprm.block_size;
     m_picprm.prmId.resize(m_picprm.nb_blocks_height * m_picprm.nb_blocks_width);
     fill(m_picprm.prmId.begin(), m_picprm.prmId.end(), -1);
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
-    m_picprm.temporal = sps.getNnlfHopTemporalFilteringEnabledFlag() && slice.getSliceType() != I_SLICE && slice.getTLayer() >= NNFilterHOP::minimumTidUseTemporalFiltering;
+    m_picprm.temporal = sps.getNnlfHopTemporalFilteringEnabledFlag() && slice.getSliceType() != I_SLICE && slice.getTLayer() >= NNFilterUnified::minimumTidUseTemporalFiltering;
 #endif
   }
 #endif

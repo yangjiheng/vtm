@@ -264,7 +264,7 @@ public:
   static const CtxSet   ImvFlag;
   static const CtxSet   BcwIdx;
 #if NN_LF_UNIFIED
-  static const CtxSet   nnlfHopParams;
+  static const CtxSet   nnlfUnifiedParams;
 #endif
 #if NN_FILTERING_SET_0
   static const CtxSet   ctbCnnlfFlag;

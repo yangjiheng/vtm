@@ -34,7 +34,7 @@
 #pragma once
 #include "CommonLib/CommonDef.h"
 #include "CommonLib/Contexts.h"
-#include "CommonLib/NNFilterHOP.h"
+#include "CommonLib/NNFilterUnified.h"
 
 // fwd
 namespace sadl
@@ -46,12 +46,12 @@ namespace sadl
 class CABACEncoder;
 class CABACWriter;
 
-class EncNNFilterHOP : public NNFilterHOP
+class EncNNFilterUnified : public NNFilterUnified
 {
 public:
   void initCabac(CABACEncoder *cabacEncoder, CtxCache *ctxCache, const Slice &slice);
   void chooseParameters(Picture &pic);
-  void setNnlfHopInferGranularity(const Picture &pic, Slice &pcSlice);
+  void setNnlfInferGranularity(const Picture &pic, Slice &pcSlice);
 #if JVET_AF0193_DECODER_OPTIMIZATION
   void setNnlfDecOpt(bool b);
   bool getNnlfDecOpt();

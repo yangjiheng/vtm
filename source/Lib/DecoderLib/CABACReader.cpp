@@ -143,9 +143,9 @@ void CABACReader::coding_tree_unit( CodingStructure& cs, const UnitArea& area, i
   cs.modeType = partitioner.modeType = MODE_TYPE_ALL;
 
 #if NN_LF_UNIFIED
-  if (cs.sps->getNnlfHopEnabledFlag() && ctuRsAddr == 0)
+  if (cs.sps->getNnlfUnifiedEnabledFlag() && ctuRsAddr == 0)
   {
-    readNnlfHopParameters(cs);
+    readNnlfUnifiedParameters(cs);
   }
 #endif
 #if NN_FILTERING_SET_0
@@ -338,11 +338,11 @@ void CABACReader::coding_tree_unit( CodingStructure& cs, const UnitArea& area, i
 }
 
 #if NN_LF_UNIFIED
-void CABACReader::readNnlfHopParameters(CodingStructure& cs)
+void CABACReader::readNnlfUnifiedParameters(CodingStructure& cs)
 {
   // parse parameter id of each block
-  NNFilterHOP::FilterParameters &prm = cs.picture->m_picprm;
-  const NNFilterHOP::SliceParameters &sprm = cs.picture->slices[0]->getNnlfHopParameters();
+  NNFilterUnified::FilterParameters &prm = cs.picture->m_picprm;
+  const NNFilterUnified::SliceParameters &sprm = cs.picture->slices[0]->getNnlfUnifiedParameters();
   int cpt = 0;
   int prmNum = prm.prmNum;
   for (int y = 0; y < prm.nb_blocks_height; ++y)
@@ -354,19 +354,19 @@ void CABACReader::readNnlfHopParameters(CodingStructure& cs)
         prm.prmId[cpt] = sprm.mode;
         continue;
       }
-      bool useNnlfHop, useFirstParam = false;
-      useNnlfHop = m_BinDecoder.decodeBin( Ctx::nnlfHopParams( 0 ) );
+      bool useNnlf, useFirstParam = false;
+      useNnlf = m_BinDecoder.decodeBin( Ctx::nnlfUnifiedParams( 0 ) );
       if (prmNum == 1)
       {
-        prm.prmId[cpt] = useNnlfHop ? 0 : -1;
+        prm.prmId[cpt] = useNnlf ? 0 : -1;
       }
-      else if (!useNnlfHop)
+      else if (!useNnlf)
       {
         prm.prmId[cpt] = -1;
       }
       else
       {
-        useFirstParam = m_BinDecoder.decodeBin( Ctx::nnlfHopParams( 1 ) );
+        useFirstParam = m_BinDecoder.decodeBin( Ctx::nnlfUnifiedParams( 1 ) );
         if (prmNum == 2)
         {
           prm.prmId[cpt] = useFirstParam ? 0 : 1;
@@ -377,9 +377,9 @@ void CABACReader::readNnlfHopParameters(CodingStructure& cs)
         }
         else
         {
-          uint32_t nnlfHopPrmIdMinus1 = 0;
-          xReadTruncBinCode(nnlfHopPrmIdMinus1, prmNum - 1);
-          prm.prmId[cpt] = nnlfHopPrmIdMinus1 + 1;
+          uint32_t nnlfPrmIdMinus1 = 0;
+          xReadTruncBinCode(nnlfPrmIdMinus1, prmNum - 1);
+          prm.prmId[cpt] = nnlfPrmIdMinus1 + 1;
         }
       }
     }

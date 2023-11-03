@@ -47,7 +47,7 @@ namespace sadl
 
 
 
-class NNFilterHOP
+class NNFilterUnified
 {
 public:
   static constexpr int log2ResidueScale = 8;
@@ -144,14 +144,14 @@ private:
   int  m_blocksize[2];   // current inputs size
   int  m_input_quantizer[nb_inputs] = {};
   void resizeInputs(int width, int height);
-  std::unique_ptr<sadl::Model<TypeSadlHOP>> m_model;
-  std::vector<sadl::Tensor<TypeSadlHOP>>    m_inputs;
+  std::unique_ptr<sadl::Model<TypeSadlLFUnified>> m_model;
+  std::vector<sadl::Tensor<TypeSadlLFUnified>>    m_inputs;
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
   int  m_blocksizeTemporal[2];   // current inputs size of temporal model
   int  m_input_quantizer_temporal = 0;
   void resizeInputsTemporal(int width, int height);
-  std::unique_ptr<sadl::Model<TypeSadlHOP>> m_modelTemporal;
-  std::vector<sadl::Tensor<TypeSadlHOP>>    m_inputsTemporal;
+  std::unique_ptr<sadl::Model<TypeSadlLFUnified>> m_modelTemporal;
+  std::vector<sadl::Tensor<TypeSadlLFUnified>>    m_inputsTemporal;
 #endif
   std::vector<PelStorage>                m_filtered; // filtered results of each parameter
   std::vector<PelStorage>                m_scaled[4]; // residue scaling results

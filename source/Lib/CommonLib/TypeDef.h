@@ -53,7 +53,7 @@
 
 #define NN_LF_UNIFIED        1
 #if NN_LF_UNIFIED
-using TypeSadlHOP=int16_t;
+using TypeSadlLFUnified=int16_t;
 #define NN_LF_FORCE_USE          1 // for debug of stage 1
 #define NN_HOP_UNIFIED_TEMPORAL_FILTERING 1 // hop temporal filtering
 #define NN_HOP_RDO                        1 // hop rdo
@@ -548,12 +548,12 @@ enum NnlfSet1InferGranularity
 #endif
 
 #if NN_LF_UNIFIED
-enum NnlfHopInferGranularity
+enum NnlfUnifiedInferGranularity
 {
-  NNLF_HOP_INFER_GRANULARITY_SMALL   = 0,   // half size
-  NNLF_HOP_INFER_GRANULARITY_BASE    = 1,   // specified in SPS
-  NNLF_HOP_INFER_GRANULARITY_LARGE   = 2,   // double size
-  MAX_NUM_NNLF_HOP_INFER_GRANULARITY = 3
+  NNLF_UNIFIED_INFER_GRANULARITY_SMALL   = 0,   // half size
+  NNLF_UNIFIED_INFER_GRANULARITY_BASE    = 1,   // specified in SPS
+  NNLF_UNIFIED_INFER_GRANULARITY_LARGE   = 2,   // double size
+  MAX_NUM_NNLF_UNIFIED_INFER_GRANULARITY = 3
 };
 #endif
 
