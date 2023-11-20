@@ -36,16 +36,37 @@ import os
 import subprocess
 
 DICT_QUANTIZERS = {
-    (4, 4): "0 7 1 14 2 0 3 18 5 12 6 2 7 18 9 18 10 -2 11 10 13 0 15 13 16 -1 17 0 19 17 20 -2 21 9",
-    (4, 8): "0 7 1 14 2 0 3 18 5 12 6 2 7 18 9 17 10 -2 11 10 13 0 15 13 16 -2 17 0 19 18 20 -2 21 9",
-    (4, 16): "0 7 1 14 2 0 3 18 5 12 6 2 7 18 9 17 10 -2 11 10 13 0 15 13 16 -2 17 0 19 18 20 -2 21 9",
-    (4, 32): "0 7 1 14 2 0 3 18 5 12 6 2 7 18 9 15 10 -2 11 10 13 0 15 14 16 -2 17 0 19 18 20 -2 21 9",
-    (8, 8): "0 7 1 13 2 1 3 18 5 13 6 1 7 18 9 17 10 -2 11 10 13 0 15 14 16 -2 17 0 19 18 20 -2 21 9",
-    (8, 16): "0 7 1 13 2 1 3 18 5 12 6 1 7 18 9 15 10 -2 11 9 13 0 15 14 16 -2 17 0 19 18 20 -2 21 9",
-    (16, 16): "0 7 1 13 2 1 3 18 5 12 6 1 7 18 9 13 10 0 11 18 13 15 14 -2 15 10 17 0 19 13 20 -2 21 0 23 17 24 -2 25 9"
+    (
+        4,
+        4,
+    ): "0 7 1 14 2 0 3 18 5 12 6 2 7 18 9 18 10 -2 11 10 13 0 15 13 16 -1 17 0 19 17 20 -2 21 9",
+    (
+        4,
+        8,
+    ): "0 7 1 14 2 0 3 18 5 12 6 2 7 18 9 17 10 -2 11 10 13 0 15 13 16 -2 17 0 19 18 20 -2 21 9",
+    (
+        4,
+        16,
+    ): "0 7 1 14 2 0 3 18 5 12 6 2 7 18 9 17 10 -2 11 10 13 0 15 13 16 -2 17 0 19 18 20 -2 21 9",
+    (
+        4,
+        32,
+    ): "0 7 1 14 2 0 3 18 5 12 6 2 7 18 9 15 10 -2 11 10 13 0 15 14 16 -2 17 0 19 18 20 -2 21 9",
+    (
+        8,
+        8,
+    ): "0 7 1 13 2 1 3 18 5 13 6 1 7 18 9 17 10 -2 11 10 13 0 15 14 16 -2 17 0 19 18 20 -2 21 9",
+    (
+        8,
+        16,
+    ): "0 7 1 13 2 1 3 18 5 12 6 1 7 18 9 15 10 -2 11 9 13 0 15 14 16 -2 17 0 19 18 20 -2 21 9",
+    (
+        16,
+        16,
+    ): "0 7 1 13 2 1 3 18 5 12 6 1 7 18 9 13 10 0 11 18 13 15 14 -2 15 10 17 0 19 13 20 -2 21 0 23 17 24 -2 25 9",
 }
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         prog="Quantize SADL model in float into SADL model in 16-bit signed integer"
     )
@@ -62,7 +83,7 @@ if __name__ == '__main__':
     parser.add_argument(
         "path_to_exe_quantization_naive",
         type=str,
-        help="Path to SADL naive quantizer executable"
+        help="Path to SADL naive quantizer executable",
     )
     parser.add_argument(
         "height",
@@ -75,13 +96,24 @@ if __name__ == '__main__':
         help="Width of the blocks predicted by the neural network model at `args.path_to_input`",
     )
     args = parser.parse_args()
-    
+
     if not os.path.isfile(args.path_to_exe_quantization_naive):
-        raise OSError("The executable at `args.path_to_exe_quantization_naive` does not exist.")
+        raise OSError(
+            "The executable at `args.path_to_exe_quantization_naive` does not exist."
+        )
     else:
         if (args.height, args.width) in DICT_QUANTIZERS:
-            p = subprocess.Popen([args.path_to_exe_quantization_naive, args.path_to_input, args.path_to_output], stdin=subprocess.PIPE)
+            p = subprocess.Popen(
+                [
+                    args.path_to_exe_quantization_naive,
+                    args.path_to_input,
+                    args.path_to_output,
+                ],
+                stdin=subprocess.PIPE,
+            )
             p.communicate(input=DICT_QUANTIZERS[(args.height, args.width)])
             print("[INFO] Output model at {}".format(args.path_to_output))
         else:
-            raise KeyError('`(args.height, args.width)` is not a key of `DICT_QUANTIZERS`.')
+            raise KeyError(
+                "`(args.height, args.width)` is not a key of `DICT_QUANTIZERS`."
+            )

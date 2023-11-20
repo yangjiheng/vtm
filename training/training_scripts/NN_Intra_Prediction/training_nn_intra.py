@@ -58,7 +58,6 @@ IS_LOSS_VISUALIZED = False
 if IS_LOSS_VISUALIZED:
     import matplotlib
     try:
-        import PyQt5
         matplotlib.use('Qt5Agg')
     except ImportError:
         matplotlib.use('Agg')
