@@ -22,7 +22,7 @@ if( NOT CMAKE_BUILD_TYPE )
 endif()
 
 if( NOT DEFINED NNLF_BUILD_WITH_AVX512 )
-  set( NNLF_BUILD_WITH_AVX512 "1" CACHE STRING "Enable/Disable AVX512, options are: 0 (disable) 1 (enable)" )
+  set( NNLF_BUILD_WITH_AVX512 "0" CACHE STRING "Enable/Disable AVX512, options are: 0 (disable) 1 (enable)" )
 endif()
 
 if( CMAKE_SYSTEM_NAME STREQUAL "Linux" )
@@ -41,7 +41,7 @@ if( CMAKE_COMPILER_IS_GNUCC )
 endif()
 
 # set c++14
-set( CMAKE_CXX_STANDARD 14 )
+set( CMAKE_CXX_STANDARD 17 )
 set( CMAKE_CXX_STANDARD_REQUIRED ON )
 
 # compile everything position independent (even static libraries)

@@ -143,6 +143,9 @@ using TypeSadlIntra = float;
 #if JVET_AC0196_NNSR
 #define ADAPTIVE_RPR                                      1 // JVET-AC0196: GOP Level Adaptive Resampling
 #endif
+#if JVET_AC0196_NNSR && JVET_AB0149_INTRA_PRED && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+#error "`JVET_AC0196_NNSR` is equal to 1 and `JVET_AB0149_INTRA_PRED` is equal to 1 and `JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS` is equal to 1."
+#endif
 
 // NN post-filtering
 #define NN_POST_FILTERING                                 1

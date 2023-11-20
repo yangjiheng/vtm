@@ -53,24 +53,39 @@ from tensorflow_model_optimization.python.core.sparsity.keras.pruning_wrapper im
 
 PATH_TO_DIRECTORY_ROOT_PROJECT = "../../../"
 
+IS_LOSS_VISUALIZED = False
 
-def create_apply_w_to_dense(nb_iters_training, frequency):
+if IS_LOSS_VISUALIZED:
+    import matplotlib
+    try:
+        import PyQt5
+        matplotlib.use('Qt5Agg')
+    except ImportError:
+        matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+
+
+def create_apply_w_to_dense(nb_iters_training, frequency, are_weights_mmf_sparser):
     end_step = nb_iters_training - 600000
 
     def apply_w_to_dense(layer):
         if isinstance(layer, tf.keras.layers.Dense):
             if layer.trainable:
+
                 # There is no sparsity constraint on the weights of the fully-connected layer
                 # returning the unscaled log-probability for each LFNST group index.
                 if layer.name == "dense_tmf":
                     raise ValueError("Error.")
 
-                # In the fully-connected layer returning the prediction of the current block
-                # and the fully-connected layer returning the unscaled log-probability for
-                # each of the 67 VVC intra prediction modes, the ratio of non-zero weights
-                # is 50% at the end of the training.
-                if layer.name in ("dense_p", "dense_mmf"):
+                # In the fully-connected layer returning the prediction of the current block,
+                # the ratio of non-zero weights is 50% at the end of the training.
+                if layer.name == "dense_p":
                     fs_done = 0.5
+                elif layer.name == 'dense_mmf':
+                    if are_weights_mmf_sparser:
+                        fs_done = 0.9
+                    else:
+                        fs_done = 0.5
                 else:
                     fs_done = 0.95
                 return tensorflow_model_optimization.sparsity.keras.prune_low_magnitude(
@@ -142,7 +157,7 @@ def save_probs_training(path_in, path_storage):
     )
 
 
-def parse_example_df(serialized_e, are_csts_mapgsym):
+def parse_example_df(serialized_e, batch_size, nb_lines_above, nb_lines_left, size_ctx_height, size_ctx_width, height_target, width_target, are_csts_mapgsym, is_dis_nn):
     features = {
         "data_written_0": tf.io.FixedLenFeature([], tf.string),
         "data_written_1": tf.io.FixedLenFeature([], tf.string),
@@ -151,27 +166,25 @@ def parse_example_df(serialized_e, are_csts_mapgsym):
         "data_written_4": tf.io.FixedLenFeature([], tf.string),
         "data_written_5": tf.io.FixedLenFeature([], tf.string),
         "data_written_7": tf.io.FixedLenFeature([], tf.string),
-        "data_written_8": tf.io.FixedLenFeature([], tf.string),
+        "data_written_8": tf.io.FixedLenFeature([], tf.string)
     }
     if are_csts_mapgsym:
         features["data_written_6"] = tf.io.FixedLenFeature([], tf.string)
-    dict_features = tf.io.parse_single_example(serialized_e, features)
+    dict_features = tf.io.parse_example(tf.ensure_shape(serialized_e, [batch_size]), features)
     dict_extra = {
-        "ind_best": tf.io.decode_raw(dict_features["data_written_7"], tf.uint8),
-        "dis_best": tf.io.decode_raw(dict_features["data_written_8"], tf.int64),
+        "ind_best": tf.ensure_shape(tf.io.decode_raw(dict_features["data_written_7"], tf.uint8), [batch_size, 6]),
+        "dis_best": tf.ensure_shape(tf.io.decode_raw(dict_features["data_written_8"], tf.int64), [batch_size, 7] if is_dis_nn else [batch_size, 6])
     }
     if are_csts_mapgsym:
-        dict_extra["csts_mapg"] = tf.io.decode_raw(
-            dict_features["data_written_6"], tf.float32
-        )
+        dict_extra["csts_mapg"] = tf.ensure_shape(tf.io.decode_raw(dict_features["data_written_6"], tf.float32), [batch_size, 14])
     return (
-        tf.io.decode_raw(dict_features["data_written_0"], tf.int16),
-        tf.io.decode_raw(dict_features["data_written_1"], tf.int16),
-        tf.io.decode_raw(dict_features["data_written_2"], tf.uint16),
-        tf.squeeze(tf.io.decode_raw(dict_features["data_written_3"], tf.int16)),
-        tf.io.decode_raw(dict_features["data_written_4"], tf.uint16),
-        tf.io.decode_raw(dict_features["data_written_5"], tf.uint16),
-        dict_extra,
+        tf.ensure_shape(tf.io.decode_raw(dict_features["data_written_0"], tf.int16), [batch_size, nb_lines_above * (nb_lines_left + size_ctx_width)]),
+        tf.ensure_shape(tf.io.decode_raw(dict_features["data_written_1"], tf.int16), [batch_size, nb_lines_left * size_ctx_height]),
+        tf.ensure_shape(tf.io.decode_raw(dict_features["data_written_2"], tf.uint16), [batch_size, height_target * width_target]),
+        tf.squeeze(tf.ensure_shape(tf.io.decode_raw(dict_features["data_written_3"], tf.int16), [batch_size, 1]), axis=1),
+        tf.ensure_shape(tf.io.decode_raw(dict_features["data_written_4"], tf.uint16), [batch_size, 2 * width_target + 1]),
+        tf.ensure_shape(tf.io.decode_raw(dict_features["data_written_5"], tf.uint16), [batch_size, 2 * height_target]),
+        dict_extra
     )
 
 
@@ -419,7 +432,7 @@ def create_compute_grads_tm_statically(
                 map_range_statically(pa_flattened, pl_flattened, tf.constant(True))[2],
                 trgts_prov,
             )
-        return tape.gradient(comp_isolated, model.trainable_weights)
+        return (tape.gradient(comp_isolated, model.trainable_weights), comp_isolated)
 
     return compute_grads_tm_statically
 
@@ -465,15 +478,13 @@ def create_compute_grads_mm_statically(
                     )
                 )
             )
-        return tape.gradient(comp_isolated, model.trainable_weights)
+        return (tape.gradient(comp_isolated, model.trainable_weights), comp_isolated)
 
     return compute_grads_mm_statically
 
 
 def update_mem_in(mem_in, reference_in, i_init):
-    mem_in[i_init, :] = 0
-    for j_init in reference_in:
-        mem_in[i_init, j_init] += 1
+    mem_in[i_init, :] = numpy.bincount(reference_in, minlength=mem_in.shape[1])
 
 
 def compute_derived_once(mem_in):
@@ -527,7 +538,15 @@ if __name__ == "__main__":
         action="store_true",
         default=False,
     )
+    parser.add_argument(
+        "--is_dry_run",
+        help="if given, \"dry-run\" is activated. \"dry-run\" enables to run quickly the entire training of the neural network-based intra prediction mode on very little data, for the purpose of forecasting grid issues",
+        action="store_true",
+        default=False,
+    )
     args = parser.parse_args()
+    if args.is_dry_run and args.nb_iters_snapshot > 200:
+        raise ValueError('If dry-run is activated, `args.nb_iters_snapshot` must be smaller than 200. This enables to save at least one neural network model before reaching 400 training iterations.')
     is_tm_used = args.tag_training_set.endswith("_ttm")
     if args.tag_sparsity == "sparsity_0":
         is_sparsity_applied = False
@@ -642,11 +661,23 @@ if __name__ == "__main__":
             stddev = 0.01
         else:
             stddev = 1.0 / numpy.sqrt(node_rp.shape[1]).item()
+        if i == nb_layers_tfc - 1:
+            nb_neurons = 1216
+        else:
+
+            # For the three neural networks predicting blocks of sizes 4x4,
+            # 8x4, and 16x16 respectively, each hidden layer excluding the
+            # last one owns 640 neurons instead of 1216.
+            if args.tuple_height_width_target[0] == 4 and args.tuple_height_width_target[1] == 4 or args.tuple_height_width_target[0] == 4 and args.tuple_height_width_target[1] == 8 or args.tuple_height_width_target[0] == 8 and args.tuple_height_width_target[1] == 4 or args.tuple_height_width_target[0] >= 16 and args.tuple_height_width_target[1] >= 16:
+                nb_neurons = 640
+            else:
+                nb_neurons = 1216
         node_rp = tf.keras.layers.Dense(
-            1216,
-            activation=tf.keras.layers.LeakyReLU(alpha=0.1, name="leaky_relu"),
+            nb_neurons,
+            activation=tf.keras.layers.LeakyReLU(alpha=0.0625, name="leaky_relu"),
+            use_bias=False,
             kernel_initializer=tf.keras.initializers.RandomNormal(stddev=stddev),
-            name="dense_{}".format(i),
+            name='dense_{}'.format(i)
         )(node_rp)
         del stddev
     del nb_layers_tfc
@@ -670,6 +701,7 @@ if __name__ == "__main__":
                     args.tuple_height_width_target[0]
                     * args.tuple_height_width_target[1],
                     activation=None,
+                    use_bias=False,
                     kernel_initializer=tf.keras.initializers.RandomNormal(stddev=0.01),
                     name="dense_p",
                 )(node_rp)
@@ -755,7 +787,7 @@ if __name__ == "__main__":
     node_mem_ccs = tf.Variable(tf.zeros((200, 67), dtype=tf.uint64), trainable=False)
     if is_sparsity_applied and args.is_training_resumed_from_last_checkpoint:
         model = tf.keras.models.clone_model(
-            model, clone_function=create_apply_w_to_dense(nb_iters_training, 250)
+            model, clone_function=create_apply_w_to_dense(nb_iters_training, 250, args.tuple_height_width_target[0] == 4 and args.tuple_height_width_target[1] == 4)
         )
     checkpoint = tf.train.Checkpoint(
         model=model, step=optimizer.iterations, mem_ccs_saved=node_mem_ccs
@@ -780,7 +812,7 @@ if __name__ == "__main__":
             print("Iteration of the optimizer reset to 0.")
     if is_sparsity_applied and not args.is_training_resumed_from_last_checkpoint:
         model = tf.keras.models.clone_model(
-            model, clone_function=create_apply_w_to_dense(nb_iters_training, 250)
+            model, clone_function=create_apply_w_to_dense(nb_iters_training, 250, args.tuple_height_width_target[0] == 4 and args.tuple_height_width_target[1] == 4)
         )
         checkpoint.model = model
     list_grouping = []
@@ -793,23 +825,20 @@ if __name__ == "__main__":
                 len(list_grouping), args.nb_files_expected_training
             )
         )
+    bs_fixed = 4096
     td_all = (
-        tf.data.Dataset.from_tensor_slices(list_grouping)
-        .shuffle(len(list_grouping), reshuffle_each_iteration=True)
-        .interleave(
-            tf.data.TFRecordDataset,
-            cycle_length=16,
-            num_parallel_calls=tf.data.AUTOTUNE,
-            deterministic=False,
+        tf.data.TFRecordDataset(
+            tf.data.Dataset.from_tensor_slices(list_grouping)
+            .shuffle(len(list_grouping), reshuffle_each_iteration=True)
         )
-        .map(
-            lambda serialized_e: parse_example_df(serialized_e, is_tm_used),
-            num_parallel_calls=tf.data.AUTOTUNE,
-            deterministic=False,
-        )
-        .shuffle(64 * 2048, reshuffle_each_iteration=True)
+        .shuffle(64 * bs_fixed, reshuffle_each_iteration=True)
         .repeat()
-        .batch(2048)
+        .batch(bs_fixed, num_parallel_calls=tf.data.AUTOTUNE, deterministic=False)
+        .map(
+            lambda serialized_e : parse_example_df(serialized_e, bs_fixed, nb_lines_above, nb_lines_left, size_ctx_height, size_ctx_width, args.tuple_height_width_target[0], args.tuple_height_width_target[1], is_tm_used, index_cycle != 0),
+            num_parallel_calls=tf.data.AUTOTUNE,
+            deterministic=False
+        )
         .prefetch(tf.data.AUTOTUNE)
     )
     del list_grouping
@@ -821,14 +850,14 @@ if __name__ == "__main__":
     if not is_tm_used:
         mem_ccs = node_mem_ccs.numpy()
     map_range_statically = create_map_range_statically(
-        2048, nb_lines_above, nb_lines_left, size_ctx_height, size_ctx_width, model
+        bs_fixed, nb_lines_above, nb_lines_left, size_ctx_height, size_ctx_width, model
     )
     if is_tm_used:
         compute_component_tm_statically = create_compute_component_tm_statically(
-            2048, tf.constant(1.0 / numpy.load(path_to_pb_repres), dtype=tf.float32)
+            bs_fixed, tf.constant(1.0 / numpy.load(path_to_pb_repres), dtype=tf.float32)
         )
         compute_grads_tm_statically = create_compute_grads_tm_statically(
-            2048,
+            bs_fixed,
             nb_lines_above,
             nb_lines_left,
             size_ctx_height,
@@ -839,13 +868,13 @@ if __name__ == "__main__":
         )
     else:
         compute_components_mm_statically = create_compute_components_mm_statically(
-            2048,
+            bs_fixed,
             args.tuple_height_width_target[0],
             args.tuple_height_width_target[1],
             model,
         )
         compute_grads_mm_statically = create_compute_grads_mm_statically(
-            2048,
+            bs_fixed,
             nb_lines_above,
             nb_lines_left,
             size_ctx_height,
@@ -860,8 +889,14 @@ if __name__ == "__main__":
         callback_ws = tensorflow_model_optimization.sparsity.keras.UpdatePruningStep()
         callback_ws.set_model(model)
         callback_ws.on_train_begin()
+    if IS_LOSS_VISUALIZED:
+        list_iters = []
+        list_losses = []
     t_start = time.time()
     for i in range(nb_iters_remaining):
+        if args.is_dry_run and i == 400:
+            print('As dry-run is activated, the training stops at 400 training iterations.')
+            break
         (
             node_pa_flattened,
             node_pl_flattened,
@@ -872,34 +907,29 @@ if __name__ == "__main__":
             dict_nodes_extra,
         ) = next(i_td_all)
         if is_tm_used:
-            optimizer.apply_gradients(
-                zip(
-                    compute_grads_tm_statically(
-                        node_pa_flattened,
-                        node_pl_flattened,
-                        dict_nodes_extra["csts_mapg"],
-                    ),
-                    model.trainable_weights,
-                )
+            (gradients_used, comp_isolated) = compute_grads_tm_statically(
+                node_pa_flattened,
+                node_pl_flattened,
+                dict_nodes_extra["csts_mapg"],
             )
+            optimizer.apply_gradients(zip(gradients_used, model.trainable_weights))
         else:
             trgts_alv = dict_nodes_extra["ind_best"][:, 0].numpy().astype(numpy.int32)
             update_mem_in(mem_ccs, trgts_alv, i % 200)
             if i == 0 or i % 200 == 0:
                 wghts_alv = compute_derived_once(mem_ccs)
-            optimizer.apply_gradients(
-                zip(
-                    compute_grads_mm_statically(
-                        node_pa_flattened,
-                        node_pl_flattened,
-                        node_trgts_prov,
-                        node_ms_p,
-                        tf.constant(trgts_alv),
-                        tf.constant(wghts_alv),
-                    ),
-                    model.trainable_weights,
-                )
+            (gradients_used, comp_isolated) = compute_grads_mm_statically(
+                node_pa_flattened,
+                node_pl_flattened,
+                node_trgts_prov,
+                node_ms_p,
+                tf.constant(trgts_alv),
+                tf.constant(wghts_alv),
             )
+            optimizer.apply_gradients(zip(gradients_used, model.trainable_weights))
+        if IS_LOSS_VISUALIZED:
+            list_iters.append(optimizer.iterations.numpy().item())
+            list_losses.append(comp_isolated.numpy().item())
         if (
             optimizer.iterations.numpy().item() % args.nb_iters_snapshot == 0
             or optimizer.iterations.numpy().item() == nb_iters_training
@@ -995,3 +1025,15 @@ if __name__ == "__main__":
             os.path.join(path_to_directory_test, "graph_output.pb"),
         )
     print("The writing of the neural network graph in SADL format succeeded.")
+    if IS_LOSS_VISUALIZED:
+        path_to_directory_loss = os.path.join('visualization', tag_shape_target, args.tag_training_set, args.tag_sparsity)
+        if not os.path.isdir(path_to_directory_loss):
+            os.makedirs(path_to_directory_loss)
+        iters_int32 = numpy.array(list_iters, dtype=numpy.int32)
+        losses_collected_float64 = numpy.array(list_losses, dtype=numpy.float64)
+        plt.plot(iters_int32, losses_collected_float64)[0]
+        plt.title('Training loss over iterations')
+        plt.xlabel('iteration')
+        plt.ylabel('loss')
+        plt.savefig(os.path.join(path_to_directory_loss, 'loss.png'))
+        plt.clf()

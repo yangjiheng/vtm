@@ -1893,7 +1893,46 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   m_upscaledOutput = (m_nnsrOption && (m_upscaledOutput != 0)) ? 2 : 0;
 #endif
   m_resChangeInClvsEnabled = m_scalingRatioHor != 1.0 || m_scalingRatioVer != 1.0;
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  m_rprEnabledFlag = m_scalingRatioHor != 1.0 || m_scalingRatioVer != 1.0;
+#endif
   m_resChangeInClvsEnabled = m_resChangeInClvsEnabled && m_rprEnabledFlag;
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  if (m_resChangeInClvsEnabled)
+  {
+    double integerPart{0.};
+    if (std::modf(m_scalingRatioHor, &integerPart) != 0.)
+    {
+      msg(ERROR, "`m_scalingRatioHor` does not contain an integer.");
+      return false;
+    }
+    if (integerPart != 2 && integerPart != 4 && integerPart != 8)
+    {
+      msg(ERROR, "`m_scalingRatioHor` does not belong to {2, 4, 8}.");
+      return false;
+    }
+    if (m_iSourceWidth % (static_cast<int>(integerPart) << 3) != 0)
+    {
+      msg(ERROR, "`m_iSourceWidth` is not divisible by 8*`m_scalingRatioHor`.");
+      return false;
+    }
+    if (std::modf(m_scalingRatioVer, &integerPart) != 0.)
+    {
+      msg(ERROR, "`m_scalingRatioVer` does not contain an integer.");
+      return false;
+    }
+    if (integerPart != 2 && integerPart != 4 && integerPart != 8)
+    {
+      msg(ERROR, "`m_scalingRatioVer` does not belong to {2, 4, 8}.");
+      return false;
+    }
+    if (m_iSourceHeight % (static_cast<int>(integerPart) << 3) != 0)
+    {
+      msg(ERROR, "`m_iSourceHeight` is not divisible by 8*`m_scalingRatioVer`.");
+      return false;
+    }
+  }
+#endif
   if( m_fractionOfFrames != 1.0 )
   {
     m_framesToBeEncoded = int( m_framesToBeEncoded * m_fractionOfFrames );

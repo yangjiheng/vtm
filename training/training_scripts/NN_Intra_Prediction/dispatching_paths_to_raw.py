@@ -38,13 +38,33 @@ import pickle
 import random
 import re
 
+import constants
 
-def getting_specialized(input_in):
-    list_out = []
-    for item in input_in.split(","):
-        if item:
-            list_out.append(item)
-    return tuple(list_out)
+# Path to the directory storing the ILSVRC2012 training dataset : about 1280000 RGB images.
+PATH_TO_DIRECTORY_ILSVRC2012_TRAINING = ""
+
+# Path to the directory storing the DIV2K training dataset : 800 RGB images.
+PATH_TO_DIRECTORY_DIV2K_TRAINING = ""
+
+# Path to the directory storing the DIV2K validation dataset : 100 RGB images.
+PATH_TO_DIRECTORY_DIV2K_VALIDATION = ""
+
+# Path to the directory storing BVI-DVC : 800 YUV video sequences.
+PATH_TO_DIRECTORY_BVIDVC = ""
+
+# Path to the directory storing TVD : 86 YUV video sequences.
+PATH_TO_DIRECTORY_TVD = ""
+
+# Path to the directory storing the portion of the AHG11 CTC coming from ftp://jvet@ftp.ient.rwth-aachen.de : 100 YUV video sequences.
+PATH_TO_DIRECTORY_RWTH_AACHEN = ""
+
+# Path to the directory storing the portion of the AHG11 CTC coming from UGC : 97 YUV video sequences.
+PATH_TO_DIRECTORY_UGC = ""
+
+# All the raw data are divided into `NB_JOBS` subsets, each subset will be
+# later processed by a different grid job in "generating_data_intra.py" to
+# generate a different portion of training sets.
+NB_JOBS = 0
 
 
 def collecting_inout(psingle, list_grouping, params_inline):
@@ -74,42 +94,140 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description="Dispatches paths to raw data used to create the training sets via different jobs."
     )
-    parser.add_argument("nb_jobs", help="number of jobs", type=int)
     parser.add_argument(
-        "--paths_to_directories_cfgs_paths_to_directories_yuvs_interleaved",
-        help="pairs of the path to a directory containing the configuration files of the video sequences and the path to the directory containing the video sequences, the pairs and the pair items being separated by commas",
-        type=getting_specialized,
-    )
-    parser.add_argument(
-        "--tuple_paths_to_directories_rgbs",
-        help="paths to the directories containing RGB images, separated by commas",
-        type=getting_specialized,
+        "--is_dry_run",
+        help="if given, \"dry-run\" is activated. \"dry-run\" enables to run quickly the entire training of the neural network-based intra prediction mode on very little data, for the purpose of forecasting grid issues",
+        action="store_true",
+        default=False,
     )
     args = parser.parse_args()
-    if (
-        args.paths_to_directories_cfgs_paths_to_directories_yuvs_interleaved is None
-        and args.tuple_paths_to_directories_rgbs is None
-    ):
-        raise ValueError(
-            "`args.paths_to_directories_cfgs_paths_to_directories_yuvs_interleaved` is None and `args.tuple_paths_to_directories_rgbs` is None."
+    if constants.IS_DATA_RAW_LARGE:
+        step_fr_skipped_base = 8
+    else:
+        step_fr_skipped_base = 4
+    if args.is_dry_run:
+        print('Dry-run is activated.')
+        if PATH_TO_DIRECTORY_ILSVRC2012_TRAINING:
+            raise ValueError(
+                "`PATH_TO_DIRECTORY_ILSVRC2012_TRAINING` is not empty. `PATH_TO_DIRECTORY_ILSVRC2012_TRAINING` must be empty in dry-run."
+            )
+        if not PATH_TO_DIRECTORY_DIV2K_TRAINING:
+            raise ValueError(
+                "`PATH_TO_DIRECTORY_DIV2K_TRAINING` is empty. Please set it to the path to the directory storing a very small portion of the DIV2K training dataset, e.g. one RGB image."
+            )
+        if PATH_TO_DIRECTORY_DIV2K_VALIDATION:
+            raise ValueError(
+                "`PATH_TO_DIRECTORY_DIV2K_VALIDATION` is not empty. `PATH_TO_DIRECTORY_DIV2K_VALIDATION` must be empty in dry-run."
+            )
+        if PATH_TO_DIRECTORY_BVIDVC:
+            raise ValueError(
+                "`PATH_TO_DIRECTORY_BVIDVC` is not empty. `PATH_TO_DIRECTORY_BVIDVC` must be empty in dry-run."
+            )
+        if PATH_TO_DIRECTORY_TVD:
+            raise ValueError(
+                "`PATH_TO_DIRECTORY_TVD` is not empty. `PATH_TO_DIRECTORY_TVD` must be empty in dry-run."
+            )
+        if PATH_TO_DIRECTORY_RWTH_AACHEN:
+            raise ValueError(
+                "`PATH_TO_DIRECTORY_RWTH_AACHEN` is not empty. `PATH_TO_DIRECTORY_RWTH_AACHEN` must be empty in dry-run."
+            )
+        if PATH_TO_DIRECTORY_UGC:
+            raise ValueError(
+                "`PATH_TO_DIRECTORY_UGC` is not empty. `PATH_TO_DIRECTORY_UGC` must be empty in dry-run."
+            )
+    else:
+        print('Dry-run is deactivated.')
+        if not PATH_TO_DIRECTORY_DIV2K_TRAINING:
+            raise ValueError(
+                "`PATH_TO_DIRECTORY_DIV2K_TRAINING` is empty. Please set it to the path to the directory storing the DIV2K training dataset : 800 RGB images."
+            )
+        if not PATH_TO_DIRECTORY_DIV2K_VALIDATION:
+            raise ValueError(
+                "`PATH_TO_DIRECTORY_DIV2K_VALIDATION` is empty. Please set it to the path to the directory storing the DIV2K validation dataset : 100 RGB images."
+            )
+        if not PATH_TO_DIRECTORY_BVIDVC:
+            raise ValueError(
+                "`PATH_TO_DIRECTORY_BVIDVC` is empty. Please set it to the path to the directory storing BVI-DVC : 800 YUV video sequences."
+            )
+        if not PATH_TO_DIRECTORY_TVD:
+            raise ValueError(
+                "`PATH_TO_DIRECTORY_TVD` is empty. Please set it to the path to the directory storing TVD : 86 YUV video sequences."
+            )
+        if not PATH_TO_DIRECTORY_RWTH_AACHEN:
+            raise ValueError(
+                "`PATH_TO_DIRECTORY_RWTH_AACHEN` is empty. Please set it to the path to the directory storing the portion of the AHG11 CTC coming from ftp://jvet@ftp.ient.rwth-aachen.de : 100 YUV video sequences."
+            )
+        if constants.IS_DATA_RAW_LARGE:
+            if not PATH_TO_DIRECTORY_ILSVRC2012_TRAINING:
+                raise ValueError(
+                    "`constants.IS_DATA_RAW_LARGE` is true and `PATH_TO_DIRECTORY_ILSVRC2012_TRAINING` is empty. Please set `PATH_TO_DIRECTORY_ILSVRC2012_TRAINING` to the path to the directory storing the ILSVRC2012 training dataset : about 12800000 RGB images."
+                )
+            if PATH_TO_DIRECTORY_UGC:
+                raise ValueError(
+                    "`constants.IS_DATA_RAW_LARGE` is true and `PATH_TO_DIRECTORY_UGC` is not empty. Please set `PATH_TO_DIRECTORY_UGC` to an empty string."
+                )
+        else:
+            if PATH_TO_DIRECTORY_ILSVRC2012_TRAINING:
+                raise ValueError(
+                    "`constants.IS_DATA_RAW_LARGE` is false and `PATH_TO_DIRECTORY_ILSVRC2012_TRAINING` is not empty. Please set `PATH_TO_DIRECTORY_ILSVRC2012_TRAINING` to an empty string."
+                )
+            if not PATH_TO_DIRECTORY_UGC:
+                raise ValueError(
+                    "`constants.IS_DATA_RAW_LARGE` is false and `PATH_TO_DIRECTORY_UGC` is empty. Please set `PATH_TO_DIRECTORY_UGC` to the path to the directory storing the portion of the AHG11 CTC coming from UGC : 97 YUV video sequences."
+                )
+    if NB_JOBS <= 0:
+        if NB_JOBS == 0:
+            raise ValueError(
+                "`NB_JOBS` has its default value 0. Please set it to the number of grid jobs for generating the training sets via run_generating_data_intra.py."
+            )
+        else:
+            raise ValueError(
+                "`NB_JOBS` is not positive."
+            )
+    if args.is_dry_run:
+        tuple_paths_to_directories_rgbs = (PATH_TO_DIRECTORY_DIV2K_TRAINING,)
+        tuple_paths_to_directories_cfgs_paths_to_directories_yuvs_interleaved = None
+    else:
+        list_paths_to_directories_rgbs = [
+            PATH_TO_DIRECTORY_DIV2K_TRAINING,
+            PATH_TO_DIRECTORY_DIV2K_VALIDATION
+        ]
+        if constants.IS_DATA_RAW_LARGE:
+            list_paths_to_directories_rgbs.append(PATH_TO_DIRECTORY_ILSVRC2012_TRAINING)
+        tuple_paths_to_directories_rgbs = tuple(list_paths_to_directories_rgbs)
+        list_paths_to_directories_cfgs_paths_to_directories_yuvs_interleaved = [
+            "cfgs_training/bvidvc",
+            PATH_TO_DIRECTORY_BVIDVC,
+            "cfgs_training/tvd",
+            PATH_TO_DIRECTORY_TVD,
+            "cfgs_training/rwth",
+            PATH_TO_DIRECTORY_RWTH_AACHEN
+        ]
+        if not constants.IS_DATA_RAW_LARGE:
+            list_paths_to_directories_cfgs_paths_to_directories_yuvs_interleaved += [
+                "cfgs_training/ugc",
+                PATH_TO_DIRECTORY_UGC
+            ]
+        tuple_paths_to_directories_cfgs_paths_to_directories_yuvs_interleaved = tuple(
+            list_paths_to_directories_cfgs_paths_to_directories_yuvs_interleaved
         )
     descrip_all_1 = "results/dispatching_paths_to_raw/"
     descrip_all_2 = "results/temporary/common/"
     if not os.path.isdir(descrip_all_2):
         os.makedirs(descrip_all_2)
     store_for_next = []
-    if args.paths_to_directories_cfgs_paths_to_directories_yuvs_interleaved is not None:
+    if tuple_paths_to_directories_cfgs_paths_to_directories_yuvs_interleaved is not None:
         if (
-            len(args.paths_to_directories_cfgs_paths_to_directories_yuvs_interleaved)
+            len(tuple_paths_to_directories_cfgs_paths_to_directories_yuvs_interleaved)
             % 2
             != 0
         ):
             raise ValueError(
-                "`len(args.paths_to_directories_cfgs_paths_to_directories_yuvs_interleaved)` is not divisible by 2."
+                "`len(tuple_paths_to_directories_cfgs_paths_to_directories_yuvs_interleaved)` is not divisible by 2."
             )
         for i in range(
             0,
-            len(args.paths_to_directories_cfgs_paths_to_directories_yuvs_interleaved),
+            len(tuple_paths_to_directories_cfgs_paths_to_directories_yuvs_interleaved),
             2,
         ):
             destin_0 = os.path.join(
@@ -128,85 +246,148 @@ if __name__ == "__main__":
             os.makedirs(destin_1)
             list_grouping = []
             collecting_inout(
-                args.paths_to_directories_cfgs_paths_to_directories_yuvs_interleaved[i],
+                tuple_paths_to_directories_cfgs_paths_to_directories_yuvs_interleaved[i],
                 list_grouping,
-                ".cfg",
+                ".cfg"
             )
             list_grouping.sort()
             for pbast in list_grouping:
                 nm_data_on = None
                 nb_acc = None
+                width_video = None
+                height_video = None
+                list_oks = [False, False, False, False]
                 with open(pbast, "r") as file:
                     for line_0 in file:
                         if re.search(r"(?<=InputFile)\s*:", line_0) is not None:
+                            if list_oks[0]:
+                                raise ValueError('`list_oks[0]` is True.')
                             nm_data_on = "".join(line_0.split(":")[1].split())
+                            list_oks[0] = True
                         elif (
                             re.search(r"(?<=FramesToBeEncoded)\s*:", line_0) is not None
                         ):
+                            if list_oks[1]:
+                                raise ValueError('`list_oks[1]` is True.')
                             nb_acc = int(line_0.split(":")[1])
+                            list_oks[1] = True
+                        elif (
+                            re.search(r"(?<=SourceWidth)\s*:", line_0) is not None
+                        ):
+                            if list_oks[2]:
+                                raise ValueError('`list_oks[2]` is True.')
+                            width_video = int(line_0.split(":")[1])
+                            list_oks[2] = True
+                        elif (
+                            re.search(r"(?<=SourceHeight)\s*:", line_0) is not None
+                        ):
+                            if list_oks[3]:
+                                raise ValueError('`list_oks[3]` is True.')
+                            height_video = int(line_0.split(":")[1])
+                            list_oks[3] = True
                 if nm_data_on is None:
                     raise RuntimeError("`nm_data_on` is None.")
                 if nb_acc is None:
                     raise RuntimeError("`nb_acc` is None.")
-                nb_pbfe_found = 0
-                for path_final_out, _, params_files_given in os.walk(
-                    args.paths_to_directories_cfgs_paths_to_directories_yuvs_interleaved[
-                        i + 1
-                    ]
-                ):
-                    for nmf in params_files_given:
-                        if nmf == nm_data_on:
-                            pbfe = os.path.join(path_final_out, nmf)
-                            nb_pbfe_found += 1
-                if nb_pbfe_found != 1:
-                    print(
-                        "The configuration file {} is associated to no YUV frame. Therefore, this YUV frame is ignored.".format(
-                            nm_data_on
-                        )
-                    )
-                    print(
-                        "Maybe your TVD dataset is partial (less than 86 video sequences)? Maybe your UVG dataset is partial (less than 23 video sequences)?"
-                    )
-                    continue
-                del nb_pbfe_found
-                list_in = [
-                    "InputBitDepth",
-                    "InputChromaFormat",
-                    "SourceWidth",
-                    "SourceHeight",
-                    "FramesToBeEncoded",
-                ]
-                list_out = ["FrameRate", "Level"]
-                with open(pbast, "r") as file_2:
-                    with open(
-                        os.path.join(destin_0, os.path.basename(pbast)), "x"
-                    ) as file_0:
-                        with open(
-                            os.path.join(destin_1, os.path.basename(pbast)), "x"
-                        ) as file_1:
-                            for line_in in file_2:
-                                create_indef(line_in, list_in, list_out, file_0, file_1)
-                for nb_fixed in range(0, nb_acc, 8):
-                    for data_ordered_0 in (False, True):
-                        for data_ordered_1 in (False,):
-                            store_for_next.append(
-                                {
-                                    "pbfe": pbfe,
-                                    "pdetx": os.path.join(
-                                        destin_0, os.path.basename(pbast)
-                                    ),
-                                    "nb_fixed": nb_fixed,
-                                    "pcetx": os.path.join(
-                                        destin_1, os.path.basename(pbast)
-                                    ),
-                                    "data_ordered_0": data_ordered_0,
-                                    "data_ordered_1": data_ordered_1,
-                                }
+                if width_video is None:
+                    raise RuntimeError("`width_video` is None.")
+                if height_video is None:
+                    raise RuntimeError("`height_video` is None.")
+                if not all(list_oks):
+                    raise RuntimeError('A boolean in `list_oks` is not True.')
+                del list_oks
+                if height_video % 8 == 0 and width_video % 8 == 0:
+                    nb_pbfe_found = 0
+                    for path_final_out, _, params_files_given in os.walk(
+                        tuple_paths_to_directories_cfgs_paths_to_directories_yuvs_interleaved[
+                            i + 1
+                        ]
+                    ):
+                        for nmf in params_files_given:
+                            if nmf == nm_data_on:
+                                pbfe = os.path.join(path_final_out, nmf)
+                                nb_pbfe_found += 1
+                    if nb_pbfe_found != 1:
+                        print(
+                            "The configuration file {} is associated to no YUV frame. Therefore, this YUV frame is ignored.".format(
+                                nm_data_on
                             )
-                del pbfe
-    if args.tuple_paths_to_directories_rgbs is not None:
+                        )
+                        print(
+                            "Maybe your TVD dataset is partial (less than 86 video sequences)? Maybe your UVG dataset is partial (less than 23 video sequences)?"
+                        )
+                        continue
+                    del nm_data_on
+                    del nb_pbfe_found
+                    list_in = [
+                        "InputBitDepth",
+                        "InputChromaFormat",
+                        "SourceWidth",
+                        "SourceHeight",
+                        "FramesToBeEncoded",
+                    ]
+                    list_out = ["FrameRate", "Level"]
+                    with open(pbast, "r") as file_2:
+                        with open(
+                            os.path.join(destin_0, os.path.basename(pbast)), "x"
+                        ) as file_0:
+                            with open(
+                                os.path.join(destin_1, os.path.basename(pbast)), "x"
+                            ) as file_1:
+                                for line_in in file_2:
+                                    create_indef(line_in, list_in, list_out, file_0, file_1)
+                    if height_video % 8 != 0:
+                        raise ValueError('`height_video` is not divisible by 8.')
+                    if width_video % 8 != 0:
+                        raise ValueError('`width_video` is not divisible by 8.')
+                    if nb_acc > 256:
+                        step_fr_skipped = 2 * step_fr_skipped_base
+                    else:
+                        step_fr_skipped = step_fr_skipped_base
+                    step_fr_skipped_doubled = 2 * step_fr_skipped
+                    for nb_fixed in range(0, nb_acc, step_fr_skipped):
+                        if not constants.IS_DATA_RAW_LARGE and random.randint(0, 1) == 0:
+                            tuple_rpr_scaling_ratios = (None, 2)
+                        else:
+                            tuple_rpr_scaling_ratios = (None,)
+                        if nb_fixed % step_fr_skipped_doubled == 0:
+                            tuple_are_orv = (False, True)
+                            tuple_are_orh = (False,)
+                        else:
+                            tuple_are_orv = (False,)
+                            tuple_are_orh = (False, True)
+                        for data_ordered_0 in tuple_are_orv:
+                            for data_ordered_1 in tuple_are_orh:
+                                for rpr_scaling_ratio in tuple_rpr_scaling_ratios:
+                                    if rpr_scaling_ratio is not None:
+                                        if height_video % (rpr_scaling_ratio << 3) != 0 or width_video % (rpr_scaling_ratio << 3) != 0:
+                                            continue
+                                    store_for_next.append(
+                                        {
+                                            "pbfe": pbfe,
+                                            "pdetx": os.path.join(
+                                                destin_0, os.path.basename(pbast)
+                                            ),
+                                            "nb_fixed": nb_fixed,
+                                            "pcetx": os.path.join(
+                                                destin_1, os.path.basename(pbast)
+                                            ),
+                                            "data_ordered_0": data_ordered_0,
+                                            "data_ordered_1": data_ordered_1,
+                                            "rpr_scaling_ratio": rpr_scaling_ratio
+                                        }
+                                    )
+                    del step_fr_skipped
+                    del step_fr_skipped_doubled
+                    del pbfe
+                    del tuple_are_orv
+                    del tuple_are_orh
+                del nb_acc
+                del height_video
+                del width_video
+    if tuple_paths_to_directories_rgbs is not None:
         list_grouping = []
-        for psingle in args.tuple_paths_to_directories_rgbs:
+        for psingle in tuple_paths_to_directories_rgbs:
             list_temporary = []
             collecting_inout(psingle, list_temporary, (".JPEG", ".jpg", ".png"))
             if len(list_temporary) > 1300000:
@@ -219,46 +400,55 @@ if __name__ == "__main__":
             else:
                 list_grouping += list_temporary
         list_grouping.sort()
+        if args.is_dry_run or constants.IS_DATA_RAW_LARGE:
+            tuple_changes_vh = (False,)
+        else:
+            tuple_changes_vh = (False, True)
         for i, jjj in enumerate(list_grouping):
-            for ii in (False, True):
-                if ii:
-                    tg = "ffon"
-                else:
-                    tg = "ffoff"
-                store_for_next.append(
-                    {
-                        "prdef": jjj,
-                        "pbfe": os.path.join(
-                            descrip_all_2,
-                            "video_before_encoding_from_rgb_{0}_{1}.yuv".format(i, tg),
-                        ),
-                        "is_expanded": ii,
-                    }
-                )
+            for ii_v in tuple_changes_vh:
+                for ii_h in tuple_changes_vh:
+                    store_for_next.append(
+                        {
+                            "prdef": jjj,
+                            "pbfe": os.path.join(
+                                descrip_all_2,
+                                "video_before_encoding_from_rgb_{0}_expv_{1}_exph_{2}.yuv".format(i, int(ii_v), int(ii_h)),
+                            ),
+                            "is_expanded_v": ii_v,
+                            "is_expanded_h": ii_h
+                        }
+                    )
     if not len(store_for_next):
         raise ValueError(
-            "No path to raw data is collected. Are you sure that `args.paths_to_directories_cfgs_paths_to_directories_yuvs_interleaved` or `args.tuple_paths_to_directories_rgbs` lead to non-empty directories?"
+            "No path to raw data is collected."
         )
     random.shuffle(store_for_next)
-    kkk = len(store_for_next) % args.nb_jobs
+    kkk = len(store_for_next) % NB_JOBS
     li_00 = 0
     li_01 = 0
     list_prev = []
-    for i in range(args.nb_jobs):
+    for i in range(NB_JOBS):
         if i < kkk:
-            temporary = (len(store_for_next) // args.nb_jobs) + 1
+            temporary = (len(store_for_next) // NB_JOBS) + 1
         else:
-            temporary = len(store_for_next) // args.nb_jobs
+            temporary = len(store_for_next) // NB_JOBS
         li_01 += temporary
         list_prev.append(store_for_next[li_00:li_01])
         li_00 += temporary
-    path_to_dir_out = os.path.join(descrip_all_1, "list_dicts_characteristics_own")
+    path_to_dir_out = os.path.join(
+        descrip_all_1, "list_dicts_characteristics_own"
+    )
     if not os.path.isdir(path_to_dir_out):
         os.makedirs(path_to_dir_out)
     is_file_overwitten = False
-    for i in range(args.nb_jobs):
+    for i in range(NB_JOBS):
+        path_to_subdir_out = os.path.join(
+            path_to_dir_out, "job_{}".format(i + 1)
+        )
+        if not os.path.isdir(path_to_subdir_out):
+            os.makedirs(path_to_subdir_out)
         path_to_file_out = os.path.join(
-            path_to_dir_out, "list_dicts_characteristics_own_{}.pkl".format(i + 1)
+            path_to_subdir_out, "list_dicts_characteristics_own.pkl"
         )
         if os.path.isfile(path_to_file_out):
             print('[INFO] The file at "{}" is overwritten.'.format(path_to_file_out))
