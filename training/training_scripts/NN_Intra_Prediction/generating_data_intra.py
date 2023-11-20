@@ -543,7 +543,7 @@ class GeneratorDataPart(object):
                 "--ALF=0",
                 "--CCALF=0",
                 "--LMCSEnable=0",
-                "--NnlfOption=0"
+                "--NnlfOption=0",
             ]
             if dict_picked["descr_stacked_up"]:
                 args_encoding.append(
@@ -609,11 +609,17 @@ class GeneratorDataPart(object):
             )
             if rpr_scaling_ratio is not None:
                 if rpr_scaling_ratio != 2:
-                    raise ValueError("`rpr_scaling_ratio` is not None and `rpr_scaling_ratio` is not equal to 2.")
+                    raise ValueError(
+                        "`rpr_scaling_ratio` is not None and `rpr_scaling_ratio` is not equal to 2."
+                    )
                 if height_video % 8 * rpr_scaling_ratio != 0:
-                    raise ValueError("`rpr_scaling_ratio` is not None and `height_video` is not divisible by 8*`rpr_scaling_ratio`.")
+                    raise ValueError(
+                        "`rpr_scaling_ratio` is not None and `height_video` is not divisible by 8*`rpr_scaling_ratio`."
+                    )
                 if width_video % 8 * rpr_scaling_ratio != 0:
-                    raise ValueError("`rpr_scaling_ratio` is not None and `width_video` is not divisible by 8*`rpr_scaling_ratio`.")
+                    raise ValueError(
+                        "`rpr_scaling_ratio` is not None and `width_video` is not divisible by 8*`rpr_scaling_ratio`."
+                    )
                 args_encoding.append("--ScalingRatioHor={}".format(rpr_scaling_ratio))
                 args_encoding.append("--ScalingRatioVer={}".format(rpr_scaling_ratio))
             subprocess.check_call(args_encoding, stdout=None, shell=False)
@@ -673,7 +679,9 @@ class GeneratorDataPart(object):
             os.remove(dict_picked["tuple_reference_writing"][1])
             os.remove(dict_picked["tuple_reference_writing"][2])
             os.remove(dict_picked["path_provided_2"])
-            numpy.testing.assert_equal(outs_intims[1], outs_intims[2], err_msg="Unexpected")
+            numpy.testing.assert_equal(
+                outs_intims[1], outs_intims[2], err_msg="Unexpected"
+            )
             ch_single_or_pair_given = numpy.concatenate(
                 (outs_intims[0][:, :, 0:1], outs_intims[2][:, :, 0:1]), axis=2
             )
@@ -1334,7 +1342,7 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--is_dry_run",
-        help="if given, \"dry-run\" is activated. \"dry-run\" enables to run quickly the entire training of the neural network-based intra prediction mode on very little data, for the purpose of forecasting grid issues",
+        help='if given, "dry-run" is activated. "dry-run" enables to run quickly the entire training of the neural network-based intra prediction mode on very little data, for the purpose of forecasting grid issues',
         action="store_true",
         default=False,
     )
@@ -1407,7 +1415,7 @@ if __name__ == "__main__":
             ),
         ),
     }
-    
+
     # In "dry-run, for an encoding via VTM-11-NNVC, QP belongs to {32, 42}.
     if args.is_dry_run:
         dict_picked["qps_int"] = numpy.array([32, 42])
@@ -1421,7 +1429,15 @@ if __name__ == "__main__":
         dict_supp = None
     for pair_key in ((4, 4), (4, 8), (4, 16), (4, 32), (8, 8), (8, 16), (16, 16)):
         if constants.IS_DATA_RAW_LARGE:
-            if pair_key in ((4, 16), (16, 4), (8, 16), (16, 8), (4, 32), (32, 4), (16, 16)):
+            if pair_key in (
+                (4, 16),
+                (16, 4),
+                (8, 16),
+                (16, 8),
+                (4, 32),
+                (32, 4),
+                (16, 16),
+            ):
                 dict_hwt[pair_key] = 32768
             else:
                 dict_hwt[pair_key] = 1024
@@ -1431,7 +1447,9 @@ if __name__ == "__main__":
             else:
                 dict_hwt[pair_key] = 131072
         path_location = os.path.join(
-            args.path_to_directory_sets_training, "target_{0}_{1}".format(pair_key[0], pair_key[1]), tag_suffix_job
+            args.path_to_directory_sets_training,
+            "target_{0}_{1}".format(pair_key[0], pair_key[1]),
+            tag_suffix_job,
         )
         create_dconcurrently(path_location)
         dict_in[pair_key] = os.path.join(path_location, "data.tfrecord")
@@ -1439,7 +1457,11 @@ if __name__ == "__main__":
             dict_supp[pair_key] = os.path.join(path_location, "ccs_tm_saved.npy")
     with open(
         os.path.join(
-            "results", "dispatching_paths_to_raw", "list_dicts_characteristics_own", "job_{}".format(args.index_job), "list_dicts_characteristics_own.pkl"
+            "results",
+            "dispatching_paths_to_raw",
+            "list_dicts_characteristics_own",
+            "job_{}".format(args.index_job),
+            "list_dicts_characteristics_own.pkl",
         ),
         "rb",
     ) as file:
