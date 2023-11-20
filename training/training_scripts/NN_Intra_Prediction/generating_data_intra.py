@@ -50,6 +50,8 @@ import subprocess
 import sys
 import tensorflow as tf
 
+import constants
+
 PATH_TO_DIRECTORY_ROOT_PROJECT = "../../../"
 
 # The three variables below define the used Visual Studio version.
@@ -392,8 +394,14 @@ class GeneratorDataPart(object):
                     ).astype(numpy.uint8)
                 except (TypeError, ValueError):
                     continue
-                if dict_chr_own["is_expanded"]:
-                    out_collected_1 = numpy.flip(out_collected_0, axis=1)
+                if dict_chr_own["is_expanded_v"] or dict_chr_own["is_expanded_h"]:
+                    list_axis = []
+                    if dict_chr_own["is_expanded_h"]:
+                        list_axis.append(0)
+                    if dict_chr_own["is_expanded_v"]:
+                        list_axis.append(1)
+                    out_collected_1 = numpy.flip(out_collected_0, axis=tuple(list_axis))
+                    del list_axis
                 else:
                     out_collected_1 = out_collected_0
                 out_collected_2 = 4 * out_collected_1.astype(numpy.uint16)
@@ -428,6 +436,7 @@ class GeneratorDataPart(object):
                 nb_frames = 1
                 nb_fixed = 0
                 pcetx = ""
+                rpr_scaling_ratio = None
             else:
                 dict_desc = {}
                 with open(dict_input["pdetx"], "r") as file:
@@ -445,6 +454,7 @@ class GeneratorDataPart(object):
                 del dict_desc
                 nb_fixed = dict_input["nb_fixed"]
                 pcetx = dict_input["pcetx"]
+                rpr_scaling_ratio = dict_input["rpr_scaling_ratio"]
             if os.path.isfile(dict_picked["path_to_bitstream"]):
                 raise OSError(
                     'The file at "{}" already exists. This file is a temporary file. It is supposed to be automatically suppressed after the decoding completion. Did the VTM-11-NNVC encoder/decoder crash? Please remove this file manually.'.format(
@@ -502,6 +512,11 @@ class GeneratorDataPart(object):
                     elif input_chroma_format == "444":
                         dict_input["data_add_basic"][:, :, 1].flatten().tofile(file)
                         dict_input["data_add_basic"][:, :, 2].flatten().tofile(file)
+            qp_used = numpy.random.choice(dict_picked["qps_int"]).item()
+            if rpr_scaling_ratio is not None:
+                qp_used -= 5
+
+            # The in-loop filters and LMCS are deactivated.
             args_encoding = [
                 dict_picked["path_to_exe_encoder"],
                 "-c",
@@ -522,7 +537,13 @@ class GeneratorDataPart(object):
                 "--ReconFile=",
                 "--FramesToBeEncoded={}".format(nb_frames),
                 "--FrameSkip={}".format(nb_fixed),
-                "--QP={}".format(numpy.random.choice(dict_picked["qps_int"]).item()),
+                "--QP={}".format(qp_used),
+                "--LoopFilterDisable=1",
+                "--SAO=0",
+                "--ALF=0",
+                "--CCALF=0",
+                "--LMCSEnable=0",
+                "--NnlfOption=0"
             ]
             if dict_picked["descr_stacked_up"]:
                 args_encoding.append(
@@ -532,6 +553,8 @@ class GeneratorDataPart(object):
                 )
                 args_encoding.append("--PrefixAbsolutePathsToGraphsOutput=")
                 args_encoding.append("--NnIntraPred=1")
+            else:
+                args_encoding.append("--NnIntraPred=0")
             if pcetx:
                 args_encoding += ["-c", pcetx]
             else:
@@ -584,6 +607,15 @@ class GeneratorDataPart(object):
                     dict_picked["tuple_reference_writing"][2]
                 )
             )
+            if rpr_scaling_ratio is not None:
+                if rpr_scaling_ratio != 2:
+                    raise ValueError("`rpr_scaling_ratio` is not None and `rpr_scaling_ratio` is not equal to 2.")
+                if height_video % 8 * rpr_scaling_ratio != 0:
+                    raise ValueError("`rpr_scaling_ratio` is not None and `height_video` is not divisible by 8*`rpr_scaling_ratio`.")
+                if width_video % 8 * rpr_scaling_ratio != 0:
+                    raise ValueError("`rpr_scaling_ratio` is not None and `width_video` is not divisible by 8*`rpr_scaling_ratio`.")
+                args_encoding.append("--ScalingRatioHor={}".format(rpr_scaling_ratio))
+                args_encoding.append("--ScalingRatioVer={}".format(rpr_scaling_ratio))
             subprocess.check_call(args_encoding, stdout=None, shell=False)
             subprocess.check_call(args_decoding, stdout=None, shell=False)
             del args_encoding
@@ -591,11 +623,17 @@ class GeneratorDataPart(object):
             if "data_add_basic" in dict_input:
                 os.remove(dict_chr_own["pbfe"])
             os.remove(dict_picked["path_to_bitstream"])
+            if rpr_scaling_ratio is None:
+                height_video_used = height_video
+                width_video_used = width_video
+            else:
+                height_video_used = height_video // rpr_scaling_ratio
+                width_video_used = width_video // rpr_scaling_ratio
             outs_intims = (
                 numpy.squeeze(
                     getting_content(
-                        height_video,
-                        width_video,
+                        height_video_used,
+                        width_video_used,
                         1,
                         numpy.uint16,
                         input_chroma_format,
@@ -606,8 +644,8 @@ class GeneratorDataPart(object):
                 ),
                 numpy.squeeze(
                     getting_content(
-                        height_video,
-                        width_video,
+                        height_video_used,
+                        width_video_used,
                         1,
                         numpy.uint16,
                         input_chroma_format,
@@ -618,8 +656,8 @@ class GeneratorDataPart(object):
                 ),
                 numpy.squeeze(
                     getting_content(
-                        height_video,
-                        width_video,
+                        height_video_used,
+                        width_video_used,
                         1,
                         numpy.uint16,
                         input_chroma_format,
@@ -629,10 +667,13 @@ class GeneratorDataPart(object):
                     axis=3,
                 ),
             )
+            del height_video_used
+            del width_video_used
             os.remove(dict_picked["tuple_reference_writing"][0])
             os.remove(dict_picked["tuple_reference_writing"][1])
             os.remove(dict_picked["tuple_reference_writing"][2])
             os.remove(dict_picked["path_provided_2"])
+            numpy.testing.assert_equal(outs_intims[1], outs_intims[2], err_msg="Unexpected")
             ch_single_or_pair_given = numpy.concatenate(
                 (outs_intims[0][:, :, 0:1], outs_intims[2][:, :, 0:1]), axis=2
             )
@@ -1291,6 +1332,12 @@ if __name__ == "__main__":
         action="store_true",
         default=False,
     )
+    parser.add_argument(
+        "--is_dry_run",
+        help="if given, \"dry-run\" is activated. \"dry-run\" enables to run quickly the entire training of the neural network-based intra prediction mode on very little data, for the purpose of forecasting grid issues",
+        action="store_true",
+        default=False,
+    )
     args = parser.parse_args()
     index_cycle = args.tuple_index_cycle_tag_sparsity[0]
     if not index_cycle:
@@ -1336,12 +1383,11 @@ if __name__ == "__main__":
             path_to_directory_temp, "video_after_decoding.yuv"
         ),
         "path_to_cfg": os.path.join(
-            PATH_TO_DIRECTORY_ROOT_PROJECT, "cfg/encoder_intra_vtm.cfg"
+            PATH_TO_DIRECTORY_ROOT_PROJECT, "cfg/encoder_intra_nnvc.cfg"
         ),
         "path_to_bitstream": os.path.join(path_to_directory_temp, "bitstream.bin"),
         "path_to_exe_encoder": path_to_exe_encoder,
         "path_to_exe_decoder": path_to_exe_decoder,
-        "qps_int": numpy.array([8, 9, 10, 22, 27, 32, 37]),
         "descr_stacked_up": dfout,
         "path_provided_0": os.path.join(
             path_to_directory_temp, "file_quad_encoder.txt"
@@ -1361,6 +1407,12 @@ if __name__ == "__main__":
             ),
         ),
     }
+    
+    # In "dry-run, for an encoding via VTM-11-NNVC, QP belongs to {32, 42}.
+    if args.is_dry_run:
+        dict_picked["qps_int"] = numpy.array([32, 42])
+    else:
+        dict_picked["qps_int"] = numpy.array([18, 19, 20, 21, 22, 27, 32, 37])
     dict_hwt = {}
     dict_in = {}
     if args.are_costs_parsed:
@@ -1368,19 +1420,18 @@ if __name__ == "__main__":
     else:
         dict_supp = None
     for pair_key in ((4, 4), (4, 8), (4, 16), (4, 32), (8, 8), (8, 16), (16, 16)):
-        if pair_key in ((4, 16), (16, 4), (4, 32), (32, 4), (16, 16)):
-            dict_hwt[pair_key] = 32768
-        elif pair_key in ((8, 16), (16, 8)):
-            dict_hwt[pair_key] = 448
-        else:
-            if index_cycle:
-                dict_hwt[pair_key] = 320
+        if constants.IS_DATA_RAW_LARGE:
+            if pair_key in ((4, 16), (16, 4), (8, 16), (16, 8), (4, 32), (32, 4), (16, 16)):
+                dict_hwt[pair_key] = 32768
             else:
-                dict_hwt[pair_key] = 256
+                dict_hwt[pair_key] = 1024
+        else:
+            if pair_key in ((8, 16), (16, 8), (16, 16)):
+                dict_hwt[pair_key] = 8192
+            else:
+                dict_hwt[pair_key] = 131072
         path_location = os.path.join(
-            args.path_to_directory_sets_training,
-            "target_{0}_{1}".format(pair_key[0], pair_key[1]),
-            tag_suffix_job,
+            args.path_to_directory_sets_training, "target_{0}_{1}".format(pair_key[0], pair_key[1]), tag_suffix_job
         )
         create_dconcurrently(path_location)
         dict_in[pair_key] = os.path.join(path_location, "data.tfrecord")
@@ -1388,8 +1439,7 @@ if __name__ == "__main__":
             dict_supp[pair_key] = os.path.join(path_location, "ccs_tm_saved.npy")
     with open(
         os.path.join(
-            "results/dispatching_paths_to_raw/list_dicts_characteristics_own",
-            "list_dicts_characteristics_own_{}.pkl".format(args.index_job),
+            "results", "dispatching_paths_to_raw", "list_dicts_characteristics_own", "job_{}".format(args.index_job), "list_dicts_characteristics_own.pkl"
         ),
         "rb",
     ) as file:

@@ -684,7 +684,10 @@ bool EncLib::encodePrep( bool flush, PelStorage* pcPicYuvOrg, PelStorage* cPicYu
       ppsID += ( getSwitchPOC() != -1 && ( m_iPOCLast + 1 >= getSwitchPOC() ) ? 1 : 0 );
     }
 #endif
-
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+    CHECK(m_resChangeInClvsEnabled && m_intraPeriod != 1,
+          "`m_resChangeInClvsEnabled` at true and `m_intraPeriod` is not equal to 1.");
+#endif
 #if ADAPTIVE_RPR
     const int iPOC = m_iPOCLast + (m_compositeRefEnabled ? 2 : 1);
     double upscaledPSNR = 0.0, upscaledPSNR1 = 0.0, upscaledPSNR2 = 0.0;
@@ -748,7 +751,14 @@ bool EncLib::encodePrep( bool flush, PelStorage* pcPicYuvOrg, PelStorage* cPicYu
       upscaledPSNR1 = uiTotalDiff1 ? 10.0 * log10((double) maxval * maxval * (pOrgPPS->getPicWidthInLumaSamples() / 2) * (pOrgPPS->getPicHeightInLumaSamples() / 2) / (double) uiTotalDiff1) : 999.99;
       upscaledPSNR2 = uiTotalDiff2 ? 10.0 * log10((double) maxval * maxval * (pOrgPPS->getPicWidthInLumaSamples() / 2) * (pOrgPPS->getPicHeightInLumaSamples() / 2) / (double) uiTotalDiff2) : 999.99;
     }
-
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+    if (m_resChangeInClvsEnabled && m_intraPeriod == 1)
+    {
+      ppsID = ENC_PPS_ID_RPR;
+    }
+    else
+    {
+#endif
     if (iPOC % getGOPSize() == 0)
     {
       double basePSNR = 45 - (m_gopBasedTemporalFilterEnabled ? 0 : 1);
@@ -808,6 +818,9 @@ bool EncLib::encodePrep( bool flush, PelStorage* pcPicYuvOrg, PelStorage* cPicYu
     {
       ppsID = m_iGOPRprPpsId;
     }
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+    }
+#endif
 #elif JVET_AC0196_NNSR
     if (m_resChangeInClvsEnabled)
       ppsID = ENC_PPS_ID_RPR;
@@ -825,6 +838,12 @@ bool EncLib::encodePrep( bool flush, PelStorage* pcPicYuvOrg, PelStorage* cPicYu
         ppsID = 0;
       }
     }
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+    else if (m_resChangeInClvsEnabled && m_intraPeriod == 1)
+    {
+      ppsID = ENC_PPS_ID_RPR;
+    }
+#endif
 #endif
     if( m_vps->getMaxLayers() > 1 )
     {

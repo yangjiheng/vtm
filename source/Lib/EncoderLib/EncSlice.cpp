@@ -1493,8 +1493,11 @@ int is_equal_row_in_array_2d(const T* const ptr_array_2d,const int& height_array
 }
 
 void writeCharacteristicsTuInCuIntra(const TransformUnit& tu,const ChannelType& chType,std::ofstream& refOfstreamQuadtree
-#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN
+#if JVET_AB0149_INTRA_PRED
+                                     , const bool& isNnIntraPredEnabled
+#if JVET_AB0149_SEARCH_PNN
                                      , const bool& areWrittenDone
+#endif
 #endif
                                      )
 {
@@ -1520,7 +1523,7 @@ void writeCharacteristicsTuInCuIntra(const TransformUnit& tu,const ChannelType& 
   {
     refOfstreamQuadtree << "channel index 0; ";refOfstreamQuadtree << "block size " << tu.lwidth() << "x" << tu.lheight() << "; ";refOfstreamQuadtree << "block position (" << tu.lx() << ", " << tu.ly() << "); ";refOfstreamQuadtree << "intra prediction mode index " << uiIntraMode << "; ";refOfstreamQuadtree << "MIP flag " << cu.mipFlag << "; ";refOfstreamQuadtree << "depth of the TB relatively to its CB " << (cu.firstTU != cu.lastTU) << "; ";refOfstreamQuadtree << "flag of splitting the CB into 4 PBs 0; ";refOfstreamQuadtree << "LFNST indices (" << cu.lfnstIdx << ", ";
 #if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN
-    if (uiIntraMode == PNN_IDX && cu.lfnstIdx)
+    if (isNnIntraPredEnabled && uiIntraMode == PNN_IDX && cu.lfnstIdx)
     {
       refOfstreamQuadtree << cu.idxLfnstPnn;
     }
@@ -1548,7 +1551,10 @@ void writeCharacteristicsTuInCuIntra(const TransformUnit& tu,const ChannelType& 
     }
     refOfstreamQuadtree << "; ";
 #if JVET_AB0149_INTRA_PRED
-    refOfstreamQuadtree << "intra prediction SSD PNN " << pu.ssdLumaPnn << "; ";
+    if (isNnIntraPredEnabled)
+    {
+      refOfstreamQuadtree << "intra prediction SSD PNN " << pu.ssdLumaPnn << "; ";
+    }
 #endif
     refOfstreamQuadtree << "indices best modes SATDs regular ";
     for (i = 0; i < pu.arrayPairsIdxSatdLumaRegular.size(); i++)
@@ -1571,46 +1577,49 @@ void writeCharacteristicsTuInCuIntra(const TransformUnit& tu,const ChannelType& 
     }
     refOfstreamQuadtree << "; ";
 #if JVET_AB0149_INTRA_PRED
-    refOfstreamQuadtree << "intra prediction SATD PNN " << pu.satdLumaPnn << "; ";refOfstreamQuadtree << "measures of discrepancies PNN (" << pu.arrayMeasuresLumaPnn[0] << ", " << pu.arrayMeasuresLumaPnn[1] << "); ";
-#if JVET_AB0149_SEARCH_PNN
-    if (areWrittenDone)
+    if (isNnIntraPredEnabled)
     {
-      const CompArea& area = cu.Y();
-      const bool is_shape_handled_pnn = decideShapeHandledPnn(area.height,area.width);
-      if (is_shape_handled_pnn)
+      refOfstreamQuadtree << "intra prediction SATD PNN " << pu.satdLumaPnn << "; ";refOfstreamQuadtree << "measures of discrepancies PNN (" << pu.arrayMeasuresLumaPnn[0] << ", " << pu.arrayMeasuresLumaPnn[1] << "); ";
+#if JVET_AB0149_SEARCH_PNN
+      if (areWrittenDone)
       {
-        CHECK(pu.isInArrayCostsLfnstPnnMaxDouble(),"A cost has not been written to memory for a luminance CB the PNN mode can predict.");
-      }
-      else
-      {
-        CHECK(!pu.isFilledArrayCostsLfnstPnnMaxDouble(),"A cost is not equal to `MAX_DOUBLE` for a luminance CB the PNN mode cannot predict.");
-      }
-      bool is_equal_row = true;
-      const int error_code = is_equal_row_in_array_2d(&pu.arrayCostsLfnstPnn[0][0], NUM_LFNST_NUM_PER_SET - 1, DEPTH_LFNST_GROUP, is_equal_row);
-      CHECK(error_code < 0, "Error in `is_equal_row_in_array_2d`.");
-      if (!is_shape_handled_pnn || cu.ispMode || is_equal_row || !cu.lfnstIdx)
-      {
-        refOfstreamQuadtree << "costs mapping ; ";
-      }
-      else
-      {
-        refOfstreamQuadtree << "costs mapping ";
-        uint32_t j = 0;
-        for (i = 0; i < NUM_LFNST_NUM_PER_SET - 1; i++)
+        const CompArea& area = cu.Y();
+        const bool is_shape_handled_pnn = decideShapeHandledPnn(area.height,area.width);
+        if (is_shape_handled_pnn)
         {
-          for (j = 0; j < DEPTH_LFNST_GROUP; j++)
+          CHECK(pu.isInArrayCostsLfnstPnnMaxDouble(),"A cost has not been written to memory for a luminance CB the PNN mode can predict.");
+        }
+        else
+        {
+          CHECK(!pu.isFilledArrayCostsLfnstPnnMaxDouble(),"A cost is not equal to `MAX_DOUBLE` for a luminance CB the PNN mode cannot predict.");
+        }
+        bool is_equal_row = true;
+        const int error_code = is_equal_row_in_array_2d(&pu.arrayCostsLfnstPnn[0][0], NUM_LFNST_NUM_PER_SET - 1, DEPTH_LFNST_GROUP, is_equal_row);
+        CHECK(error_code < 0, "Error in `is_equal_row_in_array_2d`.");
+        if (!is_shape_handled_pnn || cu.ispMode || is_equal_row || !cu.lfnstIdx)
+        {
+          refOfstreamQuadtree << "costs mapping ; ";
+        }
+        else
+        {
+          refOfstreamQuadtree << "costs mapping ";
+          uint32_t j = 0;
+          for (i = 0; i < NUM_LFNST_NUM_PER_SET - 1; i++)
           {
-            refOfstreamQuadtree << pu.arrayCostsLfnstPnn[i][j];
-            if (i*DEPTH_LFNST_GROUP + j < (NUM_LFNST_NUM_PER_SET - 1)*DEPTH_LFNST_GROUP - 1)
+            for (j = 0; j < DEPTH_LFNST_GROUP; j++)
             {
-              refOfstreamQuadtree << " | ";
+              refOfstreamQuadtree << pu.arrayCostsLfnstPnn[i][j];
+              if (i*DEPTH_LFNST_GROUP + j < (NUM_LFNST_NUM_PER_SET - 1)*DEPTH_LFNST_GROUP - 1)
+              {
+                refOfstreamQuadtree << " | ";
+              }
             }
           }
+          refOfstreamQuadtree << "; ";
         }
-        refOfstreamQuadtree << "; ";
       }
-    }
 #endif
+    }
 #endif
     refOfstreamQuadtree << std::endl;
   }
@@ -1620,7 +1629,7 @@ void writeCharacteristicsTuInCuIntra(const TransformUnit& tu,const ChannelType& 
     {
       refOfstreamQuadtree << "channel index " << compID << "; ";refOfstreamQuadtree << "block size " << tu.Cb().width << "x" << tu.Cb().height << "; ";refOfstreamQuadtree << "block position (" << tu.Cb().x << ", " << tu.Cb().y << "); ";refOfstreamQuadtree << "intra prediction mode index " << uiIntraMode << "; ";refOfstreamQuadtree << "depth of the TB relatively to its CB " << (cu.firstTU != cu.lastTU) << "; ";refOfstreamQuadtree << "flag of splitting the CB into 4 PBs 0; ";refOfstreamQuadtree << "LFNST indices (" << cu.lfnstIdx << ", ";
 #if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN
-      if (uiIntraMode == PNN_IDX && cu.lfnstIdx)
+      if (isNnIntraPredEnabled && uiIntraMode == PNN_IDX && cu.lfnstIdx)
       {
         refOfstreamQuadtree << cu.idxLfnstPnn;
       }
@@ -1631,8 +1640,11 @@ void writeCharacteristicsTuInCuIntra(const TransformUnit& tu,const ChannelType& 
 }
 
 void writeCharacteristicsCu(const CodingUnit& cu,std::ofstream& refOfstreamQuadtree
-#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN
+#if JVET_AB0149_INTRA_PRED
+                            , const bool& isNnIntraPredEnabled
+#if JVET_AB0149_SEARCH_PNN
                             , const bool& areWrittenDone
+#endif
 #endif
                             )
 {
@@ -1647,8 +1659,11 @@ void writeCharacteristicsCu(const CodingUnit& cu,std::ofstream& refOfstreamQuadt
         for (const TransformUnit& tu : CU::traverseTUs(cu))
         {
           writeCharacteristicsTuInCuIntra(tu,ChannelType(chType),refOfstreamQuadtree
-#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN
+#if JVET_AB0149_INTRA_PRED
+                                          , isNnIntraPredEnabled
+#if JVET_AB0149_SEARCH_PNN
                                           , areWrittenDone
+#endif
 #endif
                                           );
         }
@@ -1658,8 +1673,11 @@ void writeCharacteristicsCu(const CodingUnit& cu,std::ofstream& refOfstreamQuadt
 }
 
 void writeCharacteristicsCus(const CodingStructure& cs,const UnitArea& ctuArea,std::ofstream& refOfstreamQuadtree
-#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN
+#if JVET_AB0149_INTRA_PRED
+                             , const bool& isNnIntraPredEnabled
+#if JVET_AB0149_SEARCH_PNN
                              , const bool& areWrittenDone
+#endif
 #endif
                              )
 {
@@ -1670,8 +1688,11 @@ void writeCharacteristicsCus(const CodingStructure& cs,const UnitArea& ctuArea,s
     for (const CodingUnit& cu : cs.traverseCUs(CS::getArea(cs, ctuArea, chType), chType))
     {
       writeCharacteristicsCu(cu,refOfstreamQuadtree
-#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN
+#if JVET_AB0149_INTRA_PRED
+                             , isNnIntraPredEnabled
+#if JVET_AB0149_SEARCH_PNN
                              , areWrittenDone
+#endif
 #endif
                              );
     }
@@ -1910,8 +1931,11 @@ void EncSlice::encodeCtus( Picture* pcPic, const bool bCompressEntireSlice, cons
     if (refOfstreamQuadtree.is_open())
     {
       writeCharacteristicsCus(cs,ctuArea,refOfstreamQuadtree
-#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN
+#if JVET_AB0149_INTRA_PRED
+                              , pcSlice->getSPS()->getNnIntraPredEnabledFlag()
+#if JVET_AB0149_SEARCH_PNN
                               , m_pcCfg->getAreCostsWritten()
+#endif
 #endif
                               );
     }

@@ -1,12 +1,15 @@
 # Training of the neural network-based intra prediction mode
 
 The documentation "training_workflow.pdf" summarizes the training workflow. The contribution
-JVET-AB0149 summarizes the integration of the neural network-based intra prediction into VTM-11-NNVC.
+JVET-AB0149 summarizes the integration of the neural network-based intra prediction mode
+into VTM-11-NNVC.
 
 ## Requirements
 
-1. 2.6TB of available storage space for storing the training sets at the training cycle of given index.
-2. No specific requirements regarding the GPUs. Small GPUs with 8GB of GRAM are enough.
+1. 900 GB of available storage space for storing a portion of the AHG11 training CTC coming from ftp://jvet@ftp.ient.rwth-aachen.de.
+2. 321 GB of available storage space for storing a portion of the AHG11 training CTC coming from UGC.
+3. 2 TB of available storage space for storing the training sets at the training cycle of given index.
+4. No specific requirements regarding the GPUs. Small GPUs with 8GB of GRAM are enough.
 
 It is assumed that the current directory is the root directory of the VTM-11-NNVC repository.
 
@@ -28,7 +31,8 @@ VTM-11-NNVC without Filter-Set, with the neural network-based intra prediction m
 It is used to generate the training sets at the training cycles of indices 1, 2, and 3. The third
 version, stored in the directory at "training/training_scripts/NN_Intra_Prediction/bin/tm_inf",
 corresponds to VTM-11-NNVC with Filter-Sets in floats, with the neural network-based intra prediction
-mode in floats. It is used for the final rate-distortion tests.
+mode in floats. It is used for the final rate-distortion tests following the completion of the
+training cycle of index 3.
 
 ```sh
 cd training/training_scripts/NN_Intra_Prediction
@@ -36,15 +40,22 @@ cd training/training_scripts/NN_Intra_Prediction
 
 ### I.1. Building the first version of VTM-11-NNVC
 
-In "../../../source/Lib/CommonLib/TypeDef.h", please set the first six macros as follows.
+In "../../../source/Lib/CommonLib/TypeDef.h", please set the seven macros as follows.
 
 ```sh
+#define JVET_AB0149_INTRA_PRED        1
+#if JVET_AB0149_INTRA_PRED
 #define JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS 1
-#define JVET_AB0149_INTRA_PRED 0
-#define JVET_AB0149_SEARCH_PNN 0
-#define JVET_AB0149_TM_INF_PNN 0
-#define NN_FIXED_POINT_IMPLEMENTATION 0
-#define SPARSE_SUPPORT 0
+#define JVET_AB0149_SEARCH_PNN        0
+#define JVET_AB0149_TM_INF_PNN        0
+#define JVET_AB0149_FIXED_POINT       0
+#define SPARSE_SUPPORT                0 // for SADL
+
+// ...
+
+#define JVET_AC0196_NNSR              0 // JVET-AC0196: EE1-2.2: GOP Level Adaptive Resampling with CNN-based Super Resolution
+
+#endif
 ```
 
 Then,
@@ -56,15 +67,22 @@ chmod 755 run_setups_vtm_regular.sh
 
 ### I.2. Building the second version of VTM-11-NNVC
 
-In "../../../source/Lib/CommonLib/TypeDef.h", please set the first six macros as follows.
+In "../../../source/Lib/CommonLib/TypeDef.h", please set the seven macros as follows.
 
 ```sh
+#define JVET_AB0149_INTRA_PRED        1
+#if JVET_AB0149_INTRA_PRED
 #define JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS 1
-#define JVET_AB0149_INTRA_PRED 1
-#define JVET_AB0149_SEARCH_PNN 1
-#define JVET_AB0149_TM_INF_PNN 0
-#define NN_FIXED_POINT_IMPLEMENTATION 0
-#define SPARSE_SUPPORT 1
+#define JVET_AB0149_SEARCH_PNN        1
+#define JVET_AB0149_TM_INF_PNN        0
+#define JVET_AB0149_FIXED_POINT       0
+#define SPARSE_SUPPORT                1 // for SADL
+
+// ...
+
+#define JVET_AC0196_NNSR              0 // JVET-AC0196: EE1-2.2: GOP Level Adaptive Resampling with CNN-based Super Resolution
+
+#endif
 ```
 
 Then,
@@ -76,15 +94,22 @@ chmod 755 run_setups_vtm_search.sh
 
 ### I.3. Building the third version of VTM-11-NNVC
 
-In "../../../source/Lib/CommonLib/TypeDef.h", please set the first six macros as follows.
+In "../../../source/Lib/CommonLib/TypeDef.h", please set the seven macros as follows.
 
 ```sh
+#define JVET_AB0149_INTRA_PRED        1
+#if JVET_AB0149_INTRA_PRED
 #define JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS 1
-#define JVET_AB0149_INTRA_PRED 1
-#define JVET_AB0149_SEARCH_PNN 0
-#define JVET_AB0149_TM_INF_PNN 1
-#define NN_FIXED_POINT_IMPLEMENTATION 0
-#define SPARSE_SUPPORT 1
+#define JVET_AB0149_SEARCH_PNN        0
+#define JVET_AB0149_TM_INF_PNN        1
+#define JVET_AB0149_FIXED_POINT       0
+#define SPARSE_SUPPORT                1 // for SADL
+
+// ...
+
+#define JVET_AC0196_NNSR              0 // JVET-AC0196: EE1-2.2: GOP Level Adaptive Resampling with CNN-based Super Resolution
+
+#endif
 ```
 
 Then,
@@ -94,72 +119,331 @@ chmod 755 run_setups_vtm_tm_inf.sh
 ./run_setups_vtm_tm_inf.sh
 ```
 
-## II. Dispatching the paths to raw data
+### I.4. Virtual environment for the neural network training via Tensorflow
 
-In III.1, each grid job will create a portion of training sets from a different portion of raw data.
-That is why all the raw data must be dispatched between grid jobs first.
+#### I.4.1. Generation of the virtual environment
+
+If you want a virtual environment including Tensorflow and all the other needed packages, please,
+in "run_setups_venv.sh", edit the variable `EXE_PYTHON` if needed. Then,
 
 ```sh
-python dispatching_paths_to_raw.py nb_jobs --tuple_paths_to_directories_rgbs=path_to_directory_ilsvrc2012_training,path_to_directory_div2k_training --paths_to_directories_cfgs_paths_to_directories_yuvs_interleaved=cfgs_training/bvidvc,path_to_directory_yuvs_bvidvc,cfgs_training/uvg,path_to_directory_yuvs_uvg,cfgs_training/tvd,path_to_directory_yuvs_tvd
+chmod 755 run_setups_venv.sh
+./run_setups_venv.sh
 ```
 
-* `nb_jobs` : number of grid jobs for generating the training sets via run_generating_data_intra.py in III.1, IV.1, V.1, and VI.1
-* `path_to_directory_ilsvrc2012_training` : path to the directory storing the ILSVRC 2012 training images
-* `path_to_directory_div2k_training` : path to the directory storing the DIV2K training images
-* `path_to_directory_yuvs_bvidvc` : path to the directory storing the BVI-DVC YUV sequences
-* `path_to_directory_yuvs_uvg` : path to the directory storing the UVG YUV sequences
-* `path_to_directory_yuvs_tvd` : path to the directory storing the TVD YUV sequences
+#### I.4.2. GPU capability
 
-For each of the five above paths to directories, the images/{YUV sequences} of interest can be stored
-either in this directory or in a sub-directory inside the directory tree having this directory as root.
-"dispatching_paths_to_raw.py" looks recursively for all images/{YUV sequences} inside the directory tree
-starting from the directory of given path. For example, the ILSVRC 2012 training images can be stored
-in either the directory at `path_to_directory_ilsvrc2012_training` or in any sub-directory inside the
-directory tree having the directory at `path_to_directory_ilsvrc2012_training` as root.
+This virtual environment contains "tensorflow-gpu", which is Tensorflow package handling GPU capabilities.
+Throughout the training of the neural network-based intra prediction mode, **only** the steps involving
+the actual trainings of the neural networks need GPU capabilities, i.e. Sections III.2, IV.2, V.2.1,
+V.2.2, and VI.2.
 
-As, for the UVG dataset https://ultravideo.fi/#testsequences, the video sequences cannot be downloaded
-as one pack, it is harder to guess which UVG video sequences are placed in the directory at `path_to_directory_yuvs_uvg`.
-For safety, here are the 23 UVG video sequences expected in the directory at `path_to_directory_yuvs_uvg`.
+At a given step using this virtual environment, do not worry about the behavior of "tensorflow-gpu"
+as, if "tensorflow-gpu" does not detect any available GPU, it automatically switches to the "CPU only"
+mode. For instance, Section III.1 uses this virtual environment and a "CPU only" computation grid. In
+this case, "tensorflow-gpu" will automatically switch to the "CPU only" mode.
 
-1. Beauty_1920x1080_120fps_420_8bit_YUV.yuv
-2. Beauty_3840x2160_120fps_420_10bit_YUV.yuv
-3. Bosphorus_1920x1080_120fps_420_8bit_YUV.yuv
-4. Bosphorus_3840x2160_120fps_420_10bit_YUV.yuv
-5. CityAlley_3840x2160_50fps_10bit.yuv
-6. FlowerFocus_3840x2160_50fps_10bit.yuv
-7. FlowerKids_3840x2160_50fps_10bit.yuv
-8. FlowerPan_3840x2160_50fps_10bit.yuv
-9. HoneyBee_1920x1080_120fps_420_8bit_YUV.yuv
-10. HoneyBee_3840x2160_120fps_420_10bit_YUV.yuv
-11. Jockey_1920x1080_120fps_420_8bit_YUV.yuv
-12. Jockey_3840x2160_120fps_420_10bit_YUV.yuv
-13. Lips_3840x2160_120fps_10bit.yuv
-14. RaceNight_3840x2160_50fps_10bit.yuv
-15. ReadySteadyGo_1920x1080_120fps_420_8bit_YUV.yuv
-16. ReadySetGo_3840x2160_120fps_420_10bit_YUV.yuv
-17. RiverBank_3840x2160_50fps_10bit.yuv
-18. ShakeNDry_1920x1080_120fps_420_8bit_YUV.yuv
-19. ShakeNDry_3840x2160_120fps_420_10bit_YUV.yuv
-20. SunBath_3840x2160_50fps_10bit.yuv
-21. Twilight_3840x2160_50fps_10bit.yuv
-22. YachtRide_1920x1080_120fps_420_8bit_YUV.yuv
-23. YachtRide_3840x2160_120fps_420_10bit_YUV.yuv
+## II. Getting raw data and dispatching the paths to raw data
+
+### II.1. Getting raw data
+
+The raw data involved in the training of the neural network-based intra prediction mode are listed below.
+
+1. DIV2K training dataset : 800 RGB images.
+2. DIV2K validation dataset : 100 RGB images.
+3. BVI-DVC : 800 YUV video sequences.
+4. TVD : 86 YUV video sequences.
+5. A portion of the AHG11 training CTC coming from ftp://jvet@ftp.ient.rwth-aachen.de : 100 YUV video sequences.
+6. A portion of the AHG11 training CTC coming from UGC : 97 YUV video sequences.
+
+In the following subsections, these six datasets are detailed.
+
+---
+**KEY NOTE**
+
+In your storage space, for each of the above-mentioned six datasets, its raw data
+must be stored in a dedicated directory. For instance, the 800 RGB images of the
+DIV2K training dataset must be stored in a dedicated directory. The 100 RGB images
+of the DIV2K validation dataset must be stored in another dedicated directory. The
+800 YUV video sequences of BVI-DVC must be stored in yet another dedicated directory.
+And so on.
+
+In each of the above-mentioned six dedicated directories, please avoid putting files
+that are not raw data files. For instance, in the directory dedicated to BVI-DVC, please
+avoid putting copyright files ".txt" or MD5 files ".md5"; the only files in this directory
+must be the 800 files ".yuv". Note that, in each of the above-mentioned six dedicated
+directories, sub-directories are allowed.
+
+---
+
+#### II.1.1. DIV2K, BVI-DVC, and TVD
+
+As DIV2K, BVI-DVC, and TVD are already involved in the training of HOP/LOP, these
+datasets probably already exist in your storage space. Section II.1.4. explains
+how to check automatically the validity of BVI-DVC and TVD in your storage space.
+
+#### II.1.2. Portion of the AHG11 training CTC coming from ftp://jvet@ftp.ient.rwth-aachen.de
+
+The video sequences in the portion of the AHG11 training CTC coming from ftp://jvet@ftp.ient.rwth-aachen.de
+involved in the training of the neural network-based intra prediction mode are summarized
+in the file at "data_training/ctcs_ahg11/rwth.csv". The file at "data_training/ctcs_ahg11/rwth.csv"
+contains all the URLs starting with ftp://jvet@ftp.ient.rwth-aachen.de inside the official
+AHG11 training CTC excel https://vcgit.hhi.fraunhofer.de/jvet-ahg-nnvc/nnvc-ctc excluding "ftp://jvet@ftp.ient.rwth-aachen.de/ahg/verificationtests/candidates/sdr/hd/Meridian_1920x1080_30fps_8bit_420pf.zip"
+and ftp://jvet@ftp.ient.rwth-aachen.de/ce/JVET-K1031_Deblocking/RedKayak/red_kayak_1920x1080_30p_420.zip.
+Indeed, the first URL leads to unfound file ".zip" and the second URL leads a file
+".zip" containing a video sequence whose name can hardly be handled.
+
+To get the video sequences of the portion of the AHG11 training CTC coming from ftp://jvet@ftp.ient.rwth-aachen.de,
+one of the two following options may be chosen.
+
+1. Automatically downloading via a provided BASH script.
+2. Re-using the video sequences already existing in your storage space.
+
+##### II.1.2.1. Automatically downloading via a provided BASH script
+
+Please, set the six variables in the head of the file at "data_training/run_download_rwth_aachen.sh"
+with the help of the associated documentation. Then,
+
+```sh
+cd data_training
+chmod 755 run_download_rwth_aachen.sh
+./run_download_rwth_aachen.sh
+cd ../
+```
+
+"data_training/run_download_rwth_aachen.sh" contains many checks. Notably,
+at last, "data_training/run_download_rwth_aachen.sh" checks that the number
+of successfully downloaded and uncompressed files is equal to 95. In our case,
+"data_training/run_download_rwth_aachen.sh" toke about 8 hours to complete.
+
+##### II.1.2.2. Re-using the video sequences already existing in your storage space
+
+Using the "KEY NOTE" at the beginning of Section II.1., the file at "data_training/ctcs_ahg11/rwth.csv",
+and the video sequences already in your storage space, you can prepare the dedicated
+directory storing the 100 YUV video sequences (or symlinks to them).
+
+#### II.1.3. Portion of the AHG11 training CTC coming from UGC
+
+The video sequences in the portion of the AHG11 training CTC coming from UGC involved
+in the training of the neural network-based intra prediction mode are summarized in
+the file at "data_training/ctcs_ahg11/ugc.csv". The file at "data_training/ctcs_ahg11/ugc.csv"
+contains only 97 URLs out of the 159 URLs related to UGC inside the official AHG11
+training CTC excel https://vcgit.hhi.fraunhofer.de/jvet-ahg-nnvc/nnvc-ctc.
+
+To get the video sequences of the portion of the AHG11 training CTC coming from UGC,
+one of the two following options may be chosen.
+
+1. Automatically downloading and converting using FFMPEG via two provided BASH scripts.
+2. Re-using the video sequences already existing in your storage space.
+
+##### II.1.3.1. Automatically downloading and converting using FFMPEG via two provided BASH scripts
+
+Please, set the variable in the head of the file at "data_training/run_download_ugc.sh"
+with the help of the associated documentation. Then,
+
+```sh
+cd data_training
+chmod 755 run_download_ugc.sh
+./run_download_ugc.sh
+```
+
+"data_training/run_download_ugc.sh" contains many checks. Notably,
+at last, "data_training/run_download_ugc.sh" checks that the number
+of successfully downloaded files is equal to 97. In our case, "data_training/run_download_ugc.sh"
+toke about 3 hours to complete.
+
+Please, set the two variables in the head of the file at "data_training/run_conversion_mkv_to_yuv_ugc.sh"
+with the help of the associated documentation. Then,
+
+```sh
+chmod 755 run_conversion_mkv_to_yuv_ugc.sh
+./run_conversion_mkv_to_yuv_ugc.sh
+cd ../
+```
+
+"data_training/run_conversion_mkv_to_yuv_ugc.sh" contains many checks.
+Notably, at last, "data_training/run_conversion_mkv_to_yuv_ugc.sh" checks
+that the number of conversions from ".mkv" to ".yuv" 4:2:0 10-bit is equal
+to 8, the number of conversions from ".mkv" to ".yuv" 4:2:0 8-bit is equal
+to 89, and the number of conversions from ".mkv" to ".yuv" 4:2:2 is equal
+to 0.
+
+##### II.1.3.2. Re-using the video sequences already existing in your storage space
+
+Using the "KEY NOTE" at the beginning of Section II.1., the file at "data_training/ctcs_ahg11/ugc.csv",
+and the video sequences already in your storage space, you can prepare the dedicated
+directory storing the 97 YUV video sequences (or symlinks to them).
+
+#### II.1.4. Automatically checking the validity of the collected raw data in your storage space
+
+The file at "data_training/checking_md5s_ahg11_ctc_training.py" checks the MD5s
+of the YUV video sequences in BVI-DVC, TVD, the portion of the AHG11 training CTC
+from ftp://jvet@ftp.ient.rwth-aachen.de, and the portion of the AHG11 training CTC
+from UGC against the ones in "data_training/ctcs_ahg11/bvidvc.csv", "data_training/ctcs_ahg11/tvd.csv",
+"data_training/ctcs_ahg11/rwth.csv", "data_training/ctcs_ahg11/ugc.csv" respectively.
+Besides, the file at "data_training/checking_md5s_ahg11_ctc_training.py" checks the
+number of YUV video sequences in BVI-DVC, TVD, the portion of the AHG11 training CTC
+from ftp://jvet@ftp.ient.rwth-aachen.de, and the portion of the AHG11 training CTC
+from UGC against the expected ones.
+
+```sh
+cd data_training
+python checking_md5s_ahg11_ctc_training.py path_to_directory_yuvs_bvidvc path_to_directory_yuvs_tvd path_to_directory_yuvs_rwth path_to_directory_yuvs_ugc
+cd ../
+```
+
+* `path_to_directory_yuvs_bvidvc` : path to the directory containing the BVI-DVC video sequences whose MD5s are to be checked. 
+* `path_to_directory_yuvs_tvd` : path to the directory containing the TVD video sequences whose MD5s are to be checked.
+* `path_to_directory_yuvs_rwth` : path to the directory containing the video sequences from ftp://jvet@ftp.ient.rwth-aachen.de whose MD5s are to be checked. This path must be identical to the value you set for `PATH_TO_DIRECTORY_RWTH_AACHEN` in "data_training/run_download_rwth_aachen.sh" in Section II.1.2.1.
+* `path_to_directory_yuvs_ugc` : path to the directory containing the video sequences from UGC whose MD5s are to be checked. This path must be identical to the value you set for `PATH_TO_DIRECTORY_UGC_YUVS` in "data_training/run_conversion_mkv_to_yuv_ugc.sh" in Section II.1.3.1.
+
+---
+**NOTE**
+
+If the constraint in the "KEY NOTE" at the beginning of II.1., i.e. avoiding putting into
+a directory storing files ".yuv" files not being ".yuv", is too restrictive for you, please,
+see the argument `tuple_names_exceptions` in the function `check_content_directory_yuvs`
+in the file at "data_training/checking_md5s_ahg11_ctc_training.py". This argument sets
+exceptions to this constraint. For instance, if the directory at `path_to_directory_yuvs_tvd`
+contains "logprevious.txt", in the file at "data_training/checking_md5s_ahg11_ctc_training.py",
+line 193, the empty tuple should become `("logprevious.txt",)`.
+
+---
+
+### II.2. Dispatching the paths to raw data
+
+In III.1, each grid job will create a different portion of training sets from a different subset
+of raw data (RGB images and YUV video sequences). That is why, in II.2., all the raw data must
+be first dispatched.
+
+The path to each directory storing raw data (RGB images or YUV video sequences) must be specified
+in the head of "dispatching_paths_to_raw.py". Indeed, the path to each directory storing raw data
+is not passed as argument to "dispatching_paths_to_raw.py" as the users that previously reproduced
+the training of the neural network-based intra prediction mode prefer hard-coded paths. Thus, in
+the head of "dispatching_paths_to_raw.py", please set the following six variables.
+
+* `PATH_TO_DIRECTORY_DIV2K_TRAINING` : path to the directory storing the DIV2K training dataset : 800 RGB images.
+* `PATH_TO_DIRECTORY_DIV2K_VALIDATION` : path to the directory storing the DIV2K validation dataset : 100 RGB images.
+* `PATH_TO_DIRECTORY_BVIDVC` : path to the directory storing BVI-DVC : 800 YUV video sequences.
+* `PATH_TO_DIRECTORY_TVD` : path to the directory storing TVD : 86 YUV video sequences.
+* `PATH_TO_DIRECTORY_RWTH_AACHEN` : path to the directory storing the portion of the AHG11 training CTC coming from ftp://jvet@ftp.ient.rwth-aachen.de : 100 YUV video sequences. This path must be identical to the value you set for `PATH_TO_DIRECTORY_RWTH_AACHEN` in "data_training/run_download_rwth_aachen.sh" in Section II.1.2.1.
+* `PATH_TO_DIRECTORY_UGC`: path to the directory storing the portion of the AHG11 training CTC coming from UGC : 97 YUV video sequences. This path must be identical to the value you set for `PATH_TO_DIRECTORY_UGC_YUVS` in "data_training/run_conversion_mkv_to_yuv_ugc.sh" in Section II.1.3.1.
+* `NB_JOBS` : all the raw data are divided into `NB_JOBS` subsets, each subset will be later processed by a different grid job in "generating_data_intra.py" to generate a different portion of training sets.
+
+Then,
+
+```sh
+source venv_reproducing_training/bin/activate
+python dispatching_paths_to_raw.py
+```
+
+In brief, "dispatching_paths_to_raw.py" first picks the configuration files in the directory
+named "cfgs_training". Then, "dispatching_paths_to_raw.py" packs each picked configuration file
+with the path to its associated YUV video sequence, along with parameters for encoding via
+VTM-11-NNVC. "dispatching_paths_to_raw.py" also packs the path to each RGB image found in
+the directory at `PATH_TO_DIRECTORY_DIV2K_TRAINING` and the directory at `PATH_TO_DIRECTORY_DIV2K_VALIDATION`
+with parameters for encoding via VTM-11-NNVC. Finally, "dispatching_paths_to_raw.py" saves
+the packed parameters dedicated to the grid job of index `i` to the file at "results/dispatching_paths_to_raw/list_dicts_characteristics_own/job_i/list_dicts_characteristics_own.pkl",
+`i` belonging to [|1, `NB_JOBS`|].
+
+---
+**EXAMPLE**
+
+As the time bottleneck during the training of the neural network-based intra prediction
+mode corresponds to the generation of the training sets in III.1, IV.1, V.1, and VI.1,
+more parallel jobs for generating these training sets yield tremedeous speed-ups. For
+instance, using the SLURM grid job scheduler, a typical time-efficient setup, called
+"setup typical", consists in, in II.2., dispatching all the raw data into 10000 subsets,
+i.e. `NB_JOBS` at 10000 in "dispatching_paths_to_raw.py". Then, in each of III.1, IV.1,
+V.1, and VI.1, a SLURM job array of 10000 jobs, with a maximum of 2400 jobs running in
+parallel, will be used.
+
+---
+
+---
+**NOTE**
+
+If you would like to re-run "dispatching_paths_to_raw.py" (for instance because you
+set a wrong path to directory storing raw data at the previous run of "dispatching_paths_to_raw.py"),
+please, first remove all the sub-directories and files inside the directory at "results/dispatching_paths_to_raw".
+These sub-directories and files correspond to the dispatched raw data at the previous
+run of "dispatching_paths_to_raw.py". Then, "dispatching_paths_to_raw.py" can be re-run.
+
+---
 
 ## III. Training cycle of index 0
 
 ### III.1. Generating the training sets
 
 To generate the portion of training sets of index `index_job`, the job of index `index_job`
-runs the encoding of raw data (YUV frames) via VTM-11-NNVC writing intra prediction data.
+runs the encoding the subset of raw data of index `index_job` via VTM-11-NNVC writing intra
+prediction data.
 
 ```sh
 python generating_data_intra.py path_to_directory_training_sets 0, index_job
 ```
 
-* `path_to_directory_training_sets` : path to the directory in which you want to store the generated training sets
+* `path_to_directory_training_sets` : path to the directory in which you want to store the generated portion of training sets. When running the above command many times, each time changing `index_job`, `path_to_directory_training_sets` must remain unchanged
 * `index_job` : job index
 
-The above command must be launched for `index_job` in [|1, `nb_jobs`|], `nb_jobs` being defined in II.
+---
+**EXAMPLE**
+
+Using the SLURM grid job scheduler and "setup typical", a SLURM job array of 10000 jobs,
+with a maximum of 2400 jobs running in parallel, can be used. That is,
+
+```sh
+sbatch --array=1-10000%2400 --chdir="${PWD}" ./run_generating_data_intra.sh
+```
+
+where the BASH script "run_generating_data_intra.sh" created by the user must be close to
+
+```sh
+#!/bin/bash
+
+# If the virtual environment in I.4 is needed.
+source venv_reproducing_training/bin/activate
+
+python generating_data_intra.py path_to_directory_training_sets 0, ${SLURM_ARRAY_TASK_ID}
+```
+
+---
+
+---
+**EXAMPLE**
+
+Using the LFS grid job scheduler and "setup typical", a LFS job array of 10000 jobs,
+with a maximum of 2400 jobs running in parallel, can be used. That is,
+
+```sh
+bsub -J “My_array[1-10000]%2400” ./run_generating_data_intra.sh
+```
+
+where the BASH script "run_generating_data_intra.sh" created by the user must be close to
+
+```sh
+#!/bin/bash
+
+# If the virtual environment in I.4 is needed.
+source venv_reproducing_training/bin/activate
+
+python generating_data_intra.py path_to_directory_training_sets 0, ${LSB_JOBINDEX}
+```
+
+---
+
+---
+**NOTE**
+
+If you would like to re-run "generating_data_intra.py" (for instance because you
+set wrong job indices at the previous runs of "generating_data_intra.py"), please,
+first remove all the sub-directories inside the directory at "results/temporary"
+excluding the sub-directory named "common". Then, remove all the files in the
+sub-directory named "common". Then, remove all the sub-directories inside the
+directory at "path_to_directory_training_sets" (i.e. "target_4_4", ..., "target_16_16").
+Finally, "generating_data_intra.py" can be re-run.
+
+---
 
 ### III.2. Training the neural networks
 
@@ -171,25 +455,126 @@ python training_nn_intra.py path_to_directory_training_sets height,width partiti
 
 * `path_to_directory_training_sets` : path to the directory in which the generated training sets are stored, see III.1
 * `height`,`width` : height and width of the blocks predicted by the neural network trained via the above command
-* `nb_jobs` : number of grid jobs for generating the training sets in III.1, `nb_jobs` being used for checking
+* `nb_jobs` : number of grid jobs for generating the training sets in III.1. `nb_jobs` is simply used to check that the number of portions of training sets found in `path_to_directory_training_sets` is equal to `nb_jobs`
 
 The above command must be launched for (`height`,`width`) in {(4,4), (4,8), (4,16), (4,32), (8,8), (8, 16), (16,16)}.
+
+---
+**EXAMPLE**
+
+Using "setup typical", `nb_jobs` must be 10000.
+
+---
+
+---
+**WARNING**
+
+For the training of a neural network on GPU, if Tensorflow cannot find the CUDNN library
+it looks for, usually, it does not print any warning. Then, the training progresses very
+slowly as no CUDNN acceleration is used. Before running the above command, please make
+sure that the path to the directory storing the CUDNN libraries is provided. For instance,
+if the directory storing CUDNN 8.4.0 is located at "path_to_cudnn_8_4_0", a typical
+preliminary command must be as follows.
+
+```sh
+export LD_LIBRARY_PATH=${LD_LIBRARY_PATH}:path_to_cudnn_8_4_0/lib
+```
+
+---
+
+---
+**NOTE**
+
+For the GPU grid job running the training of a neural network for intra prediction,
+a significant speed-up can be obtained by allocating multiple CPUs. Typically, a
+grid job with a single small GPU and 4 CPUs must be time-efficient.
+
+---
+
+---
+**NOTE**
+
+If you would like to resume the training of a neural network for intra prediction
+(for instance because you had to cease a job on a GPU before a grid update), please
+re-run the command of the training to be resumed, adding `--is_training_resumed_from_last_checkpoint`.
+
+---
 
 ## IV. Training cycle of index 1
 
 ### IV.1. Generating the training sets
 
 First, it is advised to remove the training sets generated at III.1 before moving on as these training
-sets are relatively large. Then, to generate the training sets at the training cycle of index 1,
+sets are relatively large. Then, at the training cycle of index 1, to generate the portion of training
+sets of index `index_job`, the job of index `index_job` runs the encoding the subset of raw data of index
+`index_job` via VTM-11-NNVC containing the neural network-based intra prediction mode and writing intra
+prediction data.
 
 ```sh
 python generating_data_intra.py path_to_directory_training_sets 1,sparsity_0 index_job
 ```
 
-* `path_to_directory_training_sets` : path to the directory in which you want to store the generated training sets
+* `path_to_directory_training_sets` : path to the directory in which you want to store the generated portion of training sets. When running the above command many times, each time changing `index_job`, `path_to_directory_training_sets` must remain unchanged
 * `index_job` : job index
 
-The above command must be launched for `index_job` in [|1, `nb_jobs`|], `nb_jobs` being defined in II.
+---
+**EXAMPLE**
+
+Using the SLURM grid job scheduler and "setup typical", a SLURM job array of 10000 jobs,
+with a maximum of 2400 jobs running in parallel, can be used. That is,
+
+```sh
+sbatch --array=1-10000%2400 --chdir="${PWD}" ./run_generating_data_intra.sh
+```
+
+where the BASH script "run_generating_data_intra.sh" created by the user must be close to
+
+```sh
+#!/bin/bash
+
+# If the virtual environment in I.4 is needed.
+source venv_reproducing_training/bin/activate
+
+python generating_data_intra.py path_to_directory_training_sets 1,sparsity_0 ${SLURM_ARRAY_TASK_ID}
+```
+
+---
+
+---
+**EXAMPLE**
+
+Using the LFS grid job scheduler and "setup typical", a LFS job array of 10000 jobs,
+with a maximum of 2400 jobs running in parallel, can be used. That is,
+
+```sh
+bsub -J “My_array[1-10000]%2400” ./run_generating_data_intra.sh
+```
+
+where the BASH script "run_generating_data_intra.sh" created by the user must be close to
+
+```sh
+#!/bin/bash
+
+# If the virtual environment in I.4 is needed.
+source venv_reproducing_training/bin/activate
+
+python generating_data_intra.py path_to_directory_training_sets 1,sparsity_0 ${LSB_JOBINDEX}
+```
+
+---
+
+---
+**NOTE**
+
+If you would like to re-run "generating_data_intra.py" (for instance because you
+set wrong job indices at the previous runs of "generating_data_intra.py"), please,
+first remove all the sub-directories inside the directory at "results/temporary"
+excluding the sub-directory named "common". Then, remove all the files in the
+sub-directory named "common". Then, remove all the sub-directories inside the
+directory at "path_to_directory_training_sets" (i.e. "target_4_4", ..., "target_16_16").
+Finally, "generating_data_intra.py" can be re-run.
+
+---
 
 ### IV.2. Training the neural networks
 
@@ -201,25 +586,92 @@ python training_nn_intra.py path_to_directory_training_sets height,width partiti
 
 * `path_to_directory_training_sets` : path to the directory in which the generated training sets are stored, see IV.1
 * `height`,`width` : height and width of the blocks predicted by the neural network trained via the above command
-* `nb_jobs` : number of grid jobs used to generate the training sets in IV.1, `nb_jobs` being used for checking
+* `nb_jobs` : number of grid jobs used to generate the training sets in IV.1. `nb_jobs` is simply used to check that the number of portions of training sets found in `path_to_directory_training_sets` is equal to `nb_jobs`
 
 The above command must be launched for (`height`,`width`) in {(4,4), (4,8), (4,16), (4,32), (8,8), (8, 16), (16,16)}.
+
+---
+**EXAMPLE**
+
+Using "setup typical", `nb_jobs` must be 10000.
+
+---
 
 ## V. Training cycle of index 2
 
 ### V.1. Generating the training sets
 
 First, it is advised to remove the training sets generated at IV.1 before moving on as these training
-sets are relatively large. Then, to generate the training sets at the training cycle of index 2,
+sets are relatively large. Then, at the training cycle of index 2, to generate the portion of training
+sets of index `index_job`, the job of index `index_job` runs the encoding the subset of raw data of index
+`index_job` via VTM-11-NNVC containing the neural network-based intra prediction mode and writing intra
+prediction data.
 
 ```sh
 python generating_data_intra.py path_to_directory_training_sets 2,sparsity_0 index_job
 ```
 
-* `path_to_directory_training_sets` : path to the directory in which you want to store the generated training sets
+* `path_to_directory_training_sets` : path to the directory in which you want to store the generated portion of training sets. When running the above command many times, each time changing `index_job`, `path_to_directory_training_sets` must remain unchanged
 * `index_job` : job index
 
-The above command must be launched for `index_job` in [|1, `nb_jobs`|], `nb_jobs` being defined in II.
+---
+**EXAMPLE**
+
+Using the SLURM grid job scheduler and "setup typical", a SLURM job array of 10000 jobs,
+with a maximum of 2400 jobs running in parallel, can be used. That is,
+
+```sh
+sbatch --array=1-10000%2400 --chdir="${PWD}" ./run_generating_data_intra.sh
+```
+
+where the BASH script "run_generating_data_intra.sh" created by the user must be close to
+
+```sh
+#!/bin/bash
+
+# If the virtual environment in I.4 is needed.
+source venv_reproducing_training/bin/activate
+
+python generating_data_intra.py path_to_directory_training_sets 2,sparsity_0 ${SLURM_ARRAY_TASK_ID}
+```
+
+---
+
+---
+**EXAMPLE**
+
+Using the LFS grid job scheduler and "setup typical", a LFS job array of 10000 jobs,
+with a maximum of 2400 jobs running in parallel, can be used. That is,
+
+```sh
+bsub -J “My_array[1-10000]%2400” ./run_generating_data_intra.sh
+```
+
+where the BASH script "run_generating_data_intra.sh" created by the user must be close to
+
+```sh
+#!/bin/bash
+
+# If the virtual environment in I.4 is needed.
+source venv_reproducing_training/bin/activate
+
+python generating_data_intra.py path_to_directory_training_sets 2,sparsity_0 ${LSB_JOBINDEX}
+```
+
+---
+
+---
+**NOTE**
+
+If you would like to re-run "generating_data_intra.py" (for instance because you
+set wrong job indices at the previous runs of "generating_data_intra.py"), please,
+first remove all the sub-directories inside the directory at "results/temporary"
+excluding the sub-directory named "common". Then, remove all the files in the
+sub-directory named "common". Then, remove all the sub-directories inside the
+directory at "path_to_directory_training_sets" (i.e. "target_4_4", ..., "target_16_16").
+Finally, "generating_data_intra.py" can be re-run.
+
+---
 
 ### V.2. Training the neural networks
 
@@ -234,9 +686,16 @@ python training_nn_intra.py path_to_directory_training_sets height,width partiti
 
 * `path_to_directory_training_sets` : path to the directory in which the generated training sets are stored, see V.1
 * `height`,`width` : height and width of the blocks predicted by the neural network trained via the above command
-* `nb_jobs` : number of grid jobs used to generate the training sets in V.1, `nb_jobs` being used for checking
+* `nb_jobs` : number of grid jobs used to generate the training sets in V.1. `nb_jobs` is simply used to check that the number of portions of training sets found in `path_to_directory_training_sets` is equal to `nb_jobs`
 
 The above command must be launched for (`height`,`width`) in {(4,4), (4,8), (4,16), (4,32), (8,8), (8, 16), (16,16)}.
+
+---
+**EXAMPLE**
+
+Using "setup typical", `nb_jobs` must be 10000.
+
+---
 
 #### V.2.2. Training with weight sparsity
 
@@ -249,25 +708,92 @@ python training_nn_intra.py path_to_directory_training_sets height,width partiti
 
 * `path_to_directory_training_sets` : path to the directory in which the generated training sets are stored, see V.1
 * `height`,`width` : height and width of the blocks predicted by the neural network trained via the above command
-* `nb_jobs` : number of grid jobs used to generate the training sets in V.1, `nb_jobs` being used for checking
+* `nb_jobs` : number of grid jobs used to generate the training sets in V.1. `nb_jobs` is simply used to check that the number of portions of training sets found in `path_to_directory_training_sets` is equal to `nb_jobs`
 
 The above command must be launched for (`height`,`width`) in {(4,4), (4,8), (4,16), (4,32), (8,8), (8, 16), (16,16)}.
+
+---
+**EXAMPLE**
+
+Using "setup typical", `nb_jobs` must be 10000.
+
+---
 
 ## VI. Training cycle of index 3
 
 ### VI.1. Generating the training sets
 
 First, it is advised to remove the training sets generated at V.1 before moving on as these training
-sets are relatively large. Then, to generate the training sets at the training cycle of index 3,
+sets are relatively large. Then, at the training cycle of index 3, to generate the portion of training
+sets of index `index_job`, the job of index `index_job` runs the encoding the subset of raw data of index
+`index_job` via VTM-11-NNVC containing the neural network-based intra prediction mode and writing intra
+prediction data.
 
 ```sh
 python generating_data_intra.py path_to_directory_training_sets 3,sparsity_1 index_job --are_costs_parsed
 ```
 
-* `path_to_directory_training_sets` : path to the directory in which you want to store the generated training sets
+* `path_to_directory_training_sets` : path to the directory in which you want to store the generated portion of training sets. When running the above command many times, each time changing `index_job`, `path_to_directory_training_sets` must remain unchanged
 * `index_job` : job index
 
-The above command must be launched for `index_job` in [|1, `nb_jobs`|], `nb_jobs` being defined in II.
+---
+**EXAMPLE**
+
+Using the SLURM grid job scheduler and "setup typical", a SLURM job array of 10000 jobs,
+with a maximum of 2400 jobs running in parallel, can be used. That is,
+
+```sh
+sbatch --array=1-10000%2400 --chdir="${PWD}" ./run_generating_data_intra.sh
+```
+
+where the BASH script "run_generating_data_intra.sh" created by the user must be close to
+
+```sh
+#!/bin/bash
+
+# If the virtual environment in I.4 is needed.
+source venv_reproducing_training/bin/activate
+
+python generating_data_intra.py path_to_directory_training_sets 3,sparsity_1 ${SLURM_ARRAY_TASK_ID} --are_costs_parsed
+```
+
+---
+
+---
+**EXAMPLE**
+
+Using the LFS grid job scheduler and "setup typical", a LFS job array of 10000 jobs,
+with a maximum of 2400 jobs running in parallel, can be used. That is,
+
+```sh
+bsub -J “My_array[1-10000]%2400” ./run_generating_data_intra.sh
+```
+
+where the BASH script "run_generating_data_intra.sh" created by the user must be close to
+
+```sh
+#!/bin/bash
+
+# If the virtual environment in I.4 is needed.
+source venv_reproducing_training/bin/activate
+
+python generating_data_intra.py path_to_directory_training_sets 3,sparsity_1 ${LSB_JOBINDEX} --are_costs_parsed
+```
+
+---
+
+---
+**NOTE**
+
+If you would like to re-run "generating_data_intra.py" (for instance because you
+set wrong job indices at the previous runs of "generating_data_intra.py"), please,
+first remove all the sub-directories inside the directory at "results/temporary"
+excluding the sub-directory named "common". Then, remove all the files in the
+sub-directory named "common". Then, remove all the sub-directories inside the
+directory at "path_to_directory_training_sets" (i.e. "target_4_4", ..., "target_16_16").
+Finally, "generating_data_intra.py" can be re-run.
+
+---
 
 ### VI.2. Training the neural networks
 
@@ -279,12 +805,19 @@ python training_nn_intra.py path_to_directory_training_sets height,width partiti
 
 * `path_to_directory_training_sets` : path to the directory in which the generated training sets are stored, see VI.1
 * `height`,`width` : height and width of the blocks predicted by the neural network trained via the above command
-* `nb_jobs` : number of grid jobs used to generate the training sets in VI.1, `nb_jobs` being used for checking
+* `nb_jobs` : number of grid jobs used to generate the training sets in V.1. `nb_jobs` is simply used to check that the number of portions of training sets found in `path_to_directory_training_sets` is equal to `nb_jobs`
 
 The above command must be launched for (`height`,`width`) in {(4,4), (4,8), (4,16), (4,32), (8,8), (8, 16), (16,16)}.
 
 The argument `--is_last_cycle` indicates that, at the end of the current training, after converting each of the
 7 neural networks to its associated SADL graph, the resulting SADL graph is copied to the directory at "models_intra_prediction".
+
+---
+**EXAMPLE**
+
+Using "setup typical", `nb_jobs` must be 10000.
+
+---
 
 ### VII. Rate-distortion tests
 
@@ -296,8 +829,8 @@ stored in the directory at "bin/tm_inf" for these rate-distortion tests.
 
 Given the above explanation, when running either the VTM-11-NNVC encoder executable or the VTM-11-NNVC decoder executable,
 the following arguments must be specified: `--PrefixAbsolutePathsToGraphsOutput=models_intra_prediction` and
-`--DescriptionPairHeightWidthPathToGraphOutput=4,4,target_4_4/float/graph_output.pb;4,8,target_4_8/float/graph_output.pb;4,16,target_4_16/float/graph_output.pb;4,32,target_4_32/float/graph_output.pb;8,8,target_8_8/float/graph_output.pb;8,16,target_8_16/float/graph_output.pb;16,16,target_16_16/float/graph_output.pb;`.
+`--DescriptionPairHeightWidthPathToGraphOutput="4,4,target_4_4/float/graph_output.pb;4,8,target_4_8/float/graph_output.pb;4,16,target_4_16/float/graph_output.pb;4,32,target_4_32/float/graph_output.pb;8,8,target_8_8/float/graph_output.pb;8,16,target_8_16/float/graph_output.pb;16,16,target_16_16/float/graph_output.pb;"`.
 Here, it is assumed that the two executables are run from the root directory of the VTM-11-NNVC project. Besides,
-`--NnIntraPred=1` must be passed on to the VTM-11-NNVC encoder executable.
+`--NnIntraPred=1` and `--NnlfOption=0` must be passed on to the VTM-11-NNVC encoder executable.
 
 
