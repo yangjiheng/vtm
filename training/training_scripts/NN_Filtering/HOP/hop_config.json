@@ -88,10 +88,10 @@
     2
    ],
    "dataloader": {
-    "batch_size": 64
+    "batch_size": 32
    },
    "optimizer": {
-    "lr": 0.0001
+    "lr": 0.0002
    },
    "lr_scheduler": {
     "milestones": [
