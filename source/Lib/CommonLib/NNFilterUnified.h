@@ -66,7 +66,7 @@ public:
     int scaleFlag;
     int scale[MAX_NUM_COMPONENT][2];
 #if JVET_AF0085_RESIDUAL_ADJ
-    int offset[MAX_NUM_COMPONENT][2][5];
+    int offset[MAX_NUM_COMPONENT][2][4];
 #endif
 
     SliceParameters()
@@ -97,7 +97,7 @@ public:
     bool             temporal;
   };
 
-  static constexpr int scale_candidates[4] = { 0, max_scale, (max_scale + (max_scale << 1)) >> 2, max_scale >> 1 };
+  static constexpr int scale_candidates[3] = { 0, (max_scale + (max_scale << 1)) >> 2, max_scale >> 1 };
   static constexpr int block_sizes[]={128,256};
 
   void init(const std::string &filename, int picWidth, int picHeight, ChromaFormat format, int prmNum);
@@ -154,7 +154,7 @@ private:
   std::vector<sadl::Tensor<TypeSadlLFUnified>>    m_inputsTemporal;
 #endif
   std::vector<PelStorage>                m_filtered; // filtered results of each parameter
-  std::vector<PelStorage>                m_scaled[4]; // residue scaling results
+  std::vector<PelStorage>                m_scaled[3]; // residue scaling results
   FilterParameters                       *m_picprm; // filtering parameters
 #if NN_LF_FORCE_USE
   bool                                   m_forceIntraType=false;

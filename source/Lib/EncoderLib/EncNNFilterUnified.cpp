@@ -139,7 +139,7 @@ void EncNNFilterUnified::chooseParameters(Picture &pic)
   {
     fill(picprms.prmId.begin(), picprms.prmId.end(), prmId);
     filter(pic, false);
-    for (int scaleId = 1; scaleId < 4; scaleId++) 
+    for (int scaleId = 1; scaleId < 3; scaleId++) 
     {
       getScaledBuf(scaleId, prmId).copyFrom(getScaledBuf(0, prmId));
     }
@@ -149,7 +149,7 @@ void EncNNFilterUnified::chooseParameters(Picture &pic)
   std::vector<int> bestPrmId;
 
   // find best parameters without or with scaling
-  for (int scaleId = -1; scaleId < 4; scaleId++)
+  for (int scaleId = -1; scaleId < 3; scaleId++)
   {
     scalePicture(pic, scaleId);
     parameterSearch(pic, minCost, bestPrmId, scaleId);
@@ -264,7 +264,7 @@ void EncNNFilterUnified::parameterSearch(Picture &pic, double &minCost, std::vec
     else if (mode < prmNum)
 #if JVET_AF0085_RESIDUAL_ADJ
     {
-      int i = (scaleId == -1) ? 4 : scaleId;
+      int i = (scaleId == -1) ? 3 : scaleId;
       int rateOffset = 0;
       rateOffset += (picprms.sprm.offset[COMPONENT_Y][mode][i] == 0) ? 1 : 2;
       rateOffset += (picprms.sprm.offset[COMPONENT_Cb][mode][i] == 0) ? 1 : 2;
@@ -277,7 +277,7 @@ void EncNNFilterUnified::parameterSearch(Picture &pic, double &minCost, std::vec
     else
 #if JVET_AF0085_RESIDUAL_ADJ
     {
-      int i = (scaleId == -1) ? 4 : scaleId;
+      int i = (scaleId == -1) ? 3 : scaleId;
       int rateOffset = 0;
       for (int mode = 0; mode < prmNum; mode++)
       {
@@ -300,7 +300,7 @@ void EncNNFilterUnified::parameterSearch(Picture &pic, double &minCost, std::vec
     }
   }
 #if JVET_AF0193_DECODER_OPTIMIZATION
-  if (getNnlfDecOpt() && picprms.sprm.mode == 2 && (scaleId == -1 || scaleId == 3)) // This optimzation is used only for block-level mode 
+  if (getNnlfDecOpt() && picprms.sprm.mode == 2 && (scaleId == -1 || scaleId == 2)) // This optimzation is used only for block-level mode 
   {
     std::vector<pair<int, double>> vtEuclideanDist;
     double                         ratio = 0.01;
@@ -391,7 +391,7 @@ void EncNNFilterUnified::scaleFactorDerivation(Picture &pic, FilterParameters &p
         }
         if (ssd < cost_min) { cost_min = ssd; best_roa_offset = roa_offset; }
       }
-      prms.sprm.offset[compID][prmId][4] = best_roa_offset;
+      prms.sprm.offset[compID][prmId][3] = best_roa_offset;
 
       continue;
     }
@@ -431,7 +431,7 @@ void EncNNFilterUnified::scaleFactorDerivation(Picture &pic, FilterParameters &p
     const int shift2 = shift + log2ResidueScale;
     const int offset = (1 << shift2) / 2;
 
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < 3; i++)
     {
       int scale = i == 0 ? prms.sprm.scale[compID][prmId] : scale_candidates[i];
       uint64_t cost_min = MAX_UINT64;
@@ -468,9 +468,9 @@ void EncNNFilterUnified::scaleFactorDerivation(Picture &pic, FilterParameters &p
 void EncNNFilterUnified::scalePicture(Picture &pic, int scaleId)
 {
 #if JVET_AF0085_RESIDUAL_ADJ
-  if (scaleId > 3)
+  if (scaleId > 2)
 #else
-  if (scaleId < 0 || scaleId > 3)
+  if (scaleId < 0 || scaleId > 2)
 #endif
     return;
 
@@ -510,7 +510,7 @@ void EncNNFilterUnified::scalePicture(Picture &pic, int scaleId)
           {
             PelUnitBuf scaledBuf = getScaledBuf(0, prmId, inferAreaNoExt);
             PelUnitBuf noScaledBuf = getFilteredBuf(prmId, inferAreaNoExt);
-            scaleResidualBlock(pic, c, inferAreaNoExt, scaledBuf.get(c), noScaledBuf.get(c), 0, prms.sprm.offset[c][prmId][4]);
+            scaleResidualBlock(pic, c, inferAreaNoExt, scaledBuf.get(c), noScaledBuf.get(c), 0, prms.sprm.offset[c][prmId][3]);
           }
           else
           {

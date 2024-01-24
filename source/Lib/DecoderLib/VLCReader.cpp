@@ -4308,7 +4308,7 @@ void HLSyntaxReader::parseSliceHeader (Slice* pcSlice, PicHeader* picHeader, Par
         }
 
 #if JVET_AF0085_RESIDUAL_ADJ
-        int offset_i = (prm.scaleFlag == -1) ? 4 : ((prm.scaleFlag >= 4) ? prm.scaleFlag - 4 : prm.scaleFlag);
+        int offset_i = (prm.scaleFlag == -1) ? 3 : prm.scaleFlag;
         if (prm.mode < sps->getNnlfUnifiedMaxNumPrms())
         {
           READ_FLAG(uiCode, "y_roa_flag");
