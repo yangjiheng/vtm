@@ -101,7 +101,7 @@ void NNFilterUnified::init(const std::string &filename, int picWidth, int picHei
   {
     m_filtered[i].create(format, Area(0, 0, picWidth, picHeight));
   }
-  for (int j = 0; j < 4; j++)
+  for (int j = 0; j < 3; j++)
   {
     m_scaled[j].resize(prmNum);
     for (int i = 0; i < prmNum; i++)
@@ -138,7 +138,7 @@ void NNFilterUnified::destroy()
   {
     m_filtered[i].destroy();
   }
-  for (int j = 0; j < 4; j++)
+  for (int j = 0; j < 3; j++)
   {
     for (int i = 0; i < (int)m_scaled[j].size(); i++)
     {
@@ -526,7 +526,7 @@ void NNFilterUnified::filter(Picture &pic, const bool isDec)
         for (int compIdx = 0; compIdx < MAX_NUM_COMPONENT; compIdx++)
         {
           ComponentID compID = ComponentID(compIdx);
-          scaleResidualBlock(pic, compID, inferAreaNoExt, scaledBuf.get(compID), filteredBuf.get(compID), 0, m_picprm->sprm.offset[compID][prmId][4]);
+          scaleResidualBlock(pic, compID, inferAreaNoExt, scaledBuf.get(compID), filteredBuf.get(compID), 0, m_picprm->sprm.offset[compID][prmId][3]);
         }
 #endif
         recBuf.copyFrom(filteredBuf);

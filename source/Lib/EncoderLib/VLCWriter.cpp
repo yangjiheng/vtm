@@ -2583,7 +2583,7 @@ void HLSWriter::codeSliceHeader         ( Slice* pcSlice, PicHeader *picHeader )
         }
 
 #if JVET_AF0085_RESIDUAL_ADJ
-        int offset_i = (prm.scaleFlag == -1) ? 4 : ((prm.scaleFlag >= 4) ? prm.scaleFlag - 4 : prm.scaleFlag);
+        int offset_i = (prm.scaleFlag == -1) ? 3 : prm.scaleFlag;
         if (prm.mode < pcSlice->getSPS()->getNnlfUnifiedMaxNumPrms())
         {
           if (prm.offset[COMPONENT_Y][prm.mode][offset_i] == 0) WRITE_FLAG(0, "y_roa_flag");
