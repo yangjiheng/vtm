@@ -50,6 +50,8 @@ class Conv(nn.Sequential):
         is_separable: bool = False,
         hidden_separable_channels: Optional[int] = None,
         post_activation: Optional[Type] = nn.PReLU,
+        index: int = 0,
+        groups: int = 1,
         **kwargs,
     ):
         """
@@ -79,24 +81,46 @@ class Conv(nn.Sequential):
 
         if self.is_separable:
             self.hidden_separable_channels = hidden_separable_channels or out_channels
-            modules = [
-                nn.Conv2d(
-                    self.in_channels,
-                    self.hidden_separable_channels,
-                    (self.kernel_size[0], 1),
-                    (self.stride[0], 1),
-                    (self.padding[0], 0),
-                    **kwargs,
-                ),
-                nn.Conv2d(
-                    self.hidden_separable_channels,
-                    self.out_channels,
-                    (1, self.kernel_size[1]),
-                    (1, self.stride[1]),
-                    (0, self.padding[1]),
-                    **kwargs,
-                ),
-            ]
+            if index % 2 == 0:
+                modules = [
+                    nn.Conv2d(
+                        self.in_channels,
+                        self.hidden_separable_channels,
+                        (self.kernel_size[0], 1),
+                        (self.stride[0], 1),
+                        (self.padding[0], 0),
+                        groups=groups,
+                        **kwargs,
+                    ),
+                    nn.Conv2d(
+                        self.hidden_separable_channels,
+                        self.out_channels,
+                        (1, self.kernel_size[1]),
+                        (1, self.stride[1]),
+                        (0, self.padding[1]),
+                        **kwargs,
+                    ),
+                ]
+            else:
+                modules = [
+                    nn.Conv2d(
+                        self.in_channels,
+                        self.hidden_separable_channels,
+                        (1, self.kernel_size[1]),
+                        (1, self.stride[1]),
+                        (0, self.padding[1]),
+                        groups=groups,
+                        **kwargs,
+                    ),
+                    nn.Conv2d(
+                        self.hidden_separable_channels,
+                        self.out_channels,
+                        (self.kernel_size[0], 1),
+                        (self.stride[0], 1),
+                        (self.padding[0], 0),
+                        **kwargs,
+                    ),
+                ]
         else:
             modules = [
                 nn.Conv2d(
@@ -137,7 +161,7 @@ class MultiBranchModule(nn.Module):
 
 class ResidualBlock(nn.Sequential):
     def __init__(
-        self, C: int = 64, C1: int = 160, C21: int = 32, C22: int = 32, C31: int = 64
+        self, C: int = 64, C1: int = 160, C21: int = 32, C22: int = 32, C31: int = 64, index: int = 0,
     ):
         super(ResidualBlock, self).__init__(
             MultiBranchModule(
@@ -148,6 +172,8 @@ class ResidualBlock(nn.Sequential):
                     kernel_size=3,
                     is_separable=True,
                     hidden_separable_channels=C21,
+                    index=index,
+                    groups=2,
                 ),
             ),
             Conv(C1 + C22, C, kernel_size=1, post_activation=None),
@@ -158,6 +184,8 @@ class ResidualBlock(nn.Sequential):
                 post_activation=None,
                 is_separable=True,
                 hidden_separable_channels=C31,
+                index=index,
+                groups=2,
             ),
         )
 
@@ -206,7 +234,7 @@ class SADLNet(nn.Sequential):
             ),
             Conv(sum(self.input_features), D6, kernel_size=1),
             Conv(D6, C, kernel_size=3, stride=2),
-            *[ResidualBlock(C, C1, C21, C22, C31) for _ in range(N)],
+            *[ResidualBlock(C, C1, C21, C22, C31, i) for i in range(N)],
             Conv(C, C, kernel_size=3),
             Conv(C, output_channels, kernel_size=3, post_activation=None),
         )
