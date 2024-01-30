@@ -253,12 +253,21 @@ class SADLNet(nn.Sequential):
         ]
 
     def to_onnx(
-        self, filename: str, patch_size: int = 144, batch_size: int = 1, **kwargs
+        self,
+        filename: str,
+        patch_size: int = 144,
+        batch_size: int = 1,
+        opset: int = 10,
+        **kwargs,
     ) -> None:
         mode = self.training
         self.eval()
         torch.onnx.export(
-            self, self.get_example_inputs(patch_size, batch_size), filename, **kwargs
+            self,
+            self.get_example_inputs(patch_size, batch_size),
+            filename,
+            opset_version=opset,
+            **kwargs,
         )
         self.train(mode)
 
