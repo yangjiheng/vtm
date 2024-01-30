@@ -127,7 +127,7 @@ class Conv(nn.Sequential):
 
 class MultiBranchModule(nn.Module):
     """A module representing multple, parallel branches. If the input is a list, each element in the list is fed into the corresponding branch,
-       otherwise the input is fed into every branch. The outputs of each branch are then merged."""
+    otherwise the input is fed into every branch. The outputs of each branch are then merged."""
 
     def __init__(self, *branch_modules, merge_dimension: int = -3):
         """
@@ -146,9 +146,7 @@ class MultiBranchModule(nn.Module):
 
 
 class ResidualBlock(nn.Sequential):
-    def __init__(
-        self, C: int = 64, C1: int = 160, C21: int = 32
-    ):
+    def __init__(self, C: int = 64, C1: int = 160, C21: int = 32):
         super(ResidualBlock, self).__init__(
             Conv(C, C1, kernel_size=1),
             Conv(C1, C, kernel_size=1, post_activation=None),
@@ -184,13 +182,13 @@ class SplitLumaChromaBlocks(nn.Sequential):
         self.split_y_path = nn.Sequential(
             *[ResidualBlock(C, C1_Y, C21) for _ in range(N_Y)],
             Conv(C, C, kernel_size=3, is_separable=True, hidden_separable_channels=C21),
-            Conv(C, output_channels_y, kernel_size=3, post_activation=None)
+            Conv(C, output_channels_y, kernel_size=3, post_activation=None),
         )
 
         self.split_uv_path = nn.Sequential(
             *[ResidualBlock(C, C1_UV, C21) for _ in range(N_UV)],
             Conv(C, C, kernel_size=3, is_separable=True, hidden_separable_channels=C21),
-            Conv(C, output_channels_uv, kernel_size=3, post_activation=None)
+            Conv(C, output_channels_uv, kernel_size=3, post_activation=None),
         )
 
         self.Cy = C
@@ -249,7 +247,9 @@ class SADLNet(nn.Sequential):
             ),
             Conv(sum(self.input_features), D6, kernel_size=1),
             Conv(D6, C + C, kernel_size=3, stride=2),
-            SplitLumaChromaBlocks(N_Y, N_UV, C, C1_Y, C1_UV, C21, output_channels_y, output_channels_uv),
+            SplitLumaChromaBlocks(
+                N_Y, N_UV, C, C1_Y, C1_UV, C21, output_channels_y, output_channels_uv
+            ),
         )
 
     def get_example_inputs(
@@ -266,12 +266,21 @@ class SADLNet(nn.Sequential):
         ]
 
     def to_onnx(
-        self, filename: str, patch_size: int = 144, batch_size: int = 1, **kwargs
+        self,
+        filename: str,
+        patch_size: int = 144,
+        batch_size: int = 1,
+        opset: int = 10,
+        **kwargs,
     ) -> None:
         mode = self.training
         self.eval()
         torch.onnx.export(
-            self, self.get_example_inputs(patch_size, batch_size), filename, **kwargs
+            self,
+            self.get_example_inputs(patch_size, batch_size),
+            filename,
+            opset_version=opset,
+            **kwargs,
         )
         self.train(mode)
 
@@ -311,7 +320,22 @@ class Net(nn.Module):
         self.input_channels = input_channels
         sizes = [len(a) for a in input_channels]
         self.SADL_model = SADLNet(
-            sizes, input_kernels, D1, D2, D3, D4, D5, D6, N_Y, N_UV, C, C1_Y, C1_UV, C21, 4, 2
+            sizes,
+            input_kernels,
+            D1,
+            D2,
+            D3,
+            D4,
+            D5,
+            D6,
+            N_Y,
+            N_UV,
+            C,
+            C1_Y,
+            C1_UV,
+            C21,
+            4,
+            2,
         )
         self.chroma_upsampler = nn.Upsample(scale_factor=2, mode="nearest")
 

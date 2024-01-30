@@ -39,17 +39,27 @@ import subprocess
 
 def parse_arguments():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--json_config", action="store", type=str,
-                        help="global configuration file")
-    parser.add_argument('--input_model', type=str,
-                        help="SADL float model name or training section name in the config.json",
-                        required=True)
-    parser.add_argument('--output_model', type=str,
-                        help="sadl int16 model name or conversion section name in the config.json",
-                        required=True)
-    parser.add_argument('--sadl_quantize', type=str,
-                        help="full path to sadl naive_quantizer",
-                        required=False)
+    parser.add_argument(
+        "--json_config", action="store", type=str, help="global configuration file"
+    )
+    parser.add_argument(
+        "--input_model",
+        type=str,
+        help="SADL float model name or training section name in the config.json",
+        required=True,
+    )
+    parser.add_argument(
+        "--output_model",
+        type=str,
+        help="sadl int16 model name or conversion section name in the config.json",
+        required=True,
+    )
+    parser.add_argument(
+        "--sadl_quantize",
+        type=str,
+        help="full path to sadl naive_quantizer",
+        required=False,
+    )
     args = parser.parse_args()
     return vars(args)
 
@@ -85,14 +95,27 @@ def qfactor_gen(content):
                         string = string[0:-2] + str(q_upd) + " " + id + " 0 "
                 else:
                     string = string + id + " 0 "
-            elif name == "LeakyRelu\n" or name == "Concat\n" or name == "Add\n" or name == "PReLU\n":
+            elif (
+                name == "LeakyRelu\n"
+                or name == "Concat\n"
+                or name == "Add\n"
+                or name == "PReLU\n"
+            ):
                 id = id
             elif name == "BiasAdd\n":
                 layer_name = content[idx - 5]
                 layer_name_split = layer_name.split(" ")[4].split(".")[1]
-                if "split_y_path.11" in layer_name or "split_y_path.12" in layer_name or "split_y_path.13" in layer_name:
+                if (
+                    "split_y_path.11" in layer_name
+                    or "split_y_path.12" in layer_name
+                    or "split_y_path.13" in layer_name
+                ):
                     q_upd = 9
-                elif "split_y_path.14" in layer_name or "split_y_path.14" in layer_name or "split_y_path.15" in layer_name:
+                elif (
+                    "split_y_path.14" in layer_name
+                    or "split_y_path.14" in layer_name
+                    or "split_y_path.15" in layer_name
+                ):
                     q_upd = 11
                 elif "split_y_path" == layer_name_split:
                     q_upd = 10
@@ -121,20 +144,20 @@ def qfactor_gen(content):
 
 if __name__ == "__main__":
     args = parse_arguments()
-    json_config = args['json_config']
-    infile = args['input_model']
-    debug_text = os.path.join(os.path.dirname(args['output_model']), "sadl_float_debug_dump.txt")
-    outfile = args['output_model']
-    sadl_quantize = args['sadl_quantize']
+    json_config = args["json_config"]
+    infile = args["input_model"]
+    debug_text = os.path.join(
+        os.path.dirname(args["output_model"]), "sadl_float_debug_dump.txt"
+    )
+    outfile = args["output_model"]
+    sadl_quantize = args["sadl_quantize"]
 
     try:
         with open(json_config) as file:
             prm = json.load(file)
     except Exception:
         quit("[ERROR] unable to open json config")
-    debug_model = os.path.join(
-        prm["binaries"]["sadl_path"], "sample", "debug_model"
-    )
+    debug_model = os.path.join(prm["binaries"]["sadl_path"], "sample", "debug_model")
 
     debug_txt_content = open(debug_text, "w")
     process = subprocess.Popen([debug_model, infile], stdout=debug_txt_content)
