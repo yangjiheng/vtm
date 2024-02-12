@@ -165,6 +165,9 @@ private:
 #if NN_FILTERING_SET_1
   NNFilterSet1            m_pcNNFilterSet1;
 #endif
+#if JVET_AG0130_UNIFIED_SR
+  std::string             m_nnsrModelName;
+#endif
 #if NN_POST_FILTERING
   SEINeuralNetworkPostFiltering m_seiNNPF;
 #endif
@@ -303,7 +306,10 @@ public:
   void             setNnlfSet1AlternativeInterLumaModelName(std::string s)   { m_nnlfSet1AlternativeInterLumaModelName = s;    }
 #endif
 #endif
-
+#if JVET_AG0130_UNIFIED_SR
+  const std::string &getNnsrModelName()                        { return m_nnsrModelName;             }
+  void               setNnsrModelName(std::string s)           { m_nnsrModelName = std::move(s);     }
+#endif
 #if NN_POST_FILTERING
   std::string      getNnpfModelPath()                             { return m_nnpfModelPath; }
   void             setNnpfModelPath(std::string path)             { m_nnpfModelPath = path; }

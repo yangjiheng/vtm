@@ -50,6 +50,10 @@
 #include "MCTS.h"
 #include <deque>
 
+#if JVET_AG0130_UNIFIED_SR
+#include "NNSRUnified.h"
+#endif
+
 #if JVET_AC0196_NNSR
 #include "NNSuperResolution.h"
 #endif
@@ -262,8 +266,9 @@ const   CPelBuf     getBsMapBuf(const CompArea &blk) const;
                                 const PelUnitBuf& afterScaling, const Window& scalingWindowAfter,
                                 const ChromaFormat chromaFormatIDC, const BitDepths& bitDepths, const bool useLumaFilter, const bool downsampling,
                                 const bool horCollocatedChromaFlag, const bool verCollocatedChromaFlag );
-
-#if JVET_AC0196_NNSR
+#if JVET_AG0130_UNIFIED_SR
+  static void rescalePictureCNN(const CPelUnitBuf& recBuf, const PelUnitBuf& predBuf, const PelUnitBuf& rprBuf, const PelUnitBuf &bsBuf, const PelUnitBuf &bpmBuf, PelUnitBuf& cnnBuf, int sliceQP, int baseQP, SliceType sliceType, std::string modelPath);
+#elif JVET_AC0196_NNSR
   static void rescalePictureCNN(const CPelUnitBuf& recBuf, const PelUnitBuf& predBuf, const PelUnitBuf& rprBuf, PelUnitBuf& cnnBuf, int sliceQP, int baseQP, SliceType sliceType);
 #endif
 
@@ -428,8 +433,22 @@ public:
     m_picprm.block_size = sps.getNnlfUnifiedInferSize(inferGranularity);
     m_picprm.extension  = sps.getNnlfUnifiedInfSizeExt();
     m_picprm.prmNum = sps.getNnlfUnifiedMaxNumPrms();
+#if JVET_AG0130_UNIFIED_SR
+    const PPS& pps = *slice.getPPS();
+    if(pps.getPPSId() == ENC_PPS_ID_RPR)
+    {
+      m_picprm.nb_blocks_height = (pps.getPicHeightInLumaSamples() + m_picprm.block_size - 1) /  m_picprm.block_size;
+      m_picprm.nb_blocks_width  = (pps.getPicWidthInLumaSamples() + m_picprm.block_size - 1) / m_picprm.block_size;
+    }
+    else
+    {
+      m_picprm.nb_blocks_height = (sps.getMaxPicHeightInLumaSamples() + m_picprm.block_size - 1) / m_picprm.block_size;
+      m_picprm.nb_blocks_width  = (sps.getMaxPicWidthInLumaSamples() + m_picprm.block_size - 1) / m_picprm.block_size;
+    }
+ #else
     m_picprm.nb_blocks_height = (sps.getMaxPicHeightInLumaSamples() + m_picprm.block_size - 1) / m_picprm.block_size;
     m_picprm.nb_blocks_width  = (sps.getMaxPicWidthInLumaSamples() + m_picprm.block_size - 1) / m_picprm.block_size;
+#endif
     m_picprm.prmId.resize(m_picprm.nb_blocks_height * m_picprm.nb_blocks_width);
     fill(m_picprm.prmId.begin(), m_picprm.prmId.end(), -1);
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING

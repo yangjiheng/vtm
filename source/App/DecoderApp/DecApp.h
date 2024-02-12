@@ -68,6 +68,12 @@ private:
 #if NNVC_DUMP_DATA
   std::ofstream                            m_jsonFile;
   int                                      m_dumpDataCnt=-1; // counter for data dump
+#if NNVC_USE_REC_AFTER_ALF
+  std::unordered_map<int, VideoIOYuv>     m_cVideoIOYuvReconAfterAlfFile;        ///< reconstruction YUV
+#endif
+#if NNVC_USE_REC_AFTER_UPSAMPLING
+  std::unordered_map<int, VideoIOYuv>     m_cVideoIOYuvReconAfterUpsamplingFile;        ///< reconstruction YUV
+#endif
 #if NNVC_USE_REC_BEFORE_DBF
   std::unordered_map<int, VideoIOYuv>     m_cVideoIOYuvReconBeforeDbfFile;        ///< reconstruction YUV
 #endif

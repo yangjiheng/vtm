@@ -85,6 +85,9 @@ protected:
   std::string   m_nnlfSet1AlternativeInterLumaModelName;   ///<alternative inter luma nnlf set1 model
 #endif
 #endif
+#if JVET_AG0130_UNIFIED_SR
+  std::string   m_nnsrModelName;                        ///< nnsr model
+#endif
 #if NN_POST_FILTERING
   std::string   m_nnpfModelPath;                        ///< Post filter model path
   std::string   m_nnpfReconFileName;                    ///< output post-filtered reconstruction file name

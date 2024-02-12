@@ -4674,10 +4674,14 @@ void EncGOP::xCalculateAddPSNR(Picture* pcPic, PelUnitBuf cPicD, const AccessUni
     CU::getRprScaling( &sps, pps, pcPic, xScale, yScale );
     std::pair<int, int> scalingRatio = std::pair<int, int>( xScale, yScale );
 
-#if JVET_AC0196_NNSR
+#if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
     PelUnitBuf predBuf = pcPic->getPredBufCustom();
     int        sliceQP = pcPic->cs->slice->getSliceQp();
+#if JVET_AG0130_UNIFIED_SR
+    PelUnitBuf bsBuf = pcPic->getBsMapBuf();
+    PelUnitBuf bpmBuf = pcPic->getBlockPredModeBuf();
     int        baseQP  = pcPic->cs->pps->getPicInitQPMinus26() + 26;
+#endif
     SliceType  sliceType = pcPic->cs->slice->getSliceType();
 
     PelStorage upscaledPic;
@@ -4687,7 +4691,11 @@ void EncGOP::xCalculateAddPSNR(Picture* pcPic, PelUnitBuf cPicD, const AccessUni
     if (picC.get(COMPONENT_Y).width == upscaledPic.get(COMPONENT_Y).width && picC.get(COMPONENT_Y).height == upscaledPic.get(COMPONENT_Y).height)
       upscaledRec.copyFrom(upscaledPic);
     else
+#if JVET_AG0130_UNIFIED_SR
+      Picture::rescalePictureCNN(picC, predBuf, upscaledPic, bsBuf, bpmBuf, upscaledRec, sliceQP, baseQP, sliceType, m_pcCfg->getNnsrUnifiedModelName());
+#elif JVET_AC0196_NNSR
       Picture::rescalePictureCNN(picC, predBuf, upscaledPic, upscaledRec, sliceQP, baseQP, sliceType);
+#endif
 #else
     Picture::rescalePicture( scalingRatio, picC, pcPic->getScalingWindow(), upscaledRec, pps->getScalingWindow(), format, sps.getBitDepths(), false, false, sps.getHorCollocatedChromaFlag(), sps.getVerCollocatedChromaFlag() );
 #endif
@@ -4744,7 +4752,7 @@ void EncGOP::xCalculateAddPSNR(Picture* pcPic, PelUnitBuf cPicD, const AccessUni
     }
 #endif
 
-#if JVET_AC0196_NNSR
+#if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
     if (m_pcEncLib->getUseNnsr() && m_pcEncLib->isResChangeInClvsEnabled())
     {
       const CPelBuf& upscaledOrg = (sps.getUseLmcs() || m_pcCfg->getGopBasedTemporalFilterEnabled()) ? pcPic->M_BUFS( 0, PIC_TRUE_ORIGINAL_INPUT).get( compID ) : pcPic->M_BUFS( 0, PIC_ORIGINAL_INPUT).get( compID );
@@ -4843,7 +4851,7 @@ void EncGOP::xCalculateAddPSNR(Picture* pcPic, PelUnitBuf cPicD, const AccessUni
   m_vRVM_RP.push_back( uibits );
 
   //===== add PSNR =====
-#if JVET_AC0196_NNSR
+#if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
   m_gcAnalyzeAll.addResult(upscaledPSNR, (double) uibits, MSEyuvframe, upscaledPSNR, upscaledMsssim, upscaledMsssim, isEncodeLtRef);
 #else
   m_gcAnalyzeAll.addResult(dPSNR, (double) uibits, MSEyuvframe, upscaledPSNR, msssim, upscaledMsssim, isEncodeLtRef);
@@ -4859,7 +4867,7 @@ void EncGOP::xCalculateAddPSNR(Picture* pcPic, PelUnitBuf cPicD, const AccessUni
 #endif
   if (pcSlice->isIntra())
   {
-#if JVET_AC0196_NNSR
+#if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
     m_gcAnalyzeI.addResult(upscaledPSNR, (double) uibits, MSEyuvframe, upscaledPSNR, upscaledMsssim, upscaledMsssim, isEncodeLtRef);
 #else
     m_gcAnalyzeI.addResult(dPSNR, (double)uibits, MSEyuvframe, upscaledPSNR, msssim, upscaledMsssim, isEncodeLtRef);
@@ -4877,7 +4885,7 @@ void EncGOP::xCalculateAddPSNR(Picture* pcPic, PelUnitBuf cPicD, const AccessUni
   }
   if (pcSlice->isInterP())
   {
-#if JVET_AC0196_NNSR
+#if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
     m_gcAnalyzeP.addResult(upscaledPSNR, (double) uibits, MSEyuvframe, upscaledPSNR, upscaledMsssim, upscaledMsssim, isEncodeLtRef);
 #else
     m_gcAnalyzeP.addResult(dPSNR, (double)uibits, MSEyuvframe, upscaledPSNR, msssim, upscaledMsssim, isEncodeLtRef);
@@ -4895,7 +4903,7 @@ void EncGOP::xCalculateAddPSNR(Picture* pcPic, PelUnitBuf cPicD, const AccessUni
   }
   if (pcSlice->isInterB())
   {
-#if JVET_AC0196_NNSR
+#if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
     m_gcAnalyzeB.addResult(upscaledPSNR, (double)uibits, MSEyuvframe, upscaledPSNR, upscaledMsssim, upscaledMsssim, isEncodeLtRef);
 #else
     m_gcAnalyzeB.addResult(dPSNR, (double) uibits, MSEyuvframe, upscaledPSNR, msssim, upscaledMsssim, isEncodeLtRef);
