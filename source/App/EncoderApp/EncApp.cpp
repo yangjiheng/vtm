@@ -261,8 +261,9 @@ void EncApp::xInitLibCfg()
   m_cEncLib.setRdoCnnlfIntraLumaModelNameNNFilter1               (m_rdoCnnlfIntraLumaModelNameNNFilter1);
 #endif
 
-#if JVET_AC0196_NNSR
+#if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
   m_cEncLib.setUseNnsr                                           (m_nnsrOption);
+  m_cEncLib.setNnsrUnifiedModelName                              (m_nnsrModelName);
   m_cEncLib.setNnsrQpOffset                                      (m_nnsrQpOffset);
   m_cEncLib.setNnsrQpOffsetOverridebyQp                          (m_sNnsrQpOffsetOverrideByQp);
 #endif
@@ -1625,7 +1626,7 @@ void EncApp::xWriteOutput( int iNumEncoded, std::list<PelUnitBuf*>& recBufList )
   const InputColourSpaceConversion ipCSC = (!m_outputInternalColourSpace) ? m_inputColourSpaceConvert : IPCOLOURSPACE_UNCHANGED;
   std::list<PelUnitBuf*>::iterator iterPicYuvRec = recBufList.end();
   int i;
-#if JVET_AC0196_NNSR
+#if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
   PicList tempPicList = *m_cEncLib.getListPic();
   Slice::sortPicList(tempPicList); 
   std::list<Picture *>::iterator iterPicYuvPred = tempPicList.end();
@@ -1633,7 +1634,7 @@ void EncApp::xWriteOutput( int iNumEncoded, std::list<PelUnitBuf*>& recBufList )
   for ( i = 0; i < iNumEncoded; i++ )
   {
     --iterPicYuvRec;
-#if JVET_AC0196_NNSR
+#if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
     --iterPicYuvPred;
 #endif
   }
@@ -1660,7 +1661,7 @@ void EncApp::xWriteOutput( int iNumEncoded, std::list<PelUnitBuf*>& recBufList )
     for ( i = 0; i < iNumEncoded; i++ )
     {
       const PelUnitBuf* pcPicYuvRec = *(iterPicYuvRec++);
-#if JVET_AC0196_NNSR
+#if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
       Picture* tempPic = *(iterPicYuvPred++);
 #endif
       if (!m_reconFileName.empty())
@@ -1673,6 +1674,18 @@ void EncApp::xWriteOutput( int iNumEncoded, std::list<PelUnitBuf*>& recBufList )
 #else
           const PPS& pps = *m_cEncLib.getPPS( ( sps.getMaxPicWidthInLumaSamples() != pcPicYuvRec->get( COMPONENT_Y ).width || sps.getMaxPicHeightInLumaSamples() != pcPicYuvRec->get( COMPONENT_Y ).height ) ? ENC_PPS_ID_RPR : 0 );
 #endif
+#if JVET_AG0130_UNIFIED_SR
+          m_cVideoIOYuvReconFile.writeUpscaledPicture( sps, pps, *pcPicYuvRec, ipCSC, m_packedYUVMode
+              , tempPic->getPredBufCustom()
+              , tempPic->getBsMapBuf()
+              , tempPic->getBlockPredModeBuf()
+              , tempPic->cs->slice->getSliceQp()
+              , tempPic->cs->pps->getPicInitQPMinus26() + 26
+              , tempPic->cs->slice->getSliceType()
+              , m_cEncLib.getNnsrUnifiedModelName()
+              , m_cEncLib.getUpscaledOutput(), NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range
+          );
+#else
           m_cVideoIOYuvReconFile.writeUpscaledPicture( sps, pps, *pcPicYuvRec, ipCSC, m_packedYUVMode
 #if JVET_AC0196_NNSR
               , tempPic->getPredBufCustom()
@@ -1682,6 +1695,7 @@ void EncApp::xWriteOutput( int iNumEncoded, std::list<PelUnitBuf*>& recBufList )
 #endif  
               , m_cEncLib.getUpscaledOutput(), NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range
           );
+#endif
         }
         else
         {

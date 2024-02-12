@@ -175,8 +175,9 @@ protected:
   std::string m_rdoCnnlfInterLumaModelNameNNFilter1;          ///< inter luma nnlf set1 model
   std::string m_rdoCnnlfIntraLumaModelNameNNFilter1;          ///< intra luma nnlf set1 model
 #endif
-#if JVET_AC0196_NNSR
+#if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
   bool        m_nnsrOption;
+  std::string m_nnsrUnifiedModelName;
   int         m_nnsrQpOffset;
   std::string m_sNnsrQpOffsetOverridebyQp;
 #endif
@@ -963,9 +964,11 @@ public:
   void             setUseEncNnlfOpt(bool b)                       { m_encNnlfOpt = b;                      };
 #endif
 
-#if JVET_AC0196_NNSR
+#if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
   bool             getUseNnsr()                                   { return m_nnsrOption;                   };
   void             setUseNnsr(bool b)                             { m_nnsrOption = b;                      };
+  void             setNnsrUnifiedModelName(std::string s)                     { m_nnsrUnifiedModelName = std::move(s); }
+  const std::string &getNnsrUnifiedModelName()                            { return m_nnsrUnifiedModelName;         }
   int              getNnsrQpOffset()                              { return m_nnsrQpOffset;                   };
   void             setNnsrQpOffset(int b)                         { m_nnsrQpOffset = b;                      };
   std::string      getNnsrQpOffsetOverridebyQp()                  { return m_sNnsrQpOffsetOverridebyQp; };

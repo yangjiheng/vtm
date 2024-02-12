@@ -113,6 +113,11 @@ using TypeSadlIntra = float;
 #define NNVC_USE_SLICETYPE                                0 // slice type
 #define JVET_AC0089_NNVC_USE_BPM_INFO                     1 // JVET-AC0089: dump Block Prediction Mode
 
+#define SR_DATA_DUMP                                      0 // only used for dumping training data for super resolution
+#if SR_DATA_DUMP
+#define NNVC_USE_REC_AFTER_ALF                            1 // reconstruction after ALF
+#define NNVC_USE_REC_AFTER_UPSAMPLING                     1 // reconstruction after upsampling
+#endif
 
 // nn filter set 0
 #define NN_FILTERING_SET_0                                1
@@ -139,12 +144,23 @@ using TypeSadlIntra = float;
 
 
 // NN super resolution
-#define JVET_AC0196_NNSR                                  1 // JVET-AC0196: EE1-2.2: GOP Level Adaptive Resampling with CNN-based Super Resolution
-#if JVET_AC0196_NNSR
-#define ADAPTIVE_RPR                                      1 // JVET-AC0196: GOP Level Adaptive Resampling
+#define JVET_AG0130_UNIFIED_SR                            1
+#if JVET_AG0130_UNIFIED_SR
+#define ADAPTIVE_RPR                                      1
+#define SR_FIXED_POINT_IMPLEMENTATION                     1
+#if SR_FIXED_POINT_IMPLEMENTATION
+using TypeSadlSr = int16_t;
+#else
+using TypeSadlSr = float;
 #endif
-#if JVET_AC0196_NNSR && JVET_AB0149_INTRA_PRED && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
-#error "`JVET_AC0196_NNSR` is equal to 1 and `JVET_AB0149_INTRA_PRED` is equal to 1 and `JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS` is equal to 1."
+#endif
+
+#define JVET_AC0196_NNSR                                  0 // JVET-AC0196: EE1-2.2: GOP Level Adaptive Resampling with CNN-based Super Resolution
+#if JVET_AC0196_NNSR
+#define ADAPTIVE_RPR                                      0 // JVET-AC0196: GOP Level Adaptive Resampling
+#endif
+#if (JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR) && SR_DATA_DUMP && JVET_AB0149_INTRA_PRED && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+#error "'JVET_AG0130_UNIFIED_SR' is equal to 1 and 'SR_DATA_DUMP' is equal to 1 and `JVET_AB0149_INTRA_PRED` is equal to 1 and `JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS` is equal to 1."
 #endif
 
 // NN post-filtering

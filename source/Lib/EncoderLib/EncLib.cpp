@@ -759,7 +759,7 @@ bool EncLib::encodePrep( bool flush, PelStorage* pcPicYuvOrg, PelStorage* cPicYu
     else
     {
 #endif
-    if (iPOC % getGOPSize() == 0)
+    if (m_resChangeInClvsEnabled && iPOC % getGOPSize() == 0)
     {
       double basePSNR = 45 - (m_gopBasedTemporalFilterEnabled ? 0 : 1);
       if (m_gopBasedTemporalFilterEnabled) //RA
@@ -821,7 +821,7 @@ bool EncLib::encodePrep( bool flush, PelStorage* pcPicYuvOrg, PelStorage* cPicYu
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
     }
 #endif
-#elif JVET_AC0196_NNSR
+#elif JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
     if (m_resChangeInClvsEnabled)
       ppsID = ENC_PPS_ID_RPR;
 #else
@@ -850,10 +850,28 @@ bool EncLib::encodePrep( bool flush, PelStorage* pcPicYuvOrg, PelStorage* cPicYu
       ppsID = m_vps->getGeneralLayerIdx( m_layerId );
     }
 
+#if SR_DATA_DUMP
+    if (m_resChangeInClvsEnabled)
+      ppsID = ENC_PPS_ID_RPR;
+#endif
+
     xGetNewPicBuffer( rcListPicYuvRecOut, pcPicCurr, ppsID );
 
     const PPS *pPPS = ( ppsID < 0 ) ? m_ppsMap.getFirstPS() : m_ppsMap.getPS( ppsID );
     const SPS *pSPS = m_spsMap.getPS( pPPS->getSPSId() );
+
+#if JVET_AG0130_UNIFIED_SR
+    if (ppsID == ENC_PPS_ID_RPR)
+    {
+      PPS *tempPPS = ( ppsID < 0 ) ? m_ppsMap.getFirstPS() : m_ppsMap.getPS( ppsID );
+      const int maxDQP = 37;
+      const int minDQP = -26 + pSPS->getQpBDOffset(CHANNEL_TYPE_LUMA);
+      int baseQp = getBaseQP() - 26;
+      
+      baseQp -= m_nnsrQpOffset;
+      tempPPS->setPicInitQPMinus26(std::min(maxDQP, std::max(minDQP, baseQp)));
+    }
+#endif
 
     if (m_resChangeInClvsEnabled)
     {
@@ -2570,6 +2588,9 @@ int EncCfg::getQPForPicture(const uint32_t gopIndex, const Slice *pSlice) const
 #if ADAPTIVE_RPR
     if (pSlice->getPPS()->getPPSId() == ENC_PPS_ID_RPR)
     {
+#if JVET_AG0130_UNIFIED_SR
+      qp -= m_nnsrQpOffset;
+#else
       // adjust QP for rate matching.
       int baseQp = qp;
       constexpr int maxQp = 64;
@@ -2591,6 +2612,7 @@ int EncCfg::getQPForPicture(const uint32_t gopIndex, const Slice *pSlice) const
         }
       }
       qp -= qpOffsets[baseQp];
+#endif
     }
 #endif
     

@@ -830,8 +830,9 @@ protected:
   bool        m_encNnlfOpt;
 #endif
 
-#if JVET_AC0196_NNSR
+#if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
   bool        m_nnsrOption;
+  std::string m_nnsrModelName;                                ///<nnsr model
   int         m_nnsrQpOffset;
   std::string m_sNnsrQpOffsetOverrideByQp;
 #endif

@@ -390,6 +390,18 @@ uint32_t DecApp::decode()
           }
           m_jsonFile.open(m_dumpBasename + ".json");
           m_jsonFile << "{\n";
+#if NNVC_USE_REC_AFTER_ALF
+          m_cVideoIOYuvReconAfterAlfFile[nalu.m_nuhLayerId].open(m_dumpBasename + "_rec_after_alf.yuv", true,
+                                                                 m_outputBitDepth, m_outputBitDepth,
+                                                                 bitDepths.recon);   // write mode
+          m_jsonFile << " \"suffix_rec_after_alf\": \"_rec_after_alf.yuv\",\n";
+#endif
+#if NNVC_USE_REC_AFTER_UPSAMPLING
+          m_cVideoIOYuvReconAfterUpsamplingFile[nalu.m_nuhLayerId].open(m_dumpBasename + "_rec_after_upsampling.yuv", true,
+                                                                 m_outputBitDepth, m_outputBitDepth,
+                                                                 bitDepths.recon);   // write mode
+          m_jsonFile << " \"suffix_rec_after_upsampling\": \"_rec_after_upsampling.yuv\",\n";
+#endif
 #if NNVC_USE_REC_BEFORE_DBF
           m_cVideoIOYuvReconBeforeDbfFile[nalu.m_nuhLayerId].open(m_dumpBasename + "_rec_before_dbf.yuv", true,
                                                                  m_outputBitDepth, m_outputBitDepth,
@@ -695,7 +707,9 @@ void DecApp::xCreateDecLib()
   m_cDecLib.setNnlfSet1AlternativeInterLumaModelName                (m_nnlfSet1AlternativeInterLumaModelName);
 #endif
 #endif
-
+#if JVET_AG0130_UNIFIED_SR
+  m_cDecLib.setNnsrModelName(m_nnsrModelName);
+#endif
 #if NN_POST_FILTERING
   m_cDecLib.setNnpfModelPath(m_nnpfModelPath);
 #endif
@@ -738,6 +752,18 @@ void DecApp::xDestroyDecLib()
 #if NNVC_DUMP_DATA
   if (!m_dumpBasename.empty())
   {
+#if NNVC_USE_REC_AFTER_ALF
+    for (auto &recAfterAlfFile: m_cVideoIOYuvReconAfterAlfFile)
+    {
+      recAfterAlfFile.second.close();
+    }
+#endif  
+#if NNVC_USE_REC_AFTER_UPSAMPLING
+    for (auto &recAfterUpsamplingFile: m_cVideoIOYuvReconAfterUpsamplingFile)
+    {
+      recAfterUpsamplingFile.second.close();
+    }
+#endif  
 #if NNVC_USE_REC_AFTER_DBF
     for (auto &recAfterDbfFile: m_cVideoIOYuvReconAfterDbfFile)
     {
@@ -948,6 +974,18 @@ void DecApp::xWriteOutput( PicList* pcListPic, uint32_t tId )
           ChromaFormat chromaFormatIDC = sps->getChromaFormatIdc();
           if( m_upscaledOutput )
           {
+#if JVET_AG0130_UNIFIED_SR
+            m_cVideoIOYuvReconFile[pcPic->layerId].writeUpscaledPicture( *sps, *pcPic->cs->pps, pcPic->getRecoBuf(), m_outputColourSpaceConvert, m_packedYUVMode
+              , pcPic->getPredBufCustom()
+              , pcPic->getBsMapBuf()
+              , pcPic->getBlockPredModeBuf()
+              , pcPic->cs->slice->getSliceQp()
+              , pcPic->cs->pps->getPicInitQPMinus26() + 26
+              , pcPic->cs->slice->getSliceType()
+              , m_nnsrModelName
+              , m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range
+            );
+#else
             m_cVideoIOYuvReconFile[pcPic->layerId].writeUpscaledPicture( *sps, *pcPic->cs->pps, pcPic->getRecoBuf(), m_outputColourSpaceConvert, m_packedYUVMode
 #if JVET_AC0196_NNSR
               , pcPic->getPredBufCustom()
@@ -957,6 +995,7 @@ void DecApp::xWriteOutput( PicList* pcListPic, uint32_t tId )
 #endif
               , m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range
             );
+#endif
           }
           else
           {
@@ -977,6 +1016,21 @@ void DecApp::xWriteOutput( PicList* pcListPic, uint32_t tId )
           const SPS* sps = pcPic->cs->sps;
           ChromaFormat chromaFormatIDC = sps->getChromaFormatIdc();
           m_dumpDataCnt++;
+#if NNVC_USE_REC_AFTER_ALF
+            m_cVideoIOYuvReconAfterAlfFile[pcPic->layerId].write( pcPic->getRecoBuf().get( COMPONENT_Y ).width, pcPic->getRecoBuf().get( COMPONENT_Y ).height, pcPic->getRecoBuf(),
+                                                         m_outputColourSpaceConvert,
+                                                         m_packedYUVMode,
+                                                         conf.getWindowLeftOffset() * SPS::getWinUnitX( chromaFormatIDC ),
+                                                         conf.getWindowRightOffset() * SPS::getWinUnitX( chromaFormatIDC ),
+                                                         conf.getWindowTopOffset() * SPS::getWinUnitY( chromaFormatIDC ),
+                                                         conf.getWindowBottomOffset() * SPS::getWinUnitY( chromaFormatIDC ),
+                                                         NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
+#endif
+#if NNVC_USE_REC_AFTER_UPSAMPLING
+            m_cVideoIOYuvReconAfterUpsamplingFile[pcPic->layerId].writeUpscaledPicture( *sps, *pcPic->cs->pps, pcPic->getRecoBuf(), m_outputColourSpaceConvert, 
+            m_packedYUVMode, m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range
+            );
+#endif
 #if NNVC_USE_REC_AFTER_DBF
           m_cVideoIOYuvReconAfterDbfFile[pcPic->layerId].write(
             pcPic->getRecAfterDbfBuf().get(COMPONENT_Y).width, pcPic->getRecAfterDbfBuf().get(COMPONENT_Y).height,
@@ -1056,6 +1110,17 @@ void DecApp::xWriteOutput( PicList* pcListPic, uint32_t tId )
           ChromaFormat chromaFormatIDC = sps->getChromaFormatIdc();
           if( m_upscaledOutput )
           {
+#if JVET_AG0130_UNIFIED_SR
+            m_cVideoIOYuvReconPostFile[pcPic->layerId].writeUpscaledPicture( *sps, *pcPic->cs->pps, pcPic->getNnPostFilteredBuf(), m_outputColourSpaceConvert, m_packedYUVMode,
+              pcPic->getPredBufCustom(),
+              pcPic->getBsMapBuf(),
+              pcPic->getBlockPredModeBuf(),
+              pcPic->cs->slice->getSliceQp(),
+              pcPic->cs->pps->getPicInitQPMinus26() + 26,
+              pcPic->cs->slice->getSliceType(),
+              m_nnsrModelName,
+              m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
+#else
             m_cVideoIOYuvReconPostFile[pcPic->layerId].writeUpscaledPicture( *sps, *pcPic->cs->pps, pcPic->getNnPostFilteredBuf(), m_outputColourSpaceConvert, m_packedYUVMode,
 #if JVET_AC0196_NNSR
               pcPic->getPredBufCustom(),
@@ -1064,6 +1129,7 @@ void DecApp::xWriteOutput( PicList* pcListPic, uint32_t tId )
               pcPic->cs->slice->getSliceType(),
 #endif
               m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
+#endif
           }
           else
           {
@@ -1228,6 +1294,18 @@ void DecApp::xFlushOutput( PicList* pcListPic, const int layerId )
             ChromaFormat chromaFormatIDC = sps->getChromaFormatIdc();
             if( m_upscaledOutput )
             {
+#if JVET_AG0130_UNIFIED_SR
+              m_cVideoIOYuvReconFile[pcPic->layerId].writeUpscaledPicture( *sps, *pcPic->cs->pps, pcPic->getRecoBuf(), m_outputColourSpaceConvert, m_packedYUVMode 
+              , pcPic->getPredBufCustom()
+              , pcPic->getBsMapBuf()
+              , pcPic->getBlockPredModeBuf()
+              , pcPic->cs->slice->getSliceQp()
+              , pcPic->cs->pps->getPicInitQPMinus26() + 26
+              , pcPic->cs->slice->getSliceType()
+              , m_nnsrModelName
+              , m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range 
+              );
+#else
               m_cVideoIOYuvReconFile[pcPic->layerId].writeUpscaledPicture( *sps, *pcPic->cs->pps, pcPic->getRecoBuf(), m_outputColourSpaceConvert, m_packedYUVMode 
 #if JVET_AC0196_NNSR
               , pcPic->getPredBufCustom()
@@ -1237,6 +1315,7 @@ void DecApp::xFlushOutput( PicList* pcListPic, const int layerId )
 #endif
               , m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range 
               );
+#endif
             }
             else
             {
@@ -1258,6 +1337,21 @@ void DecApp::xFlushOutput( PicList* pcListPic, const int layerId )
             const SPS* sps = pcPic->cs->sps;
             ChromaFormat chromaFormatIDC = sps->getChromaFormatIdc();
             ++m_dumpDataCnt;
+#if NNVC_USE_REC_AFTER_ALF
+          m_cVideoIOYuvReconAfterAlfFile[pcPic->layerId].write( pcPic->getRecoBuf().get( COMPONENT_Y ).width, pcPic->getRecoBuf().get( COMPONENT_Y ).height, pcPic->getRecoBuf(),
+            m_outputColourSpaceConvert,
+            m_packedYUVMode,
+            conf.getWindowLeftOffset() * SPS::getWinUnitX( chromaFormatIDC ),
+            conf.getWindowRightOffset() * SPS::getWinUnitX( chromaFormatIDC ),
+            conf.getWindowTopOffset() * SPS::getWinUnitY( chromaFormatIDC ),
+            conf.getWindowBottomOffset() * SPS::getWinUnitY( chromaFormatIDC ),
+            NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
+#endif
+#if NNVC_USE_REC_AFTER_UPSAMPLING
+            m_cVideoIOYuvReconAfterUpsamplingFile[pcPic->layerId].writeUpscaledPicture( *sps, *pcPic->cs->pps, pcPic->getRecoBuf(), m_outputColourSpaceConvert, 
+            m_packedYUVMode, m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range 
+            );
+#endif
 #if NNVC_USE_REC_BEFORE_DBF
             m_cVideoIOYuvReconBeforeDbfFile[pcPic->layerId].write(
               pcPic->getRecBeforeDbfBuf().get(COMPONENT_Y).width, pcPic->getRecBeforeDbfBuf().get(COMPONENT_Y).height,
@@ -1336,6 +1430,17 @@ void DecApp::xFlushOutput( PicList* pcListPic, const int layerId )
             ChromaFormat chromaFormatIDC = sps->getChromaFormatIdc();
             if( m_upscaledOutput )
             {
+#if JVET_AG0130_UNIFIED_SR
+              m_cVideoIOYuvReconPostFile[pcPic->layerId].writeUpscaledPicture( *sps, *pcPic->cs->pps, pcPic->getNnPostFilteredBuf(), m_outputColourSpaceConvert, m_packedYUVMode, 
+              pcPic->getPredBufCustom(),
+              pcPic->getBsMapBuf(),
+              pcPic->getBlockPredModeBuf(),
+              pcPic->cs->slice->getSliceQp(),
+              pcPic->cs->pps->getPicInitQPMinus26() + 26,
+              pcPic->cs->slice->getSliceType(),
+              m_nnsrModelName,
+              m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
+#else
               m_cVideoIOYuvReconPostFile[pcPic->layerId].writeUpscaledPicture( *sps, *pcPic->cs->pps, pcPic->getNnPostFilteredBuf(), m_outputColourSpaceConvert, m_packedYUVMode, 
 #if JVET_AC0196_NNSR
               pcPic->getPredBufCustom(),
@@ -1344,6 +1449,7 @@ void DecApp::xFlushOutput( PicList* pcListPic, const int layerId )
               pcPic->cs->slice->getSliceType(),
 #endif
               m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
+#endif
             }
             else
             {

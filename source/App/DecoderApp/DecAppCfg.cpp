@@ -168,10 +168,11 @@ bool DecAppCfg::parseCfg( int argc, char* argv[] )
 #endif
   ("MCTSCheck",                m_mctsCheck,                           false,       "If enabled, the decoder checks for violations of mc_exact_sample_value_match_flag in Temporal MCTS ")
   ("targetSubPicIdx",          m_targetSubPicIdx,                     0,           "Specify which subpicture shall be written to output, using subpic index, 0: disabled, subpicIdx=m_targetSubPicIdx-1 \n" )
-#if JVET_AC0196_NNSR
-  ( "UpscaledOutput",          m_upscaledOutput,                          2,       "Upscaled output for RPR" )
+#if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
+  ("NnsrModelName",           m_nnsrModelName,                        string("models/super_resolution/NNVC_SR_int16.sadl"), "Super resolution model name\n")
+  ("UpscaledOutput",          m_upscaledOutput,                       2,       "Upscaled output for RPR" )
 #else
-  ( "UpscaledOutput",          m_upscaledOutput,                          0,       "Upscaled output for RPR" )
+  ("UpscaledOutput",          m_upscaledOutput,                          0,       "Upscaled output for RPR" )
 #endif
 #if JVET_AB0149_INTRA_PRED
   ("DescriptionPairHeightWidthPathToGraphOutput", m_descriptionPairHeightWidthPathToGraphOutput, string("4,4,graph_output_4_4_int16.sadl;4,8,graph_output_4_8_int16.sadl;4,16,graph_output_4_16_int16.sadl;4,32,graph_output_4_32_int16.sadl;8,8,graph_output_8_8_int16.sadl;8,16,graph_output_8_16_int16.sadl;16,16,graph_output_16_16_int16.sadl;"), "Description of each pair of block height and width being a map key and the path to the output graph of the prediction neural network being its string value.")

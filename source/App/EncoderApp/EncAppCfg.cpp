@@ -1506,8 +1506,9 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   ( "RdoCnnlfIntraLumaModelNNFilter1",                m_rdoCnnlfIntraLumaModelNameNNFilter1,     string("models/RdNnlfSet1_LumaCNNFilter_IntraSlice_int16.sadl"), "NnlfSet1 intra luma model name for RDO")
 #endif
   ( "RPR",                                            m_rprEnabledFlag,                          true, "Reference Sample Resolution" )
-#if JVET_AC0196_NNSR
+#if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
   ( "NnsrOption",                                     m_nnsrOption,                              false, "NN-based super resolution option")
+  ( "NnsrModelName",                                  m_nnsrModelName,                           string("models/super_resolution/NNVC_SR_int16.sadl"), "unified nnsr model name.")
   ( "NnsrQpOffset",                                   m_nnsrQpOffset,                               5, "Base QP offset for Rate matching")
   ( "NnsrQpOffsetOverrideByQp",                       m_sNnsrQpOffsetOverrideByQp,         string(""), "Override QP offset for Rate matching")
   ( "ScalingRatioHor",                                m_scalingRatioHor,                          2.0, "Scaling ratio in hor direction" )
@@ -1886,17 +1887,45 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   po::ErrorReporter err;
   const list<const char*>& argv_unhandled = po::scanArgv(opts, argc, (const char**) argv, err);
 
-#if JVET_AC0196_NNSR
+#if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
   m_nnsrOption = (m_nnsrOption && m_iSourceWidth >= NNSR_ENABLING_WIDTH && m_iSourceHeight >= NNSR_ENABLING_HEIGHT) ? true : false;
   m_scalingRatioHor = m_nnsrOption ? 2.0 : 1.0;
   m_scalingRatioVer = m_nnsrOption ? 2.0 : 1.0;
   m_upscaledOutput = (m_nnsrOption && (m_upscaledOutput != 0)) ? 2 : 0;
 #endif
   m_resChangeInClvsEnabled = m_scalingRatioHor != 1.0 || m_scalingRatioVer != 1.0;
+
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
   m_rprEnabledFlag = m_scalingRatioHor != 1.0 || m_scalingRatioVer != 1.0;
 #endif
   m_resChangeInClvsEnabled = m_resChangeInClvsEnabled && m_rprEnabledFlag;
+#if JVET_AG0130_UNIFIED_SR
+  if(m_resChangeInClvsEnabled || m_nnsrOption)
+  {
+    if(m_iQP < 32)
+      m_resChangeInClvsEnabled = false;
+
+    // Set QP offset for AI
+    if (m_iIntraPeriod == 1)
+    {
+      constexpr int maxQp = 64;
+      std::array<int, maxQp> qpOffsets;
+      qpOffsets.fill(m_nnsrQpOffset);
+      
+      std::istringstream iss(m_sNnsrQpOffsetOverrideByQp);
+      
+      int indexQp  = 0;
+      int qpOffset = 0;
+      while (iss >> indexQp >> qpOffset)
+      {
+        CHECK(indexQp < 0 || indexQp >= maxQp, "Error in m_sNnsrQpOffsetOverridebyQp format");
+        qpOffsets[indexQp] = qpOffset;
+      }
+      m_nnsrQpOffset = qpOffsets[m_iQP];
+    }
+  }
+#endif
+
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
   if (m_resChangeInClvsEnabled)
   {
@@ -4656,7 +4685,7 @@ void EncAppCfg::xPrintParameter()
 #if JVET_AB0068_AC0328_NNLF_RDO
   msg( VERBOSE, "EncNnlfOpt:%d ", m_encNnlfOpt ? 1 : 0);
 #endif
-#if JVET_AC0196_NNSR
+#if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
   msg( VERBOSE, "NnsrOption:%d ", m_nnsrOption ? 1 : 0);
 #endif
 #if NN_POST_FILTERING

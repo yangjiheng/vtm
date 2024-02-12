@@ -1082,6 +1082,18 @@ void Picture::rescalePicture( const std::pair<int, int> scalingRatio,
   }
 }
 
+#if JVET_AG0130_UNIFIED_SR
+void Picture::rescalePictureCNN(const CPelUnitBuf& recBuf, const PelUnitBuf& predBuf, const PelUnitBuf& rprBuf, const PelUnitBuf &bsBuf, const PelUnitBuf &bpmBuf, PelUnitBuf& cnnBuf, int sliceQP, int baseQP, SliceType sliceType, std::string modelPath)
+{
+  int actualHeight = rprBuf.get(COMPONENT_Y).height;
+  int actualWidth  = rprBuf.get(COMPONENT_Y).width;
+
+  static NNSRUnified m_CNNSR;
+  m_CNNSR.initCNNModel(modelPath);
+  m_CNNSR.CNNSRProcess(recBuf, predBuf, rprBuf, bsBuf, bpmBuf, cnnBuf, actualHeight, actualWidth, sliceQP, baseQP, sliceType);
+}
+#endif
+
 #if JVET_AC0196_NNSR
 void Picture::rescalePictureCNN(const CPelUnitBuf& recBuf, const PelUnitBuf& predBuf, const PelUnitBuf& rprBuf, PelUnitBuf& cnnBuf, int sliceQP, int baseQP, SliceType sliceType)
 {
