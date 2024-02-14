@@ -301,7 +301,7 @@ class Net(nn.Module):
             ["bs_V"],
             ["ipb_Y"],
             ["qp_base"],
-            ["qp_slice"]
+            ["qp_slice"],
         ],
         input_kernels: Iterable[int] = [3, 3, 3, 1, 1, 3],
         D1: int = 32,

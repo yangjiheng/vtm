@@ -35,11 +35,16 @@
 import os
 import sys
 import torch
-sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),"../..","NN_Filtering"))
-from common.training import trainer as TrainerLF
+
+sys.path.append(
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..", "NN_Filtering")
+)
+from common.training import trainer as TrainerLF  # noqa: E402
+
 
 class Trainer(TrainerLF.Trainer):
     """Training procedure."""
+
     def iteration(self, sample):
         Y, UV = self.model(
             {name: tensor.to(self.device) for name, tensor in sample.items()}
@@ -49,9 +54,9 @@ class Trainer(TrainerLF.Trainer):
             ..., 8:-8:2, 8:-8:2
         ].to(self.device)
         upsampled_Y = sample["rec_after_upsampling_Y"][..., 8:-8, 8:-8].to(self.device)
-        upsampled_UV = torch.cat((sample["rec_after_upsampling_U"], sample["rec_after_upsampling_V"]), dim=1)[
-            ..., 8:-8:2, 8:-8:2
-        ].to(self.device)
+        upsampled_UV = torch.cat(
+            (sample["rec_after_upsampling_U"], sample["rec_after_upsampling_V"]), dim=1
+        )[..., 8:-8:2, 8:-8:2].to(self.device)
 
         lossY = self.loss_function(Y[..., 8:-8, 8:-8] + upsampled_Y, target_Y)
         lossUV = self.loss_function(UV[..., 4:-4, 4:-4] + upsampled_UV, target_UV)

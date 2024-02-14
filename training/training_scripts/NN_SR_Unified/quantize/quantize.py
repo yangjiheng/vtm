@@ -39,17 +39,27 @@ import subprocess
 
 def parse_arguments():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--json_config", action="store", type=str,
-                        help="global configuration file")
-    parser.add_argument('--input_model', type=str,
-                        help="SADL float model name or training section name in the config.json",
-                        required=True)
-    parser.add_argument('--output_model', type=str,
-                        help="sadl int16 model name or conversion section name in the config.json",
-                        required=True)
-    parser.add_argument('--sadl_quantize', type=str,
-                        help="full path to sadl naive_quantizer",
-                        required=False)
+    parser.add_argument(
+        "--json_config", action="store", type=str, help="global configuration file"
+    )
+    parser.add_argument(
+        "--input_model",
+        type=str,
+        help="SADL float model name or training section name in the config.json",
+        required=True,
+    )
+    parser.add_argument(
+        "--output_model",
+        type=str,
+        help="sadl int16 model name or conversion section name in the config.json",
+        required=True,
+    )
+    parser.add_argument(
+        "--sadl_quantize",
+        type=str,
+        help="full path to sadl naive_quantizer",
+        required=False,
+    )
     args = parser.parse_args()
     return vars(args)
 
@@ -85,21 +95,42 @@ def qfactor_gen(content):
                         string = string[0:-2] + str(q_upd) + " " + id + " 0 "
                 else:
                     string = string + id + " 0 "
-            elif name == "LeakyRelu\n" or name == "Concat\n" or name == "Add\n" or name == "PReLU\n":
+            elif (
+                name == "LeakyRelu\n"
+                or name == "Concat\n"
+                or name == "Add\n"
+                or name == "PReLU\n"
+            ):
                 id = id
             elif name == "BiasAdd\n":
                 layer_name = content[idx - 5]
                 layer_name_split = layer_name.split(" ")[4].split(".")[1]
 
-                chroma_condition = "body_chroma.7" in layer_name or "body_chroma.6" in layer_name
-                luma_condition = "body_luma.15" in layer_name or "body_luma.14" in layer_name or "body_luma.13" in layer_name or "body_luma.12" in layer_name
-                if "body_chroma.8" in layer_name or "body_chroma.9" in layer_name or "body_luma.16" in layer_name or "body_luma.17" in layer_name or "body_luma.18" in layer_name or "body_luma.19" in layer_name:
+                chroma_condition = (
+                    "body_chroma.7" in layer_name or "body_chroma.6" in layer_name
+                )
+                luma_condition = (
+                    "body_luma.15" in layer_name
+                    or "body_luma.14" in layer_name
+                    or "body_luma.13" in layer_name
+                    or "body_luma.12" in layer_name
+                )
+                if (
+                    "body_chroma.8" in layer_name
+                    or "body_chroma.9" in layer_name
+                    or "body_luma.16" in layer_name
+                    or "body_luma.17" in layer_name
+                    or "body_luma.18" in layer_name
+                    or "body_luma.19" in layer_name
+                ):
                     q_upd = 8
                 elif chroma_condition or luma_condition:
                     q_upd = 9
                 elif "tail_luma" in layer_name or "tail_chroma" in layer_name:
                     q_upd = 11
-                elif "body_luma" == layer_name_split or "body_chroma" == layer_name_split:
+                elif (
+                    "body_luma" == layer_name_split or "body_chroma" == layer_name_split
+                ):
                     q_upd = 10
                 else:
                     q_upd = 11
