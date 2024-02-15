@@ -161,7 +161,13 @@ class MultiBranchModule(nn.Module):
 
 class ResidualBlock(nn.Sequential):
     def __init__(
-        self, C: int = 64, C1: int = 160, C21: int = 32, C22: int = 32, C31: int = 64, index: int = 0,
+        self,
+        C: int = 64,
+        C1: int = 160,
+        C21: int = 32,
+        C22: int = 32,
+        C31: int = 64,
+        index: int = 0,
     ):
         super(ResidualBlock, self).__init__(
             MultiBranchModule(
