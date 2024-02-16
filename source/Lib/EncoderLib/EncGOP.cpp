@@ -4675,27 +4675,37 @@ void EncGOP::xCalculateAddPSNR(Picture* pcPic, PelUnitBuf cPicD, const AccessUni
     std::pair<int, int> scalingRatio = std::pair<int, int>( xScale, yScale );
 
 #if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
-    PelUnitBuf predBuf = pcPic->getPredBufCustom();
-    int        sliceQP = pcPic->cs->slice->getSliceQp();
+    if (m_pcCfg->getNnsrUnifiedModelName()=="default_rpr") {
+      Picture::rescalePicture(scalingRatio, picC, pcPic->getScalingWindow(), upscaledRec, pps->getScalingWindow(),
+                              format, sps.getBitDepths(), false, false, sps.getHorCollocatedChromaFlag(),
+                              sps.getVerCollocatedChromaFlag());
+    } else {
+      PelUnitBuf predBuf = pcPic->getPredBufCustom();
+      int        sliceQP = pcPic->cs->slice->getSliceQp();
 #if JVET_AG0130_UNIFIED_SR
-    PelUnitBuf bsBuf = pcPic->getBsMapBuf();
-    PelUnitBuf bpmBuf = pcPic->getBlockPredModeBuf();
-    int        baseQP  = pcPic->cs->pps->getPicInitQPMinus26() + 26;
+      PelUnitBuf bsBuf  = pcPic->getBsMapBuf();
+      PelUnitBuf bpmBuf = pcPic->getBlockPredModeBuf();
+      int        baseQP = pcPic->cs->pps->getPicInitQPMinus26() + 26;
 #endif
-    SliceType  sliceType = pcPic->cs->slice->getSliceType();
+      SliceType sliceType = pcPic->cs->slice->getSliceType();
 
-    PelStorage upscaledPic;
-    upscaledPic.create( pic.chromaFormat, Area( Position(), upscaledOrg ) );
-    Picture::rescalePicture( scalingRatio, picC, pcPic->getScalingWindow(), upscaledPic, pps->getScalingWindow(), format, sps.getBitDepths(), false, false, sps.getHorCollocatedChromaFlag(), sps.getVerCollocatedChromaFlag() );
-    
-    if (picC.get(COMPONENT_Y).width == upscaledPic.get(COMPONENT_Y).width && picC.get(COMPONENT_Y).height == upscaledPic.get(COMPONENT_Y).height)
-      upscaledRec.copyFrom(upscaledPic);
-    else
+      PelStorage upscaledPic;
+      upscaledPic.create(pic.chromaFormat, Area(Position(), upscaledOrg));
+      Picture::rescalePicture(scalingRatio, picC, pcPic->getScalingWindow(), upscaledPic, pps->getScalingWindow(),
+                              format, sps.getBitDepths(), false, false, sps.getHorCollocatedChromaFlag(),
+                              sps.getVerCollocatedChromaFlag());
+
+      if (picC.get(COMPONENT_Y).width == upscaledPic.get(COMPONENT_Y).width
+          && picC.get(COMPONENT_Y).height == upscaledPic.get(COMPONENT_Y).height)
+        upscaledRec.copyFrom(upscaledPic);
+      else
 #if JVET_AG0130_UNIFIED_SR
-      Picture::rescalePictureCNN(picC, predBuf, upscaledPic, bsBuf, bpmBuf, upscaledRec, sliceQP, baseQP, sliceType, m_pcCfg->getNnsrUnifiedModelName());
+        Picture::rescalePictureCNN(picC, predBuf, upscaledPic, bsBuf, bpmBuf, upscaledRec, sliceQP, baseQP, sliceType,
+                                   m_pcCfg->getNnsrUnifiedModelName());
 #elif JVET_AC0196_NNSR
-      Picture::rescalePictureCNN(picC, predBuf, upscaledPic, upscaledRec, sliceQP, baseQP, sliceType);
+        Picture::rescalePictureCNN(picC, predBuf, upscaledPic, upscaledRec, sliceQP, baseQP, sliceType);
 #endif
+    }
 #else
     Picture::rescalePicture( scalingRatio, picC, pcPic->getScalingWindow(), upscaledRec, pps->getScalingWindow(), format, sps.getBitDepths(), false, false, sps.getHorCollocatedChromaFlag(), sps.getVerCollocatedChromaFlag() );
 #endif

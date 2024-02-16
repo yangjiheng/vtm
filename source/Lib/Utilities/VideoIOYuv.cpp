@@ -1351,16 +1351,24 @@ bool VideoIOYuv::writeUpscaledPicture( const SPS& sps, const PPS& pps, const CPe
       int yScale = ( ( refPicHeight << SCALE_RATIO_BITS ) + ( curPicHeight >> 1 ) ) / curPicHeight;
 
 #if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
-      PelStorage upscaledRPR;
-      upscaledRPR.create(chromaFormatIDC, Area( Position(), Size( sps.getMaxPicWidthInLumaSamples(), sps.getMaxPicHeightInLumaSamples() ) ));
-      Picture::rescalePicture(std::pair<int, int>(xScale, yScale), pic, pps.getScalingWindow(), upscaledRPR,
-                              afterScaleWindowFullResolution, chromaFormatIDC, sps.getBitDepths(), false, false,
-                              sps.getHorCollocatedChromaFlag(), sps.getVerCollocatedChromaFlag());
+      if (srModelPath=="default_rpr") {
+        Picture::rescalePicture(std::pair<int, int>(xScale, yScale), pic, pps.getScalingWindow(), upscaledPic,
+                                afterScaleWindowFullResolution, chromaFormatIDC, sps.getBitDepths(), false, false,
+                                sps.getHorCollocatedChromaFlag(), sps.getVerCollocatedChromaFlag());
+      }  else {
+          PelStorage upscaledRPR;
+          upscaledRPR.create(chromaFormatIDC, Area(Position(), Size(sps.getMaxPicWidthInLumaSamples(),
+                                                                    sps.getMaxPicHeightInLumaSamples())));
+          Picture::rescalePicture(std::pair<int, int>(xScale, yScale), pic, pps.getScalingWindow(), upscaledRPR,
+                                  afterScaleWindowFullResolution, chromaFormatIDC, sps.getBitDepths(), false, false,
+                                  sps.getHorCollocatedChromaFlag(), sps.getVerCollocatedChromaFlag());
 #if JVET_AG0130_UNIFIED_SR
-      Picture::rescalePictureCNN(pic, predBuf, upscaledRPR, bsBuf, bpmBuf, upscaledPic, sliceQP, baseQP, sliceType, srModelPath);
+          Picture::rescalePictureCNN(pic, predBuf, upscaledRPR, bsBuf, bpmBuf, upscaledPic, sliceQP, baseQP, sliceType,
+                                     srModelPath);
 #elif JVET_AC0196_NNSR
-      Picture::rescalePictureCNN(pic, predBuf, upscaledRPR, upscaledPic, sliceQP, baseQP, sliceType);
+          Picture::rescalePictureCNN(pic, predBuf, upscaledRPR, upscaledPic, sliceQP, baseQP, sliceType);
 #endif
+        }
 #else
       Picture::rescalePicture( std::pair<int, int>( xScale, yScale ), pic, pps.getScalingWindow(), upscaledPic, afterScaleWindowFullResolution, chromaFormatIDC, sps.getBitDepths(), false, false, sps.getHorCollocatedChromaFlag(), sps.getVerCollocatedChromaFlag() );
 #endif
