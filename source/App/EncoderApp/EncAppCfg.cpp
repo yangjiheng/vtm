@@ -1508,7 +1508,7 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   ( "RPR",                                            m_rprEnabledFlag,                          true, "Reference Sample Resolution" )
 #if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
   ( "NnsrOption",                                     m_nnsrOption,                              false, "NN-based super resolution option")
-  ( "NnsrModelName",                                  m_nnsrModelName,                           string("models/super_resolution/NNVC_SR_int16.sadl"), "unified nnsr model name.")
+  ( "NnsrModelName",                                  m_nnsrModelName,                           string("models/super_resolution/NNVC_SR_int16.sadl"), "unified nnsr model name. if set to default_rpr, use rpr instead of NN")
   ( "NnsrQpOffset",                                   m_nnsrQpOffset,                               5, "Base QP offset for Rate matching")
   ( "NnsrQpOffsetOverrideByQp",                       m_sNnsrQpOffsetOverrideByQp,         string(""), "Override QP offset for Rate matching")
   ( "ScalingRatioHor",                                m_scalingRatioHor,                          2.0, "Scaling ratio in hor direction" )
