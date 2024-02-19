@@ -1831,8 +1831,8 @@ void DecLib::xActivateParameterSets( const InputNALUnit nalu )
 #if NN_LF_UNIFIED
     if (sps->getNnlfUnifiedEnabledFlag())
     {
-      m_nnfilterUnified.init(m_nnlfModelName, pps->getPicWidthInLumaSamples(), pps->getPicHeightInLumaSamples(), sps->getChromaFormatIdc(), sps->getNnlfUnifiedMaxNumPrms());
-
+      m_nnfilterUnified.init(m_nnlfModelName, sps->getMaxPicWidthInLumaSamples(), sps->getMaxPicHeightInLumaSamples(), sps->getChromaFormatIdc(), sps->getNnlfUnifiedMaxNumPrms());
+      
       NnlfUnifiedInferGranularity unifiedInferGranularity = NNLF_UNIFIED_INFER_GRANULARITY_BASE;
       if (pSlice->getSliceType() == I_SLICE)
       {
