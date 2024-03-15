@@ -72,14 +72,16 @@ if( XCODE )
                             -Wno-deprecated-register
                             -Wno-pessimizing-move
                             -Wno-absolute-value
-                            -Wno-unused-const-variable )
+                            -Wno-unused-const-variable
+                            -Wno-unused-command-line-argument )
 else()
   bb_enable_warnings( clang warnings-as-errors
                             -Wno-unknown-attributes
                             -Wno-deprecated-register
                             -Wno-pessimizing-move
                             -Wno-absolute-value
-                            -Wno-unused-const-variable )
+                            -Wno-unused-const-variable
+                            -Wno-unused-command-line-argument )
 endif()
 #bb_enable_warnings( clang warnings-as-errors )
 
@@ -87,7 +89,7 @@ endif()
 bb_enable_warnings( msvc warnings-as-errors "/wd4996" "/wd4244" )
 
 # enable sse4.1 build for all source files for gcc and clang
-if( UNIX OR MINGW )
+if( (UNIX OR MINGW) AND NOT (CMAKE_SYSTEM_PROCESSOR STREQUAL "arm64") )
   add_compile_options( "-msse4.1" )
   set( CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}  -fstrict-aliasing" )
 endif()
