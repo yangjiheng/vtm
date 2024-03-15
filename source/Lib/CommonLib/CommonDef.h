@@ -685,7 +685,7 @@ typedef enum{
   AVX2,
   AVX512
 } X86_VEXT;
-#elif defined (__ARM_NEON__)
+#elif defined (__ARM_NEON__) || defined(__ARM_NEON)
 #define TARGET_SIMD_ARM 1
 #else
 #error no simd target

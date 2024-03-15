@@ -1082,22 +1082,10 @@ void IntraPrediction::collectContext(const CompArea& area,const CodingUnit& cu,c
   const int totalAboveUnits{static_cast<int>(pairSizesCtxBorders.second)/unitWidth};
   const int totalLeftUnits{static_cast<int>(pairSizesCtxBorders.first)/unitHeight};
   const int totalUnits{totalAboveUnits + totalLeftUnits + 1};
-  const int numAboveUnits{tuWidth/unitWidth};
-  const int numLeftUnits{tuHeight/unitHeight};
-  const int numAboveRightUnits{totalAboveUnits - numAboveUnits};
-  const int numLeftBelowUnits{totalLeftUnits - numLeftUnits};
   const Position posLT(area);
-  const Position posRT(area.topRight());
-  const Position posLB(area.bottomLeft());
   bool arrayNeighborFlags[4*MAX_NUM_PART_IDXS_IN_CTU_WIDTH + 1];
-  int numIntraNeighbor = 0;
   memset(arrayNeighborFlags,0,totalUnits);
   arrayNeighborFlags[totalLeftUnits] = isAboveLeftAvailable(cu,chType,posLT);
-  numIntraNeighbor += arrayNeighborFlags[totalLeftUnits] ? 1 : 0;
-  numIntraNeighbor += isAboveAvailable(cu,chType,posLT,numAboveUnits,unitWidth,arrayNeighborFlags + totalLeftUnits + 1);
-  numIntraNeighbor += isAboveRightAvailable(cu,chType,posRT,numAboveRightUnits,unitWidth,arrayNeighborFlags + totalLeftUnits + 1 + numAboveUnits);
-  numIntraNeighbor += isLeftAvailable(cu, chType,posLT,numLeftUnits,unitHeight,arrayNeighborFlags + totalLeftUnits - 1);
-  numIntraNeighbor += isBelowLeftAvailable(cu,chType,posLB,numLeftBelowUnits,unitHeight,arrayNeighborFlags + totalLeftUnits - 1 - numLeftUnits);
   int error_code{0};
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
   if (isComputedHeightWidthMasks)

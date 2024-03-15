@@ -109,13 +109,11 @@ void NNSRUnified::CNNSRProcess(const CPelUnitBuf &recBuf, const PelUnitBuf &pred
 
       int actualInputPatchSizeH = padPatchBR_y - padPatchTL_y + 1;
       int actualInputPatchSizeW = padPatchBR_x - padPatchTL_x + 1;
-      
-      int InputIdx = 0;
+
       for (auto &m: m_Inputs)
       {
         sadl::Dimensions dims(std::initializer_list<int>({ 1, actualInputPatchSizeH, actualInputPatchSizeW, 1}));
         m.resize(dims);
-        InputIdx++;
       }
 
       if (!m_SRModel->init(m_Inputs))
