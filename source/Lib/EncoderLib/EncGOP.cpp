@@ -255,12 +255,12 @@ void EncGOP::init ( EncLib* pcEncLib )
 #if NN_LF_UNIFIED
   if (m_pcCfg->getUseNnlfUnified())
   {
-    m_nnfilterUnified.init(m_pcCfg->getNnlfUnifiedModelName(), m_pcCfg->getSourceWidth(), m_pcCfg->getSourceHeight(), m_pcCfg->getChromaFormatIdc(), m_pcCfg->getNnlfUnifiedMaxNumPrms());
+    m_nnfilterUnified.init(m_pcCfg->getNnModel(NnModel::LOP_UNIFIED_FILTER), m_pcCfg->getSourceWidth(), m_pcCfg->getSourceHeight(), m_pcCfg->getChromaFormatIdc(), m_pcCfg->getNnlfUnifiedMaxNumPrms());
   }
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
   if (m_pcCfg->getUseNnlfHopTemporalFiltering())
   {
-    m_nnfilterUnified.initTemporal(m_pcCfg->getNnlfHopTemporalModelName());
+    m_nnfilterUnified.initTemporal(m_pcCfg->getNnModel(NnModel::HOP_UNIFIED_TEMPORA_FILTER));
   }
 #endif
 #endif
@@ -1595,7 +1595,11 @@ void trySkipOrDecodePicture( bool& decPic, bool& encPic, const EncCfg& cfg, Pict
     {
       if( cfg.getForceDecodeBitstream1() )
       {
-        if( ( bDecode1stPart = tryDecodePicture( pcPic, pcPic->getPOC(), cfg.getDecodeBitstream( 0 ), apsMap, false ) ) )
+        if( ( bDecode1stPart = tryDecodePicture( pcPic, pcPic->getPOC(), cfg.getDecodeBitstream( 0 ), 
+#if NN_COMMON_API
+          cfg.getNnModel(),
+#endif
+          apsMap, false ) ) )
         {
           decPic = bDecode1stPart;
         }
@@ -1605,7 +1609,11 @@ void trySkipOrDecodePicture( bool& decPic, bool& encPic, const EncCfg& cfg, Pict
         // update decode decision
         bool dbgCTU = cfg.getDebugCTU() != -1 && cfg.getSwitchPOC() == pcPic->getPOC();
 
-        if( ( bDecode1stPart = ( cfg.getSwitchPOC() != pcPic->getPOC() ) || dbgCTU ) && ( bDecode1stPart = tryDecodePicture( pcPic, pcPic->getPOC(), cfg.getDecodeBitstream( 0 ), apsMap, false, cfg.getDebugCTU(), cfg.getSwitchPOC() ) ) )
+        if( ( bDecode1stPart = ( cfg.getSwitchPOC() != pcPic->getPOC() ) || dbgCTU ) && ( bDecode1stPart = tryDecodePicture( pcPic, pcPic->getPOC(), cfg.getDecodeBitstream( 0 ), 
+#if NN_COMMON_API
+          cfg.getNnModel(),
+#endif
+          apsMap, false, cfg.getDebugCTU(), cfg.getSwitchPOC() ) ) )
         {
           if( dbgCTU )
           {
@@ -1646,7 +1654,11 @@ void trySkipOrDecodePicture( bool& decPic, bool& encPic, const EncCfg& cfg, Pict
       expectedPoc = pcPic->getPOC() - iRestartIntraPOC;
       slice0.copySliceInfo( pcPic->slices[ 0 ], false );
     }
-    if( bDecode2ndPart && (bDecode2ndPart = tryDecodePicture( pcPic, expectedPoc, cfg.getDecodeBitstream(1), apsMap, true )) )
+    if( bDecode2ndPart && (bDecode2ndPart = tryDecodePicture( pcPic, expectedPoc, cfg.getDecodeBitstream(1), 
+#if NN_COMMON_API
+      cfg.getNnModel(),
+#endif
+      apsMap, true )) )
     {
       decPic = bDecode2ndPart;
       if ( cfg.getBs2ModPOCAndType() )
@@ -2898,16 +2910,16 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
 
 #if JVET_AB0068_AC0328_NNLF_RDO
     bUseNnlfRdo = m_pcEncLib->getUseEncNnlfOpt() ? true : bUseNnlfRdo;
-    rdoModelNameInter = m_pcEncLib->getUseNnlfSet1() ? m_pcEncLib->getRdoCnnlfInterLumaModelNameNNFilter1() : rdoModelNameInter;
-    rdoModelNameIntra = m_pcEncLib->getUseNnlfSet1() ? m_pcEncLib->getRdoCnnlfIntraLumaModelNameNNFilter1() : rdoModelNameIntra;
-    rdoModelNameInter = m_pcEncLib->getUseNnlfSet0() ? m_pcEncLib->getRdoCnnlfInterLumaModelNameNNFilter0() : rdoModelNameInter;
-    rdoModelNameIntra = m_pcEncLib->getUseNnlfSet0() ? m_pcEncLib->getRdoCnnlfIntraLumaModelNameNNFilter0() : rdoModelNameIntra;
+    rdoModelNameInter = m_pcEncLib->getUseNnlfSet1() ? m_pcEncLib->getNnModel(NnModel::RDO_CNN_INTER_LUMA_FILTER1) : rdoModelNameInter;
+    rdoModelNameIntra = m_pcEncLib->getUseNnlfSet1() ? m_pcEncLib->getNnModel(NnModel::RDO_CNN_INTRA_LUMA_FILTER1) : rdoModelNameIntra;
+    rdoModelNameInter = m_pcEncLib->getUseNnlfSet0() ? m_pcEncLib->getNnModel(NnModel::RDO_CNN_INTER_LUMA_FILTER0) : rdoModelNameInter;
+    rdoModelNameIntra = m_pcEncLib->getUseNnlfSet0() ? m_pcEncLib->getNnModel(NnModel::RDO_CNN_INTRA_LUMA_FILTER0) : rdoModelNameIntra;
 #endif
     
 #if NN_HOP_RDO
     bUseNnlfRdo = m_pcEncLib->getUseEncNnlfHopOpt() ? true : bUseNnlfRdo;
-    rdoModelNameInter = m_pcEncLib->getUseEncNnlfHopOpt() ? m_pcEncLib->getRdoNnlfHopModelName() : rdoModelNameInter;
-    rdoModelNameIntra = m_pcEncLib->getUseEncNnlfHopOpt() ? m_pcEncLib->getRdoNnlfHopModelName() : rdoModelNameIntra;
+    rdoModelNameInter = m_pcEncLib->getUseEncNnlfHopOpt() ? m_pcEncLib->getNnModel(NnModel::RDO_HOP_FILTER) : rdoModelNameInter;
+    rdoModelNameIntra = m_pcEncLib->getUseEncNnlfHopOpt() ? m_pcEncLib->getNnModel(NnModel::RDO_HOP_FILTER) : rdoModelNameIntra;
 #endif
 
     m_cCNNLFEncoder.initEnc(bUseNnlfRdo ? 1 : 0, rdoModelNameInter, rdoModelNameIntra);
@@ -3102,7 +3114,7 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
       // create filter #0 object based on the picture size
       if (pcSlice->getSPS()->getNnlfSet0EnabledFlag())
       {
-        m_pcCNNLF->create(picWidth, picHeight, chromaFormatIDC, maxCUWidth, maxCUHeight, m_pcCfg->getModelPath());
+        m_pcCNNLF->create(picWidth, picHeight, chromaFormatIDC, maxCUWidth, maxCUHeight, m_pcCfg->getNnModel(NnModel::FILTER_SET_0));
       }
 #endif
 
@@ -3219,9 +3231,12 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
       if ( cs.sps->getNnlfSet1EnabledFlag() )
       {
 #if JVET_AC0177_MULTI_FRAME
-        m_pcNNFilterSet1.init(m_pcEncLib->getNnlfSet1InterLumaModelName(), m_pcEncLib->getNnlfSet1InterChromaModelName(), m_pcEncLib->getNnlfSet1IntraLumaModelName(), m_pcEncLib->getNnlfSet1IntraChromaModelName(), m_pcEncLib->getNnlfSet1AlternativeInterLumaModelName());
+        m_pcNNFilterSet1.init(m_pcEncLib->getNnModel(NnModel::FILTER_SET_1_INTER_LUMA), m_pcEncLib->getNnModel(NnModel::FILTER_SET_1_INTER_CHROMA),
+          m_pcEncLib->getNnModel(NnModel::FILTER_SET_1_INTRA_LUMA), m_pcEncLib->getNnModel(NnModel::FILTER_SET_1_INTRA_CHROMA), 
+          m_pcEncLib->getNnModel(NnModel::FILTER_SET_1_ALT_INTER_LUMA));
 #else
-        m_pcNNFilterSet1.init(m_pcEncLib->getNnlfSet1InterLumaModelName(), m_pcEncLib->getNnlfSet1InterChromaModelName(), m_pcEncLib->getNnlfSet1IntraLumaModelName(), m_pcEncLib->getNnlfSet1IntraChromaModelName());
+        m_pcNNFilterSet1.init(m_pcEncLib->getNnModel(NnModel::FILTER_SET_1_INTER_LUMA), m_pcEncLib->getNnModel(NnModel::FILTER_SET_1_INTER_CHROMA),
+          m_pcEncLib->getNnModel(NnModel::FILTER_SET_1_INTRA_LUMA), m_pcEncLib->getNnModel(NnModel::FILTER_SET_1_INTRA_CHROMA));
 #endif
         m_pcNNFilterSet1.initCABACEstimator( m_pcEncLib->getCABACEncoder(), m_pcEncLib->getCtxCache(), pcSlice );
         m_pcNNFilterSet1.cnnFilterEncoder(pcPic, pcSlice->getLambdas());
@@ -3231,9 +3246,9 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
 #if NN_FILTERING_SET_LC
       if ( cs.sps->getNnlfSetLCEnabledFlag() )
       {
-        if( !m_lcModelPath.empty() )
+        if( !m_pcEncLib->getNnModel(NnModel::FILTER_SET_LC).empty() )
         {
-          m_pcLCnnlf.loadModel( m_lcModelPath );
+          m_pcLCnnlf.loadModel(m_pcEncLib->getNnModel(NnModel::FILTER_SET_LC));
         }
 
         double best_pic_cost = MAX_DOUBLE;
@@ -4675,7 +4690,7 @@ void EncGOP::xCalculateAddPSNR(Picture* pcPic, PelUnitBuf cPicD, const AccessUni
     std::pair<int, int> scalingRatio = std::pair<int, int>( xScale, yScale );
 
 #if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
-    if (m_pcCfg->getNnsrUnifiedModelName()=="default_rpr") {
+    if (m_pcCfg->getNnModel(NnModel::SUPER_RESOLUTION) =="default_rpr") {
       Picture::rescalePicture(scalingRatio, picC, pcPic->getScalingWindow(), upscaledRec, pps->getScalingWindow(),
                               format, sps.getBitDepths(), false, false, sps.getHorCollocatedChromaFlag(),
                               sps.getVerCollocatedChromaFlag());
@@ -4701,7 +4716,7 @@ void EncGOP::xCalculateAddPSNR(Picture* pcPic, PelUnitBuf cPicD, const AccessUni
       else
 #if JVET_AG0130_UNIFIED_SR
         Picture::rescalePictureCNN(picC, predBuf, upscaledPic, bsBuf, bpmBuf, upscaledRec, sliceQP, baseQP, sliceType,
-                                   m_pcCfg->getNnsrUnifiedModelName());
+                                   m_pcCfg->getNnModel(NnModel::SUPER_RESOLUTION));
 #elif JVET_AC0196_NNSR
         Picture::rescalePictureCNN(picC, predBuf, upscaledPic, upscaledRec, sliceQP, baseQP, sliceType);
 #endif

@@ -685,33 +685,13 @@ void DecApp::xCreateDecLib()
 #endif
   );
   m_cDecLib.setDecodedPictureHashSEIEnabled(m_decodedPictureHashSEIEnabled);
+#if NN_COMMON_API
+  m_cDecLib.setNnModel(m_nnModel);
+#endif
 #if NN_LF_UNIFIED
-  m_cDecLib.setNnlfModelName(m_nnlfModelName);
 #if NN_LF_FORCE_USE
   m_cDecLib.setNnlfDebugOption(m_nnlfDebugOption);
 #endif
-#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
-  m_cDecLib.setNnlfHopTemporalModelName(m_nnlfHopTemporalModelName);
-#endif
-#endif
-#if NN_FILTERING_SET_0
-  m_cDecLib.setModelPath(m_ModelPath);
-#endif
-
-#if NN_FILTERING_SET_1
-  m_cDecLib.setNnlfSet1InterLumaModelName                           (m_nnlfSet1InterLumaModelName);
-  m_cDecLib.setNnlfSet1InterChromaModelName                         (m_nnlfSet1InterChromaModelName);
-  m_cDecLib.setNnlfSet1IntraLumaModelName                           (m_nnlfSet1IntraLumaModelName);
-  m_cDecLib.setNnlfSet1IntraChromaModelName                         (m_nnlfSet1IntraChromaModelName);
-#if JVET_AC0177_MULTI_FRAME
-  m_cDecLib.setNnlfSet1AlternativeInterLumaModelName                (m_nnlfSet1AlternativeInterLumaModelName);
-#endif
-#endif
-#if JVET_AG0130_UNIFIED_SR
-  m_cDecLib.setNnsrModelName(m_nnsrModelName);
-#endif
-#if NN_POST_FILTERING
-  m_cDecLib.setNnpfModelPath(m_nnpfModelPath);
 #endif
 
   if (!m_outputDecodedSEIMessagesFilename.empty())
@@ -728,8 +708,6 @@ void DecApp::xCreateDecLib()
   m_cDecLib.m_targetSubPicIdx = this->m_targetSubPicIdx;
   m_cDecLib.initScalingList();
 #if JVET_AB0149_INTRA_PRED
-  m_cDecLib.setDescriptionPairHeightWidthPathToGraphOutput(m_descriptionPairHeightWidthPathToGraphOutput);
-  m_cDecLib.setPrefixAbsolutePathsToGraphsOutput(m_prefixAbsolutePathsToGraphsOutput);
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS && JVET_AB0149_SEARCH_PNN
   m_cDecLib.setAreCostsWritten(m_areCostsWritten);
 #endif
@@ -982,7 +960,7 @@ void DecApp::xWriteOutput( PicList* pcListPic, uint32_t tId )
               , pcPic->cs->slice->getSliceQp()
               , pcPic->cs->pps->getPicInitQPMinus26() + 26
               , pcPic->cs->slice->getSliceType()
-              , m_nnsrModelName
+              , m_nnModel[NnModel::SUPER_RESOLUTION]
               , m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range
             );
 #else
@@ -1118,7 +1096,7 @@ void DecApp::xWriteOutput( PicList* pcListPic, uint32_t tId )
               pcPic->cs->slice->getSliceQp(),
               pcPic->cs->pps->getPicInitQPMinus26() + 26,
               pcPic->cs->slice->getSliceType(),
-              m_nnsrModelName,
+              m_nnModel[NnModel::SUPER_RESOLUTION],
               m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
 #else
             m_cVideoIOYuvReconPostFile[pcPic->layerId].writeUpscaledPicture( *sps, *pcPic->cs->pps, pcPic->getNnPostFilteredBuf(), m_outputColourSpaceConvert, m_packedYUVMode,
@@ -1302,7 +1280,7 @@ void DecApp::xFlushOutput( PicList* pcListPic, const int layerId )
               , pcPic->cs->slice->getSliceQp()
               , pcPic->cs->pps->getPicInitQPMinus26() + 26
               , pcPic->cs->slice->getSliceType()
-              , m_nnsrModelName
+              , m_nnModel[NnModel::SUPER_RESOLUTION]
               , m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range 
               );
 #else
@@ -1438,7 +1416,7 @@ void DecApp::xFlushOutput( PicList* pcListPic, const int layerId )
               pcPic->cs->slice->getSliceQp(),
               pcPic->cs->pps->getPicInitQPMinus26() + 26,
               pcPic->cs->slice->getSliceType(),
-              m_nnsrModelName,
+                m_nnModel[NnModel::SUPER_RESOLUTION],
               m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
 #else
               m_cVideoIOYuvReconPostFile[pcPic->layerId].writeUpscaledPicture( *sps, *pcPic->cs->pps, pcPic->getNnPostFilteredBuf(), m_outputColourSpaceConvert, m_packedYUVMode, 

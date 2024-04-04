@@ -80,7 +80,13 @@ class InputNALUnit;
 //! \ingroup DecoderLib
 //! \{
 
-bool tryDecodePicture( Picture* pcPic, const int expectedPoc, const std::string& bitstreamFileName, ParameterSetMap<APS> *apsMap = nullptr, bool bDecodeUntilPocFound = false, int debugCTU = -1, int debugPOC = -1 );
+bool tryDecodePicture( Picture* pcPic, const int expectedPoc, const std::string& bitstreamFileName, 
+#if NN_COMMON_API
+  const std::array<std::string, NnModel::Num>* nnModel = nullptr,
+#endif
+  ParameterSetMap<APS> *apsMap = nullptr, bool bDecodeUntilPocFound = false, int debugCTU = -1, int debugPOC = -1 );
+#if NN_COMMON_API
+#endif
 // Class definition
 // ====================================================================================================================
 
@@ -88,17 +94,8 @@ bool tryDecodePicture( Picture* pcPic, const int expectedPoc, const std::string&
 class DecLib
 {
 private:
-#if NN_FILTERING_SET_1
-  std::string             m_nnlfSet1InterLumaModelName;                      ///<inter luma nnlf set1 model
-  std::string             m_nnlfSet1InterChromaModelName;                    ///<inter chroma nnlf set1 model
-  std::string             m_nnlfSet1IntraLumaModelName;                      ///<intra luma nnlf set1 model
-  std::string             m_nnlfSet1IntraChromaModelName;                    ///<inra chroma nnlf set1 model
-#if JVET_AC0177_MULTI_FRAME
-  std::string             m_nnlfSet1AlternativeInterLumaModelName;           ///<alternative inter luma nnlf set1 model
-#endif
-#endif
-#if NN_POST_FILTERING
-  std::string             m_nnpfModelPath;
+#if NN_COMMON_API
+  std::array<std::string, NnModel::Num> m_nnModel;
 #endif
   int                     m_iMaxRefPicNum;
   bool m_isFirstGeneralHrd;
@@ -146,18 +143,13 @@ private:
   AdaptiveLoopFilter      m_cALF;
 
 #if NN_LF_UNIFIED
-  std::string             m_nnlfModelName;
   NNFilterUnified         m_nnfilterUnified;
 #if NN_LF_FORCE_USE
   int                     m_nnlfDebugOption;
 #endif
-#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
-  std::string             m_nnlfHopTemporalModelName;         ///<nnlf temporal hop model
-#endif
 #endif
 #if NN_FILTERING_SET_0
   NNFilterSet0            m_cCNNLF;
-  std::string             m_ModelPath;                        ///< model path
 #endif
 
   Reshape                 m_cReshaper;                        ///< reshaper class
@@ -165,15 +157,11 @@ private:
 #if NN_FILTERING_SET_1
   NNFilterSet1            m_pcNNFilterSet1;
 #endif
-#if JVET_AG0130_UNIFIED_SR
-  std::string             m_nnsrModelName;
-#endif
 #if NN_POST_FILTERING
   SEINeuralNetworkPostFiltering m_seiNNPF;
 #endif
 #if NN_FILTERING_SET_LC
   NNFilterSetLC            m_lcNNLF;
-  // std::string             m_lcModelPath;                  ///< LC model path
 #endif
   // decoder side RD cost computation
   RdCost                  m_cRdCost;                      ///< RD cost computation class
@@ -258,8 +246,6 @@ private:
   int                     m_maxDecSubPicIdx;
   int                     m_maxDecSliceAddrInSubPic;
 #if JVET_AB0149_INTRA_PRED
-  std::string m_descriptionPairHeightWidthPathToGraphOutput;
-  std::string m_prefixAbsolutePathsToGraphsOutput;
 #if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
   bool m_areCostsWritten;
 #endif
@@ -280,39 +266,21 @@ public:
 
   void  create  ();
   void  destroy ();
+#if NN_COMMON_API
+  const std::string& getNnModel(NnModel model) const             { return m_nnModel[model]; }
+  void               setNnModel(const std::array<std::string, NnModel::Num>& model)
+  {
+    for (int i = 0; i < NnModel::Num; i++)
+    {
+      m_nnModel[i] = model[i];
+    }
+  }
+#endif
 #if NN_LF_UNIFIED
-  const std::string &getNnlfModelName()                        { return m_nnlfModelName;             }
-  void               setNnlfModelName(std::string s)           { m_nnlfModelName = std::move(s);     }
 #if NN_LF_FORCE_USE
   void               setNnlfDebugOption( int i )                              { m_nnlfDebugOption = i;          }
   int                getNnlfDebugOption() const                               { return m_nnlfDebugOption;       }
 #endif
-#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
-  void               setNnlfHopTemporalModelName(std::string s)   { m_nnlfHopTemporalModelName = std::move(s); }
-  const std::string &getNnlfHopTemporalModelName()                { return m_nnlfHopTemporalModelName;         }
-#endif
-#endif
-#if NN_FILTERING_SET_1
-  std::string      getNnlfSet1InterLumaModelName()                { return m_nnlfSet1InterLumaModelName;   }
-  std::string      getNnlfSet1InterChromaModelName()              { return m_nnlfSet1InterChromaModelName; }
-  std::string      getNnlfSet1IntraLumaModelName()                { return m_nnlfSet1IntraLumaModelName;   }
-  std::string      getNnlfSet1IntraChromaModelName()              { return m_nnlfSet1IntraChromaModelName; }
-  void             setNnlfSet1InterLumaModelName(std::string s)   { m_nnlfSet1InterLumaModelName = s;      }
-  void             setNnlfSet1InterChromaModelName(std::string s) { m_nnlfSet1InterChromaModelName = s;    }
-  void             setNnlfSet1IntraLumaModelName(std::string s)   { m_nnlfSet1IntraLumaModelName = s;      }
-  void             setNnlfSet1IntraChromaModelName(std::string s) { m_nnlfSet1IntraChromaModelName = s;    }
-#if JVET_AC0177_MULTI_FRAME
-  std::string      getNnlfSet1AlternativeInterLumaModelName()                { return m_nnlfSet1AlternativeInterLumaModelName; }
-  void             setNnlfSet1AlternativeInterLumaModelName(std::string s)   { m_nnlfSet1AlternativeInterLumaModelName = s;    }
-#endif
-#endif
-#if JVET_AG0130_UNIFIED_SR
-  const std::string &getNnsrModelName()                        { return m_nnsrModelName;             }
-  void               setNnsrModelName(std::string s)           { m_nnsrModelName = std::move(s);     }
-#endif
-#if NN_POST_FILTERING
-  std::string      getNnpfModelPath()                             { return m_nnpfModelPath; }
-  void             setNnpfModelPath(std::string path)             { m_nnpfModelPath = path; }
 #endif
 
   void  setDecodedPictureHashSEIEnabled(int enabled) { m_decodedPictureHashSEIEnabled=enabled; }
@@ -341,11 +309,6 @@ public:
   void  updateAssociatedIRAP();
   void  updatePrevGDRInSameLayer();
   void  updatePrevIRAPAndGDRSubpic();
-
-#if NN_FILTERING_SET_0
-  void setModelPath(std::string path)       { m_ModelPath = path; }
-  std::string getModelPath()                { return m_ModelPath; }
-#endif
 
 #if JVET_S0078_NOOUTPUTPRIORPICFLAG
   bool  getAudIrapOrGdrAuFlag() const       { return m_audIrapOrGdrAuFlag;  }
@@ -393,8 +356,6 @@ public:
     m_cTrQuantScalingList.init(nullptr, MAX_TB_SIZEY, false, false, false, false);
   }
 #if JVET_AB0149_INTRA_PRED
-  void setDescriptionPairHeightWidthPathToGraphOutput(const std::string& description) {m_descriptionPairHeightWidthPathToGraphOutput = description;}
-  void setPrefixAbsolutePathsToGraphsOutput(const std::string& prefix) {m_prefixAbsolutePathsToGraphsOutput = prefix;}
 #if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
   void setAreCostsWritten(const bool& areCostsWritten) {m_areCostsWritten = areCostsWritten;}
 #endif

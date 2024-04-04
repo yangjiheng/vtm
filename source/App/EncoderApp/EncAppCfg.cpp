@@ -89,8 +89,6 @@ EncAppCfg::EncAppCfg()
 #endif
 #if JVET_AB0149_INTRA_PRED
 , m_nnIntraPred(false)
-, m_descriptionPairHeightWidthPathToGraphOutput("")
-, m_prefixAbsolutePathsToGraphsOutput("")
 #if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
 , m_areCostsWritten(false)
 #endif
@@ -745,10 +743,10 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   ("help",                                            do_help,                                          false, "this help text")
   ("c",    po::parseConfigFile, "configuration file name")
 #if NN_FILTERING_SET_0
-  ("ModelPath,-mp",                                   m_ModelPath,                         default_model_path, "model path\n")
+  ("ModelPath,-mp",                                   m_nnModel[NnModel::FILTER_SET_0],     default_model_path, "model path\n")
 #endif
 #if NN_FILTERING_SET_LC
-  ( "LCModelPath",                                    m_lcModelPath,                       default_lc_model_path, "LC model path\n")
+  ( "LCModelPath",                                    m_nnModel[NnModel::FILTER_SET_LC], default_lc_model_path, "LC model path\n")
 #endif
   ("WarnUnknowParameter,w",                           warnUnknowParameter,                                  0, "warn for unknown configuration parameters instead of failing")
   ("isSDR",                                           sdr,                                              false, "compatibility")
@@ -1170,7 +1168,7 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   ("AlignCABACBeforeBypass",                          m_cabacBypassAlignmentEnabledFlag,                false, "Align the CABAC engine to a defined fraction of a bit prior to coding bypass data. Must be 1 in high bit rate profile, 0 otherwise")
 #if NN_COMMON_SPS
   ("NnlfOption",                                      m_nnlfOption,                                         1, "NN-based in-loop filter option (0:disable nnlf, 1: enable unified nnlf, [legacy: 10: enable nnlf-0, 11: enable nnlf-1, 12: enable nnlf-LC])")
-  ("NnlfModelName",                                   m_nnlfModelName,                                  string("models/nnlf_lop2_model_int16.sadl"), "unified nnlf model name."                   )
+  ("NnlfModelName",                                   m_nnModel[NnModel::LOP_UNIFIED_FILTER],           string("models/nnlf_lop2_model_int16.sadl"), "unified nnlf model name."                   )
 #endif
 #if NN_LF_UNIFIED
   ( "NnlfBlockSize",                                  m_nnlfBlockSize,                                   128u, "Base inference size of NN-based in-loop filter")
@@ -1181,11 +1179,11 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 #endif
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
   ( "NnlfHopTemporalFiltering",                       m_nnlfHopTemporalFiltering,                       false, "Use HOP temporal filtering"                          )
-  ( "NnlfHopTemporalModelName",                       m_nnlfHopTemporalModelName, string("models/nnlf_hop_temporal_model_int16.sadl"), "HOP temporal loop filter model name")
+  ( "NnlfHopTemporalModelName",                       m_nnModel[NnModel::HOP_UNIFIED_TEMPORA_FILTER],   string("models/nnlf_hop_temporal_model_int16.sadl"), "HOP temporal loop filter model name")
 #endif
 #if NN_HOP_RDO
   ( "EncNnlfHopOpt",                                  m_encNnlfHopOpt,                                  false, "Encoder optimization with NN-based loop filter")
-  ( "RdoNnlfHopModelName",                            m_rdoNnlfHopModelName, string("models/rd_nnlf_hop_model_int16.sadl"), "HOP NN-based loop filter model name for RDO")
+  ( "RdoNnlfHopModelName",                            m_nnModel[NnModel::RDO_HOP_FILTER],               string("models/rd_nnlf_hop_model_int16.sadl"), "HOP NN-based loop filter model name for RDO")
 #endif
 #if JVET_AF0193_DECODER_OPTIMIZATION
   ( "NnlfDecOpt",                                     m_nnlfDecOpt,                                     false, "Decoder complexity optimization for NNVC in-loop filter")
@@ -1477,18 +1475,18 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   ( "NnlfSet1MaxNumParams",                           m_nnlfSet1MaxNumParams,                      3u, "Number of conditional parameters of NN-based loop filter set 1" )
 #endif
 #if JVET_AC0089_COMBINE_INTRA_INTER  
-  ( "NnlfSet1InterLumaModel",                         m_nnlfSet1InterLumaModelName,              string("models/NnlfSet1_CombinedIntraInter/NnlfSet1_LumaCNNFilter_int16.sadl"), "NnlfSet1 luma model name")
-  ( "NnlfSet1InterChromaModel",                       m_nnlfSet1InterChromaModelName,            string("models/NnlfSet1_CombinedIntraInter/NnlfSet1_ChromaCNNFilter_int16.sadl"), "NnlfSet1 chroma model name")
-  ( "NnlfSet1IntraLumaModel",                         m_nnlfSet1IntraLumaModelName,              string("models/NnlfSet1_CombinedIntraInter/NnlfSet1_LumaCNNFilter_int16.sadl"), "NnlfSet1 luma model name")
-  ( "NnlfSet1IntraChromaModel",                       m_nnlfSet1IntraChromaModelName,            string("models/NnlfSet1_CombinedIntraInter/NnlfSet1_ChromaCNNFilter_int16.sadl"), "NnlfSet1 chroma model name")
+  ( "NnlfSet1InterLumaModel",                         m_nnModel[NnModel::FILTER_SET_1_INTER_LUMA],  string("models/NnlfSet1_CombinedIntraInter/NnlfSet1_LumaCNNFilter_int16.sadl"), "NnlfSet1 luma model name")
+  ( "NnlfSet1InterChromaModel",                       m_nnModel[NnModel::FILTER_SET_1_INTER_CHROMA],string("models/NnlfSet1_CombinedIntraInter/NnlfSet1_ChromaCNNFilter_int16.sadl"), "NnlfSet1 chroma model name")
+  ( "NnlfSet1IntraLumaModel",                         m_nnModel[NnModel::FILTER_SET_1_INTRA_LUMA],  string("models/NnlfSet1_CombinedIntraInter/NnlfSet1_LumaCNNFilter_int16.sadl"), "NnlfSet1 luma model name")
+  ( "NnlfSet1IntraChromaModel",                       m_nnModel[NnModel::FILTER_SET_1_INTRA_CHROMA],string("models/NnlfSet1_CombinedIntraInter/NnlfSet1_ChromaCNNFilter_int16.sadl"), "NnlfSet1 chroma model name")
 #else
-  ( "NnlfSet1InterLumaModel",                         m_nnlfSet1InterLumaModelName,              string("models/NnlfSet1_LumaCNNFilter_InterSlice_int16.sadl"), "NnlfSet1 inter luma model name")
-  ( "NnlfSet1InterChromaModel",                       m_nnlfSet1InterChromaModelName,            string("models/NnlfSet1_ChromaCNNFilter_InterSlice_int16.sadl"), "NnlfSet1 inter chroma model name")
-  ( "NnlfSet1IntraLumaModel",                         m_nnlfSet1IntraLumaModelName,              string("models/NnlfSet1_LumaCNNFilter_IntraSlice_int16.sadl"), "NnlfSet1 intra luma model name")
-  ( "NnlfSet1IntraChromaModel",                       m_nnlfSet1IntraChromaModelName,            string("models/NnlfSet1_ChromaCNNFilter_IntraSlice_int16.sadl"), "NnlfSet1 intra chroma model name")
+  ( "NnlfSet1InterLumaModel",                         m_nnModel[NnModel::FILTER_SET_1_INTER_LUMA],  string("models/NnlfSet1_LumaCNNFilter_InterSlice_int16.sadl"), "NnlfSet1 inter luma model name")
+  ( "NnlfSet1InterChromaModel",                       m_nnModel[NnModel::FILTER_SET_1_INTER_CHROMA],string("models/NnlfSet1_ChromaCNNFilter_InterSlice_int16.sadl"), "NnlfSet1 inter chroma model name")
+  ( "NnlfSet1IntraLumaModel",                         m_nnModel[NnModel::FILTER_SET_1_INTRA_LUMA],  string("models/NnlfSet1_LumaCNNFilter_IntraSlice_int16.sadl"), "NnlfSet1 intra luma model name")
+  ( "NnlfSet1IntraChromaModel",                       m_nnModel[NnModel::FILTER_SET_1_INTRA_CHROMA],string("models/NnlfSet1_ChromaCNNFilter_IntraSlice_int16.sadl"), "NnlfSet1 intra chroma model name")
 #endif	 
 #if JVET_AC0177_MULTI_FRAME
-  ( "NnlfSet1AlternativeInterLumaModel",              m_nnlfSet1AlternativeInterLumaModelName,   string("models/NnlfSet1_AdditionalInter/NnlfSet1_LumaCNNFilter_InterSlice_MultipleFrames_int16.sadl"), "NnlfSet1 alternative inter luma model name")
+  ( "NnlfSet1AlternativeInterLumaModel",              m_nnModel[NnModel::FILTER_SET_1_ALT_INTER_LUMA],  string("models/NnlfSet1_AdditionalInter/NnlfSet1_LumaCNNFilter_InterSlice_MultipleFrames_int16.sadl"), "NnlfSet1 alternative inter luma model name")
   ( "NnlfSet1Multiframe",                             m_nnlfSet1Multiframe,                      false, "Input multiple frames in NN-based loop filter set 1" )
 #endif
 #endif
@@ -1496,19 +1494,19 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 #if JVET_AB0068_AC0328_NNLF_RDO
   ( "EncNnlfOpt",                                     m_encNnlfOpt,                              false, "Encoder optimization with NN-based loop filter")
 #if NN_FIXED_POINT_IMPLEMENTATION
-  ( "RdoCnnlfInterLumaModelNNFilter0",                m_rdoCnnlfInterLumaModelNameNNFilter0,     default_model_path + string("RDO_B_y_model_int16.sadl"), "Cnnlf inter luma model name")
-  ( "RdoCnnlfIntraLumaModelNNFilter0",                m_rdoCnnlfIntraLumaModelNameNNFilter0,     default_model_path + string("RDO_I_y_model_int16.sadl"), "Cnnlf intra luma model name")
+  ( "RdoCnnlfInterLumaModelNNFilter0",                m_nnModel[NnModel::RDO_CNN_INTER_LUMA_FILTER0],  default_model_path + string("RDO_B_y_model_int16.sadl"), "Cnnlf inter luma model name")
+  ( "RdoCnnlfIntraLumaModelNNFilter0",                m_nnModel[NnModel::RDO_CNN_INTRA_LUMA_FILTER0],  default_model_path + string("RDO_I_y_model_int16.sadl"), "Cnnlf intra luma model name")
 #else
-  ( "RdoCnnlfInterLumaModelNNFilter0",                m_rdoCnnlfInterLumaModelNameNNFilter0,     default_model_path + string("RDO_B_y_model_float.sadl"), "Cnnlf inter luma model name")
-  ( "RdoCnnlfIntraLumaModelNNFilter0",                m_rdoCnnlfIntraLumaModelNameNNFilter0,     default_model_path + string("RDO_I_y_model_float.sadl"), "Cnnlf intra luma model name")
+  ( "RdoCnnlfInterLumaModelNNFilter0",                m_nnModel[NnModel::RDO_CNN_INTER_LUMA_FILTER0],  default_model_path + string("RDO_B_y_model_float.sadl"), "Cnnlf inter luma model name")
+  ( "RdoCnnlfIntraLumaModelNNFilter0",                m_nnModel[NnModel::RDO_CNN_INTRA_LUMA_FILTER0],  default_model_path + string("RDO_I_y_model_float.sadl"), "Cnnlf intra luma model name")
 #endif
-  ( "RdoCnnlfInterLumaModelNNFilter1",                m_rdoCnnlfInterLumaModelNameNNFilter1,     string("models/RdNnlfSet1_LumaCNNFilter_InterSlice_int16.sadl"), "NnlfSet1 inter luma model name for RDO")
-  ( "RdoCnnlfIntraLumaModelNNFilter1",                m_rdoCnnlfIntraLumaModelNameNNFilter1,     string("models/RdNnlfSet1_LumaCNNFilter_IntraSlice_int16.sadl"), "NnlfSet1 intra luma model name for RDO")
+  ( "RdoCnnlfInterLumaModelNNFilter1",                m_nnModel[NnModel::RDO_CNN_INTER_LUMA_FILTER1],  string("models/RdNnlfSet1_LumaCNNFilter_InterSlice_int16.sadl"), "NnlfSet1 inter luma model name for RDO")
+  ( "RdoCnnlfIntraLumaModelNNFilter1",                m_nnModel[NnModel::RDO_CNN_INTRA_LUMA_FILTER1],  string("models/RdNnlfSet1_LumaCNNFilter_IntraSlice_int16.sadl"), "NnlfSet1 intra luma model name for RDO")
 #endif
   ( "RPR",                                            m_rprEnabledFlag,                          true, "Reference Sample Resolution" )
 #if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
   ( "NnsrOption",                                     m_nnsrOption,                              false, "NN-based super resolution option")
-  ( "NnsrModelName",                                  m_nnsrModelName,                           string("models/super_resolution/NNVC_SR_int16.sadl"), "unified nnsr model name. if set to default_rpr, use rpr instead of NN")
+  ( "NnsrModelName",                                  m_nnModel[NnModel::SUPER_RESOLUTION], string("models/super_resolution/NNVC_SR_int16.sadl"), "unified nnsr model name. if set to default_rpr, use rpr instead of NN")
   ( "NnsrQpOffset",                                   m_nnsrQpOffset,                               5, "Base QP offset for Rate matching")
   ( "NnsrQpOffsetOverrideByQp",                       m_sNnsrQpOffsetOverrideByQp,         string(""), "Override QP offset for Rate matching")
   ( "ScalingRatioHor",                                m_scalingRatioHor,                          2.0, "Scaling ratio in hor direction" )
@@ -1560,8 +1558,8 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
     ("TemporalFilterStrengthFrame*",                  m_gopBasedTemporalFilterStrengths, std::map<int, double>(), "Strength for every * frame in GOP based temporal filter, where * is an integer. E.g. --TemporalFilterStrengthFrame8 0.95 will enable GOP based temporal filter at every 8th frame with strength 0.95.")
 #if JVET_AB0149_INTRA_PRED
   ("NnIntraPred", m_nnIntraPred, false, "Enable the NN-based intra prediction.\n")
-  ("DescriptionPairHeightWidthPathToGraphOutput", m_descriptionPairHeightWidthPathToGraphOutput, string("4,4,graph_output_4_4_int16.sadl;4,8,graph_output_4_8_int16.sadl;4,16,graph_output_4_16_int16.sadl;4,32,graph_output_4_32_int16.sadl;8,8,graph_output_8_8_int16.sadl;8,16,graph_output_8_16_int16.sadl;16,16,graph_output_16_16_int16.sadl;"), "Description of each pair of block height and width being a map key and the path to the output graph of the prediction neural network being its string value.")
-  ("PrefixAbsolutePathsToGraphsOutput", m_prefixAbsolutePathsToGraphsOutput, string("models/intra"), "Prefix of the absolute path to the output graph of each prediction neural network.")
+  ("DescriptionPairHeightWidthPathToGraphOutput", m_nnModel[NnModel::INTRA_PRED], string("4,4,graph_output_4_4_int16.sadl;4,8,graph_output_4_8_int16.sadl;4,16,graph_output_4_16_int16.sadl;4,32,graph_output_4_32_int16.sadl;8,8,graph_output_8_8_int16.sadl;8,16,graph_output_8_16_int16.sadl;16,16,graph_output_16_16_int16.sadl;"), "Description of each pair of block height and width being a map key and the path to the output graph of the prediction neural network being its string value.")
+  ("PrefixAbsolutePathsToGraphsOutput", m_nnModel[NnModel::INTRA_PRED_PREFIX], string("models/intra"), "Prefix of the absolute path to the output graph of each prediction neural network.")
 #if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
   ("AreCostsWritten", m_areCostsWritten, false, "Flag indicating whether the costs are written to file.")
 #endif
@@ -1599,7 +1597,7 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   }
 
 #if NN_POST_FILTERING
-  opts.addOptions()("NnpfModelPath", m_nnpfModelPath, string(""), "path to the over-fitted model\n");
+  opts.addOptions()("NnpfModelPath", m_nnModel[NnModel::POST_FILTER], string(""), "path to the over-fitted model\n");
   opts.addOptions()(
     "SEINNPFCEnabled", m_nnpfcSEIEnabled, false, "Control generation of the NNPFC SEI messages");
   opts.addOptions()(
@@ -4176,7 +4174,7 @@ bool EncAppCfg::xCheckParameter()
 
   xConfirmPara( m_sariAspectRatioIdc < 0 || m_sariAspectRatioIdc > 255, "SEISARISampleAspectRatioIdc must be in the range of 0 to 255");
 #if JVET_AB0149_INTRA_PRED
-  xConfirmPara(m_descriptionPairHeightWidthPathToGraphOutput.empty(),"The description of each pair of block height and width being a map key and the path to the output graph of the prediction neural network being its string has to be provided.");
+  xConfirmPara(m_nnModel[NnModel::INTRA_PRED].empty(),"The description of each pair of block height and width being a map key and the path to the output graph of the prediction neural network being its string has to be provided.");
 #endif
 
   if ( m_RCEnableRateControl )

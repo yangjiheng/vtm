@@ -243,27 +243,16 @@ void EncApp::xInitLibCfg()
   }
   vps.setProfileTierLevel(ptls);
   vps.setVPSExtensionFlag                                        ( false );
-#if NN_FILTERING_SET_1
-  m_cEncLib.setNnlfSet1InterLumaModelName                        (m_nnlfSet1InterLumaModelName);
-  m_cEncLib.setNnlfSet1InterChromaModelName                      (m_nnlfSet1InterChromaModelName);
-  m_cEncLib.setNnlfSet1IntraLumaModelName                        (m_nnlfSet1IntraLumaModelName);
-  m_cEncLib.setNnlfSet1IntraChromaModelName                      (m_nnlfSet1IntraChromaModelName);
-#if JVET_AC0177_MULTI_FRAME
-  m_cEncLib.setNnlfSet1AlternativeInterLumaModelName             (m_nnlfSet1AlternativeInterLumaModelName);
-#endif
+#if NN_COMMON_API
+  m_cEncLib.setNnModel(m_nnModel);
 #endif
 
 #if JVET_AB0068_AC0328_NNLF_RDO
   m_cEncLib.setUseEncNnlfOpt                                     (m_encNnlfOpt);
-  m_cEncLib.setRdoCnnlfInterLumaModelNameNNFilter0               (m_rdoCnnlfInterLumaModelNameNNFilter0);
-  m_cEncLib.setRdoCnnlfIntraLumaModelNameNNFilter0               (m_rdoCnnlfIntraLumaModelNameNNFilter0);
-  m_cEncLib.setRdoCnnlfInterLumaModelNameNNFilter1               (m_rdoCnnlfInterLumaModelNameNNFilter1);
-  m_cEncLib.setRdoCnnlfIntraLumaModelNameNNFilter1               (m_rdoCnnlfIntraLumaModelNameNNFilter1);
 #endif
 
 #if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
   m_cEncLib.setUseNnsr                                           (m_nnsrOption);
-  m_cEncLib.setNnsrUnifiedModelName                              (m_nnsrModelName);
   m_cEncLib.setNnsrQpOffset                                      (m_nnsrQpOffset);
   m_cEncLib.setNnsrQpOffsetOverridebyQp                          (m_sNnsrQpOffsetOverrideByQp);
 #endif
@@ -548,10 +537,6 @@ void EncApp::xInitLibCfg()
     m_cEncLib.setNoLmcsConstraintFlag(false);
     m_cEncLib.setNoChromaQpOffsetConstraintFlag(false);
   }
-
-#if NN_FILTERING_SET_0
-  m_cEncLib.setModelPath(m_ModelPath);
-#endif
 
   //====== Coding Structure ========
   m_cEncLib.setIntraPeriod                                       ( m_iIntraPeriod );
@@ -1210,17 +1195,14 @@ void EncApp::xInitLibCfg()
   m_cEncLib.setNnlfUnifiedBlockSize                                     (m_nnlfBlockSize);
   m_cEncLib.setNnlfUnifiedInfSizeExt                                    (m_nnlfInfSizeExt);
   m_cEncLib.setNnlfUnifiedMaxNumPrms                                    (m_nnlfMaxNumPrms);
-  m_cEncLib.setNnlfUnifiedModelName                                     (m_nnlfModelName);
 #if NN_LF_FORCE_USE
   m_cEncLib.setNnlfDebugOption                                   (m_nnlfDebugOption);
 #endif
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
   m_cEncLib.setUseNnlfHopTemporalFiltering                       (m_nnlfHopTemporalFiltering);
-  m_cEncLib.setNnlfHopTemporalModelName                          (m_nnlfHopTemporalModelName);
 #endif
 #if NN_HOP_RDO
   m_cEncLib.setUseEncNnlfHopOpt                                  (m_encNnlfHopOpt);
-  m_cEncLib.setRdoNnlfHopModelName                               (m_rdoNnlfHopModelName);
 #endif
 #if JVET_AF0193_DECODER_OPTIMIZATION
   m_cEncLib.setUseNnlfDecOpt                                     (m_nnlfDecOpt);
@@ -1260,7 +1242,6 @@ void EncApp::xInitLibCfg()
 
 #if NN_POST_FILTERING
   m_cEncLib.setUseSEINNPF();
-  m_cEncLib.setPostFilterModelPath                               (m_nnpfModelPath);
 #endif
 
 #if JVET_O0756_CALCULATE_HDRMETRICS
@@ -1303,8 +1284,6 @@ void EncApp::xInitLibCfg()
   m_cEncLib.setVPSParameters(m_cfgVPSParameters);
 #if JVET_AB0149_INTRA_PRED
   m_cEncLib.setUseNnIntraPred(m_nnIntraPred);
-  m_cEncLib.setDescriptionPairHeightWidthPathToGraphOutput(m_descriptionPairHeightWidthPathToGraphOutput);
-  m_cEncLib.setPrefixAbsolutePathsToGraphsOutput(m_prefixAbsolutePathsToGraphsOutput);
 #if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
   m_cEncLib.setAreCostsWritten(m_areCostsWritten);
 #endif
@@ -1682,7 +1661,7 @@ void EncApp::xWriteOutput( int iNumEncoded, std::list<PelUnitBuf*>& recBufList )
               , tempPic->cs->slice->getSliceQp()
               , tempPic->cs->pps->getPicInitQPMinus26() + 26
               , tempPic->cs->slice->getSliceType()
-              , m_cEncLib.getNnsrUnifiedModelName()
+              , m_cEncLib.getNnModel(NnModel::SUPER_RESOLUTION)
               , m_cEncLib.getUpscaledOutput(), NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range
           );
 #else

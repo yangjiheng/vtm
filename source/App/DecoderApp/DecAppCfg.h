@@ -58,38 +58,21 @@ class DecAppCfg
 protected:
   std::string   m_bitstreamFileName;                    ///< input bitstream file name
   std::string   m_reconFileName;                        ///< output reconstruction file name
+#if NN_COMMON_API
+  std::array<std::string, NnModel::Num> m_nnModel;
+#endif
 #if NN_LF_UNIFIED
-  std::string   m_nnlfModelName;                        ///< nnlf model
 #if NN_LF_FORCE_USE
   int           m_nnlfDebugOption;
 #endif
-#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
-  std::string   m_nnlfHopTemporalModelName;             ///<nnlf temporal hop model
 #endif
-#endif
-#if NN_FILTERING_SET_0
-  std::string   m_ModelPath;                            ///< model path
-#endif  
   
 #if NNVC_DUMP_DATA
   std::string   m_dumpBasename;                         ///< output basename for data
 #endif  
-  std::string   m_oplFilename;                        ///< filename to output conformance log.
+  std::string   m_oplFilename;                          ///< filename to output conformance log.
 
-#if NN_FILTERING_SET_1
-  std::string   m_nnlfSet1InterLumaModelName;              ///<inter luma nnlf set1 model
-  std::string   m_nnlfSet1InterChromaModelName;            ///<inter chroma nnlf set1 model
-  std::string   m_nnlfSet1IntraLumaModelName;              ///<intra luma nnlf set1 model
-  std::string   m_nnlfSet1IntraChromaModelName;            ///<inra chroma nnlf set1 model
-#if JVET_AC0177_MULTI_FRAME
-  std::string   m_nnlfSet1AlternativeInterLumaModelName;   ///<alternative inter luma nnlf set1 model
-#endif
-#endif
-#if JVET_AG0130_UNIFIED_SR
-  std::string   m_nnsrModelName;                        ///< nnsr model
-#endif
 #if NN_POST_FILTERING
-  std::string   m_nnpfModelPath;                        ///< Post filter model path
   std::string   m_nnpfReconFileName;                    ///< output post-filtered reconstruction file name
 #endif
   int           m_iSkipFrame;                           ///< counter for frames prior to the random access point to skip
@@ -118,11 +101,9 @@ protected:
   int           m_statMode;                           ///< Config statistic mode (0 - bit stat, 1 - tool stat, 3 - both)
   bool          m_mctsCheck;
 
-  int          m_upscaledOutput;                     ////< Output upscaled (2), decoded but in full resolution buffer (1) or decoded cropped (0, default) picture for RPR.
+  int           m_upscaledOutput;                     ///< Output upscaled (2), decoded but in full resolution buffer (1) or decoded cropped (0, default) picture for RPR.
   int           m_targetSubPicIdx;                    ///< Specify which subpicture shall be write to output, using subpicture index
 #if JVET_AB0149_INTRA_PRED
-  std::string m_descriptionPairHeightWidthPathToGraphOutput;
-  std::string m_prefixAbsolutePathsToGraphsOutput;
 #if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
   bool m_areCostsWritten;
 #endif

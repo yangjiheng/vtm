@@ -62,7 +62,11 @@
 #include <sadl/model.h>
 #endif
 
-bool tryDecodePicture( Picture* pcEncPic, const int expectedPoc, const std::string& bitstreamFileName, ParameterSetMap<APS> *apsMap, bool bDecodeUntilPocFound /* = false */, int debugCTU /* = -1*/, int debugPOC /* = -1*/ )
+bool tryDecodePicture( Picture* pcEncPic, const int expectedPoc, const std::string& bitstreamFileName, 
+#if NN_COMMON_API
+  const std::array<std::string, NnModel::Num>* nnModel,
+#endif
+  ParameterSetMap<APS> *apsMap, bool bDecodeUntilPocFound /* = false */, int debugCTU /* = -1*/, int debugPOC /* = -1*/ )
 {
   int      poc;
   PicList* pcListPic = NULL;
@@ -90,12 +94,18 @@ bool tryDecodePicture( Picture* pcEncPic, const int expectedPoc, const std::stri
       pcDecLib = new DecLib;
       pcDecLib->create();
 
+#if NN_COMMON_API
+      CHECK(!nnModel, "Invalid model pointer");
+#endif
       // initialize decoder class
       pcDecLib->init(
 #if  JVET_J0090_MEMORY_BANDWITH_MEASURE
         ""
 #endif
       );
+#if NN_COMMON_API
+      pcDecLib->setNnModel(*nnModel);
+#endif
 
       pcDecLib->setDebugCTU( debugCTU );
       pcDecLib->setDebugPOC( debugPOC );
@@ -210,6 +220,15 @@ bool tryDecodePicture( Picture* pcEncPic, const int expectedPoc, const std::stri
                     for (int i = 0; i < pic->slices.size(); i++)
                     {
                       pcEncPic->slices[i]->getCnnlfSliceParam() = pic->slices[i]->getCnnlfSliceParam();
+                    }
+                  }
+#endif
+#if NN_LF_UNIFIED
+                  if (pic->cs->sps->getNnlfUnifiedEnabledFlag())
+                  {
+                    for (int i = 0; i < pic->slices.size(); i++)
+                    {
+                      pcEncPic->slices[i]->setNnlfUnifiedParameters(pic->slices[i]->getNnlfUnifiedParameters());
                     }
                   }
 #endif
@@ -479,8 +498,6 @@ DecLib::DecLib()
   , m_maxDecSubPicIdx(0)
   , m_maxDecSliceAddrInSubPic(-1)
 #if JVET_AB0149_INTRA_PRED
-  , m_descriptionPairHeightWidthPathToGraphOutput("")
-  , m_prefixAbsolutePathsToGraphsOutput("")
 #if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
   , m_areCostsWritten(false)
 #endif
@@ -677,9 +694,11 @@ void DecLib::executeLoopFilters()
   {
     m_pcNNFilterSet1.create(cs.pcv->lumaWidth, cs.pcv->lumaHeight, cs.pcv->chrFormat, cs.sps->getNnlfSet1MaxNumParams());
 #if JVET_AC0177_MULTI_FRAME
-    m_pcNNFilterSet1.init(getNnlfSet1InterLumaModelName(), getNnlfSet1InterChromaModelName(), getNnlfSet1IntraLumaModelName(), getNnlfSet1IntraChromaModelName(), getNnlfSet1AlternativeInterLumaModelName());
+    m_pcNNFilterSet1.init(getNnModel(NnModel::FILTER_SET_1_INTER_LUMA), getNnModel(NnModel::FILTER_SET_1_INTER_CHROMA), 
+      getNnModel(NnModel::FILTER_SET_1_INTRA_LUMA), getNnModel(NnModel::FILTER_SET_1_INTRA_CHROMA), getNnModel(NnModel::FILTER_SET_1_ALT_INTER_LUMA));
 #else
-    m_pcNNFilterSet1.init(getNnlfSet1InterLumaModelName(), getNnlfSet1InterChromaModelName(), getNnlfSet1IntraLumaModelName(), getNnlfSet1IntraChromaModelName());
+    m_pcNNFilterSet1.init(getNnModel(NnModel::FILTER_SET_1_INTER_LUMA), getNnModel(NnModel::FILTER_SET_1_INTER_CHROMA),
+      getNnModel(NnModel::FILTER_SET_1_INTRA_LUMA), getNnModel(NnModel::FILTER_SET_1_INTRA_CHROMA));
 #endif
   }
 #endif
@@ -780,9 +799,9 @@ void DecLib::executeLoopFilters()
 #if NN_FILTERING_SET_LC
   if (cs.sps->getNnlfSetLCEnabledFlag())
   {
-    if( !m_lcModelPath.empty() )
+    if( !m_nnModel[NnModel::FILTER_SET_LC].empty() )
     {
-      m_lcNNLF.loadModel( m_lcModelPath );
+      m_lcNNLF.loadModel(m_nnModel[NnModel::FILTER_SET_LC]);
     }
     const int iPicWidth = cs.pps->getPicWidthInLumaSamples();
     const int iPicHeight = cs.pps->getPicHeightInLumaSamples();
@@ -1748,7 +1767,7 @@ void DecLib::xActivateParameterSets( const InputNALUnit nalu )
     m_cLoopFilter.create(maxDepth);
     m_cIntraPred.init( sps->getChromaFormatIdc()
 #if JVET_AB0149_INTRA_PRED
-                      ,sps->getNnIntraPredEnabledFlag(),m_descriptionPairHeightWidthPathToGraphOutput,m_prefixAbsolutePathsToGraphsOutput
+                      ,sps->getNnIntraPredEnabledFlag(), m_nnModel[NnModel::INTRA_PRED], m_nnModel[NnModel::INTRA_PRED_PREFIX]
 #endif
                       );
     m_cInterPred.init( &m_cRdCost, sps->getChromaFormatIdc(), sps->getMaxCUHeight() );
@@ -1821,17 +1840,17 @@ void DecLib::xActivateParameterSets( const InputNALUnit nalu )
 #if NN_FILTERING_SET_0
     if (sps->getNnlfSet0EnabledFlag())
     {
-      m_cCNNLF.create(pps->getPicWidthInLumaSamples(), pps->getPicHeightInLumaSamples(), sps->getChromaFormatIdc(), sps->getMaxCUWidth(), sps->getMaxCUHeight(), getModelPath());
+      m_cCNNLF.create(pps->getPicWidthInLumaSamples(), pps->getPicHeightInLumaSamples(), sps->getChromaFormatIdc(), sps->getMaxCUWidth(), sps->getMaxCUHeight(), getNnModel(NnModel::FILTER_SET_0));
     }
 #endif
 
 #if NN_POST_FILTERING
-    m_seiNNPF.setModelPath(m_nnpfModelPath);
+    m_seiNNPF.setModelPath(getNnModel(NnModel::POST_FILTER));
 #endif
 #if NN_LF_UNIFIED
     if (sps->getNnlfUnifiedEnabledFlag())
     {
-      m_nnfilterUnified.init(m_nnlfModelName, sps->getMaxPicWidthInLumaSamples(), sps->getMaxPicHeightInLumaSamples(), sps->getChromaFormatIdc(), sps->getNnlfUnifiedMaxNumPrms());
+      m_nnfilterUnified.init(m_nnModel[NnModel::LOP_UNIFIED_FILTER], sps->getMaxPicWidthInLumaSamples(), sps->getMaxPicHeightInLumaSamples(), sps->getChromaFormatIdc(), sps->getNnlfUnifiedMaxNumPrms());
       
       NnlfUnifiedInferGranularity unifiedInferGranularity = NNLF_UNIFIED_INFER_GRANULARITY_BASE;
       if (pSlice->getSliceType() == I_SLICE)
@@ -1857,7 +1876,7 @@ void DecLib::xActivateParameterSets( const InputNALUnit nalu )
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
     if (sps->getNnlfHopTemporalFilteringEnabledFlag())
     {
-      m_nnfilterUnified.initTemporal(m_nnlfHopTemporalModelName);
+      m_nnfilterUnified.initTemporal(m_nnModel[NnModel::HOP_UNIFIED_TEMPORA_FILTER]);
     }
 #endif
 #endif

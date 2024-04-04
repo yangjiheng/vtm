@@ -158,26 +158,15 @@ class EncCfg
 {
 protected:
   //==== File I/O ========
-#if NN_FILTERING_SET_1
-  std::string m_nnlfSet1InterLumaModelName;                      ///<inter luma nnlf set1 model
-  std::string m_nnlfSet1InterChromaModelName;                    ///<inter chroma nnlf set1 model
-  std::string m_nnlfSet1IntraLumaModelName;                      ///<intra luma nnlf set1 model
-  std::string m_nnlfSet1IntraChromaModelName;                    ///<inra chroma nnlf set1 model
-#if JVET_AC0177_MULTI_FRAME
-  std::string m_nnlfSet1AlternativeInterLumaModelName;           ///<alternative inter luma nnlf set1 model
-#endif
+#if NN_COMMON_API
+  std::array<std::string, NnModel::Num> m_nnModel;
 #endif
 
 #if JVET_AB0068_AC0328_NNLF_RDO
   bool m_encNnlfOpt;
-  std::string m_rdoCnnlfInterLumaModelNameNNFilter0;          ///< inter luma nnlf set0 model
-  std::string m_rdoCnnlfIntraLumaModelNameNNFilter0;          ///< intra luma nnlf set0 model
-  std::string m_rdoCnnlfInterLumaModelNameNNFilter1;          ///< inter luma nnlf set1 model
-  std::string m_rdoCnnlfIntraLumaModelNameNNFilter1;          ///< intra luma nnlf set1 model
 #endif
 #if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
   bool        m_nnsrOption;
-  std::string m_nnsrUnifiedModelName;
   int         m_nnsrQpOffset;
   std::string m_sNnsrQpOffsetOverridebyQp;
 #endif
@@ -188,13 +177,7 @@ protected:
   int       m_iSourceHeight;
   Window    m_conformanceWindow;
   int       m_framesToBeEncoded;
-#if NN_FILTERING_SET_0
-  std::string m_ModelPath;                                    ///< model path
-#endif
 
-#if NN_POST_FILTERING
-  std::string m_nnpfModelPath;                          ///< post filter model path
-#endif
   double    m_adLambdaModifier[ MAX_TLAYER ];
   std::vector<double> m_adIntraLambdaModifier;
   double    m_dIntraQpFactor;                                 ///< Intra Q Factor. If negative, use a default equation: 0.57*(1.0 - Clip3( 0.0, 0.5, 0.05*(double)(isField ? (GopSize-1)/2 : GopSize-1) ))
@@ -838,20 +821,17 @@ protected:
   uint32_t    m_nnlfUnifiedBlockSize;
   uint32_t    m_nnlfUnifiedInfSizeExt;
   uint32_t    m_nnlfUnifiedMaxNumPrms;
-  std::string m_nnlfUnifiedModelName;
 #if NN_LF_FORCE_USE
   int         m_nnlfDebugOption;
 #endif
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
   bool        m_nnlfHopTemporalFiltering;
-  std::string m_nnlfHopTemporalModelName;                     ///<nnlf temporal hop model
 #endif
 #endif
 
 
 #if NN_HOP_RDO
   bool        m_encNnlfHopOpt;
-  std::string m_rdoNnlfHopModelName;
 #endif
 
 #if JVET_AF0193_DECODER_OPTIMIZATION
@@ -901,8 +881,6 @@ protected:
   bool        m_avoidIntraInDepLayer;
 #if JVET_AB0149_INTRA_PRED
   bool m_nnIntraPred;
-  std::string m_descriptionPairHeightWidthPathToGraphOutput;
-  std::string m_prefixAbsolutePathsToGraphsOutput;
 #if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
   bool m_areCostsWritten;
 #endif
@@ -918,8 +896,6 @@ public:
     m_intraSmoothingDisabledFlag(false)
 #if JVET_AB0149_INTRA_PRED
     , m_nnIntraPred(false)
-    , m_descriptionPairHeightWidthPathToGraphOutput("")
-    , m_prefixAbsolutePathsToGraphsOutput("")
 #if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
     , m_areCostsWritten(false)
 #endif
@@ -935,31 +911,19 @@ public:
   virtual ~EncCfg()
   {}
 
-#if NN_FILTERING_SET_1
-  std::string      getNnlfSet1InterLumaModelName()                { return m_nnlfSet1InterLumaModelName;   }
-  std::string      getNnlfSet1InterChromaModelName()              { return m_nnlfSet1InterChromaModelName; }
-  std::string      getNnlfSet1IntraLumaModelName()                { return m_nnlfSet1IntraLumaModelName;   }
-  std::string      getNnlfSet1IntraChromaModelName()              { return m_nnlfSet1IntraChromaModelName; }
-  void             setNnlfSet1InterLumaModelName(std::string s)   { m_nnlfSet1InterLumaModelName = s;      }
-  void             setNnlfSet1InterChromaModelName(std::string s) { m_nnlfSet1InterChromaModelName = s;    }
-  void             setNnlfSet1IntraLumaModelName(std::string s)   { m_nnlfSet1IntraLumaModelName = s;      }
-  void             setNnlfSet1IntraChromaModelName(std::string s) { m_nnlfSet1IntraChromaModelName = s;    }
-#if JVET_AC0177_MULTI_FRAME
-  std::string      getNnlfSet1AlternativeInterLumaModelName()                { return m_nnlfSet1AlternativeInterLumaModelName; }
-  void             setNnlfSet1AlternativeInterLumaModelName(std::string s)   { m_nnlfSet1AlternativeInterLumaModelName = s;    }
-#endif
+#if NN_COMMON_API
+  const std::string& getNnModel(NnModel model)                  const { return m_nnModel[model]; }
+  const std::array<std::string, NnModel::Num>* getNnModel()     const { return &m_nnModel; }
+  void         setNnModel(const std::array<std::string, NnModel::Num>& model)
+  {
+    for (int i = 0; i < NnModel::Num; i++)
+    {
+      m_nnModel[i] = model[i];
+    }
+  }
 #endif
 
 #if JVET_AB0068_AC0328_NNLF_RDO
-  std::string      getRdoCnnlfInterLumaModelNameNNFilter0()                { return m_rdoCnnlfInterLumaModelNameNNFilter0;   }
-  std::string      getRdoCnnlfIntraLumaModelNameNNFilter0()                { return m_rdoCnnlfIntraLumaModelNameNNFilter0;   }
-  void             setRdoCnnlfInterLumaModelNameNNFilter0(std::string s)   { m_rdoCnnlfInterLumaModelNameNNFilter0 = s;      }
-  void             setRdoCnnlfIntraLumaModelNameNNFilter0(std::string s)   { m_rdoCnnlfIntraLumaModelNameNNFilter0 = s;      }
-
-  std::string      getRdoCnnlfInterLumaModelNameNNFilter1()                { return m_rdoCnnlfInterLumaModelNameNNFilter1;   }
-  std::string      getRdoCnnlfIntraLumaModelNameNNFilter1()                { return m_rdoCnnlfIntraLumaModelNameNNFilter1;   }
-  void             setRdoCnnlfInterLumaModelNameNNFilter1(std::string s)   { m_rdoCnnlfInterLumaModelNameNNFilter1 = s;      }
-  void             setRdoCnnlfIntraLumaModelNameNNFilter1(std::string s)   { m_rdoCnnlfIntraLumaModelNameNNFilter1 = s;      }
   bool             getUseEncNnlfOpt()                             { return m_encNnlfOpt;                   };
   void             setUseEncNnlfOpt(bool b)                       { m_encNnlfOpt = b;                      };
 #endif
@@ -967,8 +931,6 @@ public:
 #if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
   bool             getUseNnsr()                                   { return m_nnsrOption;                   };
   void             setUseNnsr(bool b)                             { m_nnsrOption = b;                      };
-  void             setNnsrUnifiedModelName(std::string s)                     { m_nnsrUnifiedModelName = std::move(s); }
-  const std::string &getNnsrUnifiedModelName()                            { return m_nnsrUnifiedModelName;         }
   int              getNnsrQpOffset()                              { return m_nnsrQpOffset;                   };
   void             setNnsrQpOffset(int b)                         { m_nnsrQpOffset = b;                      };
   std::string      getNnsrQpOffsetOverridebyQp()                  { return m_sNnsrQpOffsetOverridebyQp; };
@@ -1488,15 +1450,6 @@ public:
   int       getSourceWidth                  () const     { return  m_iSourceWidth; }
   int       getSourceHeight                 () const     { return  m_iSourceHeight; }
   int       getFramesToBeEncoded            () const     { return  m_framesToBeEncoded; }
-#if NN_FILTERING_SET_0
-  void         setModelPath(std::string path)    { m_ModelPath = path; }
-  std::string  getModelPath()                    { return m_ModelPath; }
-#endif
-
-#if NN_POST_FILTERING
-  void        setPostFilterModelPath(std::string path) { m_nnpfModelPath = path; }
-  std::string getPostFilterModelPath()           const { return m_nnpfModelPath; }
-#endif
 
   //====== Lambda Modifiers ========
   void      setLambdaModifier               ( uint32_t uiIndex, double dValue ) { m_adLambdaModifier[ uiIndex ] = dValue; }
@@ -2267,12 +2220,8 @@ public:
   uint32_t     getNnlfUnifiedInfSizeExt()                           const { return m_nnlfUnifiedInfSizeExt;   }
   void         setNnlfUnifiedMaxNumPrms( uint32_t ui )                     { m_nnlfUnifiedMaxNumPrms = ui;      }
   uint32_t     getNnlfUnifiedMaxNumPrms()                           const { return m_nnlfUnifiedMaxNumPrms;   }
-  void         setNnlfUnifiedModelName(std::string s)                     { m_nnlfUnifiedModelName = std::move(s); }
-  const std::string &getNnlfUnifiedModelName()                            { return m_nnlfUnifiedModelName;         }
 
 #if NN_HOP_RDO
-  const std::string &getRdoNnlfHopModelName()                   const { return m_rdoNnlfHopModelName;   }
-  void         setRdoNnlfHopModelName(std::string s)                  { m_rdoNnlfHopModelName = std::move(s);      }
   bool         getUseEncNnlfHopOpt()                            const { return m_encNnlfHopOpt;         };
   void         setUseEncNnlfHopOpt(bool b)                            { m_encNnlfHopOpt = b;            };
 #endif
@@ -2284,8 +2233,6 @@ public:
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
   void         setUseNnlfHopTemporalFiltering( bool b )               { m_nnlfHopTemporalFiltering = b;            }
   bool         getUseNnlfHopTemporalFiltering()                 const { return m_nnlfHopTemporalFiltering;         }
-  void               setNnlfHopTemporalModelName(std::string s)       { m_nnlfHopTemporalModelName = std::move(s); }
-  const std::string &getNnlfHopTemporalModelName()                    { return m_nnlfHopTemporalModelName;         }
 #endif
 
 #if JVET_AF0193_DECODER_OPTIMIZATION
@@ -2370,10 +2317,6 @@ public:
 #if JVET_AB0149_INTRA_PRED
   bool getUseNnIntraPred() const { return m_nnIntraPred; }
   void setUseNnIntraPred(bool b) { m_nnIntraPred = b; }
-  void setDescriptionPairHeightWidthPathToGraphOutput(const std::string& description) {m_descriptionPairHeightWidthPathToGraphOutput = description;}
-  void setPrefixAbsolutePathsToGraphsOutput(const std::string& prefix) {m_prefixAbsolutePathsToGraphsOutput = prefix;}
-  std::string getDescriptionPairHeightWidthPathToGraphOutput() const {return m_descriptionPairHeightWidthPathToGraphOutput;}
-  std::string getPrefixAbsolutePathsToGraphsOutput() const {return m_prefixAbsolutePathsToGraphsOutput;}
 #if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
   void setAreCostsWritten(const bool& areCostsWritten) {m_areCostsWritten = areCostsWritten;}
   bool getAreCostsWritten() const {return m_areCostsWritten;}
