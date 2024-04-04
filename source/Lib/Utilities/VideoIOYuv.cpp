@@ -50,6 +50,12 @@ using namespace std;
 
 #define FLIP_PIC 0
 
+constexpr int Y4M_SIGNATURE_LENGTH    = 10;
+const char    y4mSignature[]          = "YUV4MPEG2 ";
+constexpr int Y4M_MAX_HEADER_LENGTH   = 128;
+constexpr int Y4M_FRAME_HEADER_LENGTH = 6;   // basic Y4m frame header, "FRAME" + '\n'
+const char    y4mFrameHeader[]        = { 'F', 'R', 'A', 'M', 'E', '\n' };
+
 // ====================================================================================================================
 // Local Functions
 // ====================================================================================================================
@@ -154,18 +160,190 @@ void VideoIOYuv::open( const std::string &fileName, bool bWriteMode, const int f
     {
       EXIT( "Failed to write reconstructed YUV file: " << fileName.c_str() );
     }
+    if (isY4mFileExt(fileName)) 
+    {
+      writeY4mFileHeader();
+      m_outY4m = true;
+    }
   }
   else
   {
+    if (isY4mFileExt(fileName))
+    {
+      if (m_inY4mFileHeaderLength == 0)
+      {
+        int          dummyWidth        = 0;
+        int          dummyHeight       = 0;
+        Fraction     dummyFrameRate;
+        int          dummyBitDepth     = 0;
+        ChromaFormat dummyChromaFormat = CHROMA_420;
+        Chroma420LocType dummyLocType  = Chroma420LocType::UNSPECIFIED;
+        parseY4mFileHeader(fileName, dummyWidth, dummyHeight, dummyFrameRate, dummyBitDepth, dummyChromaFormat,
+                           dummyLocType);
+      }
+    }
     m_cHandle.open( fileName.c_str(), ios::binary | ios::in );
 
     if( m_cHandle.fail() )
     {
       EXIT( "Failed to open input YUV file: " << fileName.c_str() );
     }
+
+    if (m_inY4mFileHeaderLength)
+    {
+      m_cHandle.seekg(m_inY4mFileHeaderLength, ios::cur);
+    }
   }
 
   return;
+}
+
+struct Y4mChromaFormat
+{
+  char             name[16];
+  int              bitDepth;
+  ChromaFormat     chromaFormat;
+  Chroma420LocType locType;
+};
+
+static const std::array y4mChromaFormats = {
+  Y4mChromaFormat{ "mono9", 9, CHROMA_400, Chroma420LocType::UNSPECIFIED },
+  Y4mChromaFormat{ "mono10", 10, CHROMA_400, Chroma420LocType::UNSPECIFIED },
+  Y4mChromaFormat{ "mono12", 12, CHROMA_400, Chroma420LocType::UNSPECIFIED },
+  Y4mChromaFormat{ "mono", 8, CHROMA_400, Chroma420LocType::UNSPECIFIED },
+
+  Y4mChromaFormat{ "420jpeg", 8, CHROMA_420, Chroma420LocType::CENTER },
+  Y4mChromaFormat{ "420mpeg2", 8, CHROMA_420, Chroma420LocType::LEFT },
+  Y4mChromaFormat{ "420paldv", 8, CHROMA_420, Chroma420LocType::TOP_LEFT },
+
+  Y4mChromaFormat{ "420p9", 9, CHROMA_420, Chroma420LocType::UNSPECIFIED },
+  Y4mChromaFormat{ "420p10", 10, CHROMA_420, Chroma420LocType::UNSPECIFIED },
+  Y4mChromaFormat{ "420p12", 12, CHROMA_420, Chroma420LocType::UNSPECIFIED },
+  Y4mChromaFormat{ "420", 8, CHROMA_420, Chroma420LocType::UNSPECIFIED },
+
+  Y4mChromaFormat{ "422p9", 9, CHROMA_422, Chroma420LocType::UNSPECIFIED },
+  Y4mChromaFormat{ "422p10", 10, CHROMA_422, Chroma420LocType::UNSPECIFIED },
+  Y4mChromaFormat{ "422p12", 12, CHROMA_422, Chroma420LocType::UNSPECIFIED },
+  Y4mChromaFormat{ "422", 8, CHROMA_422, Chroma420LocType::UNSPECIFIED },
+
+  Y4mChromaFormat{ "444p9", 9, CHROMA_444, Chroma420LocType::UNSPECIFIED },
+  Y4mChromaFormat{ "444p10", 10, CHROMA_444, Chroma420LocType::UNSPECIFIED },
+  Y4mChromaFormat{ "444p12", 12, CHROMA_444, Chroma420LocType::UNSPECIFIED },
+  Y4mChromaFormat{ "444", 8, CHROMA_444, Chroma420LocType::UNSPECIFIED },
+};
+
+void VideoIOYuv::parseY4mFileHeader(const std::string& fileName, int& width, int& height, Fraction& frameRate,
+                                    int& bitDepth, ChromaFormat& chromaFormat, Chroma420LocType& locType)
+{
+  m_cHandle.open(fileName.c_str(), ios::binary | ios::in);
+  CHECK(m_cHandle.fail(), "File open failed.")
+  
+  char header[Y4M_MAX_HEADER_LENGTH];
+  m_cHandle.read(header, sizeof(header));
+  CHECK(strncmp(header, y4mSignature, Y4M_SIGNATURE_LENGTH), "The input is not a Y4M file!");
+
+  // locate the end of the header
+  for (int i = Y4M_SIGNATURE_LENGTH + 1; i < Y4M_MAX_HEADER_LENGTH; i++)
+  {
+    if (header[i] == '\n')
+    {
+      header[i]             = ' ';   // space is used as token end later
+      m_inY4mFileHeaderLength = i + 1;
+      break;
+    }
+  }
+  // parse Y4M header info
+  for (int i = Y4M_SIGNATURE_LENGTH; i < m_inY4mFileHeaderLength; i++)
+  {
+    int numerator = 0, denominator = 0;
+    switch (header[i])
+    {
+    case 'W': sscanf(header + i + 1, "%d", &width); break;
+    case 'H': sscanf(header + i + 1, "%d", &height); break;
+    case 'C':
+      for (const auto& cf: y4mChromaFormats)
+      {
+        if (strncmp(&header[i + 1], cf.name, strlen(cf.name)) == 0)
+        {
+          chromaFormat = cf.chromaFormat;
+          locType      = cf.locType;
+          bitDepth     = cf.bitDepth;
+          break;
+        }
+      }
+      break;
+    case 'F':
+      if (sscanf(header + i + 1, "%d:%d", &numerator, &denominator) == 2)
+      {
+        if (denominator != 0)
+        {
+          frameRate.num = numerator;
+          frameRate.den = denominator;
+        }
+      }
+      break;
+    case 'I': CHECK(header[i + 1] != 'p', "Interlaced Y4M is not supported yet");
+    case 'A':   // not support, ignore
+    case 'X':   // not support, ignore
+      break;
+    default: CHECK(true, "Wrong Y4M file header!")
+    }
+    i = (int) (strchr(header + i + 1, ' ') - header);
+  }
+
+  m_cHandle.close();
+}
+
+void VideoIOYuv::setOutputY4mInfo(int width, int height, const Fraction& frameRate, int bitDepth,
+                                  ChromaFormat chromaFormat, Chroma420LocType locType)
+{
+  m_outPicWidth     = width;
+  m_outPicHeight    = height;
+  m_outBitDepth     = bitDepth;
+  m_outFrameRate    = frameRate;
+  m_outChromaFormat = chromaFormat;
+  m_outLocType      = locType;
+}
+
+void VideoIOYuv::writeY4mFileHeader()
+{
+  CHECK(m_outPicWidth == 0 || m_outPicHeight == 0 || m_outBitDepth == 0 || m_outFrameRate.num == 0,
+        "Output Y4M file into has not been set");
+  std::string header = y4mSignature;
+  header += "W" + std::to_string(m_outPicWidth) + " ";
+  header += "H" + std::to_string(m_outPicHeight) + " ";
+  header += "F" + std::to_string(m_outFrameRate.num) + ":" + std::to_string(m_outFrameRate.den) + " ";
+  header += "Ip A0:0 ";
+  header += "C";
+  bool found = false;
+  for (const auto& cf: y4mChromaFormats)
+  {
+    if (m_outBitDepth == cf.bitDepth && m_outChromaFormat == cf.chromaFormat && m_outLocType == cf.locType)
+    {
+      header += cf.name;
+      found = true;
+      break;
+    }
+  }
+  if (!found)
+  {
+    for (const auto& cf: y4mChromaFormats)
+    {
+      if (m_outBitDepth == cf.bitDepth && m_outChromaFormat == cf.chromaFormat
+          && Chroma420LocType::UNSPECIFIED == cf.locType)
+      {
+        header += cf.name;
+        found = true;
+        msg(WARNING, "Value for chroma sample location unsupported by y4m. Signalling unspecified location.");
+        break;
+      }
+    }
+  }
+  CHECK(!found, "Format unsupported by y4m");
+  header += "\n";
+  // not write extension/comment
+
+  m_cHandle.write(header.c_str(), header.length());
 }
 
 void VideoIOYuv::close()
@@ -215,6 +393,10 @@ void VideoIOYuv::skipFrames(uint32_t numFrames, uint32_t width, uint32_t height,
   }
   frameSize *= wordsize;
   //------------------
+  if (m_inY4mFileHeaderLength)
+  {
+    frameSize += Y4M_FRAME_HEADER_LENGTH;
+  }
 
   const streamoff offset = frameSize * numFrames;
 
@@ -941,6 +1123,17 @@ bool VideoIOYuv::read ( PelUnitBuf& pic, PelUnitBuf& picOrg, const InputColourSp
     }
   }
 
+  if (m_inY4mFileHeaderLength)
+  {
+    char frameHeader[Y4M_FRAME_HEADER_LENGTH+1];
+    m_cHandle.read(frameHeader, Y4M_FRAME_HEADER_LENGTH);
+    if (m_cHandle.eof() || m_cHandle.fail())
+    {
+      return false;
+    }
+    CHECK(strncmp(frameHeader, y4mFrameHeader, Y4M_FRAME_HEADER_LENGTH), "Wrong Y4M frame header!");
+  }
+
   const PelBuf areaBufY = picOrg.get(COMPONENT_Y);
 #if !EXTENSION_360_VIDEO
   const uint32_t stride444      = areaBufY.stride;
@@ -1105,6 +1298,11 @@ bool VideoIOYuv::write( uint32_t orgWidth, uint32_t orgHeight, const CPelUnitBuf
   if ((width444 == 0) || (height444 == 0))
   {
     msg( WARNING, "\nWarning: writing %d x %d luma sample output picture!", width444, height444);
+  }
+
+  if (m_outY4m)
+  {
+    m_cHandle.write(y4mFrameHeader, Y4M_FRAME_HEADER_LENGTH);
   }
 
   for(uint32_t comp=0; retval && comp < ::getNumberValidComponents(format); comp++)
@@ -1411,4 +1609,11 @@ bool VideoIOYuv::writeUpscaledPicture( const SPS& sps, const PPS& pps, const CPe
   }
 
   return ret;
+}
+
+bool isY4mFileExt(const std::string &fileName)
+{
+  auto pos = fileName.find(".y4m");
+  // ".y4m" must be at the end of the file name
+  return (pos != std::string::npos && pos + 4 == fileName.length());
 }

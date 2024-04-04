@@ -157,8 +157,11 @@ void EncLib::create( const int layerId )
 #endif
   if ( m_RCEnableRateControl )
   {
-    m_cRateCtrl.init(m_framesToBeEncoded, m_RCTargetBitrate, (int)((double)m_iFrameRate / m_temporalSubsampleRatio + 0.5), m_iGOPSize, m_iSourceWidth, m_iSourceHeight,
-      m_maxCUWidth, m_maxCUHeight, getBitDepth(CHANNEL_TYPE_LUMA), m_RCKeepHierarchicalBit, m_RCUseLCUSeparateModel, m_GOPList);
+    Fraction frameRate = m_frameRate;
+    frameRate.den *= m_temporalSubsampleRatio;
+    m_cRateCtrl.init(m_framesToBeEncoded, m_RCTargetBitrate, frameRate, m_iGOPSize, m_intraPeriod, m_iSourceWidth,
+                     m_iSourceHeight, m_maxCUWidth, m_maxCUHeight, getBitDepth(CHANNEL_TYPE_LUMA),
+                     m_RCKeepHierarchicalBit, m_RCUseLCUSeparateModel, m_GOPList);
   }
 
 }
@@ -273,7 +276,7 @@ void EncLib::init( bool isFieldCoding, AUWriterIf* auWriterIf )
 #if U0132_TARGET_BITS_SATURATION
   if (m_RCCpbSaturationEnabled)
   {
-    m_cRateCtrl.initHrdParam(sps0.getGeneralHrdParameters(), sps0.getOlsHrdParameters(), m_iFrameRate, m_RCInitialCpbFullness);
+    m_cRateCtrl.initHrdParam(sps0.getGeneralHrdParameters(), sps0.getOlsHrdParameters(), m_frameRate, m_RCInitialCpbFullness);
   }
 #endif
 #if ENABLE_SPLIT_PARALLELISM
@@ -1693,6 +1696,11 @@ void EncLib::xInitSPS( SPS& sps )
   sps.setChromaQpMappingTableFromParams(m_chromaQpMappingTableParams, sps.getQpBDOffset(CHANNEL_TYPE_CHROMA));
   sps.derivedChromaQPMappingTables();
 
+  if (m_hrdParametersPresentFlag)
+  {
+    sps.setGeneralHrdParametersPresentFlag(true);
+    xInitHrdParameters(sps);
+  }
 #if U0132_TARGET_BITS_SATURATION
   if( getPictureTimingSEIEnabled() || getDecodingUnitInfoSEIEnabled() || getCpbSaturationEnabled() )
 #else

@@ -36,6 +36,7 @@
 */
 
 #include <list>
+#include <numeric>
 #include <vector>
 #include <stdio.h>
 #include <fcntl.h>
@@ -373,6 +374,55 @@ uint32_t DecApp::decode()
         }
         if( ( m_cDecLib.getVPS() != nullptr && ( m_cDecLib.getVPS()->getMaxLayers() == 1 || xIsNaluWithinTargetOutputLayerIdSet( &nalu ) ) ) || m_cDecLib.getVPS() == nullptr )
         {
+          if (isY4mFileExt(reconFileName))
+          {
+            const auto sps = pcListPic->front()->cs->sps;
+            Fraction   frameRate = DEFAULT_FRAME_RATE;
+
+            const bool useSpsData = sps->getGeneralHrdParametersPresentFlag();
+            const auto  vps = m_cDecLib.getVPS();
+            if (useSpsData || (vps != nullptr && vps->getVPSGeneralHrdParamsPresentFlag()))
+            {
+              const GeneralHrdParams* hrd =
+                useSpsData ? sps->getGeneralHrdParameters() : vps->getGeneralHrdParameters();
+
+              const int tLayer = m_iMaxTemporalLayer == TL_INFINITY
+                ? (useSpsData ? sps->getMaxTLayers() - 1 : vps->getMaxSubLayers() - 1)
+                : m_iMaxTemporalLayer;
+
+              const OlsHrdParams& olsHrdParam =
+                (useSpsData ? sps->getOlsHrdParameters() : vps->getOlsHrdParameters(vps->m_targetOlsIdx))[tLayer];
+
+              int elementDurationInTc = 1;
+              if (olsHrdParam.getFixedPicRateWithinCvsFlag())
+              {
+                elementDurationInTc = olsHrdParam.getElementDurationInTcMinus1() + 1;
+              }
+              else
+              {
+                msg(WARNING,
+                  "\nWarning: No fixed picture rate info is found in the bitstream, best guess is used.\n");
+              }
+              frameRate.num = hrd->getTimeScale();
+              frameRate.den = hrd->getNumUnitsInTick() * elementDurationInTc;
+              const int gcd = std::gcd(frameRate.num, frameRate.den);
+              frameRate.num /= gcd;
+              frameRate.den /= gcd;
+            }
+            else
+            {
+              msg(WARNING, "\nWarning: No frame rate info found in the bitstream, default 50 fps is used.\n");
+            }
+            const auto pps = pcListPic->front()->cs->pps;
+            auto confWindow = pps->getConformanceWindow();
+            const auto sx = SPS::getWinUnitX(sps->getChromaFormatIdc());
+            const auto sy = SPS::getWinUnitY(sps->getChromaFormatIdc());
+            const int picWidth = pps->getPicWidthInLumaSamples() - (confWindow.getWindowLeftOffset() + confWindow.getWindowRightOffset()) * sx;
+            const int picHeight = pps->getPicHeightInLumaSamples() - (confWindow.getWindowTopOffset() + confWindow.getWindowBottomOffset()) * sy;
+            m_cVideoIOYuvReconFile[nalu.m_nuhLayerId].setOutputY4mInfo(
+              picWidth, picHeight, frameRate, bitDepths.recon[CHANNEL_TYPE_LUMA], sps->getChromaFormatIdc(),
+              sps->getVuiParameters()->getChromaSampleLocType());
+          }
           m_cVideoIOYuvReconFile[nalu.m_nuhLayerId].open( reconFileName, true, m_outputBitDepth, m_outputBitDepth, bitDepths.recon ); // write mode          
         }
       }

@@ -815,9 +815,10 @@ two for 4:2:0).
 \Option{FrameRate (-fr)} &
 %\ShortOption{-fr} &
 \Default{0} &
-Specifies the frame rate of the input video.
+Specifies the frame rate of the input video. A frame rate may be specified by two numbers
+such as 30000:1001 to define a non-integer value (e.g., 29.97).
 
-Note: This option only affects the reported bit rates.
+Note: This option affects the reported bit rates.
 \\
 
 \Option{FrameSkip (-fs)} &
@@ -3191,6 +3192,9 @@ If enabled, causes the encoder to not encode any frame after the frame specified
 %% VUI parameters
 %%
 \begin{OptionTableNoShorthand}{VUI parameters}{tab:VUI}
+\Option{WriteVuiHrdFromY4m} &
+\Default{true} &
+Allow writing VUI and HRD information from input Y4M file.
 \Option{VuiParametersPresent (-vui)} &
 \Default{false} &
 Enable generation of vui_parameters().
@@ -3269,15 +3273,19 @@ Specifies the value of general_non_projected_constraint_flag
 \\
 \Option{ChromaLocInfoPresent} &
 \Default{false} &
-Signals whether chroma_sample_loc_type_top_field and chroma_sample_loc_type_bottom_field are present.
+Signals whether chroma_sample_loc_type_top_field, chroma_sample_loc_type_bottom_field and chroma_sample_loc_type are present.
 \\
 \Option{ChromaSampleLocTypeTopField} &
-\Default{0} &
+\Default{6 (Unspecified)} &
 Specifies the location of chroma samples for top field.
 \\
 \Option{ChromaSampleLocTypeBottomField} &
-\Default{0} &
+\Default{6 (Unspecified)} &
 Specifies the location of chroma samples for bottom field.
+\\
+\Option{ChromaSampleLocType} &
+\Default{6 (Unspecified)} &
+Specifies the location of chroma samples for frame.
 \\
 \end{OptionTableNoShorthand}
 

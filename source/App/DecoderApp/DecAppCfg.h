@@ -56,6 +56,8 @@
 class DecAppCfg
 {
 protected:
+  static constexpr int TL_INFINITY = -1;   // All temporal layers
+
   std::string   m_bitstreamFileName;                    ///< input bitstream file name
   std::string   m_reconFileName;                        ///< output reconstruction file name
 #if NN_LF_UNIFIED

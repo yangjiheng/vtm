@@ -66,12 +66,12 @@ class Analyze
 private:
   double    m_dPSNRSum[MAX_NUM_COMPONENT];
   double    m_dAddBits;
+  Fraction m_frameRate;
 #if NN_POST_FILTERING
   double    m_seiMessagesBits;
   bool      m_nnpf = false;
 #endif
   uint32_t  m_uiNumPic;
-  double    m_dFrmRate; //--CFG_KDY
   double    m_MSEyuvframe[MAX_NUM_COMPONENT]; // sum of MSEs
   double    m_upscaledPSNR[MAX_NUM_COMPONENT];
   double    m_msssim[MAX_NUM_COMPONENT];
@@ -150,8 +150,8 @@ public:
   }
 #endif
 
-  void    setFrmRate  (double dFrameRate) { m_dFrmRate = dFrameRate; } //--CFG_KDY
-  void    clear()
+  void setFrameRate(const Fraction& frameRate) { m_frameRate = frameRate; }
+  void clear()
   {
     m_dAddBits = 0;
 #if NN_POST_FILTERING
@@ -239,7 +239,7 @@ public:
 #else
     MsgLevel e_msg_level = (cDelim == 'a') || (cDelim == 'w') ? INFO : DETAILS;
 #endif
-    double dFps     =   m_dFrmRate; //--CFG_KDY
+    double dFps     = m_frameRate.getFloatVal();
     double dScale   = dFps / 1000 / (double)m_uiNumPic;
 
     double MSEBasedSNR[MAX_NUM_COMPONENT];
@@ -709,7 +709,7 @@ public:
   {
     FILE* pFile = fopen (sFilename.c_str(), "at");
 
-    double dFps     =   m_dFrmRate; //--CFG_KDY
+    double dFps     = m_frameRate.getFloatVal();
     double dScale   = dFps / 1000 / (double)m_uiNumPic;
     switch (chFmt)
     {

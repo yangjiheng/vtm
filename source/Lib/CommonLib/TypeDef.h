@@ -522,6 +522,18 @@ enum ChromaFormat
   NUM_CHROMA_FORMAT = 4
 };
 
+enum class Chroma420LocType : uint8_t
+{
+  LEFT,
+  CENTER,
+  TOP_LEFT,
+  TOP,
+  BOTTOM_LEFT,
+  BOTTOM,
+  UNSPECIFIED,
+  NUM,
+};
+
 enum ChannelType
 {
   CHANNEL_TYPE_LUMA    = 0,
@@ -878,6 +890,18 @@ enum NNPFC_ModeIdc
   ISO_IEC_15938_17 = 0,
   URI = 1
 };
+
+struct Fraction
+{
+  int num = 0;
+  int den = 1;
+
+  int    getIntValRound() const { return (num + den / 2) / den; }
+  double getFloatVal() const { return static_cast<double>(num) / den; }
+};
+
+inline bool operator==(const Fraction& a, const Fraction& b) { return a.num == b.num && a.den == b.den; }
+inline bool operator!=(const Fraction& a, const Fraction& b) { return !(a == b); }
 
 enum NNPFC_PaddingType
 {
