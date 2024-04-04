@@ -85,29 +85,8 @@ protected:
   std::string m_inputFileName;                                ///< source file name
   std::string m_bitstreamFileName;                            ///< output bitstream file
   std::string m_reconFileName;                                ///< output reconstruction file
-#if NN_FILTERING_SET_0
-  std::string m_ModelPath;                                    ///< model path
-#endif
-
-#if NN_FILTERING_SET_1
-  std::string m_nnlfSet1InterLumaModelName;                   ///<inter luma nnlf set1 model
-  std::string m_nnlfSet1InterChromaModelName;                 ///<inter chroma nnlf set1 model
-  std::string m_nnlfSet1IntraLumaModelName;                   ///<intra luma nnlf set1 model
-  std::string m_nnlfSet1IntraChromaModelName;                 ///<inra chroma nnlf set1 model
-#if JVET_AC0177_MULTI_FRAME
-  std::string m_nnlfSet1AlternativeInterLumaModelName;        ///<alternative inter luma nnlf set1 model
-#endif
-#endif
-
-#if JVET_AB0068_AC0328_NNLF_RDO
-  std::string m_rdoCnnlfInterLumaModelNameNNFilter0;          ///< inter luma nnlf set0 model
-  std::string m_rdoCnnlfIntraLumaModelNameNNFilter0;          ///< intra luma nnlf set0 model
-  std::string m_rdoCnnlfInterLumaModelNameNNFilter1;          ///< inter luma nnlf set1 model
-  std::string m_rdoCnnlfIntraLumaModelNameNNFilter1;          ///< intra luma nnlf set1 model
-#endif
-
-#if NN_POST_FILTERING
-  std::string m_nnpfModelPath;                                ///< post-filter model path
+#if NN_COMMON_API
+  std::array<std::string, NnModel::Num> m_nnModel;
 #endif
 
   // Lambda modifiers
@@ -782,17 +761,14 @@ protected:
   uint32_t    m_nnlfBlockSize;
   uint32_t    m_nnlfInfSizeExt;
   uint32_t    m_nnlfMaxNumPrms;
-  std::string m_nnlfModelName;                                ///<nnlf model
 #if NN_LF_FORCE_USE
   int         m_nnlfDebugOption;
 #endif
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
   bool        m_nnlfHopTemporalFiltering;
-  std::string m_nnlfHopTemporalModelName;                     ///<nnlf temporal hop model
 #endif
 #if NN_HOP_RDO
   bool        m_encNnlfHopOpt;
-  std::string m_rdoNnlfHopModelName;
 #endif
 #if JVET_AF0193_DECODER_OPTIMIZATION
   bool        m_nnlfDecOpt;
@@ -832,7 +808,6 @@ protected:
 
 #if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
   bool        m_nnsrOption;
-  std::string m_nnsrModelName;                                ///<nnsr model
   int         m_nnsrQpOffset;
   std::string m_sNnsrQpOffsetOverrideByQp;
 #endif
@@ -880,8 +855,6 @@ protected:
   int         m_olsPtlIdx[MAX_NUM_OLSS];
 #if JVET_AB0149_INTRA_PRED
   bool m_nnIntraPred;
-  std::string m_descriptionPairHeightWidthPathToGraphOutput;
-  std::string m_prefixAbsolutePathsToGraphsOutput;
 #if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
   bool m_areCostsWritten;
 #endif

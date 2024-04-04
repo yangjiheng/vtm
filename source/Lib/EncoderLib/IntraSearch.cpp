@@ -408,7 +408,7 @@ void IntraSearch::init( EncCfg*        pcEncCfg,
   const ChromaFormat cform = pcEncCfg->getChromaFormatIdc();
   IntraPrediction::init( cform
 #if JVET_AB0149_INTRA_PRED
-                        , m_pcEncCfg->getUseNnIntraPred(), pcEncCfg->getDescriptionPairHeightWidthPathToGraphOutput(), pcEncCfg->getPrefixAbsolutePathsToGraphsOutput()
+                        , m_pcEncCfg->getUseNnIntraPred(), pcEncCfg->getNnModel(NnModel::INTRA_PRED), pcEncCfg->getNnModel(NnModel::INTRA_PRED_PREFIX)
 #endif
                         );
   m_tmpStorageLCU.create(UnitArea(cform, Area(0, 0, MAX_CU_SIZE, MAX_CU_SIZE)));

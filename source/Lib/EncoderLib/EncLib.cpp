@@ -152,7 +152,7 @@ void EncLib::create( const int layerId )
 #if NN_POST_FILTERING
   if (m_useSEINNPF)
   {
-    m_cEncSEINNPF.setModelPath(m_nnpfModelPath);
+    m_cEncSEINNPF.setModelPath(m_nnModel[NnModel::POST_FILTER]);
   }
 #endif
   if ( m_RCEnableRateControl )

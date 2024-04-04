@@ -53,8 +53,6 @@ extern std::string default_model_path;
 #endif
 
 #if NN_FILTERING_SET_LC
-// extern std::string g_LCModelPath;
-extern std::string m_lcModelPath;
 extern std::string default_lc_model_path;
 #endif
 

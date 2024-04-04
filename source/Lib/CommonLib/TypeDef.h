@@ -1559,8 +1559,54 @@ struct CnnlfSliceParam
   }
 };
 #endif
+
+#if NN_COMMON_API
+enum NnModel
+{
+  RESERVED = 0,
+#if NN_LF_UNIFIED
+  LOP_UNIFIED_FILTER,                        ///< nnlf model
+#endif
+#if NN_HOP_UNIFIED_TEMPORAL_FILTERING
+  HOP_UNIFIED_TEMPORA_FILTER,                ///< nnlf temporal hop model
+#endif
+#if NN_FILTERING_SET_0
+  FILTER_SET_0,                              ///< model path
+#endif  
+#if NN_FILTERING_SET_1
+  FILTER_SET_1_INTRA_LUMA,                   ///< intra luma nnlf set1 model
+  FILTER_SET_1_INTRA_CHROMA,                 ///< intra chroma nnlf set1 model
+  FILTER_SET_1_INTER_LUMA,                   ///< inter luma nnlf set1 model
+  FILTER_SET_1_INTER_CHROMA,                 ///< inter chroma nnlf set1 model
+#if JVET_AC0177_MULTI_FRAME
+  FILTER_SET_1_ALT_INTER_LUMA,               ///< alternative inter luma nnlf set1 model
+#endif
+#endif
+#if JVET_AG0130_UNIFIED_SR
+  SUPER_RESOLUTION,                          ///< nnsr model
+#endif
+#if NN_POST_FILTERING
+  POST_FILTER,                               ///< Post filter model path
+#endif
+#if JVET_AB0149_INTRA_PRED
+  INTRA_PRED, 
+  INTRA_PRED_PREFIX,
+#endif
+#if NN_FILTERING_SET_LC
+  FILTER_SET_LC,
+#endif
+#if JVET_AB0068_AC0328_NNLF_RDO
+  RDO_CNN_INTER_LUMA_FILTER0,
+  RDO_CNN_INTRA_LUMA_FILTER0,
+  RDO_CNN_INTER_LUMA_FILTER1,
+  RDO_CNN_INTRA_LUMA_FILTER1,
+#endif
+#if NN_HOP_RDO
+  RDO_HOP_FILTER,
+#endif
+  Num,
+};
+#endif
 //! \}
 
 #endif
-
-

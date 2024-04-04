@@ -81,44 +81,44 @@ bool DecAppCfg::parseCfg( int argc, char* argv[] )
   ("DumpBasename",              m_dumpBasename,                        string(""), "basename for data dumping\n")
 #endif
 #if NN_LF_UNIFIED
-  ("NnlfModelName",          m_nnlfModelName,                    string("models/nnlf_lop2_model_int16.sadl"), "loop filter model name\n")
+  ("NnlfModelName",             m_nnModel[NnModel::LOP_UNIFIED_FILTER], string("models/nnlf_lop2_model_int16.sadl"), "loop filter model name\n")
 #if NN_LF_FORCE_USE
   ( "NnlfUnifiedDebugOption",       m_nnlfDebugOption,  0, "Option used to debug stage 1 model. 0: default, 1: apply only on I slice, 2: apply on all slices using I type as input"  )
 #endif
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
-  ("NnlfHopTemporalModelName",  m_nnlfHopTemporalModelName,            string("models/nnlf_hop_temporal_model_int16.sadl"), "HOP temporal loop filter model name\n")
+  ("NnlfHopTemporalModelName",  m_nnModel[NnModel::HOP_UNIFIED_TEMPORA_FILTER], string("models/nnlf_hop_temporal_model_int16.sadl"), "HOP temporal loop filter model name\n")
 #endif
 #endif
 
 
 #if NN_FILTERING_SET_0
-  ("ModelPath,-mp",             m_ModelPath,                   default_model_path, "model path\n")
+  ("ModelPath,-mp",             m_nnModel[NnModel::FILTER_SET_0], default_model_path, "model path\n")
 #endif
 
 #if NN_FILTERING_SET_1
 #if JVET_AC0089_COMBINE_INTRA_INTER
-  ( "NnlfSet1InterLumaModel",                             m_nnlfSet1InterLumaModelName,                string("models/NnlfSet1_CombinedIntraInter/NnlfSet1_LumaCNNFilter_int16.sadl"), "NnlfSet1 inter luma model name")
-  ( "NnlfSet1InterChromaModel",                           m_nnlfSet1InterChromaModelName,              string("models/NnlfSet1_CombinedIntraInter/NnlfSet1_ChromaCNNFilter_int16.sadl"), "NnlfSet1 inter chroma model name")
-  ( "NnlfSet1IntraLumaModel",                             m_nnlfSet1IntraLumaModelName,                string("models/NnlfSet1_CombinedIntraInter/NnlfSet1_LumaCNNFilter_int16.sadl"), "NnlfSet1 intra luma model name")
-  ( "NnlfSet1IntraChromaModel",                           m_nnlfSet1IntraChromaModelName,              string("models/NnlfSet1_CombinedIntraInter/NnlfSet1_ChromaCNNFilter_int16.sadl"), "NnlfSet1 intra chroma model name")
+  ( "NnlfSet1InterLumaModel",   m_nnModel[NnModel::FILTER_SET_1_INTER_LUMA],   string("models/NnlfSet1_CombinedIntraInter/NnlfSet1_LumaCNNFilter_int16.sadl"), "NnlfSet1 inter luma model name")
+  ( "NnlfSet1InterChromaModel", m_nnModel[NnModel::FILTER_SET_1_INTER_CHROMA], string("models/NnlfSet1_CombinedIntraInter/NnlfSet1_ChromaCNNFilter_int16.sadl"), "NnlfSet1 inter chroma model name")
+  ( "NnlfSet1IntraLumaModel",   m_nnModel[NnModel::FILTER_SET_1_INTRA_LUMA],   string("models/NnlfSet1_CombinedIntraInter/NnlfSet1_LumaCNNFilter_int16.sadl"), "NnlfSet1 intra luma model name")
+  ( "NnlfSet1IntraChromaModel", m_nnModel[NnModel::FILTER_SET_1_INTRA_CHROMA], string("models/NnlfSet1_CombinedIntraInter/NnlfSet1_ChromaCNNFilter_int16.sadl"), "NnlfSet1 intra chroma model name")
 #else
-  ( "NnlfSet1InterLumaModel",                             m_nnlfSet1InterLumaModelName,                string("models/NnlfSet1_LumaCNNFilter_InterSlice_int16.sadl"), "NnlfSet1 inter luma model name")
-  ( "NnlfSet1InterChromaModel",                           m_nnlfSet1InterChromaModelName,              string("models/NnlfSet1_ChromaCNNFilter_InterSlice_int16.sadl"), "NnlfSet1 inter chroma model name")
-  ( "NnlfSet1IntraLumaModel",                             m_nnlfSet1IntraLumaModelName,                string("models/NnlfSet1_LumaCNNFilter_IntraSlice_int16.sadl"), "NnlfSet1 intra luma model name")
-  ( "NnlfSet1IntraChromaModel",                           m_nnlfSet1IntraChromaModelName,              string("models/NnlfSet1_ChromaCNNFilter_IntraSlice_int16.sadl"), "NnlfSet1 intra chroma model name")
+  ( "NnlfSet1InterLumaModel",   m_nnModel[NnModel::FILTER_SET_1_INTER_LUMA],   string("models/NnlfSet1_LumaCNNFilter_InterSlice_int16.sadl"), "NnlfSet1 inter luma model name")
+  ( "NnlfSet1InterChromaModel", m_nnModel[NnModel::FILTER_SET_1_INTER_CHROMA], string("models/NnlfSet1_ChromaCNNFilter_InterSlice_int16.sadl"), "NnlfSet1 inter chroma model name")
+  ( "NnlfSet1IntraLumaModel",   m_nnModel[NnModel::FILTER_SET_1_INTRA_LUMA],   string("models/NnlfSet1_LumaCNNFilter_IntraSlice_int16.sadl"), "NnlfSet1 intra luma model name")
+  ( "NnlfSet1IntraChromaModel", m_nnModel[NnModel::FILTER_SET_1_INTRA_CHROMA], string("models/NnlfSet1_ChromaCNNFilter_IntraSlice_int16.sadl"), "NnlfSet1 intra chroma model name")
 #endif
 #if JVET_AC0177_MULTI_FRAME
-  ( "NnlfSet1AlternativeInterLumaModel",                  m_nnlfSet1AlternativeInterLumaModelName,     string("models/NnlfSet1_AdditionalInter/NnlfSet1_LumaCNNFilter_InterSlice_MultipleFrames_int16.sadl"), "NnlfSet1 alternative inter luma model name")
+  ( "NnlfSet1AlternativeInterLumaModel", m_nnModel[NnModel::FILTER_SET_1_ALT_INTER_LUMA], string("models/NnlfSet1_AdditionalInter/NnlfSet1_LumaCNNFilter_InterSlice_MultipleFrames_int16.sadl"), "NnlfSet1 alternative inter luma model name")
 #endif
 #endif
 
 #if NN_POST_FILTERING
-  ("NnpfModelPath", m_nnpfModelPath, string(""), "Path to the over-fitted post-filter\n")
+  ("NnpfModelPath", m_nnModel[NnModel::POST_FILTER], string(""), "Path to the over-fitted post-filter\n")
   ("NnpfReconFile", m_nnpfReconFileName, string(""), "path to post-filtered reconstruction")
 #endif
 
 #if NN_FILTERING_SET_LC
-  ( "LCModelPath",              m_lcModelPath,                 default_lc_model_path, "LC model path\n")
+  ( "LCModelPath",              m_nnModel[NnModel::FILTER_SET_LC], default_lc_model_path, "LC model path\n")
 #endif
 
   ("OplFile,-opl",              m_oplFilename ,                        string(""), "opl-file name without extension for conformance testing\n")
@@ -169,14 +169,14 @@ bool DecAppCfg::parseCfg( int argc, char* argv[] )
   ("MCTSCheck",                m_mctsCheck,                           false,       "If enabled, the decoder checks for violations of mc_exact_sample_value_match_flag in Temporal MCTS ")
   ("targetSubPicIdx",          m_targetSubPicIdx,                     0,           "Specify which subpicture shall be written to output, using subpic index, 0: disabled, subpicIdx=m_targetSubPicIdx-1 \n" )
 #if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
-  ("NnsrModelName",           m_nnsrModelName,                        string("models/super_resolution/NNVC_SR_int16.sadl"), "Super resolution model name\n")
+  ("NnsrModelName",           m_nnModel[NnModel::SUPER_RESOLUTION],            string("models/super_resolution/NNVC_SR_int16.sadl"), "Super resolution model name\n")
   ("UpscaledOutput",          m_upscaledOutput,                       2,       "Upscaled output for RPR" )
 #else
   ("UpscaledOutput",          m_upscaledOutput,                          0,       "Upscaled output for RPR" )
 #endif
 #if JVET_AB0149_INTRA_PRED
-  ("DescriptionPairHeightWidthPathToGraphOutput", m_descriptionPairHeightWidthPathToGraphOutput, string("4,4,graph_output_4_4_int16.sadl;4,8,graph_output_4_8_int16.sadl;4,16,graph_output_4_16_int16.sadl;4,32,graph_output_4_32_int16.sadl;8,8,graph_output_8_8_int16.sadl;8,16,graph_output_8_16_int16.sadl;16,16,graph_output_16_16_int16.sadl;"), "Description of each pair of block height and width being a map key and the path to the output graph of the prediction neural network being its string value.")
-  ("PrefixAbsolutePathsToGraphsOutput", m_prefixAbsolutePathsToGraphsOutput, string("models/intra"), "Prefix of the absolute path to the output graph of each prediction neural network.")
+  ("DescriptionPairHeightWidthPathToGraphOutput", m_nnModel[NnModel::INTRA_PRED], string("4,4,graph_output_4_4_int16.sadl;4,8,graph_output_4_8_int16.sadl;4,16,graph_output_4_16_int16.sadl;4,32,graph_output_4_32_int16.sadl;8,8,graph_output_8_8_int16.sadl;8,16,graph_output_8_16_int16.sadl;16,16,graph_output_16_16_int16.sadl;"), "Description of each pair of block height and width being a map key and the path to the output graph of the prediction neural network being its string value.")
+  ("PrefixAbsolutePathsToGraphsOutput", m_nnModel[NnModel::INTRA_PRED_PREFIX], string("models/intra"), "Prefix of the absolute path to the output graph of each prediction neural network.")
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS && JVET_AB0149_SEARCH_PNN
   ("AreCostsWritten", m_areCostsWritten, false, "Flag indicating whether the costs are written to file.")
 #endif
@@ -304,7 +304,7 @@ bool DecAppCfg::parseCfg( int argc, char* argv[] )
   }
 #endif
 #if JVET_AB0149_INTRA_PRED
-  if (m_descriptionPairHeightWidthPathToGraphOutput.empty())
+  if (m_nnModel[NnModel::INTRA_PRED].empty())
   {
     fprintf(stderr,"The description of each pair of block height and width being a map key and the path to the output graph of the prediction neural network being its string value has to be provided.");
     return false;
@@ -342,8 +342,6 @@ DecAppCfg::DecAppCfg()
 , m_statMode(0)
 , m_mctsCheck(false)
 #if JVET_AB0149_INTRA_PRED
-, m_descriptionPairHeightWidthPathToGraphOutput("")
-, m_prefixAbsolutePathsToGraphsOutput("")
 #if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
 , m_areCostsWritten(false)
 #endif
