@@ -274,7 +274,7 @@ void EncApp::xInitLibCfg()
   m_cEncLib.setPrintMSSSIM                                       ( m_printMSSSIM );
   m_cEncLib.setCabacZeroWordPaddingEnabled                       ( m_cabacZeroWordPaddingEnabled );
 
-  m_cEncLib.setFrameRate                                         ( m_iFrameRate );
+  m_cEncLib.setFrameRate                                         ( m_frameRate );
   m_cEncLib.setFrameSkip                                         ( m_FrameSkip );
   m_cEncLib.setTemporalSubsampleRatio                            ( m_temporalSubsampleRatio );
   m_cEncLib.setSourceWidth                                       ( m_iSourceWidth );
@@ -1130,17 +1130,20 @@ void EncApp::xInitLibCfg()
   m_cEncLib.setDepQuantEnabledFlag                               ( m_depQuantEnabledFlag);
   m_cEncLib.setSignDataHidingEnabledFlag                         ( m_signDataHidingEnabledFlag);
   m_cEncLib.setUseRateCtrl                                       ( m_RCEnableRateControl );
-  m_cEncLib.setTargetBitrate                                     ( m_RCTargetBitrate );
-  m_cEncLib.setKeepHierBit                                       ( m_RCKeepHierarchicalBit );
-  m_cEncLib.setLCULevelRC                                        ( m_RCLCULevelRC );
-  m_cEncLib.setUseLCUSeparateModel                               ( m_RCUseLCUSeparateModel );
-  m_cEncLib.setInitialQP                                         ( m_RCInitialQP );
-  m_cEncLib.setForceIntraQP                                      ( m_RCForceIntraQP );
+  if (m_RCEnableRateControl)
+  {
+    m_cEncLib.setTargetBitrate(m_RCTargetBitrate);
+    m_cEncLib.setKeepHierBit(m_RCKeepHierarchicalBit);
+    m_cEncLib.setLCULevelRC(m_RCLCULevelRC);
+    m_cEncLib.setUseLCUSeparateModel(m_RCUseLCUSeparateModel);
+    m_cEncLib.setInitialQP(m_RCInitialQP);
+    m_cEncLib.setForceIntraQP(m_RCForceIntraQP);
 #if U0132_TARGET_BITS_SATURATION
-  m_cEncLib.setCpbSaturationEnabled                              ( m_RCCpbSaturationEnabled );
-  m_cEncLib.setCpbSize                                           ( m_RCCpbSize );
-  m_cEncLib.setInitialCpbFullness                                ( m_RCInitialCpbFullness );
+    m_cEncLib.setCpbSaturationEnabled(m_RCCpbSaturationEnabled);
+    m_cEncLib.setCpbSize(m_RCCpbSize);
+    m_cEncLib.setInitialCpbFullness(m_RCInitialCpbFullness);
 #endif
+  }
   m_cEncLib.setCostMode                                          ( m_costMode );
   m_cEncLib.setTSRCdisableLL                                     ( m_TSRCdisableLL );
   m_cEncLib.setUseRecalculateQPAccordingToLambda                 ( m_recalculateQPAccordingToLambda );
@@ -1331,6 +1334,14 @@ void EncApp::xCreateLib( std::list<PelUnitBuf*>& recBufList, const int layerId )
         reconFileName.append( std::to_string( layerId ) );
       }
     }
+    if (isY4mFileExt(reconFileName))
+    {
+      const auto sx = SPS::getWinUnitX(m_chromaFormatIDC);
+      const auto sy = SPS::getWinUnitY(m_chromaFormatIDC);
+      m_cVideoIOYuvReconFile.setOutputY4mInfo(
+        m_iSourceWidth - (m_confWinLeft + m_confWinRight) * sx, m_iSourceHeight - (m_confWinTop + m_confWinBottom) * sy,
+        m_frameRate, m_internalBitDepth[CHANNEL_TYPE_LUMA], m_chromaFormatIDC, m_chromaSampleLocType);
+    }
     m_cVideoIOYuvReconFile.open( reconFileName, true, m_outputBitDepth, m_outputBitDepth, m_internalBitDepth );  // write mode
   }
 
@@ -1405,6 +1416,12 @@ void EncApp::createLib( const int layerIdx )
     {
       EXIT( "Failed to open bitstream file " << m_bitstreamFileName.c_str() << " for writing\n" );
     }
+  }
+
+  if (isY4mFileExt(m_inputFileName) && m_writeVuiHrdFromY4m)
+  {
+    // Force signalling of HRD parameters to carry frame rate information
+    m_hrdParametersPresentFlag = true;
   }
 
   // initialize internal class & member variables and VPS
@@ -1737,7 +1754,7 @@ void EncApp::rateStatsAccum(const AccessUnit& au, const std::vector<uint32_t>& a
 
 void EncApp::printRateSummary()
 {
-  double time = (double) m_iFrameRcvd / m_iFrameRate * m_temporalSubsampleRatio;
+  double time = (double) m_iFrameRcvd / m_frameRate.getFloatVal() * m_temporalSubsampleRatio;
   msg( DETAILS,"Bytes written to file: %u (%.3f kbps)\n", m_totalBytes, 0.008 * m_totalBytes / time );
   if (m_summaryVerboseness > 0)
   {

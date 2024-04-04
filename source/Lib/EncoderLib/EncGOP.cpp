@@ -1303,9 +1303,9 @@ validateMinCrRequirements(const ProfileLevelTierFeatures &plt, std::size_t numBy
   {
     const uint32_t formatCapabilityFactorx1000 = plt.getProfileFeatures()->formatCapabilityFactorx1000;
     const uint64_t maxLumaSr = plt.getLevelTierFeatures()->maxLumaSr;
-    const uint32_t frameRate = pCfg->getFrameRate();
+    const double   frameRate                   = pCfg->getFrameRate().getFloatVal();
     const double   minCr = plt.getMinCr();
-    const double   denominator = (minCr * frameRate * 1000);
+    const double   denominator                 = minCr * frameRate * 1000;
     if (denominator!=0)
     {
       const double   threshold =(formatCapabilityFactorx1000 * maxLumaSr) / (denominator);
@@ -2241,7 +2241,8 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
       setNewestBgPOC(pocCurr);
       setLastLTRefPoc(pocCurr);
     }
-    else if (m_pcCfg->getUseCompositeRef() && getLastLTRefPoc() >= 0 && getEncodedLTRef()==false && !getPicBg()->getSpliceFull() && (pocCurr - getLastLTRefPoc()) > (m_pcCfg->getFrameRate() * 2))
+    else if (m_pcCfg->getUseCompositeRef() && getLastLTRefPoc() >= 0 && getEncodedLTRef() == false
+             && !getPicBg()->getSpliceFull() && pocCurr - getLastLTRefPoc() > m_pcCfg->getFrameRate().getFloatVal() * 2)
     {
       setUseLTRef(false);
       setPrepareLTRef(false);
@@ -4105,16 +4106,19 @@ void EncGOP::printOutSummary( uint32_t uiNumAllPicCoded, bool isField, const boo
     CHECK( !( uiNumAllPicCoded == m_gcAnalyzeAll.getNumPic() ), "Unspecified error" );
   }
 
+  Fraction picRate = m_pcCfg->getFrameRate();
+  picRate.num *= isField ? 2 : 1;
+  picRate.den *= m_pcCfg->getTemporalSubsampleRatio();
+
   //--CFG_KDY
-  const int rateMultiplier=(isField?2:1);
-  m_gcAnalyzeAll.setFrmRate( m_pcCfg->getFrameRate()*rateMultiplier / (double)m_pcCfg->getTemporalSubsampleRatio());
-  m_gcAnalyzeI.setFrmRate( m_pcCfg->getFrameRate()*rateMultiplier / (double)m_pcCfg->getTemporalSubsampleRatio());
-  m_gcAnalyzeP.setFrmRate( m_pcCfg->getFrameRate()*rateMultiplier / (double)m_pcCfg->getTemporalSubsampleRatio());
-  m_gcAnalyzeB.setFrmRate( m_pcCfg->getFrameRate()*rateMultiplier / (double)m_pcCfg->getTemporalSubsampleRatio());
+  m_gcAnalyzeAll.setFrameRate(picRate);
+  m_gcAnalyzeI.setFrameRate(picRate);
+  m_gcAnalyzeP.setFrameRate(picRate);
+  m_gcAnalyzeB.setFrameRate(picRate); 
 #if WCG_WPSNR
   if (useLumaWPSNR)
   {
-    m_gcAnalyzeWPSNR.setFrmRate(m_pcCfg->getFrameRate()*rateMultiplier / (double)m_pcCfg->getTemporalSubsampleRatio());
+    m_gcAnalyzeWPSNR.setFrameRate(picRate);
   }
 #endif
   const ChromaFormat chFmt = m_pcCfg->getChromaFormatIdc();
@@ -4180,7 +4184,9 @@ void EncGOP::printOutSummary( uint32_t uiNumAllPicCoded, bool isField, const boo
   if(isField)
   {
     //-- interlaced summary
-    m_gcAnalyzeAll_in.setFrmRate( m_pcCfg->getFrameRate() / (double)m_pcCfg->getTemporalSubsampleRatio());
+    Fraction frameRate = m_pcCfg->getFrameRate();
+    frameRate.den *= m_pcCfg->getTemporalSubsampleRatio();
+    m_gcAnalyzeAll_in.setFrameRate(frameRate);
     m_gcAnalyzeAll_in.setBits(m_gcAnalyzeAll.getBits());
     // prior to the above statement, the interlace analyser does not contain the correct total number of bits.
 
