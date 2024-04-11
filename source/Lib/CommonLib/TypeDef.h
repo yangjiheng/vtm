@@ -50,6 +50,7 @@
 #include <assert.h>
 #include <cassert>
 #include <cstdint>
+#include "CommonSimdCfg.h"
 
 #define NN_LF_UNIFIED        1
 #if NN_LF_UNIFIED
