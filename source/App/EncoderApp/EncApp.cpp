@@ -1210,6 +1210,9 @@ void EncApp::xInitLibCfg()
 #if JVET_AF0193_DECODER_OPTIMIZATION
   m_cEncLib.setUseNnlfDecOpt                                     (m_nnlfDecOpt);
 #endif
+#if JVET_AH0080_TRANS_INPUT
+  m_cEncLib.setUseNnlfTransInput                                 (m_nnlfTransInput);
+#endif
 #endif
 
 #if NN_FILTERING_SET_0

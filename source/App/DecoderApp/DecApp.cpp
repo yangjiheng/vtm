@@ -742,6 +742,9 @@ void DecApp::xCreateDecLib()
 #if NN_LF_FORCE_USE
   m_cDecLib.setNnlfDebugOption(m_nnlfDebugOption);
 #endif
+#if JVET_AH0080_TRANS_INPUT
+  m_cDecLib.setUseNnlfTransInput(m_nnlfTransInput);
+#endif
 #endif
 
   if (!m_outputDecodedSEIMessagesFilename.empty())

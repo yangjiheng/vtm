@@ -422,6 +422,277 @@ public:
 #endif
 #endif
 
+
+#if JVET_AH0080_TRANS_INPUT
+  template<typename T>
+  static void fillInputFromConstantTrans(const Picture *pic, UnitArea inferArea, sadl::Tensor<T> &input, int c, bool luma,
+                                       double scale, int shift)
+  {
+    int hor, ver;
+    if (luma)
+    {
+      hor = inferArea.lwidth();
+      ver = inferArea.lheight();
+    }
+    else
+    {
+      hor = inferArea.lwidth() >> 1;
+      ver = inferArea.lheight() >> 1;
+    }
+
+    constexpr int height = 2;   // dct size
+    constexpr int width  = 2;
+
+    // DCT not needed for constant
+    if constexpr (std::is_same_v<T, float>)
+    {
+      for (int hh = 0; hh < ver; hh += height)
+      {
+        for (int ww = 0; ww < hor; ww += width)
+        {
+          input(0, hh / height, ww / width, 0) = c / scale;   // DC value = c
+        }
+      }
+    }
+    else
+    {
+      for (int hh = 0; hh < ver; hh += height)
+      {
+        for (int ww = 0; ww < hor; ww += width)
+        {
+          input(0, hh / height, ww / width, 0) = c << shift;
+        }
+      }
+    }
+  }
+
+  template<typename T>
+  static void fillInputFromBufTrans(const Picture *pic, UnitArea inferArea, sadl::Tensor<T> &input, CPelUnitBuf buf,
+                                  bool luma, bool chroma, double scale, int shift)
+  {
+    CPelBuf bufY, bufCb, bufCr;
+    if (luma)
+    {
+      bufY = buf.get(COMPONENT_Y);
+    }
+    if (chroma)
+    {
+      bufCb = buf.get(COMPONENT_Cb);
+      bufCr = buf.get(COMPONENT_Cr);
+    }
+
+    int hor, ver;
+    if (luma)
+    {
+      hor = inferArea.lwidth();
+      ver = inferArea.lheight();
+    }
+    else
+    {
+      hor = inferArea.lwidth() >> 1;
+      ver = inferArea.lheight() >> 1;
+    }
+
+    constexpr int height                    = 2;   // dct size
+    constexpr int width                     = 2;
+    TCoeff        block[width * height]     = {};
+    TCoeff        blockCb[width * height]   = {};
+    TCoeff        blockCr[width * height]   = {};
+    TCoeff        tempCoeff[width * height] = {};
+    TCoeff        tmp[width * height]       = {};
+
+    const int    shift_trans2input    = shift - 2;
+    const int    shift_trans2input_uv = shift;
+    const double scale1            = scale * 4;
+    const double scale1_uv         = scale;
+    int offset = 0;
+    if (shift_trans2input < 0)
+      offset = 1 << (-shift_trans2input - 1);
+
+    for (int hh = 0; hh < ver; hh += height)
+    {
+      for (int ww = 0; ww < hor; ww += width)
+      {
+        // each DCT
+        for (int y = 0; y < height; y++)
+        {
+          for (int x = 0; x < width; x++)
+          {
+            if (luma)
+            {
+              block[(y * width) + x] = bufY.at(ww + x, hh + y);   // 10-bit
+            }
+            if (chroma)
+            {
+              blockCb[(y * width) + x] = bufCb.at((ww + x) >> 1, (hh + y) >> 1);
+              blockCr[(y * width) + x] = bufCr.at((ww + x) >> 1, (hh + y) >> 1);
+            }
+          }
+        }
+
+        // only needed for luma
+        tmp[0]       = block[0] + block[1];
+        tmp[1]       = block[2] + block[3];
+        tmp[2]       = block[0] - block[1];
+        tmp[3]       = block[2] - block[3];
+        tempCoeff[0] = tmp[0] + tmp[1];
+        tempCoeff[1] = tmp[2] + tmp[3];
+        tempCoeff[2] = tmp[0] - tmp[1];
+        tempCoeff[3] = tmp[2] - tmp[3];
+
+        if constexpr (std::is_same_v<T, float>)
+        {
+          for (int y = 0; y < height; y++)
+          {
+            for (int x = 0; x < width; x++)
+            {
+              int yT = hh / height;
+              int xT = ww / width;
+              if (luma && !chroma)
+              {
+                input(0, yT, xT, (y * width) + x) = tempCoeff[(y * width) + x] / scale1;
+              }
+              else if (!luma && chroma)
+              {
+                input(0, yT, xT, (y / 2 * width) + x / 2) = blockCb[(y / 2 * width) + x / 2] / scale1_uv;
+                input(0, yT, xT, width * height / 4 + (y / 2 * width) + x / 2) = blockCr[(y / 2 * width) + x / 2] / scale1_uv;
+              }
+              else if (luma && chroma)
+              {
+                input(0, yT, xT, (y * width) + x) = tempCoeff[(y * width) + x] / scale1;
+                input(0, yT, xT, width * height + (y / 2 * width) + x / 2) = blockCb[(y / 2 * width) + x / 2] / scale1_uv;
+                input(0, yT, xT, width * height * 5 / 4 + (y / 2 * width) + x / 2) = blockCr[(y / 2 * width) + x / 2] / scale1_uv;
+              }
+            }
+          }
+        }
+        else
+        {
+          for (int y = 0; y < height; y++)
+          {
+            for (int x = 0; x < width; x++)
+            {
+              int yT = hh / height;
+              int xT = ww / width;
+              if (luma && !chroma)
+              {
+                if (shift_trans2input >= 0)
+                  input(0, yT, xT, (y * width) + x) = (tempCoeff[(y * width) + x]) << shift_trans2input;
+                else
+                  input(0, yT, xT, (y * width) + x) = (tempCoeff[(y * width) + x] + offset) >> (-shift_trans2input);
+              }
+              else if (!luma && chroma)
+              {
+                input(0, yT, xT, (y / 2 * width) + x / 2) = (blockCb[(y / 2 * width) + x / 2]) << shift_trans2input_uv;
+                input(0, yT, xT, width * height / 4 + (y / 2 * width) + x / 2) = (blockCr[(y / 2 * width) + x / 2]) << shift_trans2input_uv;
+              }
+              else if (luma && chroma)
+              {
+                if (shift_trans2input >= 0)
+                {
+                  input(0, yT, xT, (y * width) + x) = (tempCoeff[(y * width) + x]) << shift_trans2input;
+                }
+                else
+                {
+                  input(0, yT, xT, (y * width) + x) = (tempCoeff[(y * width) + x] + offset) >> (-shift_trans2input);
+                }
+                input(0, yT, xT, width * height + (y / 2 * width) + x / 2) = (blockCb[(y / 2 * width) + x / 2]) << shift_trans2input_uv;
+                input(0, yT, xT, width * height * 5 / 4 + (y / 2 * width) + x / 2) = (blockCr[(y / 2 * width) + x / 2]) << shift_trans2input_uv;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  template<typename T>
+  static void fillInputFromBufIpbTran(const Picture *pic, UnitArea inferArea, sadl::Tensor<T> &input, CPelUnitBuf buf,
+                                     bool luma, bool chroma, double scale, int shift)
+  {
+    CPelBuf bufY, bufCb, bufCr;
+    if (luma)
+    {
+      bufY = buf.get(COMPONENT_Y);
+    }
+    if (chroma)
+    {
+      bufCb = buf.get(COMPONENT_Cb);
+      bufCr = buf.get(COMPONENT_Cr);
+    }
+
+    int hor, ver;
+    if (luma)
+    {
+      hor = inferArea.lwidth();
+      ver = inferArea.lheight();
+    }
+    else
+    {
+      hor = inferArea.lwidth() >> 1;
+      ver = inferArea.lheight() >> 1;
+    }
+
+    constexpr int height                    = 2;   // dct size
+    constexpr int width                     = 2;
+    TCoeff        block[width * height]     = {};
+    TCoeff        tempCoeff[width * height] = {};
+    TCoeff        tmp[width * height]       = {};
+    const int    shift_trans2input = shift - 3; //-2 from transform, -1 from ipb;
+    const double scale1         = scale * 8;
+    int offset = 0;
+    if (shift_trans2input < 0)
+      offset = 1 << (-shift_trans2input - 1);
+
+    for (int hh = 0; hh < ver; hh += height)
+    {
+      for (int ww = 0; ww < hor; ww += width)
+      {
+        // each DCT block
+        for (int y = 0; y < height; y++)
+        {
+          for (int x = 0; x < width; x++)
+          {
+            block[(y * width) + x] = ((bufY.at(ww + x, hh + y) >> 1) + ((bufY.at(ww + x, hh + y) >> 1) == 0) - 1);   // ipb=[0,1,2]
+          }
+        }
+        tmp[0]       = block[0] + block[1];
+        tmp[1]       = block[2] + block[3];
+        tmp[2]       = block[0] - block[1];
+        tmp[3]       = block[2] - block[3];
+        tempCoeff[0] = tmp[0] + tmp[1];
+        tempCoeff[1] = tmp[2] + tmp[3];
+        tempCoeff[2] = tmp[0] - tmp[1];
+        tempCoeff[3] = tmp[2] - tmp[3];
+
+        if constexpr (std::is_same_v<T, float>)
+        {
+          for (int y = 0; y < height; y++)
+          {
+            for (int x = 0; x < width; x++)
+            {
+              input(0, hh / height, ww / width, (y * width) + x) = tempCoeff[(y * width) + x] / scale1;
+            }
+          }
+        }
+        else
+        {
+          for (int y = 0; y < height; y++)
+          {
+            for (int x = 0; x < width; x++)
+            {
+              if (shift_trans2input >= 0)
+                input(0, hh / height, ww / width, (y * width) + x) = tempCoeff[(y * width) + x] << shift_trans2input;
+              else
+                input(0, hh / height, ww / width, (y * width) + x) = (tempCoeff[(y * width) + x] + offset) >> (-shift_trans2input);
+            }
+          }
+        }
+      }
+    }
+  }
+#endif
+
   template<typename T>
   static void prepareInputs (const Picture* pic, UnitArea inferArea, std::vector<sadl::Tensor<T>> &inputs, int globalQp, int localQp, int sliceType, const std::vector<InputData> &listInputData)
   {
@@ -519,6 +790,61 @@ public:
 #if NN_LF_FORCE_USE
       case NN_INPUT_ZERO:
         fillInputFromConstant<T>(pic, inferArea, inputs[inputData.index], 0, inputData.luma, inputData.scale, inputData.shift);
+        break;
+#endif
+      default:
+        THROW("invalid input data");
+        break;
+      }
+    }
+  }
+#endif
+
+#if JVET_AH0080_TRANS_INPUT
+   template<typename T>
+  static void prepareTransInputs (const Picture* pic, UnitArea inferArea, std::vector<sadl::Tensor<T>> &inputs, int globalQp, int localQp, int sliceType, const std::vector<InputData> &listInputData)
+  {
+    for (auto inputData : listInputData)
+    {
+      switch (inputData.nnInputType)
+      {
+      case NN_INPUT_REC:
+        fillInputFromBufTrans<T>(pic, inferArea, inputs[inputData.index], pic->getRecBeforeDbfBuf(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift);
+        break;
+      case NN_INPUT_PRED:
+        fillInputFromBufTrans<T>(pic, inferArea, inputs[inputData.index], pic->getPredBufCustom(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift);
+        break;
+#if NNVC_USE_PARTITION_AS_CU_AVERAGE
+      case NN_INPUT_PARTITION:
+        fillInputFromBufTrans<T>(pic, inferArea, inputs[inputData.index], pic->getCuAverageBuf(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift);
+        break;
+#endif
+      case NN_INPUT_BS:
+        fillInputFromBufTrans<T>(pic, inferArea, inputs[inputData.index], pic->getBsMapBuf(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift);
+        break;
+      case NN_INPUT_GLOBAL_QP:
+        fillInputFromConstantTrans<T>(pic, inferArea, inputs[inputData.index], globalQp, inputData.luma, inputData.scale, inputData.shift);
+        break;
+      case NN_INPUT_LOCAL_QP:
+        fillInputFromConstantTrans<T>(pic, inferArea, inputs[inputData.index], localQp, inputData.luma, inputData.scale, inputData.shift);
+        break;
+      case NN_INPUT_SLICE_TYPE:
+        fillInputFromConstantTrans<T>(pic, inferArea, inputs[inputData.index], sliceType, inputData.luma, inputData.scale, inputData.shift);
+        break;
+      case NN_INPUT_REF_LIST_0:
+        fillInputFromBufTrans<T>(pic, inferArea, inputs[inputData.index], pic->slices[0]->getRefPic(REF_PIC_LIST_0, 0)->getRecoBuf(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift);
+        break;
+      case NN_INPUT_REF_LIST_1:
+        fillInputFromBufTrans<T>(pic, inferArea, inputs[inputData.index], pic->slices[0]->getRefPic(REF_PIC_LIST_1, 0)->getRecoBuf(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift);
+        break;
+#if JVET_AC0089_COMBINE_INTRA_INTER
+      case NN_INPUT_IPB:
+        fillInputFromBufIpbTran<T>(pic, inferArea, inputs[inputData.index], pic->getBlockPredModeBuf(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift);
+        break;
+#endif
+#if NN_HOP_UNIFIED_FORCE_USE
+      case NN_INPUT_ZERO:
+        fillInputFromConstantTrans<T>(pic, inferArea, inputs[inputData.index], 0, inputData.luma, inputData.scale, inputData.shift);
         break;
 #endif
       default:

@@ -140,6 +140,9 @@ public:
 #if NN_LF_FORCE_USE
   void              forceIntraType(bool b)                                       { m_forceIntraType = b;                  }
 #endif
+#if JVET_AH0080_TRANS_INPUT
+  void              nnlfTransInput(bool b)                                       { m_nnlfTransInput = b;                  }
+#endif
 private:
   int  m_blocksize[2];   // current inputs size
   int  m_input_quantizer[nb_inputs] = {};
@@ -158,5 +161,8 @@ private:
   FilterParameters                       *m_picprm; // filtering parameters
 #if NN_LF_FORCE_USE
   bool                                   m_forceIntraType=false;
+#endif
+#if JVET_AH0080_TRANS_INPUT
+  bool                                   m_nnlfTransInput=true;
 #endif
 };

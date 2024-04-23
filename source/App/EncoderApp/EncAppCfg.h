@@ -774,6 +774,9 @@ protected:
 #if JVET_AF0193_DECODER_OPTIMIZATION
   bool        m_nnlfDecOpt;
 #endif
+#if JVET_AH0080_TRANS_INPUT
+  bool        m_nnlfTransInput;
+#endif
 #endif
 
 #if NN_FILTERING_SET_0

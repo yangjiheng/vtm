@@ -786,6 +786,9 @@ void DecLib::executeLoopFilters()
 #if NN_LF_FORCE_USE
     m_nnfilterUnified.forceIntraType(getNnlfDebugOption() == 2 ? true : false);
 #endif
+#if JVET_AH0080_TRANS_INPUT
+    m_nnfilterUnified.nnlfTransInput(getUseNnlfTransInput() == 1 ? true : false);
+#endif
     m_nnfilterUnified.filter(*m_pcPic);
   }
 #endif
@@ -1878,6 +1881,9 @@ void DecLib::xActivateParameterSets( const InputNALUnit nalu )
     {
       m_nnfilterUnified.initTemporal(m_nnModel[NnModel::HOP_UNIFIED_TEMPORA_FILTER]);
     }
+#endif
+#if JVET_AH0080_TRANS_INPUT
+    m_nnfilterUnified.nnlfTransInput(getUseNnlfTransInput() == 1 ? true : false);
 #endif
 #endif
   }

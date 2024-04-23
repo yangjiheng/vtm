@@ -2840,6 +2840,9 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
       m_nnfilterUnified.setNnlfDecOpt(m_pcEncLib->getUseNnlfDecOpt());
 #endif
       m_nnfilterUnified.setNnlfInferGranularity(*pcPic, *pcSlice);
+#if JVET_AH0080_TRANS_INPUT
+      m_nnfilterUnified.nnlfTransInput(m_pcCfg->getUseNnlfTransInput() == 1 ? true : false);
+#endif
       pcPic->initPicprms(*pcSlice);
     }
 #endif
