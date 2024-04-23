@@ -147,6 +147,9 @@ private:
 #if NN_LF_FORCE_USE
   int                     m_nnlfDebugOption;
 #endif
+#if JVET_AH0080_TRANS_INPUT
+  bool                    m_nnlfTransInput;
+#endif
 #endif
 #if NN_FILTERING_SET_0
   NNFilterSet0            m_cCNNLF;
@@ -280,6 +283,10 @@ public:
 #if NN_LF_FORCE_USE
   void               setNnlfDebugOption( int i )                              { m_nnlfDebugOption = i;          }
   int                getNnlfDebugOption() const                               { return m_nnlfDebugOption;       }
+#endif
+#if JVET_AH0080_TRANS_INPUT
+  void               setUseNnlfTransInput(bool b)                                 { m_nnlfTransInput = b; }
+  int                getUseNnlfTransInput() const                                 { return m_nnlfTransInput; }
 #endif
 #endif
 

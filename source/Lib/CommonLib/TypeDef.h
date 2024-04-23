@@ -61,6 +61,7 @@ using TypeSadlLFUnified=int16_t;
 #define JVET_AF0043_AF0205_PADDING        1 // JVET-AF0043/JVET-AF0205: padding zero at picture boundary for LOP and HOP
 #define JVET_AF0085_RESIDUAL_ADJ          1 // JVET-AF0085: residual offset adjustment for LOP and HOP
 #define JVET_AF0193_DECODER_OPTIMIZATION  1 // JVET-AF0193: decoder complexity optimization for NNVC in-loop filter 
+#define JVET_AH0080_TRANS_INPUT           1 // JVET-AH0080: joint LOP model with inputs transformed
 #endif
 
 
@@ -142,7 +143,6 @@ using TypeSadlIntra = float;
 #define JVET_AC0177_FLIP_INPUT                            1 // JVET-AC0177: flip input and output of NN filter model
 #define JVET_AD0107_SIMPLIFICATION                        1 // JVET-AD0107: EE1-related: Simplified parameter selection for filter set #1
 #endif
-
 
 // NN super resolution
 #define JVET_AG0130_UNIFIED_SR                            1

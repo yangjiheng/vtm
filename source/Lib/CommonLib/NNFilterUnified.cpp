@@ -158,13 +158,34 @@ void NNFilterUnified::resizeInputs(int width, int height)
   }
   m_blocksize[0] = sizeH;
   m_blocksize[1] = sizeW;
-  // note: later QP inputs can be optimized to avoid some duplicate computation with a 1x1 input
-  m_inputs[Input::Rec].resize(sadl::Dimensions({ 1, sizeH, sizeW, 3 }));
-  m_inputs[Input::Pred].resize(sadl::Dimensions({ 1, sizeH, sizeW, 3 }));
-  m_inputs[Input::BS].resize(sadl::Dimensions({ 1, sizeH, sizeW, 3 }));
-  m_inputs[Input::QPbase].resize(sadl::Dimensions({ 1, sizeH, sizeW, 1 }));
-  m_inputs[Input::QPSlice].resize(sadl::Dimensions({ 1, sizeH, sizeW, 1 }));
-  m_inputs[Input::IPB].resize(sadl::Dimensions({ 1, sizeH, sizeW, 1 }));
+#if JVET_AH0080_TRANS_INPUT
+  if (m_nnlfTransInput)
+  {
+    constexpr int dct_sizew = 2;
+    constexpr int dct_sizeh = 2;
+    constexpr int dct_ch   = dct_sizew * dct_sizeh;
+    assert(sizeH % dct_sizeh == 0);
+    assert(sizeW % dct_sizew == 0);
+    m_inputs[Input::Rec].resize(sadl::Dimensions({ 1, sizeH / dct_sizeh, sizeW / dct_sizew, dct_ch + dct_ch / 2 }));
+    m_inputs[Input::Pred].resize(sadl::Dimensions({ 1, sizeH / dct_sizeh, sizeW / dct_sizew, dct_ch + dct_ch / 2 }));
+    m_inputs[Input::BS].resize(sadl::Dimensions({ 1, sizeH / dct_sizeh, sizeW / dct_sizew, dct_ch + dct_ch / 2 }));
+    m_inputs[Input::QPbase].resize(sadl::Dimensions({ 1, sizeH / dct_sizeh, sizeW / dct_sizew, 1 }));
+    m_inputs[Input::QPSlice].resize(sadl::Dimensions({ 1, sizeH / dct_sizeh, sizeW / dct_sizew, 1 }));
+    m_inputs[Input::IPB].resize(sadl::Dimensions({ 1, sizeH / dct_sizeh, sizeW / dct_sizew, 1 * dct_ch }));
+  }
+  else
+  {
+#endif
+    // note: later QP inputs can be optimized to avoid some duplicate computation with a 1x1 input
+    m_inputs[Input::Rec].resize(sadl::Dimensions({ 1, sizeH, sizeW, 3 }));
+    m_inputs[Input::Pred].resize(sadl::Dimensions({ 1, sizeH, sizeW, 3 }));
+    m_inputs[Input::BS].resize(sadl::Dimensions({ 1, sizeH, sizeW, 3 }));
+    m_inputs[Input::QPbase].resize(sadl::Dimensions({ 1, sizeH, sizeW, 1 }));
+    m_inputs[Input::QPSlice].resize(sadl::Dimensions({ 1, sizeH, sizeW, 1 }));
+    m_inputs[Input::IPB].resize(sadl::Dimensions({ 1, sizeH, sizeW, 1 }));
+#if JVET_AH0080_TRANS_INPUT
+  }
+#endif
 
   if (!m_model->init(m_inputs))
   {
@@ -303,6 +324,164 @@ static void extractOutputs(const Picture &pic, sadl::Model<T> &m, PelUnitBuf &bu
     }
   }
 }
+#if JVET_AH0080_TRANS_INPUT
+template<typename T>
+static void extractOutputsDCT(const Picture &pic, sadl::Model<T> &m, PelUnitBuf &bufDst, UnitArea inferArea,
+                              int extLeft, int extRight, int extTop, int extBottom)
+{
+  const int log2InputBitdepth = pic.cs->slice->clpRng(COMPONENT_Y).bd;   // internal bitdepth
+  auto      output            = m.result(0);
+  const int q_output_sadl     = output.quantizer;
+  const int shiftInput        = NNFilterUnified::log2OutputScale - log2InputBitdepth;
+  const int shiftOutput       = NNFilterUnified::log2OutputScale - q_output_sadl;
+  assert(shiftInput >= 0);
+  assert(shiftOutput >= 0);
+
+  const int width   = bufDst.Y().width;
+  const int height  = bufDst.Y().height;
+  PelBuf   &bufDstY = bufDst.get(COMPONENT_Y);
+  CPelBuf   bufRecY = pic.getRecBeforeDbfBuf(inferArea).get(COMPONENT_Y);
+
+  constexpr int dct_sizew                        = 2;
+  constexpr int dct_sizeh                        = 2;
+  TCoeff        block[dct_sizew * dct_sizeh]     = {};
+  TCoeff        tempCoeff[dct_sizew * dct_sizeh] = {};
+  TCoeff        tmp[dct_sizew * dct_sizeh]       = {};
+
+  for (int y = 0; y < height / dct_sizeh; y++)
+  {
+    for (int x = 0; x < width / dct_sizew; x++)
+    {
+      int c1 = x % 2 + (y % 2) * 2;   // take every 4th channel before pixel shuffle
+      if constexpr (std::is_same<TypeSadlLFUnified, float>::value)
+      {
+        for (int cc = c1; cc < dct_sizew * dct_sizeh * 4; cc += 4)
+        {
+          tempCoeff[cc / 4] = output(0, y / 2, x / 2, cc) * (1 << shiftOutput);
+        }
+      }
+      else
+      {
+        for (int cc = c1; cc < dct_sizew * dct_sizeh * 4; cc += 4)
+        {
+          tempCoeff[cc / 4] = output(0, y / 2, x / 2, cc) << shiftOutput;
+        }
+      }
+      tmp[0]   = tempCoeff[0] + tempCoeff[1];
+      tmp[1]   = tempCoeff[2] + tempCoeff[3];
+      tmp[2]   = tempCoeff[0] - tempCoeff[1];
+      tmp[3]   = tempCoeff[2] - tempCoeff[3];
+      block[0] = tmp[0] + tmp[1];
+      block[1] = tmp[2] + tmp[3];
+      block[2] = tmp[0] - tmp[1];
+      block[3] = tmp[2] - tmp[3];
+
+      for (int y1 = 0; y1 < dct_sizeh; y1++)
+      {
+        for (int x1 = 0; x1 < dct_sizew; x1++)
+        {
+        int xx = x * dct_sizew + x1;
+        int yy = y * dct_sizeh + y1;
+
+        if (xx < extLeft || yy < extTop || xx >= width - extRight || yy >= height - extBottom)
+        {
+          continue;
+        }
+        int out;
+        if constexpr (std::is_same<TypeSadlLFUnified, float>::value)
+        {
+          out = round((block[(y1 * dct_sizew) + x1] + (float) bufRecY.at(xx, yy) * (1 << shiftInput)));
+        }
+        else
+        {
+          out = ((block[(y1 * dct_sizew) + x1] ) + (bufRecY.at(xx, yy) << shiftInput));
+        }
+
+        bufDstY.at(xx, yy) = Pel(Clip3<int>(0, (1 << NNFilterUnified::log2OutputScale) - 1, out));
+        }
+      }
+    }
+  }
+
+  PelBuf &bufDstCb    = bufDst.get(COMPONENT_Cb);
+  PelBuf &bufDstCr    = bufDst.get(COMPONENT_Cr);
+  CPelBuf bufRecCb    = pic.getRecBeforeDbfBuf(inferArea).get(COMPONENT_Cb);
+  CPelBuf bufRecCr    = pic.getRecBeforeDbfBuf(inferArea).get(COMPONENT_Cr);
+  TCoeff  blockCb[dct_sizew * dct_sizeh]     = {};
+  TCoeff  blockCr[dct_sizew * dct_sizeh]     = {};
+  TCoeff  tempCoeffCb[dct_sizew * dct_sizeh] = {};
+  TCoeff  tempCoeffCr[dct_sizew * dct_sizeh] = {};
+  TCoeff  tmpCb[dct_sizew * dct_sizeh]       = {};
+  TCoeff  tmpCr[dct_sizew * dct_sizeh]       = {};
+
+  for (int y = 0; y < height / 2 / dct_sizeh; y++)
+  {
+    for (int x = 0; x < width / 2 / dct_sizew; x++)
+    {
+      if constexpr (std::is_same<TypeSadlLFUnified, float>::value)
+      {
+        for (int cc = dct_sizew * dct_sizeh * 4; cc < dct_sizew * dct_sizeh * 5; cc++)
+        {
+        tempCoeffCb[cc - dct_sizew * dct_sizeh * 4] = output(0, y, x, cc) * (1 << shiftOutput);
+        tempCoeffCr[cc - dct_sizew * dct_sizeh * 4] = output(0, y, x, cc + dct_sizew * dct_sizeh) * (1 << shiftOutput);
+        }
+      }
+      else
+      {
+        for (int cc = dct_sizew * dct_sizeh * 4; cc < dct_sizew * dct_sizeh * 5; cc++)
+        {
+        tempCoeffCb[cc - dct_sizew * dct_sizeh * 4] = output(0, y, x, cc) << shiftOutput;
+        tempCoeffCr[cc - dct_sizew * dct_sizeh * 4] = output(0, y, x, cc + dct_sizew * dct_sizeh) << shiftOutput;
+        }
+      }
+      tmpCb[0]   = tempCoeffCb[0] + tempCoeffCb[1];
+      tmpCb[1]   = tempCoeffCb[2] + tempCoeffCb[3];
+      tmpCb[2]   = tempCoeffCb[0] - tempCoeffCb[1];
+      tmpCb[3]   = tempCoeffCb[2] - tempCoeffCb[3];
+      blockCb[0] = tmpCb[0] + tmpCb[1];
+      blockCb[1] = tmpCb[2] + tmpCb[3];
+      blockCb[2] = tmpCb[0] - tmpCb[1];
+      blockCb[3] = tmpCb[2] - tmpCb[3];
+	    tmpCr[0]   = tempCoeffCr[0] + tempCoeffCr[1];
+      tmpCr[1]   = tempCoeffCr[2] + tempCoeffCr[3];
+      tmpCr[2]   = tempCoeffCr[0] - tempCoeffCr[1];
+      tmpCr[3]   = tempCoeffCr[2] - tempCoeffCr[3];
+      blockCr[0] = tmpCr[0] + tmpCr[1];
+      blockCr[1] = tmpCr[2] + tmpCr[3];
+      blockCr[2] = tmpCr[0] - tmpCr[1];
+      blockCr[3] = tmpCr[2] - tmpCr[3];
+
+      for (int y1 = 0; y1 < dct_sizeh; y1++)
+      {
+        for (int x1 = 0; x1 < dct_sizew; x1++)
+        {
+        int xx = x * dct_sizew + x1;
+        int yy = y * dct_sizeh + y1;
+        if (xx < extLeft / 2 || yy < extTop / 2 || xx >= width / 2 - extRight / 2 || yy >= height / 2 - extBottom / 2)
+        {
+          continue;
+        }
+        int outCb;
+        int outCr;
+        if constexpr (std::is_same<TypeSadlLFUnified, float>::value)
+        {
+          outCb = round((blockCb[(y1 * dct_sizew) + x1] + (float) bufRecCb.at(xx, yy) * (1 << shiftInput)));
+          outCr = round((blockCr[(y1 * dct_sizew) + x1] + (float) bufRecCr.at(xx, yy) * (1 << shiftInput)));
+        }
+        else
+        {
+          outCb = ((blockCb[(y1 * dct_sizew) + x1] ) + (bufRecCb.at(xx, yy) << shiftInput));
+          outCr = ((blockCr[(y1 * dct_sizew) + x1] ) + (bufRecCr.at(xx, yy) << shiftInput));
+        }
+        bufDstCb.at(xx, yy) = Pel(Clip3<int>(0, (1 << NNFilterUnified::log2OutputScale) - 1, outCb));
+        bufDstCr.at(xx, yy) = Pel(Clip3<int>(0, (1 << NNFilterUnified::log2OutputScale) - 1, outCr));
+        }
+      }
+    }
+  }
+}
+#endif
+
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
 // bufDst: temporary buffer to store results
 // inferArea: area used for inference (include extension)
@@ -401,13 +580,22 @@ void NNFilterUnified::filterBlock(Picture &pic, UnitArea inferArea, int extLeft,
   } else
 #endif
   listInputData.push_back({ NN_INPUT_IPB, 5, inputScaleIpb, m_input_quantizer[5] - log2InputIbpScale, true, false });
-
+#if JVET_AH0080_TRANS_INPUT
+  if (m_nnlfTransInput) {
+    NNInference::prepareTransInputs<TypeSadlLFUnified>(&pic, inferArea, m_inputs, seqQp, sliceQp, -1 /* sliceType */, listInputData);
+  } else
+#endif
   NNInference::prepareInputs<TypeSadlLFUnified>(&pic, inferArea, m_inputs, seqQp, sliceQp, -1 /* sliceType */, listInputData);
 
   NNInference::infer<TypeSadlLFUnified>(model, m_inputs);
 
   PelUnitBuf bufDst = m_scaled[0][prmId].getBuf(inferArea);
 
+#if JVET_AH0080_TRANS_INPUT
+  if (m_nnlfTransInput) {
+    extractOutputsDCT(pic, model, bufDst, inferArea, extLeft, extRight, extTop, extBottom);
+  } else
+#endif
   extractOutputs(pic, model, bufDst, inferArea, extLeft, extRight, extTop, extBottom);
 }
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING

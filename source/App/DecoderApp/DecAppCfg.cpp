@@ -85,6 +85,9 @@ bool DecAppCfg::parseCfg( int argc, char* argv[] )
 #if NN_LF_FORCE_USE
   ( "NnlfUnifiedDebugOption",       m_nnlfDebugOption,  0, "Option used to debug stage 1 model. 0: default, 1: apply only on I slice, 2: apply on all slices using I type as input"  )
 #endif
+#if JVET_AH0080_TRANS_INPUT
+  ( "NnlfTransInput",        m_nnlfTransInput,  true, "apply DCT transform to inputs"  )
+#endif
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
   ("NnlfHopTemporalModelName",  m_nnModel[NnModel::HOP_UNIFIED_TEMPORA_FILTER], string("models/nnlf_hop_temporal_model_int16.sadl"), "HOP temporal loop filter model name\n")
 #endif

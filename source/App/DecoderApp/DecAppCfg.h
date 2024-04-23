@@ -67,8 +67,11 @@ protected:
 #if NN_LF_FORCE_USE
   int           m_nnlfDebugOption;
 #endif
+#if JVET_AH0080_TRANS_INPUT
+  bool         m_nnlfTransInput;
 #endif
-  
+#endif
+
 #if NNVC_DUMP_DATA
   std::string   m_dumpBasename;                         ///< output basename for data
 #endif  

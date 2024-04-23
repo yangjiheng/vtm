@@ -837,7 +837,9 @@ protected:
 #if JVET_AF0193_DECODER_OPTIMIZATION
   bool        m_nnlfDecOpt;
 #endif
-
+#if JVET_AH0080_TRANS_INPUT
+  bool        m_nnlfTransInput;
+#endif
 #if NN_FILTERING_SET_0
   bool        m_nnlfSet0;                                     ///< Cnn Lopp Filter
 #endif
@@ -2239,8 +2241,12 @@ public:
   bool         getUseNnlfDecOpt()                               const { return m_nnlfDecOpt;         };
   void         setUseNnlfDecOpt(bool b)                               { m_nnlfDecOpt = b;            };
 #endif
+#if JVET_AH0080_TRANS_INPUT
+  bool        getUseNnlfTransInput()                            const { return m_nnlfTransInput; };
+  void        setUseNnlfTransInput(bool b)                            { m_nnlfTransInput = b; };
 #endif
-  
+#endif
+
 #if NN_FILTERING_SET_0
   void         setUseNnlfSet0(bool b)                                 { m_nnlfSet0 = b; }
 #if JVET_AB0068_AC0328_NNLF_RDO

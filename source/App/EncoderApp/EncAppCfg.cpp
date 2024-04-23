@@ -1194,6 +1194,9 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 #if JVET_AF0193_DECODER_OPTIMIZATION
   ( "NnlfDecOpt",                                     m_nnlfDecOpt,                                     false, "Decoder complexity optimization for NNVC in-loop filter")
 #endif
+#if JVET_AH0080_TRANS_INPUT
+  ( "NnlfTransInput",                                 m_nnlfTransInput,                                 true, "Apply transform to inputs of loop filter" )
+#endif
 #endif
   ("SAO",                                             m_bUseSAO,                                         true, "Enable Sample Adaptive Offset")
   ("TestSAODisableAtPictureLevel",                    m_bTestSAODisableAtPictureLevel,                  false, "Enables the testing of disabling SAO at the picture level after having analysed all blocks")
@@ -4738,6 +4741,9 @@ void EncAppCfg::xPrintParameter()
 #endif
 #if JVET_AB0068_AC0328_NNLF_RDO
   msg( VERBOSE, "EncNnlfOpt:%d ", m_encNnlfOpt ? 1 : 0);
+#endif
+#if JVET_AH0080_TRANS_INPUT
+  msg(VERBOSE, "NnlfTransInput:%d ", m_nnlfTransInput ? 1 : 0);
 #endif
 #if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
   msg( VERBOSE, "NnsrOption:%d ", m_nnsrOption ? 1 : 0);
