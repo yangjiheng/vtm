@@ -121,7 +121,10 @@ public:
     const InputColourSpaceConversion colorSpaceConv,
     const int qp,
     const std::map<int, double> &temporalFilterStrengths,
-    const bool gopBasedTemporalFilterFutureReference
+    const int pastRefs, 
+    const int futureRefs,
+    const int firstValidFrame, 
+    const int lastValidFrame
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
     , const bool& areOriginalFv
     , const bool& areOriginalFh
@@ -160,11 +163,15 @@ private:
   bool m_clipInputVideoToRec709Range;
   InputColourSpaceConversion m_inputColourSpaceConvert;
   Area m_area;
-  bool m_gopBasedTemporalFilterFutureReference;
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
   bool m_areOriginalFv;
   bool m_areOriginalFh;
 #endif
+
+  int m_pastRefs;
+  int m_futureRefs;
+  int m_firstValidFrame;
+  int m_lastValidFrame;
 
   // Private functions
   void subsampleLuma(const PelStorage &input, PelStorage &output, const int factor = 2) const;

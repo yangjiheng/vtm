@@ -286,7 +286,7 @@ void EncApp::xInitLibCfg()
   m_cEncLib.setSwitchPocPeriod                                   ( m_switchPocPeriod );
   m_cEncLib.setUpscaledOutput                                    ( m_upscaledOutput );
   m_cEncLib.setFramesToBeEncoded                                 ( m_framesToBeEncoded );
-
+  m_cEncLib.setValidFrames(m_firstValidFrame, m_lastValidFrame);
   m_cEncLib.setAvoidIntraInDepLayer                              ( m_avoidIntraInDepLayer );
 
   //====== SPS constraint flags =======
@@ -1406,7 +1406,7 @@ void EncApp::createLib( const int layerIdx )
   m_rprPic[1] = new PelStorage;
   m_rprPic[1]->create(unitAreaRPR20);
 #endif
-  if(m_gopBasedTemporalFilterEnabled)
+  if (m_gopBasedTemporalFilterPastRefs != 0 || m_gopBasedTemporalFilterFutureRefs != 0)
   {
     m_filteredOrgPic = new PelStorage;
     m_filteredOrgPic->create( unitArea );
@@ -1439,12 +1439,13 @@ void EncApp::createLib( const int layerIdx )
   m_ext360 = new TExt360AppEncTop( *this, m_cEncLib.getGOPEncoder()->getExt360Data(), *( m_cEncLib.getGOPEncoder() ), *m_orgPic );
 #endif
 
-  if( m_gopBasedTemporalFilterEnabled )
+  if (m_gopBasedTemporalFilterEnabled)
   {
-    m_temporalFilter.init( m_FrameSkip, m_inputBitDepth, m_MSBExtendedBitDepth, m_internalBitDepth, m_iSourceWidth, sourceHeight,
-      m_aiPad, m_bClipInputVideoToRec709Range, m_inputFileName, m_chromaFormatIDC,
-      m_inputColourSpaceConvert, m_iQP, m_gopBasedTemporalFilterStrengths,
-      m_gopBasedTemporalFilterFutureReference
+    m_temporalFilter.init(m_FrameSkip, m_inputBitDepth, m_MSBExtendedBitDepth, m_internalBitDepth, m_iSourceWidth,
+                          sourceHeight, m_aiPad, m_bClipInputVideoToRec709Range, m_inputFileName,
+                          m_chromaFormatIDC, m_inputColourSpaceConvert, m_iQP, m_gopBasedTemporalFilterStrengths,
+                          m_gopBasedTemporalFilterPastRefs, m_gopBasedTemporalFilterFutureRefs, m_firstValidFrame,
+                          m_lastValidFrame
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
       , m_areOriginalFv
       , m_areOriginalFh
@@ -1486,7 +1487,7 @@ void EncApp::destroyLib()
     delete m_rprPic[i];
   }
 #endif
-  if(m_gopBasedTemporalFilterEnabled)
+  if (m_gopBasedTemporalFilterPastRefs != 0 || m_gopBasedTemporalFilterFutureRefs != 0)
   {
     m_filteredOrgPic->destroy();
     delete m_filteredOrgPic;
@@ -1529,9 +1530,9 @@ bool EncApp::encodePrep( bool& eos )
                               , m_InputChromaFormatIDC, m_bClipInputVideoToRec709Range );
 #endif
 
-  if( m_gopBasedTemporalFilterEnabled )
+  if (m_gopBasedTemporalFilterEnabled)
   {
-    m_temporalFilter.filter( m_orgPic, m_iFrameRcvd );
+    m_temporalFilter.filter(m_orgPic, m_iFrameRcvd);
     m_filteredOrgPic->copyFrom(*m_orgPic);
   }
 
