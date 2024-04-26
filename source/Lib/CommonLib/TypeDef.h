@@ -147,6 +147,7 @@ using TypeSadlIntra = float;
 // NN super resolution
 #define JVET_AG0130_UNIFIED_SR                            1
 #if JVET_AG0130_UNIFIED_SR
+#define JVET_AH0099_RPR                                   1 // JVET_AH0099: EE1-4.1.2 scaling factor s=1.5
 #define ADAPTIVE_RPR                                      1
 #define SR_FIXED_POINT_IMPLEMENTATION                     1
 #if SR_FIXED_POINT_IMPLEMENTATION
