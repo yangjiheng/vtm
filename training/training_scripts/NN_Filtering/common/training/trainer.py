@@ -44,6 +44,7 @@ import dataset
 import logger
 
 import importlib.util
+from fastDCT import FastDCT
 
 
 class Trainer:
@@ -190,6 +191,18 @@ class Trainer:
         )
 
         self.loss_function = nn.L1Loss()
+        if "dct_size" in self.config_training or "dct_ch" in self.config['model']:
+            if "dct_size" not in self.config_training:
+                raise KeyError('Training config missing dct_size')
+            if "dct_ch" not in self.config['model']:
+                raise KeyError('Model config missing dct_ch')
+            self.dct_size = self.config_training["dct_size"]
+            self.fast_dct = FastDCT(self.dct_size, self.device)
+            model_dct_ch = self.config['model']['dct_ch']
+            print(f"[INFO] DCT transformed inputs used, size {self.dct_size}")
+            assert model_dct_ch == self.dct_size * self.dct_size, 'Unequal DCT size in training config and model config.'
+        else:
+            print("[INFO] DCT transformed inputs not used")
 
     @staticmethod
     def instantiate_from_dict(
@@ -312,9 +325,21 @@ class Trainer:
         return {"lossY": lossY, "lossUV": lossUV, "lossYUV": lossYUV}
 
     def iteration(self, sample):
-        Y, UV = self.model(
-            {name: tensor.to(self.device) for name, tensor in sample.items()}
-        )
+        if "dct_size" in self.config_training and self.dct_size >= 2:
+            sample_dct = self.applyDCT2(sample)
+            Ycoeff_res, UVcoeff_res = self.model(
+                {name: tensor.to(self.device) for name, tensor in sample_dct.items()}
+            )
+            Y_res, UV_res = self.applyIDCT2(Ycoeff_res, UVcoeff_res)
+            Y = sample["rec_before_dbf_Y"].to(self.device) + Y_res
+            UV = UV_res + torch.cat((sample["rec_before_dbf_U"], sample["rec_before_dbf_V"]), dim=1)[
+                ..., ::2, ::2
+            ].to(self.device)
+        else:
+            Y, UV = self.model(
+                {name: tensor.to(self.device) for name, tensor in sample.items()}
+            )
+
         target_Y = sample["org_Y"][..., 8:-8, 8:-8].to(self.device)
         target_UV = torch.cat((sample["org_U"], sample["org_V"]), dim=1)[
             ..., 8:-8:2, 8:-8:2
@@ -343,3 +368,25 @@ class Trainer:
                 )
                 val_metrics[tag] = val_metric
         return val_metrics
+
+    def applyDCT2(self, sample):
+        sample_dct = {}
+        for name, tensor in sample.items():
+            if 'qp' in name:
+                yy = tensor[:, 0, 0, 0].to(self.device)
+                dim = tensor.shape
+                yy = yy.unsqueeze(1).unsqueeze(1).unsqueeze(1).expand((dim[0], 1, dim[2] // self.dct_size, dim[3] // self.dct_size))
+            elif '_Y' in name:
+                yy = self.fast_dct.blockDCT_ps(tensor.to(self.device))
+            elif '_U' in name or '_V' in name:
+                tensor = tensor.to(self.device)
+                yy = self.fast_dct.blockDCT_ps_halfsize(tensor[:, :, ::2, ::2])
+            else:
+                raise ValueError('Unknown input name', name, ' in applyDCT2().')
+            sample_dct[name] = yy
+        return sample_dct
+
+    def applyIDCT2(self, YCoeff, UVCoeff):
+        y = self.fast_dct.iblockDCT_ps(YCoeff)
+        uv = self.fast_dct.iblockDCT_per_chUV(UVCoeff)
+        return y, uv
