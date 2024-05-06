@@ -787,7 +787,7 @@ PelBuf PelStorage::getBuf( const CompArea &blk )
 {
   const PelBuf& r = bufs[blk.compID];
 
-  //CHECKD( rsAddr( blk.bottomRight(), r.stride ) >= ( ( r.height - 1 ) * r.stride + r.width ), "Trying to access a buf outside of bound!" );
+  CHECKD( rsAddr( blk.bottomRight(), r.stride ) >= ( ( r.height - 1 ) * r.stride + r.width ), "Trying to access a buf outside of bound!" );
 
   return PelBuf( r.buf + rsAddr( blk, r.stride ), r.stride, blk );
 }
