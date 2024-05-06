@@ -589,7 +589,9 @@ void NNFilterUnified::filterBlock(Picture &pic, UnitArea inferArea, int extLeft,
 
   NNInference::infer<TypeSadlLFUnified>(model, m_inputs);
 
-  PelUnitBuf bufDst = m_scaled[0][prmId].getBuf(inferArea);
+  UnitArea inferAreaNoExt(inferArea.chromaFormat, Area(inferArea.lx() + extLeft, inferArea.ly() + extTop, inferArea.lwidth() - extLeft - extRight, inferArea.lheight() - extTop - extBottom));
+  UnitArea InferAreaExt(inferArea.chromaFormat, Area(-extLeft, -extTop, inferArea.lwidth(), inferArea.lheight()));
+  PelUnitBuf bufDst = m_scaled[0][prmId].getBuf(inferAreaNoExt).subBuf(InferAreaExt);
 
 #if JVET_AH0080_TRANS_INPUT
   if (m_nnlfTransInput) {
