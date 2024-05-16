@@ -149,6 +149,9 @@ public:
   void  codeAlfAps              ( APS* pcAPS );
   void  codeLmcsAps             ( APS* pcAPS );
   void  codeScalingListAps      ( APS* pcAPS );
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  void  codeNnUpdateAps         ( APS* aps );
+#endif
   void  codeVPS                 ( const VPS* pcVPS );
   void  codeDCI                 ( const DCI* dci );
   void  codePictureHeader       ( PicHeader* picHeader, bool writeRbspTrailingBits, Slice *slice = 0 );

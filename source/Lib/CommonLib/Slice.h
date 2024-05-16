@@ -237,6 +237,25 @@ private:
   bool             m_chromaScalingListPresentFlag;
 };
 
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+class NnLoopFilterUpdate
+{
+public:
+   NnLoopFilterUpdate() { }
+  virtual ~NnLoopFilterUpdate() { }
+
+  std::vector<uint8_t>& getPayload() { return m_nnfuPayload; }
+  void setPayload(std::vector<uint8_t>& payload) { m_nnfuPayload = payload; }
+
+  bool operator==(const NnLoopFilterUpdate& other) { return m_nnfuPayload == other.m_nnfuPayload; }
+  bool operator!=(const NnLoopFilterUpdate& other) { return !(*this == other); }
+
+
+private:
+    std::vector<uint8_t> m_nnfuPayload;
+};
+#endif
+
 class ConstraintInfo
 {
   bool              m_gciPresentFlag;
@@ -2344,6 +2363,9 @@ private:
   SliceReshapeInfo       m_reshapeAPSInfo;
   ScalingList            m_scalingListApsInfo;
   CcAlfFilterParam       m_ccAlfAPSParam;
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  NnLoopFilterUpdate     m_nnfuInfo;
+#endif
   bool                   m_hasPrefixNalUnitType;
 
 public:
@@ -2371,6 +2393,10 @@ public:
   ScalingList&           getScalingList()                                                 { return m_scalingListApsInfo;                  }
   void                   setCcAlfAPSParam(CcAlfFilterParam& ccAlfAPSParam)                { m_ccAlfAPSParam = ccAlfAPSParam;              }
   CcAlfFilterParam&      getCcAlfAPSParam()  { return m_ccAlfAPSParam; }
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  void                   setNnLoopFilterUpdate(NnLoopFilterUpdate& nnfuInfo)              { m_nnfuInfo = nnfuInfo; }
+  NnLoopFilterUpdate&    getNnLoopFilterUpdate()                                          { return m_nnfuInfo; }
+#endif
   void                   setHasPrefixNalUnitType( bool b )                                { m_hasPrefixNalUnitType = b;                   }
   bool                   getHasPrefixNalUnitType() const                                  { return m_hasPrefixNalUnitType;                }
   bool chromaPresentFlag;

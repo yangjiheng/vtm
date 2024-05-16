@@ -779,6 +779,13 @@ protected:
 #if JVET_AH0080_TRANS_INPUT
   bool        m_nnlfTransInput;
 #endif
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  bool                            m_nnfuEnabled;
+  int                             m_numNnfus;
+  std::list<std::string>          m_nnfuModelFileNames;
+  std::list<std::string>          m_nnfuPayloadFileNames;
+  std::list<std::vector<uint8_t>> m_nnfuPayloads;
+#endif
 #endif
 
 #if NN_FILTERING_SET_0

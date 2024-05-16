@@ -91,6 +91,9 @@ bool DecAppCfg::parseCfg( int argc, char* argv[] )
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
   ("NnlfHopTemporalModelName",  m_nnModel[NnModel::HOP_UNIFIED_TEMPORA_FILTER], string("models/nnlf_hop_temporal_model_int16.sadl"), "HOP temporal loop filter model name\n")
 #endif
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  ("NnfuOutputFileStem",              m_nnfuOutputFileStem,                                     string("/tmp/sequence_qp"), "Output dir for NNR bitstream and reconstructed sadl model\n")
+#endif
 #endif
 
 
@@ -313,6 +316,7 @@ bool DecAppCfg::parseCfg( int argc, char* argv[] )
     return false;
   }
 #endif
+
   return true;
 }
 

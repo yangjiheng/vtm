@@ -1213,6 +1213,15 @@ void EncApp::xInitLibCfg()
 #if JVET_AH0080_TRANS_INPUT
   m_cEncLib.setUseNnlfTransInput                                 (m_nnlfTransInput);
 #endif
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  m_cEncLib.setUseNnfu(m_nnfuEnabled);
+  m_cEncLib.setNumNnfus(m_numNnfus);
+  if (m_cEncLib.getUseNnfu() && m_cEncLib.getNumNnfus() > 0)
+  {
+    m_cEncLib.setNnfuModelFileNames(m_nnfuModelFileNames);
+    m_cEncLib.setNnfuPayloads(m_nnfuPayloads);
+  }
+#endif
 #endif
 
 #if NN_FILTERING_SET_0

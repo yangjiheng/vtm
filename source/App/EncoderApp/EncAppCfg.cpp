@@ -717,6 +717,11 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 
   SMultiValueInput<Level::Name>  cfg_sliRefLevels(Level::NONE, Level::LEVEL15_5, 0, 8 * MAX_VPS_SUBLAYERS);
 
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  std::vector<std::string> cfg_nnfuModelFileNames(MAX_NUM_NNFUS, "");
+  std::vector<std::string> cfg_nnfuPayloadFileNames(MAX_NUM_NNFUS, "");
+#endif
+
 #if NN_POST_FILTERING
   std::vector<SMultiValueInput<uint32_t>> cfg_nnpfcInterpolatedPics;
   std::vector<SMultiValueInput<bool>> cfg_nnpfcInputPicOutputFlag;
@@ -1607,6 +1612,21 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
     opts.addOptions()(cOSS2.str(), m_olsPtlIdx[i], 0);
   }
 
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  opts.addOptions()("NnfuEnabled",                                   m_nnfuEnabled,                                     false, "Enable NNFU" );
+  opts.addOptions()("NumNnfus",                                         m_numNnfus,                                         0, "Number of NNFUs");
+  for (int i = 0; i < MAX_NUM_NNFUS; i++)
+  {
+    std::ostringstream nnfuPayloadFileName;
+    nnfuPayloadFileName << "NnfuPayloadFileName" << i;
+    opts.addOptions()(nnfuPayloadFileName.str(), cfg_nnfuPayloadFileNames[i], string(""), "NN loop filter update payload file name");
+
+    std::ostringstream nnfuModelFileName;
+    nnfuModelFileName << "NnfuModelFileName" << i;
+    opts.addOptions()(nnfuModelFileName.str(), cfg_nnfuModelFileNames[i], string(""), "NN loop filter update model file name");
+  }
+#endif
+
 #if NN_POST_FILTERING
   opts.addOptions()("NnpfModelPath", m_nnModel[NnModel::POST_FILTER], string(""), "path to the over-fitted model\n");
   opts.addOptions()(
@@ -1906,7 +1926,7 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
       m_scalingRatioHor = 1.0;
       m_scalingRatioVer = 1.0;
     }
-    CHECK(m_nnsrOption && m_nnModel[NnModel::SUPER_RESOLUTION] != "default_rpr" && 
+    CHECK(m_nnsrOption && m_nnModel[NnModel::SUPER_RESOLUTION] != "default_rpr" &&
       (m_scalingRatioHor != 2.0 || m_scalingRatioVer != 2.0), "NNSR does not support this specified scaling ratio.");
   }
 #else
@@ -2424,6 +2444,17 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
       m_vuiParametersPresentFlag = true;
     }
   }
+
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  if (m_nnfuEnabled && m_numNnfus > 0)
+  {
+    for (int i = 0; i < m_numNnfus; i++)
+    {
+      m_nnfuPayloadFileNames.push_back(cfg_nnfuPayloadFileNames[i]);
+      m_nnfuModelFileNames.push_back(cfg_nnfuModelFileNames[i]);
+    }
+  }
+#endif
 
 #if NN_POST_FILTERING
   if (m_nnpfcSEIEnabled)
@@ -4258,6 +4289,29 @@ bool EncAppCfg::xCheckParameter()
   xConfirmPara( m_sariAspectRatioIdc < 0 || m_sariAspectRatioIdc > 255, "SEISARISampleAspectRatioIdc must be in the range of 0 to 255");
 #if JVET_AB0149_INTRA_PRED
   xConfirmPara(m_nnModel[NnModel::INTRA_PRED].empty(),"The description of each pair of block height and width being a map key and the path to the output graph of the prediction neural network being its string has to be provided.");
+#endif
+
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  if (m_nnfuEnabled && m_numNnfus > 0)
+  {
+    xConfirmPara(m_nnfuModelFileNames.size() != m_nnfuPayloadFileNames.size(), "There should be the same amount of NNFU models and payloads");
+    for (const auto& nnfuFileName : m_nnfuPayloadFileNames)
+    {
+      std::ifstream file(nnfuFileName, std::ios::binary);
+      if (!file)
+      {
+        cerr << "[ERROR] unable to open NNR/NNC bitstream " << nnfuFileName << endl;
+        exit(-1);
+      }
+      file.seekg(0, std::ios::end);
+      size_t filesize = file.tellg();
+      file.seekg(0, std::ios::beg);
+      std::vector<uint8_t> payload(filesize/sizeof(uint8_t));
+      file.read((char *)payload.data(), filesize);
+      file.close();
+      m_nnfuPayloads.push_back(payload);
+    }
+  }
 #endif
 
   if ( m_RCEnableRateControl )

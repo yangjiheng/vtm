@@ -100,15 +100,27 @@ public:
   static constexpr int scale_candidates[3] = { 0, (max_scale + (max_scale << 1)) >> 2, max_scale >> 1 };
   static constexpr int block_sizes[]={128,256};
 
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  void init(const std::string &filename, int picWidth, int picHeight, ChromaFormat format, int prmNum, bool reloadModel = false, bool useInputMultiplierSwitch = false);
+#else
   void init(const std::string &filename, int picWidth, int picHeight, ChromaFormat format, int prmNum);
+#endif
   void destroy();
 
   // filter the whole picture with prms
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  void filter(Picture &pic, bool applyMultiplier, const bool isDec = true);
+#else
   void filter(Picture &pic, const bool isDec = true);
+#endif
 
   // just filter the block, output on log2OutputScale bits
   void filterBlock(Picture &pic, UnitArea inferArea, int extLeft, int extRight, int extTop, int extBottom,
-                          int prmId);
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+                         int prmId, bool applyMultiplier);
+#else
+                         int prmId);
+#endif
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
   void initTemporal(const std::string &filename);
   void filterBlockTemporal(Picture &pic, UnitArea inferArea, int extLeft, int extRight, int extTop, int extBottom,
@@ -145,8 +157,18 @@ public:
 #endif
 private:
   int  m_blocksize[2];   // current inputs size
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  std::vector<int> m_input_quantizer;
+  void resizeInputs(int width, int height, bool modelChange = false, bool useInputMultiplierSwitch = false);
+#else
   int  m_input_quantizer[nb_inputs] = {};
   void resizeInputs(int width, int height);
+#endif
+
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  int m_modelLoadedIdx = -1;
+  bool m_changeModel = false;
+#endif
   std::unique_ptr<sadl::Model<TypeSadlLFUnified>> m_model;
   std::vector<sadl::Tensor<TypeSadlLFUnified>>    m_inputs;
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING

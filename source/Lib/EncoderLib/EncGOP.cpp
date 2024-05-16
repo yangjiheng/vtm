@@ -2844,6 +2844,33 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
       m_nnfilterUnified.nnlfTransInput(m_pcCfg->getUseNnlfTransInput() == 1 ? true : false);
 #endif
       pcPic->initPicprms(*pcSlice);
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+      if (m_pcCfg->getUseNnfu() && m_pcCfg->getNumNnfus() > 0)
+      {
+        int picIntraPeriod = int(pcSlice->getPOC() / m_pcCfg->getIntraPeriod());
+        m_newNnfu = pcSlice->getSliceType() != I_SLICE && picIntraPeriod != m_nnfuCurrIntraPeriod;
+        if (m_newNnfu)
+        {
+          int apsId = 0; // same ID
+          ParameterSetMap<APS> *apsMap = m_pcEncLib->getApsMap();
+          APS* nnfuAPS = apsMap->getPS((apsId << NUM_APS_TYPE_LEN) + NN_UPDATE_APS);
+
+          if (nullptr == nnfuAPS) // same ID
+          {
+            nnfuAPS = apsMap->allocatePS((apsId << NUM_APS_TYPE_LEN) + NN_UPDATE_APS);
+          }
+
+          nnfuAPS->setTemporalId(pcSlice->getTLayer());
+          nnfuAPS->setAPSId(apsId);
+          nnfuAPS->setAPSType(NN_UPDATE_APS);
+          nnfuAPS->chromaPresentFlag = false;
+          nnfuAPS->getNnLoopFilterUpdate().setPayload(m_pcCfg->getNnfuPayloads().front());
+          m_pcCfg->getNnfuPayloads().pop_front();
+          m_pcEncLib->getApsMap()->setChangedFlag((nnfuAPS->getAPSId() << NUM_APS_TYPE_LEN) + NN_UPDATE_APS);
+          m_nnfuCurrIntraPeriod = picIntraPeriod;
+        }
+      }
+#endif
     }
 #endif
 
@@ -3225,6 +3252,13 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
 #if NN_LF_FORCE_USE
         m_nnfilterUnified.forceIntraType(m_pcCfg->getNnlfDebugOption() == 2 ? true : false);
         if (m_pcCfg->getNnlfDebugOption() != 1 || pcSlice->isIntra()) // when m_nnlfOption == 1, skip NN filtering for inter slice (note m_picprm.sprm.mode = -1 by default)
+#endif
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+        if (m_pcCfg->getUseNnfu() && m_pcCfg->getNumNnfus() > 0 && m_newNnfu)
+        {
+          m_nnfilterUnified.init(m_pcCfg->getNnfuModelFileNames().front(), m_pcCfg->getSourceWidth(), m_pcCfg->getSourceHeight(), m_pcCfg->getChromaFormatIdc(), m_pcCfg->getNnlfUnifiedMaxNumPrms(), true, true);
+          m_pcCfg->getNnfuModelFileNames().pop_front();
+        }
 #endif
         m_nnfilterUnified.chooseParameters(*pcPic);
         pcSlice->setNnlfUnifiedParameters(m_nnfilterUnified.getSliceprms());
@@ -3631,6 +3665,22 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
 
         m_bSeqFirst = false;
       }
+
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+      if (m_pcCfg->getUseNnfu() && m_pcCfg->getNumNnfus() > 0 && m_newNnfu)
+      {
+        int apsId = 0;
+        ParameterSetMap<APS> *apsMap = m_pcEncLib->getApsMap();
+        APS* aps = apsMap->getPS((apsId << NUM_APS_TYPE_LEN) + NN_UPDATE_APS);
+        bool writeAPS = aps && apsMap->getChangedFlag((apsId << NUM_APS_TYPE_LEN) + NN_UPDATE_APS);
+        if (writeAPS)
+        {
+          aps->chromaPresentFlag = pcSlice->getSPS()->getChromaFormatIdc() != CHROMA_400;
+          actualTotalBits += xWriteAPS( accessUnit, aps, m_pcEncLib->getLayerId(), true );
+          apsMap->clearChangedFlag((apsId << NUM_APS_TYPE_LEN) + NN_UPDATE_APS);
+        }
+      }
+#endif
 
       //send LMCS APS when LMCSModel is updated. It can be updated even current slice does not enable reshaper.
       //For example, in RA, update is on intra slice, but intra slice may not use reshaper

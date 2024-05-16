@@ -135,10 +135,17 @@ void EncNNFilterUnified::chooseParameters(Picture &pic)
   
   FilterParameters& picprms = getPicprms();
 
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  bool applyMultiplier = cs.slice->getSliceType() != I_SLICE;
+#endif
   for (int prmId = 0; prmId < picprms.prmNum; prmId++ )
   {
     fill(picprms.prmId.begin(), picprms.prmId.end(), prmId);
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+    filter(pic, applyMultiplier, false);
+#else
     filter(pic, false);
+#endif
     for (int scaleId = 1; scaleId < 3; scaleId++) 
     {
       getScaledBuf(scaleId, prmId).copyFrom(getScaledBuf(0, prmId));
