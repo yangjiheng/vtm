@@ -55,9 +55,6 @@ def parse_arguments() -> argparse.Namespace:
         "--base_model", type=str, required=True, help="Path to base model"
     )
     parser.add_argument(
-        "--model_arch", type=str, default="lop2", help="Name of the model architecture"
-    )
-    parser.add_argument(
         "--nnr_bitstream", type=str, required=True, help="Path to NNR bitstream"
     )
     parser.add_argument(

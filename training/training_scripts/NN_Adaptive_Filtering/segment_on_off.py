@@ -193,7 +193,7 @@ def create_parcat_script(df: pd.DataFrame) -> None:
 
                     output_stem = output_dir / f"{curr_seq}_{curr_qp}"
                     sequence_stream.write(
-                        f"$DECODER -b {output_bitstream} -o /dev/null --PrefixAbsolutePathsToGraphsOutput={intra_models_dir} --NnlfModelName={lop2_model} --NnfuOutputFileStem={output_stem} > {log_file}"
+                        f"$DECODER -b {output_bitstream} -o /dev/null --PrefixAbsolutePathsToGraphsOutput={intra_models_dir} --NnlfModelName={lop2_model} --NnfuOutputFileStem={output_stem} --NnlfTransInput=0 > {log_file}"
                     )
 
                 # Adding cluster params and calling script to decode single merged bitstream
