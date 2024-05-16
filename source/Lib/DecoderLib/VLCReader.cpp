@@ -940,6 +940,10 @@ void HLSyntaxReader::parseAPS( APS* aps )
   {
     parseScalingListAps( aps );
   }
+  else if (apsType == NN_UPDATE_APS)
+  {
+    parseNnUpdateAps(aps);
+  }
   READ_FLAG(code, "aps_extension_flag");
   if (code)
   {
@@ -1131,6 +1135,25 @@ void HLSyntaxReader::parseScalingListAps( APS* aps )
   ScalingList& info = aps->getScalingList();
   parseScalingList(&info, aps->chromaPresentFlag);
 }
+
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+void HLSyntaxReader::parseNnUpdateAps(APS *aps)
+{
+  NnLoopFilterUpdate& nnfu = aps->getNnLoopFilterUpdate();
+
+  uint32_t bitstreamSizeMinus1;
+  std::vector<uint8_t> payload;
+  READ_CODE(16, bitstreamSizeMinus1, "nnfu_bitstream_size_minus1");
+
+  for (int i = 0; i <= bitstreamSizeMinus1; i++)
+  {
+    uint32_t code;
+    READ_CODE(8, code, "nnfu_payload_byte[i]");
+    payload.push_back((uint8_t)code);
+  }
+  nnfu.setPayload(payload);
+}
+#endif
 
 void  HLSyntaxReader::parseVUI(VUI* pcVUI, SPS *pcSPS)
 {

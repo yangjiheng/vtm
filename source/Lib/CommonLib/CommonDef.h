@@ -262,6 +262,10 @@ static const int MAX_NUM_APS =                                     32;  //Curren
 static const int NUM_APS_TYPE_LEN =                                 3;  //Currently APS Type has 3 bits
 static const int MAX_NUM_APS_TYPE =                                 8;  //Currently APS Type has 3 bits so the max type is 8
 
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+static const int MAX_NUM_NNFUS =                                   16;
+#endif
+
 #if JVET_T0065_LEVEL_6_3
 static constexpr int MAX_TILE_COLS = 30;   // Maximum number of tile columns
 static constexpr int MAX_TILES     = 990;  // Maximum number of tiles

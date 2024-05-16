@@ -65,7 +65,7 @@ public:
   static void fillInputFromBuf (const Picture* pic, UnitArea inferArea, sadl::Tensor<T> &input, CPelUnitBuf buf, bool luma, bool chroma, double scale, int shift)
   {
     CPelBuf bufY, bufCb, bufCr;
-    
+
     if (luma)
     {
       bufY = buf.get(COMPONENT_Y);
@@ -75,7 +75,7 @@ public:
       bufCb = buf.get(COMPONENT_Cb);
       bufCr =  buf.get(COMPONENT_Cr);
     }
-    
+
     int hor, ver;
     if (luma)
     {
@@ -145,7 +145,7 @@ public:
   static void fillInputFromBuf (const Picture* pic, UnitArea inferArea, sadl::Tensor<T> &input, CPelUnitBuf buf, bool luma, bool chroma, double scale, int shift, bool flip)
   {
     CPelBuf bufY, bufCb, bufCr;
-    
+
     if (luma)
     {
       bufY = buf.get(COMPONENT_Y);
@@ -155,7 +155,7 @@ public:
       bufCb = buf.get(COMPONENT_Cb);
       bufCr =  buf.get(COMPONENT_Cr);
     }
-    
+
     int hor, ver;
     if (luma)
     {

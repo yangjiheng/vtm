@@ -160,6 +160,12 @@ public:
       {
         CHECK( samePU && sameNalUnitType && aps->getScalingList() != existedAPS->getScalingList(), "All APS NAL units with a particular value of nal_unit_type, a particular value of aps_adaptation_parameter_set_id, and a particular value of aps_params_type within a PU shall have the same content" );
       }
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+      else if (aps->getAPSType() == NN_UPDATE_APS)
+      {
+        CHECK(samePU && sameNalUnitType && aps->getNnLoopFilterUpdate() != existedAPS->getNnLoopFilterUpdate(), "All APS nal units with a particular value of nal_unit_type, a particular value of aps_adaptation_parameter_set_id, and a particular value of aps_params_type within a PU shall have the same content");
+      }
+#endif
       else
       {
         CHECK( true, "Wrong APS type" );

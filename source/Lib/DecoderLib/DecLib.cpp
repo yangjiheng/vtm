@@ -62,7 +62,7 @@
 #include <sadl/model.h>
 #endif
 
-bool tryDecodePicture( Picture* pcEncPic, const int expectedPoc, const std::string& bitstreamFileName, 
+bool tryDecodePicture( Picture* pcEncPic, const int expectedPoc, const std::string& bitstreamFileName,
 #if NN_COMMON_API
   const std::array<std::string, NnModel::Num>* nnModel,
 #endif
@@ -457,6 +457,10 @@ DecLib::DecLib()
   , m_seiReader()
   , m_cLoopFilter()
   , m_cSAO()
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  , m_newNnfu(false)
+  , m_nnfuIntraPeriod(0)
+#endif
   , m_cReshaper()
 #if JVET_J0090_MEMORY_BANDWITH_MEASURE
   , m_cacheModel()
@@ -694,7 +698,7 @@ void DecLib::executeLoopFilters()
   {
     m_pcNNFilterSet1.create(cs.pcv->lumaWidth, cs.pcv->lumaHeight, cs.pcv->chrFormat, cs.sps->getNnlfSet1MaxNumParams());
 #if JVET_AC0177_MULTI_FRAME
-    m_pcNNFilterSet1.init(getNnModel(NnModel::FILTER_SET_1_INTER_LUMA), getNnModel(NnModel::FILTER_SET_1_INTER_CHROMA), 
+    m_pcNNFilterSet1.init(getNnModel(NnModel::FILTER_SET_1_INTER_LUMA), getNnModel(NnModel::FILTER_SET_1_INTER_CHROMA),
       getNnModel(NnModel::FILTER_SET_1_INTRA_LUMA), getNnModel(NnModel::FILTER_SET_1_INTRA_CHROMA), getNnModel(NnModel::FILTER_SET_1_ALT_INTER_LUMA));
 #else
     m_pcNNFilterSet1.init(getNnModel(NnModel::FILTER_SET_1_INTER_LUMA), getNnModel(NnModel::FILTER_SET_1_INTER_CHROMA),
@@ -789,7 +793,83 @@ void DecLib::executeLoopFilters()
 #if JVET_AH0080_TRANS_INPUT
     m_nnfilterUnified.nnlfTransInput(getUseNnlfTransInput() == 1 ? true : false);
 #endif
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+    int picIntraPeriod = m_nnfuIntraPeriod == 0 ? 0 : int(cs.slice->getPOC() / m_nnfuIntraPeriod);
+
+    if (m_newNnfu)
+    {
+      int apsId = 0;
+      APS *nnfuAPS = m_parameterSetManager.getAPS(apsId, NN_UPDATE_APS);
+      CHECK(nnfuAPS == nullptr, "No NNFU APS present");
+      if (false == m_parameterSetManager.activateAPS(apsId, NN_UPDATE_APS))
+      {
+        THROW("NNFU APS activation failed!");
+      }
+
+      std::ostringstream payloadStream;
+      payloadStream << m_nnfuOutputFileStem << "_payload_id_" << apsId << "_poc_" << cs.slice->getPOC() << ".nnr";
+      string payloadFileName = payloadStream.str();
+      std::ofstream fs(payloadFileName, std::ios::binary);
+      fs.write((char *) nnfuAPS->getNnLoopFilterUpdate().getPayload().data(), nnfuAPS->getNnLoopFilterUpdate().getPayload().size() * sizeof(uint8_t));
+      fs.close();
+
+      std::ostringstream recoModelStream;
+      recoModelStream << m_nnfuOutputFileStem << "_reco_model_id_" << apsId << "_poc_" << cs.slice->getPOC() << ".sadl";
+      string recoModelFileName = recoModelStream.str();
+
+      std::ostringstream cmdStream;
+      cmdStream << "cd $WU_CODE && python wu_decoding.py --arch lop2 --base_model " << m_nnModel[NnModel::LOP_UNIFIED_FILTER] << " --nnr_bitstream " << payloadFileName << " --reco_model " << recoModelFileName;
+      string cmd = cmdStream.str();
+
+      char buffer[128];
+      int exitCode = 0;
+      std::string result = "";
+#if _WIN32
+      FILE* pipe = _popen(cmd.c_str(), "r");
+#else
+      FILE* pipe = popen(cmd.c_str(), "r");
+#endif
+
+      if (!pipe)
+      {
+        throw std::runtime_error("popen() failed!");
+      }
+      try
+      {
+        while (fgets(buffer, sizeof buffer, pipe) != NULL)
+        {
+          result += buffer;
+        }
+#if _WIN32
+        exitCode = _pclose(pipe);
+#else
+        exitCode = pclose(pipe);
+#endif
+      }
+      catch (...)
+      {
+#if _WIN32
+        exitCode = _pclose(pipe);
+#else
+        exitCode = pclose(pipe);
+#endif
+      }
+
+      if (exitCode != 0)
+      {
+        throw std::runtime_error("Model reconstruction failed");
+      }
+
+      m_nnfilterUnified.init(recoModelFileName, cs.sps->getMaxPicWidthInLumaSamples(), cs.sps->getMaxPicHeightInLumaSamples(), cs.sps->getChromaFormatIdc(), cs.sps->getNnlfUnifiedMaxNumPrms(), true, true);
+      m_newNnfu = false;
+      m_nnfuIpUsesNnfu[picIntraPeriod] = true;
+    }
+
+    bool applyMultiplier = cs.slice->getSliceType() != I_SLICE && m_nnfuIpUsesNnfu.find(picIntraPeriod) != m_nnfuIpUsesNnfu.end();
+    m_nnfilterUnified.filter(*m_pcPic, applyMultiplier);
+#else
     m_nnfilterUnified.filter(*m_pcPic);
+#endif
   }
 #endif
 
@@ -1853,7 +1933,14 @@ void DecLib::xActivateParameterSets( const InputNALUnit nalu )
 #if NN_LF_UNIFIED
     if (sps->getNnlfUnifiedEnabledFlag())
     {
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+    if (pSlice->getPOC() == 0)
+    {
+#endif
       m_nnfilterUnified.init(m_nnModel[NnModel::LOP_UNIFIED_FILTER], sps->getMaxPicWidthInLumaSamples(), sps->getMaxPicHeightInLumaSamples(), sps->getChromaFormatIdc(), sps->getNnlfUnifiedMaxNumPrms());
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+    }
+#endif
       
       NnlfUnifiedInferGranularity unifiedInferGranularity = NNLF_UNIFIED_INFER_GRANULARITY_BASE;
       if (pSlice->getSliceType() == I_SLICE)
@@ -1960,6 +2047,13 @@ void DecLib::xActivateParameterSets( const InputNALUnit nalu )
        checkParameterSetsInclusionSEIconstraints(nalu);
      }
   }
+
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+    if (m_nnfuIntraPeriod == 0 && m_pcPic->cs->slice->isIRAP() && m_pcPic->cs->slice->getPOC() != 0)
+    {
+      m_nnfuIntraPeriod = m_pcPic->cs->slice->getPOC();
+    }
+#endif
 
   xCheckParameterSetConstraints(layerId);
 }
@@ -3127,6 +3221,13 @@ void DecLib::xDecodeAPS(InputNALUnit& nalu)
   // aps will be deleted if it was already stored (and did not changed),
   // thus, storing it must be last action.
   m_parameterSetManager.storeAPS(aps, nalu.getBitstream().getFifo());
+
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  if (aps->getAPSType() == NN_UPDATE_APS)
+  {
+    m_newNnfu = true;
+  }
+#endif
 }
 #if NN_POST_FILTERING
 bool DecLib::decode(InputNALUnit& nalu, int& iSkipFrame, int& iPOCLastDisplay, int iTargetOlsIdx, bool isEosPresentInLastPu)

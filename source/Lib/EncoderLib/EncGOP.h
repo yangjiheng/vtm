@@ -164,6 +164,10 @@ private:
   PicList*                m_pcListPic;
 #if NN_LF_UNIFIED
   EncNNFilterUnified          m_nnfilterUnified;
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  bool                    m_newNnfu;
+  int                     m_nnfuCurrIntraPeriod = -1;
+#endif
 #endif
 
 #if NN_FILTERING_SET_1

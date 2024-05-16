@@ -53,6 +53,10 @@ struct Input
     QPbase,
     QPSlice,
     IPB,
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+    MultiplierParam,
+    TargetMultiplierParam,
+#endif
     nbInputs
   };
 };
@@ -70,14 +74,23 @@ struct InputTemporal
   };
 };
 #endif
+
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+void NNFilterUnified::init(const std::string &filename, int picWidth, int picHeight, ChromaFormat format, int prmNum, bool reloadModel /* false */, bool useInputMultiplierSwitch /* false */)
+#else
 void NNFilterUnified::init(const std::string &filename, int picWidth, int picHeight, ChromaFormat format, int prmNum)
+#endif
 {
   ifstream file(filename, ios::binary);
   if (!file) {
     cerr << "[ERROR] unable to open NNFilter model " << filename << endl;
     exit(-1);
   }
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  if (!m_model || reloadModel)
+#else
   if (!m_model)
+#endif
   {
     m_model.reset(new sadl::Model<TypeSadlLFUnified>());
     if (!m_model->load(file))
@@ -88,8 +101,14 @@ void NNFilterUnified::init(const std::string &filename, int picWidth, int picHei
   }
 
   // prepare inputs
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  int numInputs = useInputMultiplierSwitch ? Input::nbInputs : Input::nbInputs - 2;
+  m_inputs.resize(numInputs);
+  resizeInputs(defaultInputSize + defaultBlockExt * 2, defaultInputSize + defaultBlockExt * 2, !m_model || reloadModel, useInputMultiplierSwitch);
+#else
   m_inputs.resize(Input::nbInputs);
   resizeInputs(defaultInputSize + defaultBlockExt * 2, defaultInputSize + defaultBlockExt * 2);
+#endif
 
   if (m_filtered.size() > 0 || m_scaled[0].size() > 0)
   {
@@ -148,11 +167,19 @@ void NNFilterUnified::destroy()
 }
 
 // default is square block + extension
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+void NNFilterUnified::resizeInputs(int width, int height, bool modelChange /* false */, bool useInputMultiplierSwitch /* false */)
+#else
 void NNFilterUnified::resizeInputs(int width, int height)
+#endif
 {
   int sizeW = width;
   int sizeH = height;
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  if ((sizeH == m_blocksize[0] && sizeW == m_blocksize[1]) && !modelChange)
+#else
   if (sizeH == m_blocksize[0] && sizeW == m_blocksize[1])
+#endif
   {
     return;
   }
@@ -187,12 +214,32 @@ void NNFilterUnified::resizeInputs(int width, int height)
   }
 #endif
 
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  if (useInputMultiplierSwitch)
+  {
+    m_inputs[Input::MultiplierParam].resize(sadl::Dimensions{1, 1});
+    m_inputs[Input::TargetMultiplierParam].resize(sadl::Dimensions{1, 1});
+  }
+#endif
+
   if (!m_model->init(m_inputs))
   {
     cerr << "[ERROR] issue init model NNFilterUnified " << endl;
     exit(-1);
   }
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  if (useInputMultiplierSwitch)
+  {
+    assert(nb_inputs + 2 == m_inputs.size());
+  }
+  else
+  {
+#endif
   assert(nb_inputs==m_inputs.size());
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  }
+  m_input_quantizer.resize(m_inputs.size());
+#endif
   for(int i=0;i<nb_inputs;++i)
     m_input_quantizer[i] = m_model->getInputsTemplate()[i].quantizer;
 
@@ -553,7 +600,11 @@ static void extractOutputsTemporal(const Picture &pic, sadl::Model<T> &m, PelUni
 }
 #endif
 void NNFilterUnified::filterBlock(Picture &pic, UnitArea inferArea, int extLeft, int extRight, int extTop, int extBottom,
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+                              int prmId, bool applyMultiplier)
+#else
                               int prmId)
+#endif
 {
   // get model
   auto &model    = *m_model;
@@ -586,6 +637,14 @@ void NNFilterUnified::filterBlock(Picture &pic, UnitArea inferArea, int extLeft,
   } else
 #endif
   NNInference::prepareInputs<TypeSadlLFUnified>(&pic, inferArea, m_inputs, seqQp, sliceQp, -1 /* sliceType */, listInputData);
+
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  if (m_inputs.size() == Input::nbInputs)
+  {
+    m_inputs[6](0, 0) = applyMultiplier ? 1 : 0;
+    m_inputs[7](0, 0) = 1;
+  }
+#endif
 
   NNInference::infer<TypeSadlLFUnified>(model, m_inputs);
 
@@ -631,7 +690,12 @@ void NNFilterUnified::filterBlockTemporal(Picture &pic, UnitArea inferArea, int 
   extractOutputsTemporal(pic, model, bufDst, inferArea, extLeft, extRight, extTop, extBottom);
 }
 #endif
+
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+void NNFilterUnified::filter(Picture &pic, bool applyMultiplier, const bool isDec /* true */)
+#else
 void NNFilterUnified::filter(Picture &pic, const bool isDec)
+#endif
 {
   const CodingStructure &cs  = *pic.cs;
   const PreCalcValues &  pcv = *cs.pcv;
@@ -677,7 +741,11 @@ void NNFilterUnified::filter(Picture &pic, const bool isDec)
         filterBlockTemporal(pic, inferArea, extLeft, extRight, extTop, extBottom, prmId);
       else
 #endif
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+        filterBlock(pic, inferArea, extLeft, extRight, extTop, extBottom, prmId, applyMultiplier);
+#else
         filterBlock(pic, inferArea, extLeft, extRight, extTop, extBottom, prmId);
+#endif
 
       const UnitArea inferAreaNoExt(cs.area.chromaFormat, Area(xPos, yPos, width, height));
       PelUnitBuf     filteredBuf = getFilteredBuf(prmId, inferAreaNoExt);

@@ -150,6 +150,12 @@ private:
 #if JVET_AH0080_TRANS_INPUT
   bool                    m_nnlfTransInput;
 #endif
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  bool                    m_newNnfu = false;
+  std::map<int, bool>     m_nnfuIpUsesNnfu;
+  int                     m_nnfuIntraPeriod = 0;
+  std::string             m_nnfuOutputFileStem;
+#endif
 #endif
 #if NN_FILTERING_SET_0
   NNFilterSet0            m_cCNNLF;
@@ -287,6 +293,10 @@ public:
 #if JVET_AH0080_TRANS_INPUT
   void               setUseNnlfTransInput(bool b)                                 { m_nnlfTransInput = b; }
   int                getUseNnlfTransInput() const                                 { return m_nnlfTransInput; }
+#endif
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  std::string      getNnfuOutputFileStem()                        { return m_nnfuOutputFileStem; }
+  void             setNnfuOutputFileStem(std::string stem)        { m_nnfuOutputFileStem = stem; }
 #endif
 #endif
 

@@ -542,6 +542,12 @@ void HLSWriter::codeAPS( APS* pcAPS )
   {
     codeScalingListAps( pcAPS );
   }
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  else if (pcAPS->getAPSType() == NN_UPDATE_APS)
+  {
+    codeNnUpdateAps(pcAPS);
+  }
+#endif
   WRITE_FLAG(0, "aps_extension_flag");   //Implementation when this flag is equal to 1 should be added when it is needed. Currently in the spec we don't have case when this flag is equal to 1
   xWriteRbspTrailingBits();
 }
@@ -672,6 +678,19 @@ void HLSWriter::codeScalingListAps( APS* pcAPS )
   ScalingList param = pcAPS->getScalingList();
   codeScalingList(param, pcAPS->chromaPresentFlag);
 }
+
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+void HLSWriter::codeNnUpdateAps(APS *aps)
+{
+  const std::vector<uint8_t>& payload = aps->getNnLoopFilterUpdate().getPayload();
+
+  WRITE_CODE((uint32_t)payload.size() - 1, 16, "nnfu_bitstream_size_minus1");
+  for (auto code: payload)
+  {
+    WRITE_CODE(code, 8, "nnfu_payload_byte[i]");
+  }
+}
+#endif
 
 void HLSWriter::codeVUI( const VUI *pcVUI, const SPS* pcSPS )
 {

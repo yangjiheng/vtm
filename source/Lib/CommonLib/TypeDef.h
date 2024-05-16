@@ -60,8 +60,9 @@ using TypeSadlLFUnified=int16_t;
 #define NN_HOP_RDO                        1 // hop rdo
 #define JVET_AF0043_AF0205_PADDING        1 // JVET-AF0043/JVET-AF0205: padding zero at picture boundary for LOP and HOP
 #define JVET_AF0085_RESIDUAL_ADJ          1 // JVET-AF0085: residual offset adjustment for LOP and HOP
-#define JVET_AF0193_DECODER_OPTIMIZATION  1 // JVET-AF0193: decoder complexity optimization for NNVC in-loop filter 
+#define JVET_AF0193_DECODER_OPTIMIZATION  1 // JVET-AF0193: decoder complexity optimization for NNVC in-loop filter
 #define JVET_AH0080_TRANS_INPUT           1 // JVET-AH0080: joint LOP model with inputs transformed
+#define JVET_AH0096_CONTENT_ADAPTIVE_LOP  1 // JVET-AH0096: Content-adaptive loop-filter
 #endif
 
 
@@ -439,6 +440,9 @@ enum ApsType
   ALF_APS = 0,
   LMCS_APS = 1,
   SCALING_LIST_APS = 2,
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  NN_UPDATE_APS = 3,
+#endif
 };
 
 enum QuantFlags
@@ -1602,7 +1606,7 @@ enum NnModel
 #endif
 #if NN_FILTERING_SET_0
   FILTER_SET_0,                              ///< model path
-#endif  
+#endif
 #if NN_FILTERING_SET_1
   FILTER_SET_1_INTRA_LUMA,                   ///< intra luma nnlf set1 model
   FILTER_SET_1_INTRA_CHROMA,                 ///< intra chroma nnlf set1 model
@@ -1619,7 +1623,7 @@ enum NnModel
   POST_FILTER,                               ///< Post filter model path
 #endif
 #if JVET_AB0149_INTRA_PRED
-  INTRA_PRED, 
+  INTRA_PRED,
   INTRA_PRED_PREFIX,
 #endif
 #if NN_FILTERING_SET_LC

@@ -70,6 +70,9 @@ protected:
 #if JVET_AH0080_TRANS_INPUT
   bool         m_nnlfTransInput;
 #endif
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  std::string   m_nnfuOutputFileStem;              ///< Directory to save the NNR bitstream and the reconstructed model
+#endif
 #endif
 
 #if NNVC_DUMP_DATA

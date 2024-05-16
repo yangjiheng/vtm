@@ -829,6 +829,12 @@ protected:
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
   bool        m_nnlfHopTemporalFiltering;
 #endif
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  bool                            m_nnfuEnabled;
+  int                             m_numNnfus;
+  std::list<std::vector<uint8_t>> m_nnfuPayloads;
+  std::list<std::string>          m_nnfuModelFileNames;
+#endif
 #endif
 
 
@@ -2253,6 +2259,17 @@ public:
 #if JVET_AH0080_TRANS_INPUT
   bool        getUseNnlfTransInput()                            const { return m_nnlfTransInput; };
   void        setUseNnlfTransInput(bool b)                            { m_nnlfTransInput = b; };
+#endif
+
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+  void                             setUseNnfu(bool useNnfu)                                       { m_nnfuEnabled = useNnfu;               }
+  bool                             getUseNnfu()                                             const { return m_nnfuEnabled;                  }
+  void                             setNumNnfus(int numNnfus)                                      { m_numNnfus = numNnfus;                 }
+  int                              getNumNnfus()                                            const { return m_numNnfus;                     }
+  void                             setNnfuModelFileNames(std::list<std::string>& modelFileNames)  { m_nnfuModelFileNames = modelFileNames; }
+  std::list<std::string>&          getNnfuModelFileNames()                                        { return m_nnfuModelFileNames;           }
+  std::list<std::vector<uint8_t>>& getNnfuPayloads()                                              { return m_nnfuPayloads;                 }
+  void                             setNnfuPayloads(std::list<std::vector<uint8_t>>& nnfuPayloads) { m_nnfuPayloads = nnfuPayloads;         }
 #endif
 #endif
 
