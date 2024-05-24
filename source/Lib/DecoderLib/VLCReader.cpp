@@ -1779,8 +1779,28 @@ void HLSyntaxReader::parseSPS(SPS* pcSPS)
   READ_FLAG(uiCode, "sps_nnlf_enabled_flag");                          pcSPS->setNnlfEnabledFlag ( uiCode ? true : false );
   if (pcSPS->getNnlfEnabledFlag())
   {
-    READ_UVLC(uiCode, "sps_nnlf_set");                                 pcSPS->setNnlfSet ( uiCode);
+#if NN_LF_UNIFIED_ID
+    READ_UVLC(uiCode, "sps_nnlf_model_id");
+    assert(uiCode<(int)NNLFUnifiedID::UNDEFINED);
+    pcSPS->setNnlfId ( (NNLFUnifiedID)uiCode); // dangerous cast
+   // for backward compatiblity
+#if NN_FILTERING_SET_0
+    pcSPS->setNnlfSet0EnabledFlag( pcSPS->getNnlfId()  == NNLFUnifiedID::FILTERSET0 );
+#endif
+#if NN_FILTERING_SET_1
+    pcSPS->setNnlfSet1EnabledFlag( pcSPS->getNnlfId()  == NNLFUnifiedID::FILTERSET1 );
+#endif
+#if NN_FILTERING_SET_LC
+    pcSPS->setNnlfSetLCEnabledFlag( pcSPS->getNnlfId()  == NNLFUnifiedID::LOP1 );
+#endif
+    pcSPS->setNnlfUnifiedEnabledFlag( pcSPS->getNnlfId()  == NNLFUnifiedID::HOPLOP );
+#endif
+#else
+    READ_UVLC(uiCode, "sps_nnlf_set");
+    pcSPS->setNnlfSet ( uiCode);
+#endif
   }
+#if !NN_LF_UNIFIED_ID
 #if NN_FILTERING_SET_0
   pcSPS->setNnlfSet0EnabledFlag(pcSPS->getNnlfEnabledFlag() && pcSPS->getNnlfSet() == 0 ? true : false);
 #endif
@@ -1790,9 +1810,7 @@ void HLSyntaxReader::parseSPS(SPS* pcSPS)
 #if NN_FILTERING_SET_LC
   pcSPS->setNnlfSetLCEnabledFlag(pcSPS->getNnlfEnabledFlag() && pcSPS->getNnlfSet() == 2 ? true : false);
 #endif
-#if NN_LF_UNIFIED
   pcSPS->setNnlfUnifiedEnabledFlag(pcSPS->getNnlfEnabledFlag() && pcSPS->getNnlfSet() == 3 ? true : false);
-#endif
 #endif
   
 #if NN_LF_UNIFIED

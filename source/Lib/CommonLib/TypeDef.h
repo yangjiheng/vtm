@@ -63,6 +63,7 @@ using TypeSadlLFUnified=int16_t;
 #define JVET_AF0193_DECODER_OPTIMIZATION  1 // JVET-AF0193: decoder complexity optimization for NNVC in-loop filter
 #define JVET_AH0080_TRANS_INPUT           1 // JVET-AH0080: joint LOP model with inputs transformed
 #define JVET_AH0096_CONTENT_ADAPTIVE_LOP  1 // JVET-AH0096: Content-adaptive loop-filter
+#define NN_LF_UNIFIED_ID                  1 // unified the model switch using sps ID
 #endif
 
 
@@ -617,6 +618,19 @@ enum NNInputType
   NN_INPUT_ZERO,
 #endif
   MAX_NUM_NN_INPUT
+};
+#endif
+
+#if NN_LF_UNIFIED_ID
+enum class NNLFUnifiedID
+{
+  FILTERSET0  = 0,
+  FILTERSET1  = 1,
+  LOP1 = 2,
+  HOPLOP = 3,
+  LOP3 = 4,
+  HOP4 = 5,
+  UNDEFINED = 6
 };
 #endif
 

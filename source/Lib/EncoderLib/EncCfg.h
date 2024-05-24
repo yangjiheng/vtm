@@ -816,7 +816,11 @@ protected:
 
 #if NN_COMMON_SPS
   bool        m_nnlf;
+#if NN_LF_UNIFIED_ID
+  NNLFUnifiedID m_nnlfId;
+#else
   uint32_t    m_nnlfSet;
+#endif
 #endif
 #if NN_LF_UNIFIED
   bool        m_nnlfUnified;
@@ -2225,7 +2229,11 @@ public:
   
 #if NN_COMMON_SPS
   void         setUseNnlf(bool b)                                     { m_nnlf = b; }
+#if NN_LF_UNIFIED_ID
+  void         setUseNnlfId(NNLFUnifiedID ui)                             { m_nnlfId = ui; }
+#else
   void         setUseNnlfSet(uint32_t ui)                             { m_nnlfSet = ui; }
+#endif
 #endif
 
 #if NN_LF_UNIFIED

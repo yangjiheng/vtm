@@ -756,7 +756,11 @@ protected:
 #if NN_COMMON_SPS
   int         m_nnlfOption;
   bool        m_nnlf;
+#if NN_LF_UNIFIED_ID
+  NNLFUnifiedID    m_nnlfId;
+#else
   uint32_t    m_nnlfSet;
+#endif
 #endif
   
 #if NN_LF_UNIFIED

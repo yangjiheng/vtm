@@ -1497,7 +1497,11 @@ private:
 
 #if NN_COMMON_SPS
   bool              m_nnlfEnabledFlag;
+#if NN_LF_UNIFIED_ID
+  NNLFUnifiedID     m_nnlfid;
+#else
   uint32_t          m_nnlfSet;
+#endif
 #endif
   
 #if NN_LF_UNIFIED
@@ -1789,8 +1793,13 @@ public:
 #if NN_COMMON_SPS
   bool                    getNnlfEnabledFlag() const                                                      { return m_nnlfEnabledFlag; }
   void                    setNnlfEnabledFlag(bool b)                                                      { m_nnlfEnabledFlag = b; }
+#if NN_LF_UNIFIED_ID
+  NNLFUnifiedID           getNnlfId() const                                                               { return m_nnlfid; }
+  void                    setNnlfId(NNLFUnifiedID ui)                                                     { m_nnlfid = ui; }
+#else
   uint32_t                getNnlfSet() const                                                              { return m_nnlfSet; }
   void                    setNnlfSet(uint32_t ui)                                                         { m_nnlfSet = ui; }
+#endif
 #endif
 #if NN_LF_UNIFIED
   bool                    getNnlfUnifiedEnabledFlag() const                                                   { return m_nnlfUnifiedEnabledFlag;   }

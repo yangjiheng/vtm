@@ -1180,8 +1180,12 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   ("GolombRiceParameterAdaptation",                   m_persistentRiceAdaptationEnabledFlag,            false, "Enable the adaptation of the Golomb-Rice parameter over the course of each slice")
   ("AlignCABACBeforeBypass",                          m_cabacBypassAlignmentEnabledFlag,                false, "Align the CABAC engine to a defined fraction of a bit prior to coding bypass data. Must be 1 in high bit rate profile, 0 otherwise")
 #if NN_COMMON_SPS
+#if NN_LF_UNIFIED_ID
+  ("NnlfOption",                                      m_nnlfOption,                                         3, "NN-based in-loop filter option (0:disable nnlf, 1: enable unified nnlf, 3: enable LOP3, 4: enable HOP4 [legacy: 10: enable nnlf-0, 11: enable nnlf-1, 12: enable nnlf-LC])")
+#else
   ("NnlfOption",                                      m_nnlfOption,                                         1, "NN-based in-loop filter option (0:disable nnlf, 1: enable unified nnlf, [legacy: 10: enable nnlf-0, 11: enable nnlf-1, 12: enable nnlf-LC])")
-  ("NnlfModelName",                                   m_nnModel[NnModel::LOP_UNIFIED_FILTER],           string("models/nnlf_lop3_model_int16.sadl"), "unified nnlf model name."                   )
+#endif
+  ("NnlfModelName",                                   m_nnModel[NnModel::LOP_UNIFIED_FILTER],              string("models/nnlf_lop3_model_int16.sadl"), "unified nnlf model name."                   )
 #endif
 #if NN_LF_UNIFIED
   ( "NnlfBlockSize",                                  m_nnlfBlockSize,                                   128u, "Base inference size of NN-based in-loop filter")
@@ -1201,8 +1205,10 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 #if JVET_AF0193_DECODER_OPTIMIZATION
   ( "NnlfDecOpt",                                     m_nnlfDecOpt,                                     false, "Decoder complexity optimization for NNVC in-loop filter")
 #endif
+#if !NN_LF_UNIFIED
 #if JVET_AH0080_TRANS_INPUT
   ( "NnlfTransInput",                                 m_nnlfTransInput,                                 true, "Apply transform to inputs of loop filter" )
+#endif
 #endif
 #endif
   ("SAO",                                             m_bUseSAO,                                         true, "Enable Sample Adaptive Offset")
@@ -2855,11 +2861,62 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 #if NN_LF_UNIFIED
     m_nnlfUnified = false;
 #endif
+#if NN_LF_UNIFIED_ID
+    m_nnlfId=NNLFUnifiedID::UNDEFINED;
+    switch(m_nnlfOption) {
+    case 0:
+      m_nnlf =false;
+      break;
+    case 1:
+      m_nnlf = true;
+      m_nnlfId = NNLFUnifiedID::HOPLOP;
+      m_nnlfUnified = true;
+      break;
+    case 3:
+      m_nnlf = true;
+      m_nnlfId = NNLFUnifiedID::LOP3;
+      m_nnlfUnified = true;
+      m_nnlfTransInput = true;
+      break;
+    case 4:
+      m_nnlf = true;
+      m_nnlfId = NNLFUnifiedID::HOP4;
+      m_nnlfUnified = true;
+      break;
+#if NN_FILTERING_SET_0
+    case 10:
+      m_nnlf = true;
+      m_nnlfId =  NNLFUnifiedID::FILTERSET0;
+      m_nnlfSet0 = true;
+      break;
+#endif
+#if NN_FILTERING_SET_1
+    case 11:
+      m_nnlf = true;
+      m_nnlfId =  NNLFUnifiedID::FILTERSET1;
+      m_nnlfSet1 = true;
+      m_encDbOpt = true;
+      break;
+#endif
+#if NN_FILTERING_SET_LC
+    case 12:
+      m_nnlf = true;
+      m_nnlfId =  NNLFUnifiedID::LOP1;
+      m_nnlfSetLC = true;
+      break;
+#endif
+    default:
+      std::cerr<<"[ERROR] unknown NNLF type "<<m_nnlfOption<<std::endl;
+      exit(-1);
+      break;
+    }
+#endif
+#else
    switch(m_nnlfOption) {
     case 0: break;
 #if NN_LF_UNIFIED
     case 1:
-    m_nnlf = true;
+     m_nnlf = true;
      m_nnlfSet = 3;
      m_nnlfUnified = true;
      break;

@@ -67,8 +67,10 @@ protected:
 #if NN_LF_FORCE_USE
   int           m_nnlfDebugOption;
 #endif
+#if !NN_LF_UNIFIED_ID
 #if JVET_AH0080_TRANS_INPUT
   bool         m_nnlfTransInput;
+#endif
 #endif
 #if JVET_AH0096_CONTENT_ADAPTIVE_LOP
   std::string   m_nnfuOutputFileStem;              ///< Directory to save the NNR bitstream and the reconstructed model
