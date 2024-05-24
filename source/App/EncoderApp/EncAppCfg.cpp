@@ -2862,10 +2862,12 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
     m_nnlfUnified = false;
 #endif
 #if NN_LF_UNIFIED_ID
-    m_nnlfId=NNLFUnifiedID::UNDEFINED;
+    m_nnlf =false;
+    m_nnlfTransInput = false;
+    m_nnlfUnified = false;
     switch(m_nnlfOption) {
     case 0:
-      m_nnlf =false;
+      m_nnlfId=NNLFUnifiedID::UNDEFINED;
       break;
     case 1:
       m_nnlf = true;
