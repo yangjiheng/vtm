@@ -1611,7 +1611,11 @@ void EncLib::xInitSPS( SPS& sps )
 
 #if NN_COMMON_SPS
   sps.setNnlfEnabledFlag(m_nnlf);
+#if NN_LF_UNIFIED_ID
+  sps.setNnlfId(m_nnlfId);
+#else
   sps.setNnlfSet(m_nnlfSet);
+#endif
 #endif
   
 #if NN_LF_UNIFIED

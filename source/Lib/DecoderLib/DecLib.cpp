@@ -790,8 +790,12 @@ void DecLib::executeLoopFilters()
 #if NN_LF_FORCE_USE
     m_nnfilterUnified.forceIntraType(getNnlfDebugOption() == 2 ? true : false);
 #endif
+#if NN_LF_UNIFIED_ID
+    m_nnfilterUnified.nnlfTransInput(cs.sps->getNnlfId()==NNLFUnifiedID::LOP3);
+#else
 #if JVET_AH0080_TRANS_INPUT
     m_nnfilterUnified.nnlfTransInput(getUseNnlfTransInput() == 1 ? true : false);
+#endif
 #endif
 #if JVET_AH0096_CONTENT_ADAPTIVE_LOP
     int picIntraPeriod = m_nnfuIntraPeriod == 0 ? 0 : int(cs.slice->getPOC() / m_nnfuIntraPeriod);
@@ -1969,8 +1973,12 @@ void DecLib::xActivateParameterSets( const InputNALUnit nalu )
       m_nnfilterUnified.initTemporal(m_nnModel[NnModel::HOP_UNIFIED_TEMPORA_FILTER]);
     }
 #endif
+#if  NN_LF_UNIFIED_ID
+    m_nnfilterUnified.nnlfTransInput(sps->getNnlfId()==NNLFUnifiedID::LOP3);
+#else
 #if JVET_AH0080_TRANS_INPUT
     m_nnfilterUnified.nnlfTransInput(getUseNnlfTransInput() == 1 ? true : false);
+#endif
 #endif
 #endif
   }

@@ -1048,7 +1048,11 @@ void HLSWriter::codeSPS( const SPS* pcSPS )
   WRITE_FLAG(pcSPS->getNnlfEnabledFlag(), "sps_nnlf_enabled_flag");
   if (pcSPS->getNnlfEnabledFlag())
   {
+#if NN_LF_UNIFIED_ID
+    WRITE_UVLC((uint32_t)pcSPS->getNnlfId(), "sps_nnlf_model_id");
+#else
     WRITE_UVLC(pcSPS->getNnlfSet(), "sps_nnlf_set");
+#endif
   }
 #endif
   

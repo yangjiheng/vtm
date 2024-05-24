@@ -742,8 +742,10 @@ void DecApp::xCreateDecLib()
 #if NN_LF_FORCE_USE
   m_cDecLib.setNnlfDebugOption(m_nnlfDebugOption);
 #endif
+#if !NN_LF_UNIFIED_ID
 #if JVET_AH0080_TRANS_INPUT
   m_cDecLib.setUseNnlfTransInput(m_nnlfTransInput);
+#endif
 #endif
 #if JVET_AH0096_CONTENT_ADAPTIVE_LOP
   m_cDecLib.setNnfuOutputFileStem(m_nnfuOutputFileStem);

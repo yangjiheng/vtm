@@ -1190,7 +1190,11 @@ void EncApp::xInitLibCfg()
 
 #if NN_COMMON_SPS
   m_cEncLib.setUseNnlf                                           (m_nnlf);
+#if NN_LF_UNIFIED_ID
+  m_cEncLib.setUseNnlfId                                        (m_nnlfId);
+#else
   m_cEncLib.setUseNnlfSet                                        (m_nnlfSet);
+#endif
 #endif
   
 #if NN_LF_UNIFIED

@@ -290,7 +290,7 @@ public:
   void               setNnlfDebugOption( int i )                              { m_nnlfDebugOption = i;          }
   int                getNnlfDebugOption() const                               { return m_nnlfDebugOption;       }
 #endif
-#if JVET_AH0080_TRANS_INPUT
+#if JVET_AH0080_TRANS_INPUT && !NN_LF_UNIFIED_ID
   void               setUseNnlfTransInput(bool b)                                 { m_nnlfTransInput = b; }
   int                getUseNnlfTransInput() const                                 { return m_nnlfTransInput; }
 #endif
