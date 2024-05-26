@@ -2230,7 +2230,8 @@ public:
 #if NN_COMMON_SPS
   void         setUseNnlf(bool b)                                     { m_nnlf = b; }
 #if NN_LF_UNIFIED_ID
-  void         setUseNnlfId(NNLFUnifiedID ui)                             { m_nnlfId = ui; }
+  void         setUseNnlfId(NNLFUnifiedID ui)                    { m_nnlfId = ui; }
+  NNLFUnifiedID getUseNnlfId() const                             { return m_nnlfId; }
 #else
   void         setUseNnlfSet(uint32_t ui)                             { m_nnlfSet = ui; }
 #endif

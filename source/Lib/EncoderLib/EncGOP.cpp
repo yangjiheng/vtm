@@ -255,6 +255,9 @@ void EncGOP::init ( EncLib* pcEncLib )
 #if NN_LF_UNIFIED
   if (m_pcCfg->getUseNnlfUnified())
   {
+#if NN_LF_UNIFIED_ID
+    m_nnfilterUnified.nnlfTransInput(m_pcCfg->getUseNnlfId()==NNLFUnifiedID::LOP3);
+#endif
     m_nnfilterUnified.init(m_pcCfg->getNnModel(NnModel::LOP_UNIFIED_FILTER), m_pcCfg->getSourceWidth(), m_pcCfg->getSourceHeight(), m_pcCfg->getChromaFormatIdc(), m_pcCfg->getNnlfUnifiedMaxNumPrms());
   }
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
