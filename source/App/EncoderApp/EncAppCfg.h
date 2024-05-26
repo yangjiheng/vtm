@@ -706,7 +706,7 @@ protected:
   ScalingListMode m_useScalingListId;                         ///< using quantization matrix
   std::string m_scalingListFileName;                          ///< quantization matrix file name
   bool      m_disableScalingMatrixForLfnstBlks;
-  bool      m_disableScalingMatrixForAlternativeColourSpace;
+  bool      m_disableScalingMatrixForAlternativeColourSpace=false;
   bool      m_scalingMatrixDesignatedColourSpace;
   CostMode  m_costMode;                                       ///< Cost mode to use
   bool      m_TSRCdisableLL;                                  ///< disable TSRC for lossless

@@ -156,7 +156,7 @@ public:
   void              nnlfTransInput(bool b)                                       { m_nnlfTransInput = b;                  }
 #endif
 private:
-  int  m_blocksize[2];   // current inputs size
+  int  m_blocksize[2]={0,0};   // current inputs size
 #if JVET_AH0096_CONTENT_ADAPTIVE_LOP
   std::vector<int> m_input_quantizer;
   void resizeInputs(int width, int height, bool modelChange = false, bool useInputMultiplierSwitch = false);
