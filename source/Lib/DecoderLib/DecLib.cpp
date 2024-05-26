@@ -1937,6 +1937,9 @@ void DecLib::xActivateParameterSets( const InputNALUnit nalu )
 #if NN_LF_UNIFIED
     if (sps->getNnlfUnifiedEnabledFlag())
     {
+#if NN_LF_UNIFIED_ID
+      m_nnfilterUnified.nnlfTransInput( sps->getNnlfId()==NNLFUnifiedID::LOP3);
+#endif
 #if JVET_AH0096_CONTENT_ADAPTIVE_LOP
     if (pSlice->getPOC() == 0)
     {
