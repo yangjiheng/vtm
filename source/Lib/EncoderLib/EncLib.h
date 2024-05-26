@@ -182,7 +182,7 @@ public:
   Ctx                       m_entropyCodingSyncContextState;      ///< leave in addition to vector for compatibility
   PLTBuf                    m_palettePredictorSyncState;
 #if ADAPTIVE_RPR
-  int                       m_iGOPRprPpsId;
+  int                       m_iGOPRprPpsId=0;
 #endif
   
 protected:

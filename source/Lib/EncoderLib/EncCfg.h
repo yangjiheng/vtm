@@ -530,7 +530,7 @@ protected:
   HashType  m_decodedPictureHashSEIType;
   HashType  m_subpicDecodedPictureHashType;
   bool      m_bufferingPeriodSEIEnabled;
-  bool      m_pictureTimingSEIEnabled;
+  bool      m_pictureTimingSEIEnabled=false;
   bool      m_frameFieldInfoSEIEnabled;
   bool      m_dependentRAPIndicationSEIEnabled;
   bool      m_framePackingSEIEnabled;
@@ -541,7 +541,7 @@ protected:
   bool      m_parameterSetsInclusionIndicationSEIEnabled;
   bool      m_selfContainedClvsFlag;
   bool      m_bpDeltasGOPStructure;
-  bool      m_decodingUnitInfoSEIEnabled;
+  bool      m_decodingUnitInfoSEIEnabled=false;
 
   bool      m_scalableNestingSEIEnabled;
 
@@ -716,7 +716,7 @@ protected:
   uint32_t      m_maxNumIBCMergeCand;                 ///< Max number of IBC merge candidates
   ScalingListMode m_useScalingListId;             ///< Using quantization matrix i.e. 0=off, 1=default, 2=file.
   std::string m_scalingListFileName;              ///< quantization matrix file name
-  bool      m_disableScalingMatrixForAlternativeColourSpace;
+  bool      m_disableScalingMatrixForAlternativeColourSpace=false;
   bool      m_scalingMatrixDesignatedColourSpace;
   bool      m_sliceLevelRpl;                      ///< code reference picture lists in slice headers rather than picture header
   bool      m_sliceLevelDblk;                     ///< code deblocking filter parameters in slice headers rather than picture header
@@ -744,7 +744,7 @@ protected:
   int       m_RCInitialQP;
   bool      m_RCForceIntraQP;
 #if U0132_TARGET_BITS_SATURATION
-  bool      m_RCCpbSaturationEnabled;
+  bool      m_RCCpbSaturationEnabled=false;
   uint32_t      m_RCCpbSize;
   double    m_RCInitialCpbFullness;
 #endif
