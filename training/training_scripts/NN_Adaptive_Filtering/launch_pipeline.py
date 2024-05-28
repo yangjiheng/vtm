@@ -153,7 +153,7 @@ if __name__ == "__main__":
     num_layer_config = read_json_file("resources/num_layers.json")
 
     script_to_execute = "./overfitting_pipeline.py"
-    epochs = 1
+    epochs = 100
     lr = 1e-3
     stop_patience = 50
     lr_patience = 100
