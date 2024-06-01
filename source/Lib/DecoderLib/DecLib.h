@@ -147,7 +147,7 @@ private:
 #if NN_LF_FORCE_USE
   int                     m_nnlfDebugOption;
 #endif
-#if JVET_AH0080_TRANS_INPUT
+#if JVET_AH0080_TRANS_INPUT && !NN_LF_UNIFIED_ID
   bool                    m_nnlfTransInput;
 #endif
 #if JVET_AH0096_CONTENT_ADAPTIVE_LOP

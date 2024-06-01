@@ -165,10 +165,6 @@ private:
   void resizeInputs(int width, int height);
 #endif
 
-#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
-  int m_modelLoadedIdx = -1;
-  bool m_changeModel = false;
-#endif
   std::unique_ptr<sadl::Model<TypeSadlLFUnified>> m_model;
   std::vector<sadl::Tensor<TypeSadlLFUnified>>    m_inputs;
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
