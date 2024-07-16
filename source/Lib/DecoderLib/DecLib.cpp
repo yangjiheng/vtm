@@ -822,7 +822,11 @@ void DecLib::executeLoopFilters()
       string recoModelFileName = recoModelStream.str();
 
       std::ostringstream cmdStream;
+#if JVET_AI0111_CONTENT_ADAPTIVE_LOP3
+      cmdStream << "cd $WU_CODE && python wu_decoding.py --arch " << m_nnFilterArch << " --base_model " << m_nnModel[NnModel::LOP_UNIFIED_FILTER] << " --nnr_bitstream " << payloadFileName << " --reco_model " << recoModelFileName;
+#else
       cmdStream << "cd $WU_CODE && python wu_decoding.py --arch lop2 --base_model " << m_nnModel[NnModel::LOP_UNIFIED_FILTER] << " --nnr_bitstream " << payloadFileName << " --reco_model " << recoModelFileName;
+#endif
       string cmd = cmdStream.str();
 
       char buffer[128];

@@ -44,6 +44,7 @@ def parse_arguments():
     parser = argparse.ArgumentParser(
         description="Launching whole pipeline of overfittings, including training, nnr compression and conversion to SADL"
     )
+    parser.add_argument("--arch", type=str, required=True, help="Model architecture")
     parser.add_argument(
         "-vs",
         "--video_sequences",
@@ -67,6 +68,8 @@ def launch_pipeline():
             num_param = min(
                 num_layer_config[seq_name][qp], config["training"]["num_layers"]
             )
+            # if num_param == maximum number of param to overfit, so no need to select layers
+            select_layers = num_param < config["training"]["num_layers"]
 
             for part in range(num_part):
                 min_poc = part * intra_period
@@ -82,12 +85,15 @@ def launch_pipeline():
                     f"python {script_to_execute} --max_epochs={epochs} "
                     f"--deco_dir_train={dataset_deco_path} --orig_dir_train={dataset_orig_path} --prop_file_train={data_cfg_file} "
                     f"--seq_qp_train={qp} --seq_name={seq_name} --slice_type=* --base_nn_params={base_model_path} "
-                    f"--output_dir={curr_overfitting_dir} --arch={config['architecture']} "
+                    f"--output_dir={curr_overfitting_dir} --arch={args.arch} "
                     f"--stop_patience {stop_patience} --lr_patience {lr_patience} --lr={lr} "
-                    f"--min_poc {min_poc} --max_poc {max_poc} --part_idx {part} --select_layer --num_param {num_param} "
+                    f"--min_poc {min_poc} --max_poc {max_poc} --part_idx {part} --num_param {num_param} "
                     f"--nnr_models_dir {nnr_models_dir} --onnx_models_dir {onnx_models_dir} --sadl_float_dir {sadl_float_dir} --sadl_int_dir {sadl_int_dir} --quantizers_dir {quantizers_dir} "
                     f"--base_quantizers {base_quantizers} --map_orig_params_to_new {map_orig_params_to_new} "
                 )
+
+                if select_layers:
+                    command = command + "--select_layer "
 
                 if start_epoch:
                     nn_params = (
@@ -115,11 +121,11 @@ if __name__ == "__main__":
 
     config = read_json_file("resources/config.json")
 
-    if "lop2" != config["architecture"]:
-        print(f"{config['architecture']} architecture not supported")
+    if args.arch not in config["architecture"]:
+        print(f"{args.arch} architecture not supported")
         sys.exit(-1)
 
-    model_config = "models/models.json"
+    config = config[args.arch]
 
     dataset_orig_path = config["dataset"]["orig_path"]
     dataset_deco_path = config["dataset"]["deco_path"]

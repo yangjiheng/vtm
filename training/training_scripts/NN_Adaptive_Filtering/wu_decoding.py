@@ -64,24 +64,26 @@ def parse_arguments() -> argparse.Namespace:
 
 
 def decode_weight_udpate_and_2sadl():
-    if "lop2" != args.arch:
+    if args.arch not in ["lop2", "lop3"]:
         print(f"{args.arch} not supported")
 
-    base_model_config = read_json_file("models/models.json")["lop2"]
+    base_model_config = read_json_file("models/models.json")[args.arch]
     nnr_bitstream_file = Path(args.nnr_bitstream)
 
     with NamedTemporaryFile() as dq_torch_file, NamedTemporaryFile() as reco_torch_file, NamedTemporaryFile() as onnx_file, NamedTemporaryFile() as sadl_f_file, NamedTemporaryFile() as quantiser_file, NamedTemporaryFile() as base_quantizers_file, NamedTemporaryFile() as map_orig_params_to_new_file:
         dq_model, base_model_quantizers = create_model(
-            args.base_model, base_model_config
+            args.base_model, base_model_config, args.arch
         )
         torch.save(dq_model.state_dict(), dq_torch_file.name)
         write_json_file(base_model_quantizers, base_quantizers_file.name)
 
         base_model, base_model_params = get_model_data_info(
-            dq_torch_file.name, base_model_config, False
+            args.arch, dq_torch_file.name, base_model_config, False
         )
 
-        map_orig_params_to_new = map_params(base_model_config)
+        map_orig_params_to_new = map_params(
+            base_model_config, dq_torch_file.name, args.arch
+        )
         write_json_file(map_orig_params_to_new, map_orig_params_to_new_file.name)
 
         # Decode
@@ -105,7 +107,9 @@ def decode_weight_udpate_and_2sadl():
         base_model.restore_and_save(restored_params, reco_torch_file.name)
 
         # Torch to Onnx
-        torch_to_onnx(reco_torch_file.name, onnx_file.name, base_model_config)
+        torch_to_onnx(
+            args.arch, reco_torch_file.name, onnx_file.name, base_model_config
+        )
 
         # onnx to SADL float
         command = (

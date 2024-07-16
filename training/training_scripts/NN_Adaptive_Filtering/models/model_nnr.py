@@ -42,7 +42,11 @@ import nnc_core
 import torch
 
 import config
-from models import load_torch_model, model_lop2_with_multiplier
+from models import (
+    load_torch_model,
+    model_lop2_with_multiplier,
+    model_lop3_with_multiplier,
+)
 from util import Colour
 from util.metrics import compute_loss_psnr, mse_loss
 
@@ -65,9 +69,16 @@ def shorten_multiplier_name(in_var: str) -> str:
 
 class PytorchModel(nnc_core.nnr_model.NNRModel):
     def __init__(
-        self, model_config: Union[Path, Dict], block_size: int, border_size: int
+        self,
+        arch: str,
+        model_config: Union[Path, Dict],
+        block_size: int,
+        border_size: int,
     ) -> None:
-        self.model = load_torch_model(model_config, model_lop2_with_multiplier)
+        if arch in ["lop2"]:
+            self.model = load_torch_model(model_config, model_lop2_with_multiplier)
+        elif arch in ["lop3"]:
+            self.model = load_torch_model(model_config, model_lop3_with_multiplier)
         self.__model_info = None
         self.__model_parameters = None
         self.dataset = None

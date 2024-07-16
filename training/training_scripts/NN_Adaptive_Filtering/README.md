@@ -1,8 +1,8 @@
-# Torch Over-fitting LOP2
+# NN Adaptive Filtering 
 
 ## Instructions
 
-Content-adaptive LOP2 via NN overfitting on each intra-period
+Content-adaptive LOP2/LOP3 via NN overfitting on each intra-period
 
 This document explains how to conduct the training and generate the models for inference.
 The steps are:
@@ -31,13 +31,13 @@ To get access to the NCTM repository, please follow these steps:
 The environment can be created with venv or anaconda:
 
 ### venv setup
-`create_env.sh` can be used to create the virtual environment, called `lop2_overf`
+`create_env.sh` can be used to create the virtual environment, called `adaptive_filter`
 
 Start using with:
 
 ```shell
-source ${HOME}/lop2_overf/bin/activate
-export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${HOME}/lop2_overf/lib
+source ${HOME}/adaptive_filter/bin/activate
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${HOME}/adaptive_filter/lib
 export PYTHONPATH=${PYTHONPATH}:${PWD}
 ```
 
@@ -45,8 +45,8 @@ export PYTHONPATH=${PYTHONPATH}:${PWD}
 
 ```shell
 conda env create -f environment.yml
-conda activate lop2_overf
-export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${HOME}/anaconda3/envs/lop2_overf/lib
+conda activate adaptive_filter
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${HOME}/anaconda3/envs/adaptive_filter/lib
 export PYTHONPATH=${PYTHONPATH}:${PWD}
 ```
 
@@ -76,7 +76,7 @@ Mandatory updates based on your system:
 * `deco_path`: abs path to decoded data (will be created)
 * `output_path`: abs path to save the output files from the overfitting (will be created)
 
-The working directory is `<repo_path>/training/training_scripts/EE1-1.4`.
+The working directory is `<repo_path>/training/training_scripts/NN_Adaptive_Filtering`.
 
 The overfitting data is organised in a specific way. Create the directory structure with the following command:
 
@@ -122,8 +122,8 @@ Copy the JVET RA NNVC CTC mandatory sequences into the corresponding directory u
 
 ### 2.2. Video encoding and decoding
 
-Use [NNVC-8.0rc3](https://vcgit.hhi.fraunhofer.de/jvet-ahg-nnvc/VVCSoftware_VTM/-/tree/NNVC-8.0rc3/) and enable both 
-the NN intra tool and the NN LOP2.0 loop-filter.
+* For LOP2, use [NNVC-8.0rc3](https://vcgit.hhi.fraunhofer.de/jvet-ahg-nnvc/VVCSoftware_VTM/-/tree/NNVC-8.0rc3/) and enable both the NN intra tool and the NN LOP2 loop-filter.
+* For LOP3, use [NNVC-9.1rc](https://vcgit.hhi.fraunhofer.de/jvet-ahg-nnvc/VVCSoftware_VTM/-/blob/NNVC-9.1rc/) and enable both the NN intra tool and the NN LOP3 loop-filter
 
 **NOTE**: The decoded data should follow the file structure shown earlier. The output files can be re-organised
 after the decoding process takes place. 
@@ -140,14 +140,17 @@ Check the file names in [resources/config.json](resources/config.json) under `nn
 
 ## 3. SADL model to Torch model
 
-The torch model for training is generated from the original LOP2 in Int16 SADL format by using the following command:
+The torch model for training is generated from the original NN loop-filter in Int16 SADL format.
+The same command will also create two JSON files: one with the model quantisers and one that maps the parameters of
+the original NN loop-filter model to the model that contains the multiplier parameters.
+
+### 3.1. LOP2 model
+
+Run the command:
 
 ```shell
-python conversion/sadl2torch.py
+python conversion/sadl2torch.py lop2
 ```
-
-The same command will also create two JSON files: one with the model quantisers and one that maps the parameters of
-the original LOP2 model to the model that contains the multiplier parameters.
 
 The three output files will be located under the `resources` directory as follows:
 
@@ -159,9 +162,28 @@ resources
 └── nnlf_lop2_params_to_new_model.json
 ```
 
+### 3.2. LOP3 model
+
+Run the command:
+
+```shell
+python conversion/sadl2torch.py lop3
+```
+
+The three output files will be located under the `resources` directory as follows:
+
+
+```shell
+resources
+├── nnlf_lop3_model.pt
+├── nnlf_lop3_quantizers.json
+└── nnlf_lop3_params_to_new_model.json
+```
+
 ## 4. Overfitting pipeline
 
 Overfitting pipeline includes following steps:
+
 1. Trainings
 2. Weight-update compression 
 3. Conversion from Torch model to SADL model
@@ -176,15 +198,16 @@ Here the weight-update is computed and compressed, generating an NNR/NNC bitstre
 ### 4.3 Convert Torch models to SADL
 The Torch model will be converted into ONNX first, converted into SADL float32 model and then quantised.
 
-The sample script below launches in a single python process the overfitting pipeline in the same class:
+The sample script below launches in a single python process the overfitting pipeline for lop2 in the same class
+(replace `<model_arch>` with lop2 or lop3):
 
 ```shell
-CUDA_VISIBLE_DEVICES=2 python launch_pipeline.py -vs A1_CampfireParty A1_FoodMarket A1_Tango--qps 22 27 32 37 42
-CUDA_VISIBLE_DEVICES=3 python launch_pipeline.py -vs A2_CatRobot A2_DaylightRoad A2_ParkRunning --qps 22 27 32 37 42
-CUDA_VISIBLE_DEVICES=4 python launch_pipeline.py -vs B_BasketBallDrive B_BQTerrace B_Cactus B_MarketPlace B_RitualDance --qps 22 27 32 37 42
-CUDA_VISIBLE_DEVICES=0 python launch_pipeline.py -vs C_BasketballDrill C_PartyScene C_BQMall C_RaceHorses_big --qps 22 27 32 37 42
-CUDA_VISIBLE_DEVICES=1 python launch_pipeline.py -vs D_BasketBallPass D_BQSquare D_BlowingBubbles D_RaceHorses_s --qps 22 27 32 37 42
-CUDA_VISIBLE_DEVICES=5 python launch_pipeline.py -vs F_ArenaOfValor F_BBDrillText F_SlideEditing F_SlideShow --qps 22 27 32 37 42
+CUDA_VISIBLE_DEVICES=2 python launch_pipeline.py --arch <model_arch> -vs A1_CampfireParty A1_FoodMarket A1_Tango--qps 22 27 32 37 42
+CUDA_VISIBLE_DEVICES=3 python launch_pipeline.py --arch <model_arch> -vs A2_CatRobot A2_DaylightRoad A2_ParkRunning --qps 22 27 32 37 42
+CUDA_VISIBLE_DEVICES=4 python launch_pipeline.py --arch <model_arch> -vs B_BasketBallDrive B_BQTerrace B_Cactus B_MarketPlace B_RitualDance --qps 22 27 32 37 42
+CUDA_VISIBLE_DEVICES=0 python launch_pipeline.py --arch <model_arch> -vs C_BasketballDrill C_PartyScene C_BQMall C_RaceHorses_big --qps 22 27 32 37 42
+CUDA_VISIBLE_DEVICES=1 python launch_pipeline.py --arch <model_arch> -vs D_BasketBallPass D_BQSquare D_BlowingBubbles D_RaceHorses_s --qps 22 27 32 37 42
+CUDA_VISIBLE_DEVICES=5 python launch_pipeline.py --arch <model_arch> -vs F_ArenaOfValor F_BBDrillText F_SlideEditing F_SlideShow --qps 22 27 32 37 42
 ```
 
 The overfitting results will be in `<output_path>/overfittings`.
@@ -251,6 +274,7 @@ scripts to (1) merge the final segment bitstreams and (2) call the decoder.
 The script is tailored for the proponents environment, but it can be tuned to work with others.
 
 Sample script:
+* `<model_path>` and `<model_arch>` refer to the path to the SADL int16 model of the model architecture (lop2 or lop3):
 
 ```shell
 python3  segment_on_off.py \
@@ -260,7 +284,8 @@ python3  segment_on_off.py \
 --pass2 /pass2_results \
 --output_dir /segment_on_off \
 --intra_models_dir /src/models/intra \
---lop2_model /src/models/nnlf_lop2_model_int16.sadl \
+--model_path <model_path> \
+--model_arch <model_arch>
 --parcat_bin /src/bin/parcatStatic \
 --decoder_bin /src/bin/DecoderAppStatic
 ```
@@ -305,8 +330,14 @@ export PYTHONWARNINGS="ignore"
 
 4. Build sadl sample and copy the `naive_quantization` binary to the `$WU_CODE` directory
 
-Sample decoder script:
+Sample decoder script using overfitted LOP2:
 
 ```shell
-./DecoderAppStatic -b D_BlowingBubbles_22.bin --NnfuOutputFileStem=D_BlowingBubbles_22
+./DecoderAppStatic -b D_BlowingBubbles_22.bin --NnlfArch=lop2 --NnfuOutputFileStem=D_BlowingBubbles_22
+```
+
+Sample decoder script using overfitted LOP3:
+
+```shell
+./DecoderAppStatic -b D_BlowingBubbles_22.bin --NnlfArch=lop3 --NnfuOutputFileStem=D_BlowingBubbles_22
 ```

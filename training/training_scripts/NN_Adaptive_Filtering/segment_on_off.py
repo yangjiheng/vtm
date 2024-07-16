@@ -193,7 +193,7 @@ def create_parcat_script(df: pd.DataFrame) -> None:
 
                     output_stem = output_dir / f"{curr_seq}_{curr_qp}"
                     sequence_stream.write(
-                        f"$DECODER -b {output_bitstream} -o /dev/null --PrefixAbsolutePathsToGraphsOutput={intra_models_dir} --NnlfModelName={lop2_model} --NnfuOutputFileStem={output_stem} --NnlfTransInput=0 > {log_file}"
+                        f"$DECODER -b {output_bitstream} -o /dev/null --PrefixAbsolutePathsToGraphsOutput={intra_models_dir} --NnlfModelName={model_path} --NnfuOutputFileStem={output_stem} --NnlfArch={arch} > {log_file}"
                     )
 
                 # Adding cluster params and calling script to decode single merged bitstream
@@ -291,7 +291,10 @@ def parse_arguments():
         help="Path to NN intra pred models dir",
     )
     parser.add_argument(
-        "--lop2_model", type=str, required=True, help="Path to LOP2 model"
+        "--arch", type=str, required=True, help="Architecture of SADL model (lowercase)"
+    )
+    parser.add_argument(
+        "--model_path", type=str, required=True, help="Path to SADL model"
     )
     parser.add_argument(
         "--output_dir", type=str, required=True, help="Output directory"
@@ -312,7 +315,8 @@ if __name__ == "__main__":
     decoder_bin = check_file(args.decoder_bin)
 
     intra_models_dir = check_directory(args.intra_models_dir)
-    lop2_model = check_file(args.lop2_model)
+    model_path = check_file(args.model_path)
+    arch = args.arch
 
     output_dir = create_directory(args.output_dir)
 

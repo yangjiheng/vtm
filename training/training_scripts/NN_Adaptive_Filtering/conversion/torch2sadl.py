@@ -39,18 +39,25 @@ from typing import Union
 
 import torch
 
-from models import load_torch_model, model_lop2_with_multiplier
+from models import (
+    load_torch_model,
+    model_lop2_with_multiplier,
+    model_lop3_with_multiplier,
+)
 from util.file_system import create_directory, read_json_file
 
 
 def torch_to_onnx(
+    arch: str,
     torch_model_file: Union[Path, str],
     out_onnx_path: Union[Path, str],
     model_config: Union[Path, str],
-    model_module: torch.nn.Module = model_lop2_with_multiplier,
 ):
     # Load model
-    model = load_torch_model(model_config, model_module)
+    if arch in ["lop2"]:
+        model = load_torch_model(model_config, model_lop2_with_multiplier)
+    elif arch in ["lop3"]:
+        model = load_torch_model(model_config, model_lop3_with_multiplier)
     model.load_state_dict(torch.load(torch_model_file))
 
     # Torch to Onnx
