@@ -170,15 +170,15 @@ class Attn(nn.Module):
         self.conv1_1 = nn.Conv2d(c, c, kernel_size=1, bias=False)
         self.conv1_2 = nn.Conv2d(c, c, kernel_size=1, bias=False)
         self.conv1_3 = nn.Conv2d(c, c, kernel_size=1, bias=False)
-
+        group = 8
         self.conv3_1 = nn.Conv2d(
-            c, c, kernel_size=(3, 3), padding=(1, 1), groups=c, bias=False
+            c, c, kernel_size=(3, 3), padding=(1, 1), groups=group, bias=False
         )
         self.conv3_2 = nn.Conv2d(
-            c, c, kernel_size=(3, 3), padding=(1, 1), groups=c, bias=False
+            c, c, kernel_size=(3, 3), padding=(1, 1), groups=group, bias=False
         )
         self.conv3_3 = nn.Conv2d(
-            c, c, kernel_size=(3, 3), padding=(1, 1), groups=c, bias=False
+            c, c, kernel_size=(3, 3), padding=(1, 1), groups=group, bias=False
         )
         self.conv2 = nn.Conv2d(c, c, kernel_size=1, bias=False)
 
@@ -373,11 +373,12 @@ class SADLNet(nn.Sequential):
         patch_size = (
             (patch_size, patch_size) if isinstance(patch_size, int) else patch_size
         )
+        global model_for_export
         return [
             torch.rand(
                 batch_size, conv.in_channels, *patch_size, device=conv[0].weight.device
             )
-            for conv in self[0].branches
+            for conv in model_for_export[0].branches
         ]
 
     def to_onnx(
