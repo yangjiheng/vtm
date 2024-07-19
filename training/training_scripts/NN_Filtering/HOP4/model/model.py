@@ -203,7 +203,7 @@ class Attn(nn.Module):
 
 
 class TFBlock(nn.Module):
-    def __init__(self, to_train, c=64, n_h=2, ext=2.66):
+    def __init__(self, to_train, c=64, n_h=2):
         super(TFBlock, self).__init__()
 
         self.attention = Attn(to_train, c, n_h)
@@ -288,7 +288,7 @@ class ResidualBlock_TF(nn.Sequential):
                 index=index,
                 groups=2,
             ),
-            TFBlock(to_train, C, 2, 2.66),
+            TFBlock(to_train, C, 2),
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
