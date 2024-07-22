@@ -2230,7 +2230,7 @@ void IntraSearch::PLTSearch(CodingStructure &cs, Partitioner& partitioner, Compo
     }
   }
 
-  cs.getPredBuf().fill(0);
+  //cs.getPredBuf().fill(0); // JVET-AI0230
   cs.getResiBuf().fill(0);
   cs.getOrgResiBuf().fill(0);
 
@@ -2273,6 +2273,8 @@ void IntraSearch::PLTSearch(CodingStructure &cs, Partitioner& partitioner, Compo
   const CompArea &area = cu.blocks[compBegin];
   cs.setDecomp(area);
   cs.picture->getRecoBuf(area).copyFrom(cs.getRecoBuf(area));
+  // JVET-AI0230 save the reconstruction samples as prediction samples in the palette search function
+  cs.getPredBuf().copyFrom(cs.getRecoBuf()); 
 }
 void IntraSearch::calcPixelPredRD(CodingStructure& cs, Partitioner& partitioner, Pel* orgBuf, Pel* paPixelValue, Pel* paRecoValue, ComponentID compBegin, uint32_t numComp)
 {

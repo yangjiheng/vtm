@@ -822,8 +822,11 @@ void DecCu::xReconPLT(CodingUnit &cu, ComponentID compBegin, uint32_t numComp)
     const CompArea &area = cu.blocks[compID];
     PelBuf picReco = cu.cs->getRecoBuf(area);
     cu.cs->picture->getRecoBuf(area).copyFrom(picReco);
+    // JVET-AI0230 save the reconstruction samples as prediction samples in the palette reconstruction function
+    cu.cs->getPredBuf(cu).bufs[compID].copyFrom(picReco);
     cu.cs->setDecomp(area);
   }
+  cu.cs->getPredBufCustom(cu).copyFrom(cu.cs->getPredBuf(cu));// JVET-AI0230
 }
 
 /** Function for deriving reconstructed PU/CU chroma samples with QTree structure
