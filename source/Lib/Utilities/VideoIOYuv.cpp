@@ -1496,7 +1496,12 @@ void VideoIOYuv::ColourSpaceConvert(const CPelUnitBuf &src, PelUnitBuf &dest, co
       break;
   }
 }
-
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+bool VideoIOYuv::writeUpscaledPicture(const SPS &sps, const PPS &pps, const CPelUnitBuf &pic,
+                                      const InputColourSpaceConversion ipCSC, const bool bPackedYUVOutputMode,
+                                      int sliceQP, int baseQP, int sr, string srModelPath, int outputChoice,
+                                      ChromaFormat format, const bool bClipToRec709)
+#else
 #if JVET_AG0130_UNIFIED_SR
 bool VideoIOYuv::writeUpscaledPicture( const SPS& sps, const PPS& pps, const CPelUnitBuf& pic, const InputColourSpaceConversion ipCSC, const bool bPackedYUVOutputMode, 
                                        const PelUnitBuf& predBuf, const PelUnitBuf& bsBuf, const PelUnitBuf& bpmBuf, int sliceQP, int baseQP, SliceType sliceType, string srModelPath,
@@ -1509,6 +1514,7 @@ bool VideoIOYuv::writeUpscaledPicture( const SPS& sps, const PPS& pps, const CPe
 #endif
   int outputChoice, ChromaFormat format, const bool bClipToRec709
 )
+#endif
 #endif
 {
   ChromaFormat chromaFormatIDC = sps.getChromaFormatIdc();
@@ -1548,7 +1554,7 @@ bool VideoIOYuv::writeUpscaledPicture( const SPS& sps, const PPS& pps, const CPe
       int xScale = ( ( refPicWidth << SCALE_RATIO_BITS ) + ( curPicWidth >> 1 ) ) / curPicWidth;
       int yScale = ( ( refPicHeight << SCALE_RATIO_BITS ) + ( curPicHeight >> 1 ) ) / curPicHeight;
 
-#if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
+#if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR || JVET_AI0074_MULTIRATIO_RPR_NNSR
       if (srModelPath=="default_rpr") {
         Picture::rescalePicture(std::pair<int, int>(xScale, yScale), pic, pps.getScalingWindow(), upscaledPic,
                                 afterScaleWindowFullResolution, chromaFormatIDC, sps.getBitDepths(), false, false,
@@ -1560,11 +1566,15 @@ bool VideoIOYuv::writeUpscaledPicture( const SPS& sps, const PPS& pps, const CPe
           Picture::rescalePicture(std::pair<int, int>(xScale, yScale), pic, pps.getScalingWindow(), upscaledRPR,
                                   afterScaleWindowFullResolution, chromaFormatIDC, sps.getBitDepths(), false, false,
                                   sps.getHorCollocatedChromaFlag(), sps.getVerCollocatedChromaFlag());
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+          Picture::rescalePictureCNN(upscaledRPR, upscaledPic, sliceQP, baseQP, sr, srModelPath);
+#else
 #if JVET_AG0130_UNIFIED_SR
           Picture::rescalePictureCNN(pic, predBuf, upscaledRPR, bsBuf, bpmBuf, upscaledPic, sliceQP, baseQP, sliceType,
                                      srModelPath);
 #elif JVET_AC0196_NNSR
           Picture::rescalePictureCNN(pic, predBuf, upscaledRPR, upscaledPic, sliceQP, baseQP, sliceType);
+#endif
 #endif
         }
 #else

@@ -832,6 +832,12 @@ protected:
   bool        m_rprEnabledFlag;
   double      m_scalingRatioHor;
   double      m_scalingRatioVer;
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+  double      m_scalingRatioHor2;
+  double      m_scalingRatioVer2;
+  int         m_nnsrQpOffset2;
+  bool        m_singleScalingRatio;
+#endif
   bool        m_resChangeInClvsEnabled;
   double      m_fractionOfFrames;                             ///< encode a fraction of the frames as specified in FramesToBeEncoded
   int         m_switchPocPeriod;

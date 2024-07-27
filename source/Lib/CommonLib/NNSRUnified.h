@@ -58,7 +58,20 @@ public:
   std::unique_ptr<sadl::Model<TypeSadlSr>> m_SRModel;
 
   void initCNNModel(std::string modelFilePath);
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+  static constexpr int org_quantizers_in   = 10;
+  static constexpr int org_quantizers_out  = 10;
+  static constexpr int sadl_quantizers_in  = 11;
+  static constexpr int sadl_quantizers_out = 11;
+  static constexpr int in_left_shift       = sadl_quantizers_in - org_quantizers_in;
+  static constexpr int out_right_shift     = sadl_quantizers_out - org_quantizers_out;
+  static constexpr int out_offset          = (1 << out_right_shift) / 2;
+
+  void CNNSRProcess(const CPelUnitBuf &rprRecBuf, PelUnitBuf &cnnBuf, const int actualHeight, const int actualWidth,
+                    const int sliceQP, const int baseQP, const int sr);
+#else
   void CNNSRProcess(const CPelUnitBuf &recBuf, const PelUnitBuf &predBuf, const PelUnitBuf &rprBuf, const PelUnitBuf &bsBuf, const PelUnitBuf &bpmBuf, PelUnitBuf &cnnBuf, const int actualHeight, const int actualWidth, const int baseQP, const int sliceQP, const SliceType sliceType);
+#endif
 };
 
 #endif

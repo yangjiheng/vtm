@@ -148,8 +148,9 @@ using TypeSadlIntra = float;
 #endif
 
 // NN super resolution
+#define JVET_AI0074_MULTIRATIO_RPR_NNSR                   1 // JVET-AI0074: EE1-4.1: Multiple scaling ratios coding for NNVC with NNSR
 #define JVET_AG0130_UNIFIED_SR                            1
-#if JVET_AG0130_UNIFIED_SR
+#if JVET_AG0130_UNIFIED_SR || JVET_AI0074_MULTIRATIO_RPR_NNSR
 #define JVET_AH0099_RPR                                   1 // JVET_AH0099: EE1-4.1.2 scaling factor s=1.5
 #define ADAPTIVE_RPR                                      1
 #define SR_FIXED_POINT_IMPLEMENTATION                     1
@@ -164,8 +165,8 @@ using TypeSadlSr = float;
 #if JVET_AC0196_NNSR
 #define ADAPTIVE_RPR                                      0 // JVET-AC0196: GOP Level Adaptive Resampling
 #endif
-#if (JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR) && SR_DATA_DUMP && JVET_AB0149_INTRA_PRED && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
-#error "'JVET_AG0130_UNIFIED_SR' is equal to 1 and 'SR_DATA_DUMP' is equal to 1 and `JVET_AB0149_INTRA_PRED` is equal to 1 and `JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS` is equal to 1."
+#if (JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR || JVET_AI0074_MULTIRATIO_RPR_NNSR) && SR_DATA_DUMP && JVET_AB0149_INTRA_PRED && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+#error "'JVET_AG0130_UNIFIED_SR' is equal to 1 and 'SR_DATA_DUMP' is equal to 1 and `JVET_AB0149_INTRA_PRED` is equal to 1 and `JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS` is equal to 1 and 'JVET_AI0074_MULTIRATIO_RPR_NNSR' is equal to 1."
 #endif
 
 // NN post-filtering
@@ -1631,7 +1632,7 @@ enum NnModel
   FILTER_SET_1_ALT_INTER_LUMA,               ///< alternative inter luma nnlf set1 model
 #endif
 #endif
-#if JVET_AG0130_UNIFIED_SR
+#if JVET_AG0130_UNIFIED_SR || JVET_AI0074_MULTIRATIO_RPR_NNSR
   SUPER_RESOLUTION,                          ///< nnsr model
 #endif
 #if NN_POST_FILTERING

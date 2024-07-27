@@ -119,7 +119,10 @@ public:
   void  setBitdepthShift( int ch, int bd )  { m_bitdepthShift[ch] = bd;   }
   int   getBitdepthShift( int ch )          { return m_bitdepthShift[ch]; }
   int   getFileBitdepth( int ch )           { return m_fileBitdepth[ch];  }
-
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+  bool  writeUpscaledPicture(const SPS& sps, const PPS& pps, const CPelUnitBuf& pic, const InputColourSpaceConversion ipCSC, const bool bPackedYUVOutputMode,
+    int sliceQP, int baseQP, int sr, string srModelPath,
+#else
 #if JVET_AG0130_UNIFIED_SR
   bool  writeUpscaledPicture( const SPS& sps, const PPS& pps, const CPelUnitBuf& pic, const InputColourSpaceConversion ipCSC,                         const bool bPackedYUVOutputMode, 
                               const PelUnitBuf& predBuf, const PelUnitBuf& bsBuf, const PelUnitBuf& bpmBuf, int sliceQP, int baseQP, SliceType sliceType, string srModelPath,
@@ -127,6 +130,7 @@ public:
   bool  writeUpscaledPicture( const SPS& sps, const PPS& pps, const CPelUnitBuf& pic, const InputColourSpaceConversion ipCSC, const bool bPackedYUVOutputMode, 
 #if JVET_AC0196_NNSR
     const PelUnitBuf& predBuf, int sliceQP, int baseQP, SliceType sliceType, 
+#endif
 #endif
 #endif
     int outputChoice = 0, ChromaFormat format = NUM_CHROMA_FORMAT, const bool bClipToRec709 = false

@@ -256,6 +256,9 @@ void EncApp::xInitLibCfg()
   m_cEncLib.setNnsrQpOffset                                      (m_nnsrQpOffset);
   m_cEncLib.setNnsrQpOffsetOverridebyQp                          (m_sNnsrQpOffsetOverrideByQp);
 #endif
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+  m_cEncLib.setNnsrQpOffset2(m_nnsrQpOffset2);
+#endif
 
   m_cEncLib.setProfile                                           ( m_profile);
   m_cEncLib.setLevel                                             ( m_levelTier, m_level);
@@ -281,6 +284,10 @@ void EncApp::xInitLibCfg()
   m_cEncLib.setSourceHeight                                      ( m_iSourceHeight );
   m_cEncLib.setConformanceWindow                                 ( m_confWinLeft / SPS::getWinUnitX( m_InputChromaFormatIDC ), m_confWinRight / SPS::getWinUnitX( m_InputChromaFormatIDC ), m_confWinTop / SPS::getWinUnitY( m_InputChromaFormatIDC ), m_confWinBottom / SPS::getWinUnitY( m_InputChromaFormatIDC ) );
   m_cEncLib.setScalingRatio                                      ( m_scalingRatioHor, m_scalingRatioVer );
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+  m_cEncLib.setScalingRatio2(m_scalingRatioHor2, m_scalingRatioVer2);
+  m_cEncLib.setSingleScalingRatio(m_singleScalingRatio);
+#endif 
   m_cEncLib.setRprEnabled                                        (m_rprEnabledFlag);
   m_cEncLib.setResChangeInClvsEnabled                            ( m_resChangeInClvsEnabled );
   m_cEncLib.setSwitchPocPeriod                                   ( m_switchPocPeriod );
@@ -1687,6 +1694,13 @@ void EncApp::xWriteOutput( int iNumEncoded, std::list<PelUnitBuf*>& recBufList )
 #else
           const PPS& pps = *m_cEncLib.getPPS( ( sps.getMaxPicWidthInLumaSamples() != pcPicYuvRec->get( COMPONENT_Y ).width || sps.getMaxPicHeightInLumaSamples() != pcPicYuvRec->get( COMPONENT_Y ).height ) ? ENC_PPS_ID_RPR : 0 );
 #endif
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+          m_cVideoIOYuvReconFile.writeUpscaledPicture(
+            sps, pps, *pcPicYuvRec, ipCSC, m_packedYUVMode, tempPic->cs->slice->getSliceQp(),
+            tempPic->cs->pps->getPicInitQPMinus26() + 26, tempPic->getNNInputSr(sps, *tempPic->cs->pps),
+            m_cEncLib.getNnModel(NnModel::SUPER_RESOLUTION), m_cEncLib.getUpscaledOutput(), NUM_CHROMA_FORMAT,
+            m_bClipOutputVideoToRec709Range);
+#else
 #if JVET_AG0130_UNIFIED_SR
           m_cVideoIOYuvReconFile.writeUpscaledPicture( sps, pps, *pcPicYuvRec, ipCSC, m_packedYUVMode
               , tempPic->getPredBufCustom()
@@ -1708,6 +1722,7 @@ void EncApp::xWriteOutput( int iNumEncoded, std::list<PelUnitBuf*>& recBufList )
 #endif  
               , m_cEncLib.getUpscaledOutput(), NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range
           );
+#endif
 #endif
         }
         else

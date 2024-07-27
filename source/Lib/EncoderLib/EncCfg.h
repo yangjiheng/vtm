@@ -170,6 +170,10 @@ protected:
   int         m_nnsrQpOffset;
   std::string m_sNnsrQpOffsetOverridebyQp;
 #endif
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+  int         m_nnsrQpOffset2;
+  std::string m_sNnsrQpOffsetOverridebyQp2;
+#endif
   Fraction  m_frameRate;
   int       m_FrameSkip;
   uint32_t  m_temporalSubsampleRatio;
@@ -887,8 +891,15 @@ protected:
 #endif
   double      m_scalingRatioHor;
   double      m_scalingRatioVer;
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+  double      m_scalingRatioHor2;
+  double      m_scalingRatioVer2;
+#endif
   bool        m_rprEnabledFlag;
   bool        m_resChangeInClvsEnabled;
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+  bool        m_singleScalingRatio;
+#endif
   int         m_switchPocPeriod;
   int         m_upscaledOutput;
   int         m_numRefLayers[MAX_VPS_LAYERS];
@@ -950,7 +961,12 @@ public:
   std::string      getNnsrQpOffsetOverridebyQp()                  { return m_sNnsrQpOffsetOverridebyQp; };
   void             setNnsrQpOffsetOverridebyQp(std::string b)     { m_sNnsrQpOffsetOverridebyQp = b; };
 #endif
-
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+  int         getNnsrQpOffset2() { return m_nnsrQpOffset2; };
+  void        setNnsrQpOffset2(int b) { m_nnsrQpOffset2 = b; };
+  std::string getNnsrQpOffsetOverridebyQp2() { return m_sNnsrQpOffsetOverridebyQp2; };
+  void        setNnsrQpOffsetOverridebyQp2(std::string b) { m_sNnsrQpOffsetOverridebyQp2 = b; };
+#endif
   void setProfile(Profile::Name profile) { m_profile = profile; }
   void setLevel(Level::Tier tier, Level::Name level) { m_levelTier = tier; m_level = level; }
   bool      getFrameOnlyConstraintFlag() const { return m_frameOnlyConstraintFlag; }
@@ -2341,8 +2357,15 @@ public:
   void        setRprEnabled(bool b)                                   { m_rprEnabledFlag = b; }
   bool        isRprEnabled()                                    const { return m_rprEnabledFlag; }
   void        setScalingRatio( double hor, double ver )              { m_scalingRatioHor = hor, m_scalingRatioVer = ver;  }
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+  void        setScalingRatio2(double hor, double ver) { m_scalingRatioHor2 = hor, m_scalingRatioVer2 = ver; }
+#endif
   void        setResChangeInClvsEnabled(bool b)                      { m_resChangeInClvsEnabled = b; }
   bool        isResChangeInClvsEnabled()                        const { return m_resChangeInClvsEnabled; }
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+  void        setSingleScalingRatio(bool b) { m_singleScalingRatio = b; }
+  bool        isSingleScalingRatio() const { return m_singleScalingRatio; }
+#endif
   void        setSwitchPocPeriod( int p )                            { m_switchPocPeriod = p;}
   void        setUpscaledOutput( int b )                             { m_upscaledOutput = b; }
   int         getUpscaledOutput()                              const { return m_upscaledOutput; }
