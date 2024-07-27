@@ -379,7 +379,99 @@ void EncLib::init( bool isFieldCoding, AUWriterIf* auWriterIf )
       pps.setWrapAroundOffset                   ( 0 );       
     }
   }
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+  if (m_resChangeInClvsEnabled && !m_singleScalingRatio)
+  {
+    PPS    &pps                = *(m_ppsMap.allocatePS(ENC_PPS_ID_RPR2));
+    Window &inputScalingWindow = pps0.getScalingWindow();
+    int     scaledWidth        = int((pps0.getPicWidthInLumaSamples()
+                           - SPS::getWinUnitX(sps0.getChromaFormatIdc())
+                               * (inputScalingWindow.getWindowLeftOffset() + inputScalingWindow.getWindowRightOffset()))
+                          / m_scalingRatioHor2);
+    int     minSizeUnit        = std::max(8, 1 << sps0.getLog2MinCodingBlockSize());
+    int     temp               = scaledWidth / minSizeUnit;
+    int     width              = (scaledWidth - (temp * minSizeUnit) > 0 ? temp + 1 : temp) * minSizeUnit;
 
+    int scaledHeight =
+      int((pps0.getPicHeightInLumaSamples()
+           - SPS::getWinUnitY(sps0.getChromaFormatIdc())
+               * (inputScalingWindow.getWindowTopOffset() + inputScalingWindow.getWindowBottomOffset()))
+          / m_scalingRatioVer2);
+    temp       = scaledHeight / minSizeUnit;
+    int height = (scaledHeight - (temp * minSizeUnit) > 0 ? temp + 1 : temp) * minSizeUnit;
+
+    pps.setPicWidthInLumaSamples(width);
+    pps.setPicHeightInLumaSamples(height);
+
+    Window conformanceWindow;
+    conformanceWindow.setWindow(0, (width - scaledWidth) / SPS::getWinUnitX(sps0.getChromaFormatIdc()), 0,
+                                (height - scaledHeight) / SPS::getWinUnitY(sps0.getChromaFormatIdc()));
+    if (pps.getPicWidthInLumaSamples() == sps0.getMaxPicWidthInLumaSamples()
+        && pps.getPicHeightInLumaSamples() == sps0.getMaxPicHeightInLumaSamples())
+    {
+      pps.setConformanceWindow(sps0.getConformanceWindow());
+      pps.setConformanceWindowFlag(false);
+    }
+    else
+    {
+      pps.setConformanceWindow(conformanceWindow);
+      pps.setConformanceWindowFlag(pps.getConformanceWindow().getWindowEnabledFlag());
+    }
+
+    Window scalingWindow;
+    scalingWindow.setWindow(0, (width - scaledWidth) / SPS::getWinUnitX(sps0.getChromaFormatIdc()), 0,
+                            (height - scaledHeight) / SPS::getWinUnitY(sps0.getChromaFormatIdc()));
+    pps.setScalingWindow(scalingWindow);
+
+    // register the width/height of the current pic into reference SPS
+    if (!sps0.getPPSValidFlag(pps.getPPSId()))
+    {
+      sps0.setPPSValidFlag(pps.getPPSId(), true);
+      sps0.setScalingWindowSizeInPPS(pps.getPPSId(), scaledWidth, scaledHeight);
+    }
+    int curSeqMaxPicWidthY  = sps0.getMaxPicWidthInLumaSamples();    // sps_pic_width_max_in_luma_samples
+    int curSeqMaxPicHeightY = sps0.getMaxPicHeightInLumaSamples();   // sps_pic_height_max_in_luma_samples
+    int curPicWidthY        = width;                                 // pps_pic_width_in_luma_samples
+    int curPicHeightY       = height;                                // pps_pic_height_in_luma_samples
+    int max8MinCbSizeY      = std::max((int) 8, (1 << sps0.getLog2MinCodingBlockSize()));   // Max(8, MinCbSizeY)
+    // Warning message of potential scaling window size violation
+    for (int i = 0; i < 64; i++)
+    {
+      if (sps0.getPPSValidFlag(i))
+      {
+        if ((scaledWidth * curSeqMaxPicWidthY)
+            < sps0.getScalingWindowSizeInPPS(i).width * (curPicWidthY - max8MinCbSizeY))
+          printf("Potential violation: (curScaledWIdth * curSeqMaxPicWidthY) should be greater than or equal to "
+                 "refScaledWidth * (curPicWidthY - max(8, MinCbSizeY)\n");
+        if ((scaledHeight * curSeqMaxPicHeightY)
+            < sps0.getScalingWindowSizeInPPS(i).height * (curPicHeightY - max8MinCbSizeY))
+          printf("Potential violation: (curScaledHeight * curSeqMaxPicHeightY) should be greater than or equal to "
+                 "refScaledHeight * (curPicHeightY - max(8, MinCbSizeY)\n");
+      }
+    }
+
+    // disable picture partitioning for scaled RPR pictures (slice/tile config only provided for the original
+    // resolution)
+    m_noPicPartitionFlag = true;
+
+    xInitPPS(pps, sps0);   // will allocate memory for and initialize pps.pcv inside
+
+    if (pps.getWrapAroundEnabledFlag())
+    {
+      int minCbSizeY = (1 << sps0.getLog2MinCodingBlockSize());
+      pps.setPicWidthMinusWrapAroundOffset(
+        (pps.getPicWidthInLumaSamples() / minCbSizeY)
+        - (m_wrapAroundOffset * pps.getPicWidthInLumaSamples() / pps0.getPicWidthInLumaSamples() / minCbSizeY));
+      pps.setWrapAroundOffset(minCbSizeY
+                              * (pps.getPicWidthInLumaSamples() / minCbSizeY - pps.getPicWidthMinusWrapAroundOffset()));
+    }
+    else
+    {
+      pps.setPicWidthMinusWrapAroundOffset(0);
+      pps.setWrapAroundOffset(0);
+    }
+  }
+#endif
 #if ER_CHROMA_QP_WCG_PPS
   if (m_wcgChromaQpControl.isEnabled())
   {
@@ -764,6 +856,10 @@ bool EncLib::encodePrep( bool flush, PelStorage* pcPicYuvOrg, PelStorage* cPicYu
 #endif
     if (m_resChangeInClvsEnabled && iPOC % getGOPSize() == 0)
     {
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+      if (m_singleScalingRatio)
+      {
+#endif
       double basePSNR = 45 - (m_gopBasedTemporalFilterEnabled ? 0 : 1);
       if (m_gopBasedTemporalFilterEnabled) //RA
       {
@@ -815,6 +911,88 @@ bool EncLib::encodePrep( bool flush, PelStorage* pcPicYuvOrg, PelStorage* cPicYu
           }
         }
       }
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+      }
+      else
+      {
+      const int    maxPSNR  = 47;
+      int          basePSNR = maxPSNR - (m_gopBasedTemporalFilterEnabled ? 0 : 3);
+      const int    qpBias   = 32;
+      const double weight   = 0.5;
+      const int    offPSNR2 = m_gopBasedTemporalFilterEnabled ? 2 : 3;   // RA:2  AI:3
+      if (m_gopBasedTemporalFilterEnabled)                               // RA
+      {
+        if (upscaledPSNR1 > 40.0 && upscaledPSNR2 > 40.0)
+        {
+          if (upscaledPSNR > 44.0)
+          {
+            ppsID = ENC_PPS_ID_RPR;
+          }
+          else
+          {
+            if (((basePSNR) - (m_iQP - qpBias) * weight) < upscaledPSNR)
+            {
+              ppsID = ENC_PPS_ID_RPR;
+            }
+            else
+            {
+              if ((basePSNR - offPSNR2 - (m_iQP - qpBias) * weight) < upscaledPSNR)
+              {
+                ppsID = ENC_PPS_ID_RPR2;
+              }
+              else
+              {
+                ppsID = 0;
+              }
+            }
+          }
+        }
+        else
+        {
+          if (((basePSNR) - (m_iQP - qpBias) * weight) < upscaledPSNR)
+          {
+            ppsID = ENC_PPS_ID_RPR;
+          }
+          else
+          {
+            if ((basePSNR - offPSNR2 - (m_iQP - qpBias) * weight) < upscaledPSNR)
+            {
+              ppsID = ENC_PPS_ID_RPR2;
+            }
+            else
+            {
+              ppsID = 0;
+            }
+          }
+        }
+      }
+      else   // AI
+      {
+        if (upscaledPSNR1 > 40.0 && upscaledPSNR2 > 40.0)
+        {
+          ppsID = ENC_PPS_ID_RPR;
+        }
+        else
+        {
+          if (((basePSNR) - (m_iQP - qpBias) * weight) < upscaledPSNR)
+          {
+            ppsID = ENC_PPS_ID_RPR;
+          }
+          else
+          {
+            if ((basePSNR - offPSNR2 - (m_iQP - qpBias) * weight) < upscaledPSNR)
+            {
+              ppsID = ENC_PPS_ID_RPR2;
+            }
+            else
+            {
+              ppsID = 0;
+            }
+          }
+        }
+      }
+      }
+#endif
       m_iGOPRprPpsId = ppsID;
     }
     else
@@ -824,7 +1002,7 @@ bool EncLib::encodePrep( bool flush, PelStorage* pcPicYuvOrg, PelStorage* cPicYu
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
     }
 #endif
-#elif JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
+#elif JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR || JVET_AI0074_MULTIRATIO_RPR_NNSR
     if (m_resChangeInClvsEnabled)
       ppsID = ENC_PPS_ID_RPR;
 #else
@@ -863,7 +1041,7 @@ bool EncLib::encodePrep( bool flush, PelStorage* pcPicYuvOrg, PelStorage* cPicYu
     const PPS *pPPS = ( ppsID < 0 ) ? m_ppsMap.getFirstPS() : m_ppsMap.getPS( ppsID );
     const SPS *pSPS = m_spsMap.getPS( pPPS->getSPSId() );
 
-#if JVET_AG0130_UNIFIED_SR
+#if JVET_AG0130_UNIFIED_SR || JVET_AI0074_MULTIRATIO_RPR_NNSR
     if (ppsID == ENC_PPS_ID_RPR)
     {
       PPS *tempPPS = ( ppsID < 0 ) ? m_ppsMap.getFirstPS() : m_ppsMap.getPS( ppsID );
@@ -875,7 +1053,18 @@ bool EncLib::encodePrep( bool flush, PelStorage* pcPicYuvOrg, PelStorage* cPicYu
       tempPPS->setPicInitQPMinus26(std::min(maxDQP, std::max(minDQP, baseQp)));
     }
 #endif
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+    else if (ppsID == ENC_PPS_ID_RPR2)
+    {
+      PPS      *tempPPS = (ppsID < 0) ? m_ppsMap.getFirstPS() : m_ppsMap.getPS(ppsID);
+      const int maxDQP  = 37;
+      const int minDQP  = -26 + pSPS->getQpBDOffset(CHANNEL_TYPE_LUMA);
+      int       baseQp  = getBaseQP() - 26;
 
+      baseQp -= m_nnsrQpOffset2;
+      tempPPS->setPicInitQPMinus26(std::min(maxDQP, std::max(minDQP, baseQp)));
+    }
+#endif
     if (m_resChangeInClvsEnabled)
     {
       pcPicCurr->M_BUFS( 0, PIC_ORIGINAL_INPUT ).getBuf( COMPONENT_Y ).copyFrom( pcPicYuvOrg->getBuf( COMPONENT_Y ) );
@@ -1470,6 +1659,13 @@ void EncLib::xInitSPS( SPS& sps )
   {
     int maxPicWidth = std::max(m_iSourceWidth, (int)((double)m_iSourceWidth / m_scalingRatioHor + 0.5));
     int maxPicHeight = std::max(m_iSourceHeight, (int)((double)m_iSourceHeight / m_scalingRatioVer + 0.5));
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+    if (!m_singleScalingRatio)
+    {
+      maxPicWidth  = std::max(maxPicWidth, (int) ((double) m_iSourceWidth / m_scalingRatioHor2 + 0.5));
+      maxPicHeight = std::max(maxPicHeight, (int) ((double) m_iSourceHeight / m_scalingRatioVer2 + 0.5));
+    }
+#endif
     const int minCuSize = std::max(8, 1 << m_log2MinCUSize);
     if (maxPicWidth % minCuSize)
     {
@@ -2600,7 +2796,7 @@ int EncCfg::getQPForPicture(const uint32_t gopIndex, const Slice *pSlice) const
 #if ADAPTIVE_RPR
     if (pSlice->getPPS()->getPPSId() == ENC_PPS_ID_RPR)
     {
-#if JVET_AG0130_UNIFIED_SR
+#if JVET_AG0130_UNIFIED_SR || JVET_AI0074_MULTIRATIO_RPR_NNSR
       qp -= m_nnsrQpOffset;
 #else
       // adjust QP for rate matching.
@@ -2626,6 +2822,36 @@ int EncCfg::getQPForPicture(const uint32_t gopIndex, const Slice *pSlice) const
       qp -= qpOffsets[baseQp];
 #endif
     }
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+    else if (pSlice->getPPS()->getPPSId() == ENC_PPS_ID_RPR2)
+    {
+#if JVET_AG0130_UNIFIED_SR
+      qp -= m_nnsrQpOffset2;
+#else
+      // adjust QP for rate matching.
+      int                    baseQp = qp;
+      constexpr int          maxQp  = 64;
+      std::array<int, maxQp> qpOffsets;
+      qpOffsets.fill(m_nnsrQpOffset2);
+
+      // rate adaptation for AI
+      if (getIntraPeriod() == 1)
+      {
+        std::istringstream iss(m_sNnsrQpOffsetOverridebyQp2);
+        int                iqp, qpOffset;
+        while (iss >> iqp >> qpOffset)
+        {
+          if (iqp < 0 || iqp >= maxQp)
+          {
+            std::cerr << "Error in m_sNnsrQpOffsetOverridebyQp format" << std::endl;
+          }
+          qpOffsets[iqp] = qpOffset;
+        }
+      }
+      qp -= qpOffsets[baseQp];
+#endif
+    }
+#endif
 #endif
     
     if(sliceType==I_SLICE)

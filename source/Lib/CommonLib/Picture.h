@@ -202,7 +202,9 @@ const   CPelBuf     getBsMapBuf(const CompArea &blk) const;
   const CPelBuf     getBlockPredModeBuf(const CompArea &blk) const;
   void              dumpPicBpmInfo();
 #endif
-  
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+  int getNNInputSr(const SPS &sps, const PPS &pps);
+#endif    
          PelBuf     getRecoBuf(const ComponentID compID, bool wrap=false);
   const CPelBuf     getRecoBuf(const ComponentID compID, bool wrap=false) const;
          PelBuf     getRecoBuf(const CompArea &blk, bool wrap=false);
@@ -266,6 +268,10 @@ const   CPelBuf     getBsMapBuf(const CompArea &blk) const;
                                 const PelUnitBuf& afterScaling, const Window& scalingWindowAfter,
                                 const ChromaFormat chromaFormatIDC, const BitDepths& bitDepths, const bool useLumaFilter, const bool downsampling,
                                 const bool horCollocatedChromaFlag, const bool verCollocatedChromaFlag );
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+  static void rescalePictureCNN(const PelUnitBuf &rprRecBuf, PelUnitBuf &cnnBuf, int sliceQP, int baseQP, int sr,
+                                std::string modelPath);
+#endif
 #if JVET_AG0130_UNIFIED_SR
   static void rescalePictureCNN(const CPelUnitBuf& recBuf, const PelUnitBuf& predBuf, const PelUnitBuf& rprBuf, const PelUnitBuf &bsBuf, const PelUnitBuf &bpmBuf, PelUnitBuf& cnnBuf, int sliceQP, int baseQP, SliceType sliceType, std::string modelPath);
 #elif JVET_AC0196_NNSR
@@ -438,7 +444,11 @@ public:
 #endif
 #if JVET_AG0130_UNIFIED_SR
     const PPS& pps = *slice.getPPS();
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+    if (pps.getPPSId() >= ENC_PPS_ID_RPR)
+#else
     if(pps.getPPSId() == ENC_PPS_ID_RPR)
+#endif
     {
       m_picprm.nb_blocks_height = (pps.getPicHeightInLumaSamples() + m_picprm.block_size - 1) /  m_picprm.block_size;
       m_picprm.nb_blocks_width  = (pps.getPicWidthInLumaSamples() + m_picprm.block_size - 1) / m_picprm.block_size;

@@ -1538,6 +1538,11 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   ( "FractionNumFrames",                              m_fractionOfFrames,                         1.0, "Encode a fraction of the specified in FramesToBeEncoded frames" )
   ( "SwitchPocPeriod",                                m_switchPocPeriod,                            0, "Switch POC period for RPR" )
   ( "UpscaledOutput",                                 m_upscaledOutput,                             0, "Output upscaled (2), decoded but in full resolution buffer (1) or decoded cropped (0, default) picture for RPR" )
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+  ("NnsrQpOffset2",                                   m_nnsrQpOffset2,                          4, "Base QP offset for Rate matching") // 4
+  ("ScalingRatioHor2",                                m_scalingRatioHor2, 1.5, "Second scaling ratio in hor direction")
+  ("ScalingRatioVer2",                                m_scalingRatioVer2, 1.5, "Second scaling ratio in ver direction")
+#endif
   ( "MaxLayers",                                      m_maxLayers,                                  1, "Max number of layers" )
 #if JVET_S0163_ON_TARGETOLS_SUBLAYERS
   ( "EnableOperatingPointInformation",                m_OPIEnabled,                             false, "Enables writing of Operating Point Information (OPI)" )
@@ -1931,10 +1936,16 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
       m_nnsrOption = false;
       m_scalingRatioHor = 1.0;
       m_scalingRatioVer = 1.0;
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+      m_scalingRatioHor2 = 1.0;
+      m_scalingRatioVer2 = 1.0;
+#endif
     }
-    CHECK(m_nnsrOption && m_nnModel[NnModel::SUPER_RESOLUTION] != "default_rpr" &&
-      (m_scalingRatioHor != 2.0 || m_scalingRatioVer != 2.0), "NNSR does not support this specified scaling ratio.");
+#if !JVET_AI0074_MULTIRATIO_RPR_NNSR
+    CHECK(m_nnsrOption && m_nnModel[NnModel::SUPER_RESOLUTION] != "default_rpr" && (m_scalingRatioHor != 2.0 || m_scalingRatioVer != 2.0), "NNSR does not support this specified scaling ratio.");
+#endif
   }
+  m_upscaledOutput = (m_nnsrOption && (m_upscaledOutput != 0)) ? 2 : 0;
 #else
   m_nnsrOption = (m_nnsrOption && m_iSourceWidth >= NNSR_ENABLING_WIDTH && m_iSourceHeight >= NNSR_ENABLING_HEIGHT) ? true : false;
   m_scalingRatioHor = m_nnsrOption ? 2.0 : 1.0;
@@ -1942,15 +1953,31 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   m_upscaledOutput = (m_nnsrOption && (m_upscaledOutput != 0)) ? 2 : 0;
 #endif
 #endif
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+  m_resChangeInClvsEnabled =
+    m_scalingRatioHor != 1.0 || m_scalingRatioVer != 1.0 || m_scalingRatioHor2 != 1.0 || m_scalingRatioVer2 != 1.0;
+#else
   m_resChangeInClvsEnabled = m_scalingRatioHor != 1.0 || m_scalingRatioVer != 1.0;
+#endif
 
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
   m_rprEnabledFlag = m_scalingRatioHor != 1.0 || m_scalingRatioVer != 1.0;
 #endif
   m_resChangeInClvsEnabled = m_resChangeInClvsEnabled && m_rprEnabledFlag;
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+  m_singleScalingRatio = true;
+  if ((m_scalingRatioHor != m_scalingRatioHor2) || (m_scalingRatioVer != m_scalingRatioVer2))
+  {
+    m_singleScalingRatio = false;
+  }
+#endif
 #if JVET_AG0130_UNIFIED_SR
   if(m_resChangeInClvsEnabled || m_nnsrOption)
   {
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+    if (m_singleScalingRatio)
+    {
+#endif
     if(m_iQP < 32)
       m_resChangeInClvsEnabled = false;
 
@@ -1972,6 +1999,9 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
       }
       m_nnsrQpOffset = qpOffsets[m_iQP];
     }
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+    }
+#endif
   }
 #endif
 
@@ -5020,6 +5050,12 @@ msg(VERBOSE, "Nnpf:%d ", m_nnpfcSEIEnabled && m_nnpfaSEIEnabled ? 1 : 0);
 
   if (m_resChangeInClvsEnabled)
   {
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+    if (!m_singleScalingRatio)
+      msg(VERBOSE, "RPR: 1st (%1.2lfx, %1.2lfx) 2nd (%1.2lfx, %1.2lfx) |%d ", m_scalingRatioHor, m_scalingRatioVer,
+          m_scalingRatioHor2, m_scalingRatioVer2, m_switchPocPeriod);
+    else
+#endif
     msg( VERBOSE, "RPR:(%1.2lfx, %1.2lfx)|%d ", m_scalingRatioHor, m_scalingRatioVer, m_switchPocPeriod );
   }
   else

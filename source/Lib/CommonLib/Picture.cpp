@@ -474,7 +474,112 @@ const CPelBuf     Picture::getNnPostFilteredBuf(const ComponentID compID)       
        PelUnitBuf Picture::getNnPostFilteredBuf()                                     { return M_BUFS(0, PIC_NN_POST_FILTERED); }
 const CPelUnitBuf Picture::getNnPostFilteredBuf()                               const { return M_BUFS(0, PIC_NN_POST_FILTERED); }
 #endif
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+int Picture::getNNInputSr(const SPS &sps, const PPS &pps)
+{
+  static Window afterScaleWindowFullResolution;
 
+  // decoder does not have information about upscaled picture scaling and conformance windows, store this information
+  // when full resolution picutre is encountered
+  if (sps.getMaxPicWidthInLumaSamples() == pps.getPicWidthInLumaSamples()
+      && sps.getMaxPicHeightInLumaSamples() == pps.getPicHeightInLumaSamples())
+  {
+    afterScaleWindowFullResolution = pps.getScalingWindow();
+    afterScaleWindowFullResolution = pps.getConformanceWindow();
+  }
+
+  int curPicWidth = sps.getMaxPicWidthInLumaSamples()
+                    - SPS::getWinUnitX(sps.getChromaFormatIdc())
+                        * (afterScaleWindowFullResolution.getWindowLeftOffset()
+                           + afterScaleWindowFullResolution.getWindowRightOffset());
+  int curPicHeight = sps.getMaxPicHeightInLumaSamples()
+                     - SPS::getWinUnitY(sps.getChromaFormatIdc())
+                         * (afterScaleWindowFullResolution.getWindowTopOffset()
+                            + afterScaleWindowFullResolution.getWindowBottomOffset());
+
+  const Window &beforeScalingWindow = pps.getScalingWindow();
+  int           refPicWidth         = pps.getPicWidthInLumaSamples()
+                    - SPS::getWinUnitX(sps.getChromaFormatIdc())
+                        * (beforeScalingWindow.getWindowLeftOffset() + beforeScalingWindow.getWindowRightOffset());
+  int refPicHeight = pps.getPicHeightInLumaSamples()
+                     - SPS::getWinUnitY(sps.getChromaFormatIdc())
+                         * (beforeScalingWindow.getWindowTopOffset() + beforeScalingWindow.getWindowBottomOffset());
+
+  int xScale = ((curPicWidth << SCALE_RATIO_BITS) + (refPicWidth >> 1)) / refPicWidth;
+  int yScale = ((curPicHeight << SCALE_RATIO_BITS) + (refPicHeight >> 1)) / refPicHeight;
+
+  int verFilter = 0;
+  int horFilter = 0;
+
+  if (xScale > (15 << SCALE_RATIO_BITS) / 4)
+  {
+    horFilter = 7;
+  }
+  else if (xScale > (20 << SCALE_RATIO_BITS) / 7)
+  {
+    horFilter = 6;
+  }
+  else if (xScale > (5 << SCALE_RATIO_BITS) / 2)
+  {
+    horFilter = 5;
+  }
+  else if (xScale > (2 << SCALE_RATIO_BITS))
+  {
+    horFilter = 4;
+  }
+  else if (xScale > (5 << SCALE_RATIO_BITS) / 3)
+  {
+    horFilter = 3;
+  }
+  else if (xScale > (5 << SCALE_RATIO_BITS) / 4)
+  {
+    horFilter = 2;
+  }
+  else if (xScale > (20 << SCALE_RATIO_BITS) / 19)
+  {
+    horFilter = 1;
+  }
+
+  if (yScale > (15 << SCALE_RATIO_BITS) / 4)
+  {
+    verFilter = 7;
+  }
+  else if (yScale > (20 << SCALE_RATIO_BITS) / 7)
+  {
+    verFilter = 6;
+  }
+  else if (yScale > (5 << SCALE_RATIO_BITS) / 2)
+  {
+    verFilter = 5;
+  }
+  else if (yScale > (2 << SCALE_RATIO_BITS))
+  {
+    verFilter = 4;
+  }
+  else if (yScale > (5 << SCALE_RATIO_BITS) / 3)
+  {
+    verFilter = 3;
+  }
+  else if (yScale > (5 << SCALE_RATIO_BITS) / 4)
+  {
+    verFilter = 2;
+  }
+  else if (yScale > (20 << SCALE_RATIO_BITS) / 19)
+  {
+    verFilter = 1;
+  }
+
+  if (horFilter == 3 && verFilter == 3)
+  {
+    return 1;   // 2.0x
+  }
+  else if (horFilter == 2 && verFilter == 2)
+  {
+    return 2;   // 1.5x
+  }
+  return 0;
+}
+#endif
 void Picture::finalInit( const VPS* vps, const SPS& sps, const PPS& pps, PicHeader *picHeader, APS** alfApss, APS* lmcsAps, APS* scalingListAps )
 {
   for( auto &sei : SEIs )
@@ -1081,16 +1186,16 @@ void Picture::rescalePicture( const std::pair<int, int> scalingRatio,
                     isLuma( compID ) ? 1 : horCollocatedChromaFlag, isLuma( compID ) ? 1 : verCollocatedChromaFlag );
   }
 }
-
-#if JVET_AG0130_UNIFIED_SR
-void Picture::rescalePictureCNN(const CPelUnitBuf& recBuf, const PelUnitBuf& predBuf, const PelUnitBuf& rprBuf, const PelUnitBuf &bsBuf, const PelUnitBuf &bpmBuf, PelUnitBuf& cnnBuf, int sliceQP, int baseQP, SliceType sliceType, std::string modelPath)
+#if JVET_AI0074_MULTIRATIO_RPR_NNSR
+void Picture::rescalePictureCNN(const PelUnitBuf &rprRecBuf, PelUnitBuf &cnnBuf, int sliceQP, int baseQP, int sr,
+                                std::string modelPath)
 {
-  int actualHeight = rprBuf.get(COMPONENT_Y).height;
-  int actualWidth  = rprBuf.get(COMPONENT_Y).width;
+  int actualHeight = rprRecBuf.get(COMPONENT_Y).height;
+  int actualWidth  = rprRecBuf.get(COMPONENT_Y).width;
 
   static NNSRUnified m_CNNSR;
   m_CNNSR.initCNNModel(modelPath);
-  m_CNNSR.CNNSRProcess(recBuf, predBuf, rprBuf, bsBuf, bpmBuf, cnnBuf, actualHeight, actualWidth, sliceQP, baseQP, sliceType);
+  m_CNNSR.CNNSRProcess(rprRecBuf, cnnBuf, actualHeight, actualWidth, sliceQP, baseQP, sr);
 }
 #endif
 
