@@ -39,8 +39,11 @@ import numpy as np
 import torch
 from torch import Tensor, nn
 
-import models.model_lop2_with_multiplier as model_with_multiplier
-from models import load_torch_model
+from models import (
+    load_torch_model,
+    model_lop2_with_multiplier,
+    model_lop3_with_multiplier,
+)
 from util import DEVICE, Colour
 from util.file_system import check_file
 from util.logger import Logger
@@ -50,6 +53,7 @@ from util.metrics import LOSS_OP, compute_loss_psnr, zero_out_negative
 class NnFilter:
     def __init__(
         self,
+        arch: str,
         model_config: Dict,
         lr: float,
         lr_patience: int,
@@ -75,12 +79,20 @@ class NnFilter:
         self._y_border_size = border_size
         self._uv_border_size = border_size // 2
 
-        self._model = nn.DataParallel(
-            load_torch_model(model_config, model_with_multiplier)
-        ).to(DEVICE)
-        self._base_model = nn.DataParallel(
-            load_torch_model(model_config, model_with_multiplier)
-        ).to(DEVICE)
+        if arch in ["lop2"]:
+            self._model = nn.DataParallel(
+                load_torch_model(model_config, model_lop2_with_multiplier)
+            ).to(DEVICE)
+            self._base_model = nn.DataParallel(
+                load_torch_model(model_config, model_lop2_with_multiplier)
+            ).to(DEVICE)
+        elif arch in ["lop3"]:
+            self._model = nn.DataParallel(
+                load_torch_model(model_config, model_lop3_with_multiplier)
+            ).to(DEVICE)
+            self._base_model = nn.DataParallel(
+                load_torch_model(model_config, model_lop3_with_multiplier)
+            ).to(DEVICE)
 
         self._logger = Logger(output_dir, stop_patience)
         self._trainable_parameter_names = self._get_trainable_parameter_names(nn_params)
@@ -98,8 +110,11 @@ class NnFilter:
         self._load_models(base_nn_params, nn_params, optimiser_params, scheduler_params)
 
     def _get_trainable_parameter_names(self, nn_params):
+        param_names = []
+
         # try to load from txt file, stored after online selection
-        param_names = self._logger.load_param_names()
+        if nn_params:
+            param_names = self._logger.load_param_names()
 
         # if not store parameter names before, then param can be overfitted when multipliers are different from initialized values
         if len(param_names) == 0 and nn_params:
@@ -241,7 +256,8 @@ class NnFilter:
         var_names_luma = []
         var_names_chroma = []
         for (org_name, org_param), (new_name, new_param) in zip(
-            self._base_model.named_parameters(), self._model.named_parameters()
+            self._base_model.module.named_parameters(),
+            self._model.module.named_parameters(),
         ):
             assert org_name == new_name, "The models have different variables"
             num_ele = torch.numel(org_param)
@@ -269,7 +285,7 @@ class NnFilter:
         # reset model
         self._model.module.load_state_dict(self._base_model.module.state_dict())
         self._trainable_parameters = []
-        for name, param in self._model.named_parameters():
+        for name, param in self._model.module.named_parameters():
             # multiplier
             if name in var_names:
                 self._trainable_parameters.append(param)
@@ -392,8 +408,8 @@ class NnFilter:
     ):
         print(f"Starting at epoch {start_epoch}...")
         self._model.train(True)
-        if self._select_layer:
-            select_epoch = max(1, int(max_epochs * 0.1)) if self._select_layer else -1
+
+        select_epoch = max(1, int(max_epochs * 0.1)) if self._select_layer else -1
 
         for epoch in range(start_epoch, max_epochs):
             if self._select_layer and epoch == select_epoch:

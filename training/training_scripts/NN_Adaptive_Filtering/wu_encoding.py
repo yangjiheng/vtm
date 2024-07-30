@@ -42,7 +42,7 @@ from framework.mpeg_applications.utils import icnn_tools
 
 import config
 from conversion.torch2sadl import onnx_to_sadl, torch_to_onnx
-from models.model_lop2_nnr import PytorchModel
+from models.model_nnr import PytorchModel
 from util.regex import get_regex_groups_from_org_zip_file
 
 
@@ -70,6 +70,7 @@ def create_enc_info() -> Dict:
 
 
 def get_model_data_info(
+    arch: str,
     model_path: Union[Path, str],
     model_config: Dict,
     is_overf_model: bool,
@@ -77,6 +78,7 @@ def get_model_data_info(
     pad_size: int = 0,
 ) -> Tuple[PytorchModel, Dict]:
     model = PytorchModel(
+        arch,
         model_config,
         block_size,
         pad_size,
@@ -87,6 +89,7 @@ def get_model_data_info(
 
 
 def compress_one_model_and_2sadl(
+    arch: str,
     overfitted_model_dir: Path,
     base_model_file: Path,
     model_config: Dict,
@@ -134,10 +137,10 @@ def compress_one_model_and_2sadl(
     print("-----------------------------")
 
     _, overfitted_model_params = get_model_data_info(
-        overfitted_model_file, model_config, True, block_size, pad_size
+        arch, overfitted_model_file, model_config, True, block_size, pad_size
     )
     base_model, base_model_params = get_model_data_info(
-        base_model_file, model_config, False, block_size, pad_size
+        arch, base_model_file, model_config, False, block_size, pad_size
     )
 
     approx_data = base_model.init_approx_data(
@@ -240,7 +243,7 @@ def compress_one_model_and_2sadl(
 
     # Torch to Onnx
     out_onnx_path = onnx_models_dir / saved_model_path.stem
-    torch_to_onnx(saved_model_path, out_onnx_path, model_config)
+    torch_to_onnx(arch, saved_model_path, out_onnx_path, model_config)
 
     # Onnx to SADL and quantized by using base model's quantizers
     onnx_to_sadl(

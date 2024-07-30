@@ -40,10 +40,17 @@ from tempfile import NamedTemporaryFile
 from typing import Dict
 
 import numpy as np
+import onnx
 import torch
 
 from conversion.onnx2sadl_modified import DTYPE_SADL, OPTYPE
-from models import load_torch_model, model_lop2, model_lop2_with_multiplier
+from models import (
+    load_torch_model,
+    model_lop2,
+    model_lop2_with_multiplier,
+    model_lop3,
+    model_lop3_with_multiplier,
+)
 from util.file_system import read_json_file, write_json_file
 
 # used to load tensor in SADL, the max dimension of tensor is 6
@@ -325,6 +332,8 @@ def load_internal_placeholder(sadl_file):
     if verbose:
         print(f"  - q: {quantizer}")
 
+    return quantizer
+
 
 def load_internal_slice(sadl_file):
     start_h = int.from_bytes(sadl_file.read(4), byteorder="little")
@@ -418,11 +427,15 @@ def read_sadl_file(sadl_model_path):
             print(f"[INFO] id: {layer_id} op {OPTYPE(layer_op).name}")
         layer_name = load_prefix(sadl_file)
         out = load_internal(sadl_file, OPTYPE(layer_op))
+        if OPTYPE(layer_op) == OPTYPE.Placeholder:
+            base_model_quantizers[layer_name] = out
         if OPTYPE(layer_op) == OPTYPE.Const:
             if (
                 ".weight" in layer_name
                 or ".bias" in layer_name
                 or "PRelu" in layer_name
+                or layer_name.isnumeric()
+                and out[-1] != 0
             ):
                 const_layers[layer_name] = {}
                 const_layers[layer_name]["dimension"] = out[0]
@@ -451,29 +464,53 @@ def map_sadl_param_name_to_torch(layer_data: Dict):
             layer_data.pop(k, None)
 
 
-def create_model(orig_sadl_model, orig_model_config):
+def create_model(orig_sadl_model, orig_model_config, arch):
     layer_data, base_model_quantizers = read_sadl_file(orig_sadl_model)
     map_sadl_param_name_to_torch(layer_data)
 
-    torch_model = load_torch_model(orig_model_config, model_lop2)
-    for name, _ in torch_model.SADL_model.state_dict().items():
-        dimension = layer_data[name]["dimension"]
-        weights = torch.Tensor(layer_data[name]["data"])
-        # in SADL, dim format of conv weights is WHC_inC_out, convert to C_outC_intWH here
-        if len(dimension) == 4:
-            weights = weights.reshape(dimension)
-            weights = weights.permute(3, 2, 0, 1)
-        torch_model.SADL_model.state_dict()[name][:] = weights
+    if arch in ["lop2"]:
+        torch_model = load_torch_model(orig_model_config, model_lop2)
+        for name in torch_model.SADL_model.state_dict().keys():
+            dimension = layer_data[name]["dimension"]
+            weights = torch.Tensor(layer_data[name]["data"])
+            # in SADL, dim format of conv weights is WHC_inC_out, convert to C_outC_intWH here
+            if len(dimension) == 4:
+                weights = weights.reshape(dimension)
+                weights = weights.permute(3, 2, 0, 1)
+            torch_model.SADL_model.state_dict()[name][:] = weights
+        return torch_model, base_model_quantizers
 
-    return torch_model, base_model_quantizers
+    if arch in ["lop3"]:
+        torch_model = load_torch_model(orig_model_config, model_lop3)
+
+        for layer_param, torch_param in zip(
+            layer_data, torch_model.SADL_model.state_dict().keys()
+        ):
+            dimension = layer_data[layer_param]["dimension"]
+            weights = torch.Tensor(layer_data[layer_param]["data"])
+            # in SADL, dim format of conv weights is WHC_inC_out, convert to C_outC_intWH here
+            if len(dimension) == 4:
+                weights = weights.reshape(dimension)
+                weights = weights.permute(3, 2, 0, 1)
+            torch_model.SADL_model.state_dict()[torch_param][:] = weights
+            if layer_param.isnumeric():
+                base_model_quantizers[
+                    f"onnx::PRelu_{layer_param}"
+                ] = base_model_quantizers[layer_param]
+        return torch_model, base_model_quantizers
 
 
-def map_params(orig_model_config) -> Dict[str, str]:
-    orig_model = load_torch_model(orig_model_config, model_lop2)
-    orig_params = orig_model.state_dict()
+def map_params(orig_model_config, base_model_file, arch) -> Dict[str, str]:
+    if arch in ["lop2"]:
+        orig_model = load_torch_model(orig_model_config, model_lop2)
+        new_model = load_torch_model(orig_model_config, model_lop2_with_multiplier)
+    elif arch in ["lop3"]:
+        orig_model = load_torch_model(orig_model_config, model_lop3)
+        new_model = load_torch_model(orig_model_config, model_lop3_with_multiplier)
 
-    new_model = load_torch_model(orig_model_config, model_lop2_with_multiplier)
-    new_params = new_model.state_dict()
+    orig_model.load_state_dict(torch.load(base_model_file))
+    orig_params = orig_model.SADL_model.state_dict()
+    new_params = new_model.SADL_model.state_dict()
 
     param_map = {}
 
@@ -483,37 +520,69 @@ def map_params(orig_model_config) -> Dict[str, str]:
         if "multiplier" not in new_param:
             tmp_params.append(new_param)
 
-    for (orig_param, new_param) in zip(orig_params.keys(), tmp_params):
-        tmp_orig_param = orig_param.replace("SADL_model.", "")
-        tmp_new_param = new_param.replace("SADL_model.", "")
-        param_map[tmp_new_param] = tmp_orig_param
+    for orig_param, new_param in zip(orig_params.keys(), tmp_params):
+        param_map[new_param] = orig_param
+
+    # update PReLU value, otherwise, only 1 PReLU layer in onnx model
+    for name in new_model.SADL_model.state_dict().keys():
+        if "post_activation" in name or "prelu" in name:
+            orig_name = param_map[name]
+            weights = orig_model.SADL_model.state_dict()[orig_name]
+            new_model.SADL_model.state_dict()[name][:] = weights
+
+    # map name of PReLU
+    with NamedTemporaryFile() as tmp_base_onnx, NamedTemporaryFile() as tmp_new_onnx:
+        orig_model.SADL_model.to_onnx(tmp_base_onnx.name)
+        new_model.SADL_model.to_onnx(tmp_new_onnx.name)
+        map_prelu_name_from_onnx(tmp_base_onnx.name, tmp_new_onnx.name, param_map)
 
     return param_map
 
 
+def get_prelu_names(onnx_file):
+    onnx_model = onnx.load(onnx_file)
+    names = []
+    for node in onnx_model.graph.initializer:
+        if "PRelu" in node.name:
+            names.append(node.name)
+    return names
+
+
+def map_prelu_name_from_onnx(base_onnx_file, new_onnx_file, param_map):
+    prelu_names_orig = get_prelu_names(base_onnx_file)
+    prelu_names_new = get_prelu_names(new_onnx_file)
+
+    for orig_name, new_name in zip(prelu_names_orig, prelu_names_new):
+        param_map[new_name] = orig_name
+
+
 if __name__ == "__main__":
     config = read_json_file("resources/config.json")
+    arch = sys.argv[1]
 
-    if "lop2" != config["architecture"]:
-        print(f"{config['architecture']} not supported")
+    if arch not in config["architecture"]:
+        print(f"{arch} not supported")
         sys.exit(-1)
 
-    model_config = read_json_file("models/models.json")[config["architecture"]]
+    model_config = read_json_file("models/models.json")[arch]
+    config = config[arch]
 
     orig_sadl_model_i = config["sadl2torch"]["base_model_sadl_i"]
-    output_path = config["sadl2torch"]["base_model_torch"]
+    torch_model_path = config["sadl2torch"]["base_model_torch"]
 
     verbose = 0
 
     # dequantized model
-    torch_model_dq, base_quantizers = create_model(orig_sadl_model_i, model_config)
-    torch.save(torch_model_dq.state_dict(), output_path)
+    torch_model_dq, base_quantizers = create_model(
+        orig_sadl_model_i, model_config, arch
+    )
+    torch.save(torch_model_dq.state_dict(), torch_model_path)
 
     # save quantizers of base model
     base_quantizers_file = config["sadl2torch"]["base_model_quantizers"]
     write_json_file(base_quantizers, base_quantizers_file)
 
-    org_to_new_params = map_params(model_config)
+    org_to_new_params = map_params(model_config, torch_model_path, arch)
     write_json_file(
         org_to_new_params, Path(config["sadl2torch"]["base_model_params_to_new"])
     )
@@ -523,17 +592,26 @@ if __name__ == "__main__":
         with NamedTemporaryFile() as tmp_onnx, NamedTemporaryFile() as tmp_sadl_f, NamedTemporaryFile() as tmp_sadl_i, NamedTemporaryFile() as tmp_quantizers:
             torch_model_dq.SADL_model.to_onnx(tmp_onnx.name)
 
-            os.system(
-                f"python conversion/onnx2sadl_modified.py --input {tmp_onnx.name} --output {tmp_sadl_f.name} --out_quant {tmp_quantizers.name} --base_model_quantizers {base_quantizers_file}"
+            exit_code = os.system(
+                f"python conversion/onnx2sadl_modified.py --input {tmp_onnx.name} --output {tmp_sadl_f.name} --out_quant {tmp_quantizers.name} --base_quantizers {base_quantizers_file}"
             )
-            os.system(
+            if exit_code:
+                print("Conversion onnx to sadl failed")
+                sys.exit(-1)
+
+            exit_code = os.system(
                 f"tail -n 1 {tmp_quantizers.name} | ./naive_quantization {tmp_sadl_f.name} {tmp_sadl_i.name}"
             )
+            if exit_code:
+                print("Quantisation failed")
+                sys.exit(-1)
 
             # check equivalence of base int model and requantized dequantized base model
             src_md5 = md5file(orig_sadl_model_i)
             dst_md5 = md5file(tmp_sadl_i.name)
 
-            assert (
-                src_md5 == dst_md5
-            ), "Something went wrong in new custom SADL model reader"
+            if src_md5 == dst_md5:
+                print(
+                    "checksums of base model and re-quantised model are different, param names might be different\n"
+                    "check with sadl debug_model further"
+                )

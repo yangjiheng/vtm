@@ -65,6 +65,9 @@ using TypeSadlLFUnified=int16_t;
 #define JVET_AH0096_CONTENT_ADAPTIVE_LOP  1 // JVET-AH0096: Content-adaptive loop-filter
 #define NN_LF_UNIFIED_ID                  1 // unified the model switch using sps ID
 #define JVET_AH0205_AH0189_WIDE_ATTEN     1 // JVET-AH0205: Attention for HOP + AH0189 wide activation
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+#define JVET_AI0111_CONTENT_ADAPTIVE_LOP3 1 // JVET-AI0111: Content-adaptive loop-filter LOP3
+#endif
 #endif
 
 

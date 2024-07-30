@@ -1,7 +1,7 @@
 #!/bin/bash
 
-python3 -m venv ${HOME}/lop2_overf
-source ${HOME}/lop2_overf/bin/activate
+python3 -m venv ${HOME}/adaptive_filter
+source ${HOME}/adaptive_filter/bin/activate
 
 # Torch dependencies
 pip install torch==1.12.1+cu113 torchvision==0.13.1+cu113 torchaudio==0.12.1 --extra-index-url https://download.pytorch.org/whl/cu113

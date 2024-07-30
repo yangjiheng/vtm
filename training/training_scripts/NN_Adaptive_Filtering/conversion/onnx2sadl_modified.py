@@ -1396,8 +1396,6 @@ def dump_onnx(graph, my_inputs, my_outputs, output_filename, verbose=False):
     # my_input=[my_name, my_name..]
     # outputs=[my_name, ...]
     # print(graph)
-    input_q = 11
-    relu_q = 11
     mul_q = 13
 
     map_name_to_idx = dict()
@@ -1502,8 +1500,8 @@ def dump_onnx(graph, my_inputs, my_outputs, output_filename, verbose=False):
 
                 if ".multiplier" in orig_name:
                     QUANTIZERS[quantizer_idx] = mul_q
-                elif "PRelu" in name:
-                    QUANTIZERS[quantizer_idx] = relu_q
+                elif "PRelu" in orig_name:
+                    QUANTIZERS[quantizer_idx] = base_quantizers[orig_name]
                 else:
                     QUANTIZERS[quantizer_idx] = base_quantizers.get(orig_name, 0)
 
@@ -1600,7 +1598,7 @@ def dump_onnx(graph, my_inputs, my_outputs, output_filename, verbose=False):
                 f.write(struct.pack("i", int(0)))
 
                 if "Equal" not in name:
-                    QUANTIZERS[quantizer_idx] = input_q
+                    QUANTIZERS[quantizer_idx] = base_quantizers[name]
                 else:
                     QUANTIZERS[quantizer_idx] = 0
 

@@ -275,7 +275,7 @@ def run_pipeline(
     assert block_size % 2 == 0, "The block size must be multiple of 2"
     assert border_size % 2 == 0, "The border size must be multiple of 2"
 
-    if "lop2" != arch:
+    if arch not in ["lop2", "lop3"]:
         print(f"{arch} architecture not supported")
         sys.exit(-1)
 
@@ -350,6 +350,7 @@ def run_pipeline(
 
         print("Size of training data: ", num_patches)
         nn_filter = NnFilter(
+            arch,
             model_config,
             lr,
             lr_patience,
@@ -371,6 +372,7 @@ def run_pipeline(
 
         # NNR Compression
         compress_one_model_and_2sadl(
+            arch,
             output_dir,
             base_nn_params,
             model_config,

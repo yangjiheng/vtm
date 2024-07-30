@@ -195,7 +195,7 @@ class Logger:
         param_names = []
         try:
             with open(self._checkpoint_dir / "param_names.txt", "r") as file:
-                param_names = file.readlines()
+                param_names = file.read().splitlines()
         except Exception:
             print("No files with names of trainable parameters")
 
