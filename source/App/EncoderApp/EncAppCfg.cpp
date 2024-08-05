@@ -1526,7 +1526,7 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
   ( "RdoCnnlfInterLumaModelNNFilter1",                m_nnModel[NnModel::RDO_CNN_INTER_LUMA_FILTER1],  string("models/RdNnlfSet1_LumaCNNFilter_InterSlice_int16.sadl"), "NnlfSet1 inter luma model name for RDO")
   ( "RdoCnnlfIntraLumaModelNNFilter1",                m_nnModel[NnModel::RDO_CNN_INTRA_LUMA_FILTER1],  string("models/RdNnlfSet1_LumaCNNFilter_IntraSlice_int16.sadl"), "NnlfSet1 intra luma model name for RDO")
 #endif
-  ( "RPR",                                            m_rprEnabledFlag,                          true, "Reference Sample Resolution" )
+  ( "RPR",                                            m_rprEnabledFlag,                          false, "Reference Sample Resolution" )
 #if JVET_AG0130_UNIFIED_SR || JVET_AC0196_NNSR
   ( "NnsrOption",                                     m_nnsrOption,                              false, "NN-based super resolution option")
   ( "NnsrModelName",                                  m_nnModel[NnModel::SUPER_RESOLUTION], string("models/super_resolution/NNVC_SR_int16.sadl"), "unified nnsr model name. if set to default_rpr, use rpr instead of NN")
