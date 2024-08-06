@@ -74,7 +74,7 @@ protected:
 #endif
 #if JVET_AH0096_CONTENT_ADAPTIVE_LOP
   std::string   m_nnfuOutputFileStem;              ///< Directory to save the NNR bitstream and the reconstructed model
-#if JVET_AI0111_CONTENT_ADAPTIVE_LOP3
+#if JVET_AI0111_CONTENT_ADAPTIVE_LOP3 || JVET_AI0157_CONTENT_ADAPTIVE_VLOP
   std::string   m_nnFilterArch;                    ///< Architecture of NNfilter, i.e. lop2, lop3
 #endif
 #endif

@@ -75,7 +75,7 @@ class PytorchModel(nnc_core.nnr_model.NNRModel):
         block_size: int,
         border_size: int,
     ) -> None:
-        if arch in ["lop2"]:
+        if arch in ["lop2", "vlop"]:
             self.model = load_torch_model(model_config, model_lop2_with_multiplier)
         elif arch in ["lop3"]:
             self.model = load_torch_model(model_config, model_lop3_with_multiplier)

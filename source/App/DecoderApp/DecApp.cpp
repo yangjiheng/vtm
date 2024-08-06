@@ -749,7 +749,7 @@ void DecApp::xCreateDecLib()
 #endif
 #if JVET_AH0096_CONTENT_ADAPTIVE_LOP
   m_cDecLib.setNnfuOutputFileStem(m_nnfuOutputFileStem);
-#if JVET_AI0111_CONTENT_ADAPTIVE_LOP3
+#if JVET_AI0111_CONTENT_ADAPTIVE_LOP3 || JVET_AI0157_CONTENT_ADAPTIVE_VLOP
   m_cDecLib.setNnfilterArch(m_nnFilterArch);
 #endif
 #endif

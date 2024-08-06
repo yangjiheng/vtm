@@ -95,8 +95,8 @@ bool DecAppCfg::parseCfg( int argc, char* argv[] )
 #endif
 #if JVET_AH0096_CONTENT_ADAPTIVE_LOP
   ("NnfuOutputFileStem",              m_nnfuOutputFileStem,                                     string("/tmp/sequence_qp"), "Output dir for NNR bitstream and reconstructed sadl model\n")
-#if JVET_AI0111_CONTENT_ADAPTIVE_LOP3
-  ("NnlfArch",                        m_nnFilterArch,                                           string("lop3"), "Architecture of NN filter, i.e. lop2, lop3\n")
+#if JVET_AI0111_CONTENT_ADAPTIVE_LOP3 || JVET_AI0157_CONTENT_ADAPTIVE_VLOP
+  ("NnlfArch",                        m_nnFilterArch,                                           string("lop3"), "Architecture of NN filter, i.e. lop2, lop3, vlop\n")
 #endif
 #endif
 #endif

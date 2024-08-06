@@ -313,6 +313,8 @@ class SADLNet(nn.Module):
         C21: int = 16,
         output_channels_y: int = 4,
         output_channels_uv: int = 2,
+        Conv2_is_separable: bool = False,
+        Conv2_hidden_separable_channels: int = None,
     ):
         """
         Args:
@@ -334,7 +336,14 @@ class SADLNet(nn.Module):
             ]
         )
         self.conv1 = Conv(sum(self.input_features), D6, kernel_size=1)
-        self.conv2 = Conv(D6, C + C, kernel_size=3, stride=2)
+        self.conv2 = Conv(
+            D6,
+            C + C,
+            kernel_size=3,
+            is_separable=Conv2_is_separable,
+            hidden_separable_channels=Conv2_hidden_separable_channels,
+            stride=2,
+        )
         self.split = SplitLumaChromaBlocks(
             N_Y, N_UV, C, C1_Y, C1_UV, C21, output_channels_y, output_channels_uv
         )
@@ -406,6 +415,8 @@ class Net(nn.Module):
         C1_Y: int = 64,
         C1_UV: int = 48,
         C21: int = 16,
+        Conv2_is_separable: bool = False,
+        Conv2_hidden_separable_channels: int = None,
     ):
         super(Net, self).__init__()
         assert len(input_channels) == len(
@@ -430,6 +441,8 @@ class Net(nn.Module):
             C21,
             4,
             2,
+            Conv2_is_separable,
+            Conv2_hidden_separable_channels,
         )
         self.chroma_upsampler = nn.Upsample(scale_factor=2, mode="nearest")
 

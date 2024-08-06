@@ -155,7 +155,7 @@ private:
   std::map<int, bool>     m_nnfuIpUsesNnfu;
   int                     m_nnfuIntraPeriod = 0;
   std::string             m_nnfuOutputFileStem;
-#if JVET_AI0111_CONTENT_ADAPTIVE_LOP3
+#if JVET_AI0111_CONTENT_ADAPTIVE_LOP3 || JVET_AI0157_CONTENT_ADAPTIVE_VLOP
   std::string             m_nnFilterArch;
 #endif
 #endif
@@ -300,7 +300,7 @@ public:
 #if JVET_AH0096_CONTENT_ADAPTIVE_LOP
   std::string      getNnfuOutputFileStem()                        { return m_nnfuOutputFileStem; }
   void             setNnfuOutputFileStem(std::string stem)        { m_nnfuOutputFileStem = stem; }
-#if JVET_AI0111_CONTENT_ADAPTIVE_LOP3
+#if JVET_AI0111_CONTENT_ADAPTIVE_LOP3 || JVET_AI0157_CONTENT_ADAPTIVE_VLOP
   std::string      getNnfilterArch()                              { return m_nnFilterArch; }
   void             setNnfilterArch(std::string arch)              { m_nnFilterArch = arch; }
 

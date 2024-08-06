@@ -275,7 +275,7 @@ def run_pipeline(
     assert block_size % 2 == 0, "The block size must be multiple of 2"
     assert border_size % 2 == 0, "The border size must be multiple of 2"
 
-    if arch not in ["lop2", "lop3"]:
+    if arch not in ["lop2", "lop3", "vlop"]:
         print(f"{arch} architecture not supported")
         sys.exit(-1)
 
