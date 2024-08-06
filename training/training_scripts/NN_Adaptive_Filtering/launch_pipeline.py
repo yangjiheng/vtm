@@ -164,7 +164,6 @@ if __name__ == "__main__":
     stop_patience = 50
     lr_patience = 100
     weight_decay = 0
-    total_terms = 100
     start_epoch = 0
 
     launch_pipeline()

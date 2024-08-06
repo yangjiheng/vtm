@@ -64,7 +64,7 @@ def parse_arguments() -> argparse.Namespace:
 
 
 def decode_weight_udpate_and_2sadl():
-    if args.arch not in ["lop2", "lop3"]:
+    if args.arch not in ["lop2", "lop3", "vlop"]:
         print(f"{args.arch} not supported")
 
     base_model_config = read_json_file("models/models.json")[args.arch]

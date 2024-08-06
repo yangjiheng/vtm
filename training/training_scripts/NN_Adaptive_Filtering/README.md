@@ -2,7 +2,7 @@
 
 ## Instructions
 
-Content-adaptive LOP2/LOP3 via NN overfitting on each intra-period
+Content-adaptive LOP2/LOP3/VLOP via NN overfitting on each intra-period
 
 This document explains how to conduct the training and generate the models for inference.
 The steps are:
@@ -124,6 +124,7 @@ Copy the JVET RA NNVC CTC mandatory sequences into the corresponding directory u
 
 * For LOP2, use [NNVC-8.0rc3](https://vcgit.hhi.fraunhofer.de/jvet-ahg-nnvc/VVCSoftware_VTM/-/tree/NNVC-8.0rc3/) and enable both the NN intra tool and the NN LOP2 loop-filter.
 * For LOP3, use [NNVC-9.1rc](https://vcgit.hhi.fraunhofer.de/jvet-ahg-nnvc/VVCSoftware_VTM/-/blob/NNVC-9.1rc/) and enable both the NN intra tool and the NN LOP3 loop-filter
+* For VLOP, use [NNVC-9.1rc](https://vcgit.hhi.fraunhofer.de/jvet-ahg-nnvc/VVCSoftware_VTM/-/blob/NNVC-9.1rc/) and enable both the NN intra tool and the NN VLOP loop-filter
 
 **NOTE**: The decoded data should follow the file structure shown earlier. The output files can be re-organised
 after the decoding process takes place. 
@@ -180,6 +181,24 @@ resources
 └── nnlf_lop3_params_to_new_model.json
 ```
 
+### 3.3. VLOP model
+
+Run the command:
+
+```shell
+python conversion/sadl2torch.py vlop
+```
+
+
+The three output files will be located under the `resources` directory as follows:
+
+```shell
+resources
+├── nnlf_vlop_model.pt
+├── nnlf_vlop_quantizers.json
+└── nnlf_vlop_params_to_new_model.json
+```
+
 ## 4. Overfitting pipeline
 
 Overfitting pipeline includes following steps:
@@ -199,7 +218,7 @@ Here the weight-update is computed and compressed, generating an NNR/NNC bitstre
 The Torch model will be converted into ONNX first, converted into SADL float32 model and then quantised.
 
 The sample script below launches in a single python process the overfitting pipeline for lop2 in the same class
-(replace `<model_arch>` with lop2 or lop3):
+(replace `<model_arch>` with lop2, lop3 or vlop):
 
 ```shell
 CUDA_VISIBLE_DEVICES=2 python launch_pipeline.py --arch <model_arch> -vs A1_CampfireParty A1_FoodMarket A1_Tango--qps 22 27 32 37 42
@@ -274,7 +293,7 @@ scripts to (1) merge the final segment bitstreams and (2) call the decoder.
 The script is tailored for the proponents environment, but it can be tuned to work with others.
 
 Sample script:
-* `<model_path>` and `<model_arch>` refer to the path to the SADL int16 model of the model architecture (lop2 or lop3):
+* `<model_path>` and `<model_arch>` refer to the path to the SADL int16 model of the model architecture (lop2, lop3 or vlop):
 
 ```shell
 python3  segment_on_off.py \
@@ -306,19 +325,19 @@ export WU_CODE=$PWD
 export PYTHONPATH=${PYTHONPATH}:${PWD}
 ```
 
-2. Activate pyton environment with
+2. Activate python environment with
 
 ```shell
-source ${HOME}/lop2_overf/bin/activate
-export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${HOME}/lop2_overf/lib
+source ${HOME}/adaptive_filter/bin/activate
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${HOME}/adaptive_filter/lib
 
 ```
 
 or
 
 ```shell
-conda activate lop2_overf
-export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${HOME}/anaconda3/envs/lop2_overf/lib
+conda activate adaptive_filter
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${HOME}/anaconda3/envs/adaptive_filter/lib
 ```
 
 3. Disable python warnings:
@@ -334,6 +353,12 @@ Sample decoder script using overfitted LOP2:
 
 ```shell
 ./DecoderAppStatic -b D_BlowingBubbles_22.bin --NnlfArch=lop2 --NnfuOutputFileStem=D_BlowingBubbles_22
+```
+
+Sample decoder script using overfitted VLOP:
+
+```shell
+./DecoderAppStatic -b D_BlowingBubbles_22.bin --NnlfArch=vlop --NnfuOutputFileStem=D_BlowingBubbles_22
 ```
 
 Sample decoder script using overfitted LOP3:

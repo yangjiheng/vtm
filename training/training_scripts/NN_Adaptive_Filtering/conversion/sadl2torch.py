@@ -501,7 +501,7 @@ def create_model(orig_sadl_model, orig_model_config, arch):
 
 
 def map_params(orig_model_config, base_model_file, arch) -> Dict[str, str]:
-    if arch in ["lop2"]:
+    if arch in ["lop2", "vlop"]:
         orig_model = load_torch_model(orig_model_config, model_lop2)
         new_model = load_torch_model(orig_model_config, model_lop2_with_multiplier)
     elif arch in ["lop3"]:
