@@ -670,10 +670,17 @@ const CtxSet ContextSetCfg::SaoTypeIdx = ContextSetCfg::addCtxSet
 
 const CtxSet ContextSetCfg::LFNSTIdx = ContextSetCfg::addCtxSet
 ({
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+  {  52,  37,  27,  37 },
+  {  37,  45,  27,  45 },
+  {  28,  52,  42,  52 },
+  {   9,   9,  10,   9 }
+#else
   {  52,  37,  27, },
   {  37,  45,  27, },
   {  28,  52,  42, },
   {   9,   9,  10, },
+#endif
 });
 
 
@@ -727,18 +734,32 @@ const CtxSet ContextSetCfg::TransformSkipFlag = ContextSetCfg::addCtxSet
 
 const CtxSet ContextSetCfg::MTSIdx = ContextSetCfg::addCtxSet
 ({
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+  {  45,  25,  27,   0,   25,   46 },
+  {  45,  40,  27,   0,   40,   46 },
+  {  29,   0,  28,   0,   25,   46 },
+  {   8,   0,   9,   0,  DWS,  DWS }
+#else
   {  45,  25,  27,   0, },
   {  45,  40,  27,   0, },
   {  29,   0,  28,   0, },
   {   8,   0,   9,   0, },
+#endif
 });
 
 const CtxSet ContextSetCfg::ISPMode = ContextSetCfg::addCtxSet
 ({
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+  {  33,  43,  33 },
+  {  33,  36,  33 },
+  {  33,  43,  33 },
+  {   9,   2,   9 }
+#else
   {  33,  43, },
   {  33,  36, },
   {  33,  43, },
   {   9,   2, },
+#endif
 });
 
 const CtxSet ContextSetCfg::SbtFlag = ContextSetCfg::addCtxSet

@@ -2050,6 +2050,9 @@ void HLSyntaxReader::parseSPS(SPS* pcSPS)
   READ_FLAG(uiCode, "sps_mip_enabled_flag");                        pcSPS->setUseMIP( uiCode != 0 );
 #if JVET_AB0149_INTRA_PRED
   READ_FLAG(uiCode, "sps_nn_intra_pred_enabled_flag");              pcSPS->setNnIntraPredEnabledFlag( uiCode != 0 );
+#if JVET_AI0130_COMB_NN_INTRA
+  READ_FLAG(uiCode, "sps_nn_isp_restriction_flag");                 pcSPS->setIsNnIspRestricted( uiCode != 0 );
+#endif
 #endif
   if( pcSPS->getChromaFormatIdc() != CHROMA_400)
   {

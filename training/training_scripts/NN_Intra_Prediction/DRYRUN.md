@@ -1,4 +1,4 @@
-# ADAPTATIONS OF README.md TO CARRY OUT A DRY-RUN
+# Adaptations of README.md to carry out a dry-run
 
 ## Definition
 

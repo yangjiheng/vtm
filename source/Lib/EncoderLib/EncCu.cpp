@@ -1763,6 +1763,15 @@ bool EncCu::xCheckRDCostIntra(CodingStructure *&tempCS, CodingStructure *&bestCS
   if ((*tempCS->sps).getNnIntraPredEnabledFlag())
   {
     m_pcIntraSearch->setIsAlreadyComputedPnnRd(false,CHANNEL_TYPE_LUMA);m_pcIntraSearch->setIsAlreadyComputedPnnRd(false,CHANNEL_TYPE_CHROMA);m_pcTrQuant->setIsAlreadyComputedTrPnn(false,COMPONENT_Y);m_pcTrQuant->setIsAlreadyComputedTrPnn(false,COMPONENT_Cb);m_pcTrQuant->setIsAlreadyComputedTrPnn(false,COMPONENT_Cr);
+#if JVET_AI0130_COMB_NN_INTRA
+    for (uint8_t i{1}; i < NUM_INTRA_SUBPARTITIONS_MODES; i++)
+    {
+      for (uint8_t j{0}; j < 4; j++)
+      {
+        m_pcIntraSearch->setIsAlreadyComputedPnnIspRd(false,i,j);
+      }
+    }
+#endif
 #if JVET_AB0149_TM_INF_PNN
     m_pcIntraSearch->resetIdxPredictedLfnstPnnMemories();
 #endif
@@ -1838,6 +1847,9 @@ bool EncCu::xCheckRDCostIntra(CodingStructure *&tempCS, CodingStructure *&bestCS
     CHECK(tempCS->modeType != MODE_TYPE_ALL || partitioner.modeType != MODE_TYPE_ALL, "localtree should not be applied when adaptive color transform is enabled");
     CHECK(adaptiveColorTrans && (CS::isDualITree(*tempCS) || partitioner.chType != CHANNEL_TYPE_LUMA), "adaptive color transform cannot be applied to dual-tree");
   }
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+  bool isPnnContinuing{false};
+#endif
 
   for( int trGrpIdx = 0; trGrpIdx < grpNumMax; trGrpIdx++ )
   {
@@ -1846,10 +1858,20 @@ bool EncCu::xCheckRDCostIntra(CodingStructure *&tempCS, CodingStructure *&bestCS
 
     if( ( trGrpIdx == 0 || ( !skipSecondMtsPass && considerMtsSecondPass ) ) && trGrpCheck[ trGrpIdx ] )
     {
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+      if (trGrpIdx > 0 && isPnnContinuing)
+      {
+        startLfnstIdx = 0;
+      }
+#endif
       for( int lfnstIdx = startLfnstIdx; lfnstIdx <= endLfnstIdx; lfnstIdx++ )
       {
 #if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN
-        int idxLfnstPnnEnd = sps.getNnIntraPredEnabledFlag() && lfnstIdx ? DEPTH_LFNST_GROUP : 1;
+        int idxLfnstPnnEnd = sps.getNnIntraPredEnabledFlag()
+#if JVET_AI0130_COMB_NN_INTRA
+                             && trGrpIdx == 0
+#endif
+                             && lfnstIdx ? DEPTH_LFNST_GROUP : 1;
         isTriggeredHeuristicInter = false;
         for (uint8_t idxLfnstPnn = 0; idxLfnstPnn < idxLfnstPnnEnd; idxLfnstPnn++)
         {
@@ -1910,6 +1932,9 @@ bool EncCu::xCheckRDCostIntra(CodingStructure *&tempCS, CodingStructure *&bestCS
 #if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN
                                                                , isTriggeredHeuristicInter
 #endif
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+                                                               , isPnnContinuing
+#endif
                                                                , bestCostSoFar, mtsFlag, startMTSIdx[trGrpIdx], endMTSIdx[trGrpIdx], trGrpIdx > 0, !cu.colorTransform ? bestCS : nullptr);
             if (!validCandRet)
             {
@@ -1931,6 +1956,9 @@ bool EncCu::xCheckRDCostIntra(CodingStructure *&tempCS, CodingStructure *&bestCS
               m_modeCtrl->setISPMode(cu.ispMode);
               m_modeCtrl->setISPLfnstIdx(cu.lfnstIdx);
               m_modeCtrl->setMIPFlagISPPass(cu.mipFlag);
+#if JVET_AB0149_INTRA_PRED && !JVET_AI0130_COMB_NN_INTRA
+              CHECK(cu.ispMode && PU::getFinalIntraMode(*cu.firstPU, CHANNEL_TYPE_LUMA) == PNN_IDX,"`cu.ispMode` is not equal to 0 and the selected intra prediction mode in luminance is the PNN mode.");
+#endif
               m_modeCtrl->setBestISPIntraModeRelCU(cu.ispMode ? PU::getFinalIntraMode(*cu.firstPU, CHANNEL_TYPE_LUMA) : UINT8_MAX);
               m_modeCtrl->setBestDCT2NonISPCostRelCU(m_modeCtrl->getMtsFirstPassNoIspCost());
             }
@@ -2219,11 +2247,23 @@ bool EncCu::xCheckRDCostIntra(CodingStructure *&tempCS, CodingStructure *&bestCS
     {
       trGrpCheck[ trGrpIdx + 1 ] = false;
 
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+      if (m_pcEncCfg->getUseNnIntraPred() && partitioner.isSepTree(*tempCS) && considerMtsSecondPass && decideShapeHandledPnn(partitioner.currArea().lheight(), partitioner.currArea().lwidth()) && !isPnnLimited(partitioner.currArea().lheight(), partitioner.currArea().lwidth()))
+      {
+        trGrpCheck[trGrpIdx + 1] = true;
+        isPnnContinuing = true;
+      }
+      else
+      {
+#endif
       if( bestSelFlag[ trGrpIdx ] && considerMtsSecondPass )
       {
         double dCostRatio = dct2Cost / trGrpBestCost[ trGrpIdx ];
         trGrpCheck[ trGrpIdx + 1 ] = ( bestMtsFlag != 0 || bestLfnstIdx != 0 ) && dCostRatio < trGrpStopThreshold[ trGrpIdx ];
       }
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+      }
+#endif
     }
   } //trGrpIdx
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
@@ -2245,6 +2285,29 @@ bool EncCu::xCheckRDCostIntra(CodingStructure *&tempCS, CodingStructure *&bestCS
 #endif
   if(!adaptiveColorTrans)
   m_modeCtrl->setBestNonDCT2Cost(bestNonDCT2Cost);
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+  if (isLuma(partitioner.chType) && bestCS->cus[0]->firstPU->intraDir[CHANNEL_TYPE_LUMA] == PNN_IDX)
+  {
+    if (!bestCS->cus[0]->ispMode && partitioner.currArea().lheight()*partitioner.currArea().lwidth() <= 256)
+    {
+      PelBuf buf(bestCS->cus[0]->arrayMemPred,partitioner.currArea().Y());
+      buf.copyFrom(
+        CPelBuf(m_pcIntraSearch->getPSharedPredPnn(COMPONENT_Y),partitioner.currArea().Y())
+      );
+    }
+    if (bestCS->cus[0]->ispMode)
+    {
+      const uint32_t size{bestCS->cus[0]->firstTU->Y().area()};
+      for (int i{0}; i < (bestCS->cus[0]->lfnstIdx ? 1 : 4); i++)
+      {
+        PelBuf buf(bestCS->cus[0]->arrayMemPred + i*size,bestCS->cus[0]->firstTU->Y());
+        buf.copyFrom(
+          CPelBuf(m_pcIntraSearch->getPSharedPredPnnIsp(bestCS->cus[0]->ispMode - 1, i),bestCS->cus[0]->firstTU->Y())
+        );
+      }
+    }
+  }
+#endif
   return foundZeroRootCbf;
 }
 
@@ -2799,6 +2862,9 @@ void EncCu::xCheckRDCostMerge2Nx2N( CodingStructure *&tempCS, CodingStructure *&
           {
 #if JVET_AB0149_INTRA_PRED
             bool contextFlag = false;
+#if JVET_AI0130_COMB_NN_INTRA
+            uint32_t idxRepresentationPnn{MAX_INT};
+#endif
 #endif
             m_pcIntraSearch->initIntraPatternChType(*pu.cu, pu.Y()
 #if JVET_AB0149_INTRA_PRED
@@ -2811,6 +2877,12 @@ void EncCu::xCheckRDCostMerge2Nx2N( CodingStructure *&tempCS, CodingStructure *&
             m_pcIntraSearch->predIntraAng(COMPONENT_Y, pu.cs->getPredBuf(pu).Y(), pu
 #if JVET_AB0149_INTRA_PRED
                                           , contextFlag
+#if JVET_AI0130_COMB_NN_INTRA
+                                          , idxRepresentationPnn
+#if JVET_AB0149_TM_INF_PNN
+                                          , nullptr
+#endif
+#endif
 #endif
                                           );
             m_pcIntraSearch->switchBuffer(pu, COMPONENT_Y, pu.cs->getPredBuf(pu).Y(), m_pcIntraSearch->getPredictorPtr2(COMPONENT_Y, intraCnt));
@@ -2918,6 +2990,9 @@ void EncCu::xCheckRDCostMerge2Nx2N( CodingStructure *&tempCS, CodingStructure *&
             uint32_t bufIdx = 0;
 #if JVET_AB0149_INTRA_PRED
             bool contextFlag = false;
+#if JVET_AI0130_COMB_NN_INTRA
+            uint32_t idxRepresentationPnn{MAX_INT};
+#endif
 #endif
             m_pcIntraSearch->initIntraPatternChType(*pu.cu, pu.Cb()
 #if JVET_AB0149_INTRA_PRED
@@ -2930,6 +3005,12 @@ void EncCu::xCheckRDCostMerge2Nx2N( CodingStructure *&tempCS, CodingStructure *&
             m_pcIntraSearch->predIntraAng(COMPONENT_Cb, pu.cs->getPredBuf(pu).Cb(), pu
 #if JVET_AB0149_INTRA_PRED
                                           , contextFlag
+#if JVET_AI0130_COMB_NN_INTRA
+                                          , idxRepresentationPnn
+#if JVET_AB0149_TM_INF_PNN
+                                          , nullptr
+#endif
+#endif
 #endif
                                           );
             m_pcIntraSearch->switchBuffer(pu, COMPONENT_Cb, pu.cs->getPredBuf(pu).Cb(), m_pcIntraSearch->getPredictorPtr2(COMPONENT_Cb, bufIdx));
@@ -2945,6 +3026,12 @@ void EncCu::xCheckRDCostMerge2Nx2N( CodingStructure *&tempCS, CodingStructure *&
             m_pcIntraSearch->predIntraAng(COMPONENT_Cr, pu.cs->getPredBuf(pu).Cr(), pu
 #if JVET_AB0149_INTRA_PRED
                                           , contextFlag
+#if JVET_AI0130_COMB_NN_INTRA
+                                          , idxRepresentationPnn
+#if JVET_AB0149_TM_INF_PNN
+                                          , nullptr
+#endif
+#endif
 #endif
                                           );
             m_pcIntraSearch->switchBuffer(pu, COMPONENT_Cr, pu.cs->getPredBuf(pu).Cr(), m_pcIntraSearch->getPredictorPtr2(COMPONENT_Cr, bufIdx));

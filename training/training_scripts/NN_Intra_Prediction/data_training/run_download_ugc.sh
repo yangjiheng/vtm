@@ -48,12 +48,11 @@ done
 
 echo "";
 
-# The expected number of downloaded video sequences is 97.
-# Indeed, only a portion of the video sequences in the
-# AHG11 CTC related to UGC is downloaded.
-if [ ${NB_URLS} -eq 97 ]; then
-echo "[INFO] As expected, the number of UGC video sequences successfully downloaded is equal to 97";
+# Only a portion of the video sequences in the AHG11
+# CTC related to UGC is downloaded.
+if [ ${NB_URLS} -eq 130 ]; then
+echo "[INFO] As expected, the number of UGC video sequences successfully downloaded is equal to 130";
 else
-echo "[ERROR] The number of UGC video sequences successfully downloaded is not equal to 97";
+echo "[ERROR] The number of UGC video sequences successfully downloaded is not equal to 130";
 exit 1;
 fi

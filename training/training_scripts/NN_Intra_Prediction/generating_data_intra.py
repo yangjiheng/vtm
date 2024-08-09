@@ -96,11 +96,31 @@ if sys.platform in ("win32", "cygwin"):
         "search",
         "DecoderApp.exe",
     )
+    PATH_TO_EXE_ENCODER_VTM_NN_PARTIAL = os.path.join(
+        "bin/",
+        "vs{}".format(VERSION_VS_MAJOR),
+        "msvc-{0}.{1}".format(VERSION_VS_MINOR_0, VERSION_VS_MINOR_1),
+        "x86_64",
+        "release",
+        "search_partial",
+        "EncoderApp.exe",
+    )
+    PATH_TO_EXE_DECODER_VTM_NN_PARTIAL = os.path.join(
+        "bin/",
+        "vs{}".format(VERSION_VS_MAJOR),
+        "msvc-{0}.{1}".format(VERSION_VS_MINOR_0, VERSION_VS_MINOR_1),
+        "x86_64",
+        "release",
+        "search_partial",
+        "DecoderApp.exe",
+    )
 else:
     PATH_TO_EXE_ENCODER_VTM_REGULAR = "bin/regular/EncoderAppStatic"
     PATH_TO_EXE_DECODER_VTM_REGULAR = "bin/regular/DecoderAppStatic"
     PATH_TO_EXE_ENCODER_VTM_NN = "bin/search/EncoderAppStatic"
     PATH_TO_EXE_DECODER_VTM_NN = "bin/search/DecoderAppStatic"
+    PATH_TO_EXE_ENCODER_VTM_NN_PARTIAL = "bin/search_partial/EncoderAppStatic"
+    PATH_TO_EXE_DECODER_VTM_NN_PARTIAL = "bin/search_partial/DecoderAppStatic"
 
 DICT_DESC_FULL = {
     (4, 4): 8,
@@ -128,11 +148,11 @@ def getting_specialized(input_in):
     list_0 = input_in.split(",")
     if len(list_0) != 2:
         raise argparse.ArgumentTypeError(
-            '"{}" does not contain two strings separated by a comma.'.format(input_in)
+            "\"{}\" does not contain two strings separated by a comma.".format(input_in)
         )
     if not list_0[0]:
         raise argparse.ArgumentTypeError(
-            'In "{}", the first string on the left side of the comma is empty.'.format(
+            "In \"{}\", the first string on the left side of the comma is empty.".format(
                 input_in
             )
         )
@@ -143,13 +163,13 @@ def getting_specialized(input_in):
             tuple_0 = (int(list_0[0]),)
     except ValueError:
         raise argparse.ArgumentTypeError(
-            'In "{}", either the string on the left side of the comma or the string on the right side of the comma cannot be converted into an integer.'.format(
+            "In \"{}\", either the string on the left side of the comma or the string on the right side of the comma cannot be converted into an integer.".format(
                 input_in
             )
         )
     if tuple_0[0] < 0:
         raise argparse.ArgumentTypeError(
-            'In "{}", the string on the left side of the comma is not a positive integer.'.format(
+            "In \"{}\", the string on the left side of the comma is not a positive integer.".format(
                 input_in
             )
         )
@@ -325,7 +345,7 @@ class GeneratorDataPart(object):
                     "[WARNING] The same training set (at the same training cycle) is being re-written to the same directory once more. If it is expected, please remove the existing files to regenerate the same training set."
                 )
                 raise OSError(
-                    'The file at "{}" already exists.'.format(itemm["path_to_tfrecord"])
+                    "The file at \"{}\" already exists.".format(itemm["path_to_tfrecord"])
                 )
             itemm["record_writer"] = tf.io.TFRecordWriter(itemm["path_to_tfrecord"])
 
@@ -457,50 +477,50 @@ class GeneratorDataPart(object):
                 rpr_scaling_ratio = dict_input["rpr_scaling_ratio"]
             if os.path.isfile(dict_picked["path_to_bitstream"]):
                 raise OSError(
-                    'The file at "{}" already exists. This file is a temporary file. It is supposed to be automatically suppressed after the decoding completion. Did the VTM-11-NNVC encoder/decoder crash? Please remove this file manually.'.format(
+                    "The file at \"{}\" already exists. This file is a temporary file. It is supposed to be automatically suppressed after the decoding completion. Did the VTM-11-NNVC encoder/decoder crash? Please remove this file manually.".format(
                         dict_picked["path_to_bitstream"]
                     )
                 )
             if os.path.isfile(dict_picked["path_provided_0"]):
                 raise OSError(
-                    'The file at "{}" already exists. This file is a temporary file. It is supposed to be automatically suppressed after the decoding completion. Did the VTM-11-NNVC encoder/decoder crash? Please remove this file manually.'.format(
+                    "The file at \"{}\" already exists. This file is a temporary file. It is supposed to be automatically suppressed after the decoding completion. Did the VTM-11-NNVC encoder/decoder crash? Please remove this file manually.".format(
                         dict_picked["path_provided_0"]
                     )
                 )
             if os.path.isfile(dict_picked["path_provided_1"]):
                 raise OSError(
-                    'The file at "{}" already exists. This file is a temporary file. It is supposed to be automatically suppressed after the decoding completion. Did the VTM-11-NNVC encoder/decoder crash? Please remove this file manually.'.format(
+                    "The file at \"{}\" already exists. This file is a temporary file. It is supposed to be automatically suppressed after the decoding completion. Did the VTM-11-NNVC encoder/decoder crash? Please remove this file manually.".format(
                         dict_picked["path_provided_1"]
                     )
                 )
             if os.path.isfile(dict_picked["path_provided_2"]):
                 raise OSError(
-                    'The file at "{}" already exists. This file is a temporary file. It is supposed to be automatically suppressed after the decoding completion. Did the VTM-11-NNVC encoder/decoder crash? Please remove this file manually.'.format(
+                    "The file at \"{}\" already exists. This file is a temporary file. It is supposed to be automatically suppressed after the decoding completion. Did the VTM-11-NNVC encoder/decoder crash? Please remove this file manually.".format(
                         dict_picked["path_provided_2"]
                     )
                 )
             if os.path.isfile(dict_picked["tuple_reference_writing"][0]):
                 raise OSError(
-                    'The file at "{}" already exists. This file is a temporary file. It is supposed to be automatically suppressed after the decoding completion. Did the VTM-11-NNVC encoder/decoder crash? Please remove this file manually.'.format(
+                    "The file at \"{}\" already exists. This file is a temporary file. It is supposed to be automatically suppressed after the decoding completion. Did the VTM-11-NNVC encoder/decoder crash? Please remove this file manually.".format(
                         dict_picked["tuple_reference_writing"][0]
                     )
                 )
             if os.path.isfile(dict_picked["tuple_reference_writing"][1]):
                 raise OSError(
-                    'The file at "{}" already exists. This file is a temporary file. It is supposed to be automatically suppressed after the decoding completion. Did the VTM-11-NNVC encoder/decoder crash? Please remove this file manually.'.format(
+                    "The file at \"{}\" already exists. This file is a temporary file. It is supposed to be automatically suppressed after the decoding completion. Did the VTM-11-NNVC encoder/decoder crash? Please remove this file manually.".format(
                         dict_picked["tuple_reference_writing"][1]
                     )
                 )
             if os.path.isfile(dict_picked["tuple_reference_writing"][2]):
                 raise OSError(
-                    'The file at "{}" already exists. This file is a temporary file. It is supposed to be automatically suppressed after the decoding completion. Did the VTM-11-NNVC encoder/decoder crash? Please remove this file manually.'.format(
+                    "The file at \"{}\" already exists. This file is a temporary file. It is supposed to be automatically suppressed after the decoding completion. Did the VTM-11-NNVC encoder/decoder crash? Please remove this file manually.".format(
                         dict_picked["tuple_reference_writing"][2]
                     )
                 )
             if "data_add_basic" in dict_input:
                 if os.path.isfile(dict_chr_own["pbfe"]):
                     raise OSError(
-                        'The file at "{}" already exists. This file is a temporary file. It is supposed to be automatically suppressed after the decoding completion. Did the VTM-11-NNVC encoder/decoder crash? Please remove this file manually.'.format(
+                        "The file at \"{}\" already exists. This file is a temporary file. It is supposed to be automatically suppressed after the decoding completion. Did the VTM-11-NNVC encoder/decoder crash? Please remove this file manually.".format(
                             dict_chr_own["pbfe"]
                         )
                     )
@@ -539,6 +559,7 @@ class GeneratorDataPart(object):
                 "--FrameSkip={}".format(nb_fixed),
                 "--QP={}".format(qp_used),
                 "--LoopFilterDisable=1",
+                "--ISP=0",
                 "--SAO=0",
                 "--ALF=0",
                 "--CCALF=0",
@@ -608,9 +629,9 @@ class GeneratorDataPart(object):
                 )
             )
             if rpr_scaling_ratio is not None:
-                if rpr_scaling_ratio != 2:
+                if rpr_scaling_ratio != 2 and rpr_scaling_ratio != 3:
                     raise ValueError(
-                        "`rpr_scaling_ratio` is not None and `rpr_scaling_ratio` is not equal to 2."
+                        "`rpr_scaling_ratio` is not None and `rpr_scaling_ratio` does not belong to {2, 3}."
                     )
                 if height_video % 8 * rpr_scaling_ratio != 0:
                     raise ValueError(
@@ -1342,12 +1363,22 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--is_dry_run",
-        help='if given, "dry-run" is activated. "dry-run" enables to run quickly the entire training of the neural network-based intra prediction mode on very little data, for the purpose of forecasting grid issues',
+        help="if given, \"dry-run\" is activated. \"dry-run\" enables to run quickly the entire training of the neural network-based intra prediction mode on very little data, for the purpose of forecasting grid issues",
+        action="store_true",
+        default=False,
+    )
+    parser.add_argument(
+        "--is_partial",
+        help="if given, the partial re-training of the neural network-based intra prediction mode from the training cycle of index 2 is done",
         action="store_true",
         default=False,
     )
     args = parser.parse_args()
+    if args.is_dry_run and args.is_partial:
+        raise ValueError("`args.is_dry_run` is True and `args.is_partial` is True.")
     index_cycle = args.tuple_index_cycle_tag_sparsity[0]
+    if args.is_partial and index_cycle != 2:
+        raise ValueError("`args.is_partial` is True and `index_cycle` is not equal to 2.")
     if not index_cycle:
         if len(args.tuple_index_cycle_tag_sparsity) != 1:
             raise ValueError(
@@ -1360,30 +1391,48 @@ if __name__ == "__main__":
     path_to_directory_temp = os.path.join("results/temporary/", tag_suffix_job)
     create_dconcurrently(path_to_directory_temp)
     if index_cycle:
-        path_to_exe_encoder = PATH_TO_EXE_ENCODER_VTM_NN
-        path_to_exe_decoder = PATH_TO_EXE_DECODER_VTM_NN
+        if args.is_partial:
+            path_to_exe_encoder = PATH_TO_EXE_ENCODER_VTM_NN_PARTIAL
+            path_to_exe_decoder = PATH_TO_EXE_DECODER_VTM_NN_PARTIAL
+        else:
+            path_to_exe_encoder = PATH_TO_EXE_ENCODER_VTM_NN
+            path_to_exe_decoder = PATH_TO_EXE_DECODER_VTM_NN
     else:
         path_to_exe_encoder = PATH_TO_EXE_ENCODER_VTM_REGULAR
         path_to_exe_decoder = PATH_TO_EXE_DECODER_VTM_REGULAR
     if index_cycle:
-        tag_sf = os.path.join(
-            "partitioning_{}_reconstruction_vtm".format(index_cycle - 1),
-            args.tuple_index_cycle_tag_sparsity[1],
-            "float",
-            "graph_output.pb",
-        )
-        dfout = ""
-        for i, pair_hw in enumerate(
-            ((4, 4), (4, 8), (4, 16), (4, 32), (8, 8), (8, 16), (16, 16))
-        ):
-            dfout += "{0},{1},".format(pair_hw[0], pair_hw[1])
-            dfout += os.path.join(
-                "results/freezing_graph_pnn/",
-                "target_{0}_{1}".format(pair_hw[0], pair_hw[1]),
-                tag_sf,
+        if args.is_partial:
+            dfout = ""
+            for i, pair_hw in enumerate(
+                ((4, 4), (4, 8), (4, 16), (4, 32), (8, 8), (8, 16), (16, 16))
+            ):
+                dfout += "{0},{1},".format(pair_hw[0], pair_hw[1])
+                dfout += os.path.join(
+                    PATH_TO_DIRECTORY_ROOT_PROJECT,
+                    "models/intra/",
+                    "graph_output_{0}_{1}_int16.sadl".format(pair_hw[0], pair_hw[1]),
+                )
+                if i != 6:
+                    dfout += ";"
+        else:
+            tag_sf = os.path.join(
+                "partitioning_{}_reconstruction_vtm".format(index_cycle - 1),
+                args.tuple_index_cycle_tag_sparsity[1],
+                "float",
+                "graph_output.pb",
             )
-            if i != 6:
-                dfout += ";"
+            dfout = ""
+            for i, pair_hw in enumerate(
+                ((4, 4), (4, 8), (4, 16), (4, 32), (8, 8), (8, 16), (16, 16))
+            ):
+                dfout += "{0},{1},".format(pair_hw[0], pair_hw[1])
+                dfout += os.path.join(
+                    "results/freezing_graph_pnn/",
+                    "target_{0}_{1}".format(pair_hw[0], pair_hw[1]),
+                    tag_sf,
+                )
+                if i != 6:
+                    dfout += ";"
     else:
         dfout = ""
     dict_picked = {
@@ -1393,7 +1442,9 @@ if __name__ == "__main__":
         "path_to_cfg": os.path.join(
             PATH_TO_DIRECTORY_ROOT_PROJECT, "cfg/encoder_intra_nnvc.cfg"
         ),
-        "path_to_bitstream": os.path.join(path_to_directory_temp, "bitstream.bin"),
+        "path_to_bitstream": os.path.join(
+            path_to_directory_temp, "bitstream.bin"
+        ),
         "path_to_exe_encoder": path_to_exe_encoder,
         "path_to_exe_decoder": path_to_exe_decoder,
         "descr_stacked_up": dfout,

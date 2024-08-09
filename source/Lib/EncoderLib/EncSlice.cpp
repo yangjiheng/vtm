@@ -1523,17 +1523,35 @@ void writeCharacteristicsTuInCuIntra(const TransformUnit& tu,const ChannelType& 
   {
     refOfstreamQuadtree << "channel index 0; ";refOfstreamQuadtree << "block size " << tu.lwidth() << "x" << tu.lheight() << "; ";refOfstreamQuadtree << "block position (" << tu.lx() << ", " << tu.ly() << "); ";refOfstreamQuadtree << "intra prediction mode index " << uiIntraMode << "; ";refOfstreamQuadtree << "MIP flag " << cu.mipFlag << "; ";refOfstreamQuadtree << "depth of the TB relatively to its CB " << (cu.firstTU != cu.lastTU) << "; ";refOfstreamQuadtree << "flag of splitting the CB into 4 PBs 0; ";refOfstreamQuadtree << "LFNST indices (" << cu.lfnstIdx << ", ";
 #if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN
+#if JVET_AI0130_COMB_NN_INTRA
+    if (isNnIntraPredEnabled && uiIntraMode == PNN_IDX)
+    {
+      if (cu.ispMode)
+      {
+        CHECK(cu.idxLfnstPnn != 0,"`uiIntraMode` is equal to `PNN_IDX` and `cu.ispMode` is not equal to 0 and `cu.idxLfnstPnn` is not equal to 0.");
+      }
+      if (cu.lfnstIdx)
+      {
+        refOfstreamQuadtree << cu.idxLfnstPnn;
+      }
+    }
+#else
     if (isNnIntraPredEnabled && uiIntraMode == PNN_IDX && cu.lfnstIdx)
     {
       refOfstreamQuadtree << cu.idxLfnstPnn;
     }
+#endif
 #endif
     refOfstreamQuadtree << "); ";
     uint32_t i = 0;
     refOfstreamQuadtree << "indices best modes SSDs regular ";
     for (i = 0; i < pu.arrayPairsIdxSsdLumaRegular.size(); i++)
     {
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+      refOfstreamQuadtree << (cu.ispMode ? MAX_INT : static_cast<int>(pu.arrayPairsIdxSsdLumaRegular[i].first));
+#else
       refOfstreamQuadtree << static_cast<int>(pu.arrayPairsIdxSsdLumaRegular[i].first);
+#endif
       if (i < pu.arrayPairsIdxSsdLumaRegular.size() - 1)
       {
         refOfstreamQuadtree << " | ";
@@ -1543,7 +1561,11 @@ void writeCharacteristicsTuInCuIntra(const TransformUnit& tu,const ChannelType& 
     refOfstreamQuadtree << "intra prediction SSDs regular ";
     for (i = 0; i < pu.arrayPairsIdxSsdLumaRegular.size(); i++)
     {
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+      refOfstreamQuadtree << (cu.ispMode ? MAX_UINT64 : pu.arrayPairsIdxSsdLumaRegular[i].second);
+#else
       refOfstreamQuadtree << pu.arrayPairsIdxSsdLumaRegular[i].second;
+#endif
       if (i < pu.arrayPairsIdxSsdLumaRegular.size() - 1)
       {
         refOfstreamQuadtree << " | ";
@@ -1553,13 +1575,37 @@ void writeCharacteristicsTuInCuIntra(const TransformUnit& tu,const ChannelType& 
 #if JVET_AB0149_INTRA_PRED
     if (isNnIntraPredEnabled)
     {
+#if JVET_AI0130_COMB_NN_INTRA
+      refOfstreamQuadtree << "intra prediction SSD PNN ";
+      if (cu.ispMode)
+      {
+        if (uiIntraMode == PNN_IDX)
+        {
+          refOfstreamQuadtree << tu.ssdLumaPnn;
+        }
+        else
+        {
+          refOfstreamQuadtree << MAX_UINT64;
+        }
+      }
+      else
+      {
+        refOfstreamQuadtree << pu.ssdLumaPnn;
+      }
+      refOfstreamQuadtree << "; ";
+#else
       refOfstreamQuadtree << "intra prediction SSD PNN " << pu.ssdLumaPnn << "; ";
+#endif
     }
 #endif
     refOfstreamQuadtree << "indices best modes SATDs regular ";
     for (i = 0; i < pu.arrayPairsIdxSatdLumaRegular.size(); i++)
     {
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+      refOfstreamQuadtree << (cu.ispMode ? MAX_INT : static_cast<int>(pu.arrayPairsIdxSatdLumaRegular[i].first));
+#else
       refOfstreamQuadtree << static_cast<int>(pu.arrayPairsIdxSatdLumaRegular[i].first);
+#endif
       if (i < pu.arrayPairsIdxSatdLumaRegular.size() - 1)
       {
         refOfstreamQuadtree << " | ";
@@ -1569,7 +1615,11 @@ void writeCharacteristicsTuInCuIntra(const TransformUnit& tu,const ChannelType& 
     refOfstreamQuadtree << "intra prediction SATDs regular ";
     for (i = 0; i < pu.arrayPairsIdxSatdLumaRegular.size(); i++)
     {
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+      refOfstreamQuadtree << (cu.ispMode ? MAX_UINT64 : pu.arrayPairsIdxSatdLumaRegular[i].second);
+#else
       refOfstreamQuadtree << pu.arrayPairsIdxSatdLumaRegular[i].second;
+#endif
       if (i < pu.arrayPairsIdxSatdLumaRegular.size() - 1)
       {
         refOfstreamQuadtree << " | ";
@@ -1579,7 +1629,44 @@ void writeCharacteristicsTuInCuIntra(const TransformUnit& tu,const ChannelType& 
 #if JVET_AB0149_INTRA_PRED
     if (isNnIntraPredEnabled)
     {
+#if JVET_AI0130_COMB_NN_INTRA
+      refOfstreamQuadtree << "intra prediction SATD PNN ";
+      if (cu.ispMode)
+      {
+        if (uiIntraMode == PNN_IDX)
+        {
+          refOfstreamQuadtree << tu.satdLumaPnn;
+        }
+        else
+        {
+          refOfstreamQuadtree << MAX_UINT64;
+        }
+      }
+      else
+      {
+        refOfstreamQuadtree << pu.satdLumaPnn;
+      }
+      refOfstreamQuadtree << "; ";
+      refOfstreamQuadtree << "measures of discrepancies PNN (";
+      if (cu.ispMode)
+      {
+        if (uiIntraMode == PNN_IDX)
+        {
+          refOfstreamQuadtree << tu.arrayMeasuresDiscrepanciesLumaPnn[0] << ", " << tu.arrayMeasuresDiscrepanciesLumaPnn[1];
+        }
+        else
+        {
+          refOfstreamQuadtree << MAX_DOUBLE << ", " << MAX_DOUBLE;
+        }
+      }
+      else
+      {
+        refOfstreamQuadtree << pu.arrayMeasuresLumaPnn[0] << ", " << pu.arrayMeasuresLumaPnn[1];
+      }
+      refOfstreamQuadtree << "); ";
+#else
       refOfstreamQuadtree << "intra prediction SATD PNN " << pu.satdLumaPnn << "; ";refOfstreamQuadtree << "measures of discrepancies PNN (" << pu.arrayMeasuresLumaPnn[0] << ", " << pu.arrayMeasuresLumaPnn[1] << "); ";
+#endif
 #if JVET_AB0149_SEARCH_PNN
       if (areWrittenDone)
       {

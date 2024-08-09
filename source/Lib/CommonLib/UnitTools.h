@@ -135,6 +135,10 @@ namespace CU
 // PU tools
 namespace PU
 {
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+  uint32_t getCoLocatedIdxRepresentationPnn(const PredictionUnit& pu);
+  const TransformUnit& getCoLocatedLumaTu(const PredictionUnit& pu);
+#endif
   int  getLMSymbolList(const PredictionUnit &pu, int *modeList);
   int  getIntraMPMs(const PredictionUnit &pu, unsigned *mpm
 #if JVET_AB0149_INTRA_PRED
@@ -267,7 +271,12 @@ uint32_t updateCandList(T uiMode, double uiCost, static_vector<T, N>& candModeLi
 }
 
 #if JVET_AB0149_INTRA_PRED
+#if JVET_AI0130_COMB_NN_INTRA
+uint32_t getIntraDirLumaSubstitutePnn(const PredictionUnit& pu);
+bool isPnnLimited(const uint32_t height, const uint32_t width);
+#else
 uint32_t getIntraDirLumaSubstitutePnn(const uint32_t& indexModeLuma,const uint32_t& heightChroma,const uint32_t& widthChroma);
+#endif
 bool decideShapeHandledPnn(const uint32_t& height,const uint32_t& width);
 int fillListMPMs(unsigned* const mpm,const int& leftIntraDir,const int& aboveIntraDir,const int& multiRefIdx,const bool& is_shape_handled_pnn);
 int fillListMPMsWithoutInitialization(unsigned* const mpm,const int& leftIntraDir,const int& aboveIntraDir,const int& multiRefIdx,const bool& is_shape_handled_pnn);

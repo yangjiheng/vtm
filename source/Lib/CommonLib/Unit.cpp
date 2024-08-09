@@ -893,6 +893,17 @@ void TransformUnit::initData()
   noResidual         = false;
   jointCbCr          = 0;
   m_chromaResScaleInv = 0;
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  ssdLumaPnn = MAX_UINT64;
+  satdLumaPnn = MAX_UINT64;
+  std::fill(arrayMeasuresDiscrepanciesLumaPnn.begin(),arrayMeasuresDiscrepanciesLumaPnn.end(),MAX_DOUBLE);
+#endif
+#if JVET_AB0149_TM_INF_PNN
+  std::fill(arrayIndicesPredictedLfnstLumaPnn.begin(),arrayIndicesPredictedLfnstLumaPnn.end(),MAX_INT);
+#endif
+  idxRepresentationPnn = MAX_INT;
+#endif
 }
 void TransformUnit::init(TCoeff **coeffs, Pel **pcmbuf, bool **runType)
 {
@@ -934,6 +945,17 @@ TransformUnit& TransformUnit::operator=(const TransformUnit& other)
   depth              = other.depth;
   noResidual         = other.noResidual;
   jointCbCr          = other.jointCbCr;
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  ssdLumaPnn = other.ssdLumaPnn;
+  satdLumaPnn = other.satdLumaPnn;
+  arrayMeasuresDiscrepanciesLumaPnn = other.arrayMeasuresDiscrepanciesLumaPnn;
+#endif
+#if JVET_AB0149_TM_INF_PNN
+  arrayIndicesPredictedLfnstLumaPnn = other.arrayIndicesPredictedLfnstLumaPnn;
+#endif
+  idxRepresentationPnn = other.idxRepresentationPnn;
+#endif
   return *this;
 }
 
@@ -957,6 +979,20 @@ void TransformUnit::copyComponentFrom(const TransformUnit& other, const Componen
   mtsIdx[i]        = other.mtsIdx[i];
   noResidual       = other.noResidual;
   jointCbCr        = isChroma( i ) ? other.jointCbCr : jointCbCr;
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+  if (isLuma(i))
+  {
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+    ssdLumaPnn = other.ssdLumaPnn;
+    satdLumaPnn = other.satdLumaPnn;
+    arrayMeasuresDiscrepanciesLumaPnn = other.arrayMeasuresDiscrepanciesLumaPnn;
+#endif
+    idxRepresentationPnn = other.idxRepresentationPnn;
+#if JVET_AB0149_TM_INF_PNN
+    arrayIndicesPredictedLfnstLumaPnn = other.arrayIndicesPredictedLfnstLumaPnn;
+#endif
+  }
+#endif
 }
 
        CoeffBuf TransformUnit::getCoeffs(const ComponentID id)       { return  CoeffBuf(m_coeffs[id], blocks[id]); }

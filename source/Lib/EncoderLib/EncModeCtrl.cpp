@@ -905,6 +905,29 @@ bool BestEncInfoCache::setFromCs( const CodingStructure& cs, const Partitioner& 
 #endif
   encInfo.testMode       = getCSEncMode( cs );
 
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+  if (isLuma(partitioner.chType) && encInfo.pu.intraDir[CHANNEL_TYPE_LUMA] == PNN_IDX)
+  {
+    if (!encInfo.cu.ispMode && partitioner.currArea().lheight()*partitioner.currArea().lwidth() <= 256)
+    {
+      PelBuf buf(encInfo.cu.arrayMemPred,partitioner.currArea().Y());
+      buf.copyFrom(
+        CPelBuf(cs.cus.front()->arrayMemPred,partitioner.currArea().Y())
+      );
+    }
+    if (encInfo.cu.ispMode)
+    {
+      const uint32_t size{encInfo.tus[0].Y().area()};
+      for (int i{0}; i < (encInfo.cu.lfnstIdx ? 1 : 4); i++)
+      {
+        PelBuf buf(encInfo.cu.arrayMemPred + i*size,encInfo.tus[0].Y());
+        buf.copyFrom(
+          CPelBuf(cs.cus.front()->arrayMemPred + i*size,encInfo.tus[0].Y())
+        );
+      }
+    }
+  }
+#endif
   return true;
 }
 
@@ -990,6 +1013,29 @@ bool BestEncInfoCache::setCsFrom( CodingStructure& cs, EncTestMode& testMode, co
 
   testMode    = encInfo.testMode;
 
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+  if (isLuma(partitioner.chType) && encInfo.pu.intraDir[CHANNEL_TYPE_LUMA] == PNN_IDX)
+  {
+    if (!encInfo.cu.ispMode && partitioner.currArea().lheight()*partitioner.currArea().lwidth() <= 256)
+    {
+      PelBuf buf(cu.arrayMemPred,partitioner.currArea().Y());
+      buf.copyFrom(
+        CPelBuf(encInfo.cu.arrayMemPred,partitioner.currArea().Y())
+      );
+    }
+    if (encInfo.cu.ispMode)
+    {
+      const uint32_t size{encInfo.tus[0].Y().area()};
+      for (int i{0}; i < (encInfo.cu.lfnstIdx ? 1 : 4); i++)
+      {
+        PelBuf buf(cu.arrayMemPred + i*size,encInfo.tus[0].Y());
+        buf.copyFrom(
+          CPelBuf(encInfo.cu.arrayMemPred + i*size,encInfo.tus[0].Y())
+        );
+      }
+    }
+  }
+#endif
   return true;
 }
 

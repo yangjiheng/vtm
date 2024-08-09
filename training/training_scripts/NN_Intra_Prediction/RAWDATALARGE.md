@@ -1,4 +1,4 @@
-# ADAPTATIONS OF README.md TO USE THE LARGE AMOUNT OF RAW DATA INSTEAD OF THE SMALL AMOUNT OF RAW DATA
+# Adaptations of README.md to use the large amount of raw data instead of the small amount of raw data
 
 ## Adaptation of I
 

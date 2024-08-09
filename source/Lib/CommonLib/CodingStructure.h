@@ -288,6 +288,9 @@ public:
   bool          firstColorSpaceTestOnly;
   bool resetIBCBuffer;
 
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+  int getNumTUs() const { return m_numTUs; }
+#endif
   MotionBuf getMotionBuf( const     Area& _area );
   MotionBuf getMotionBuf( const UnitArea& _area ) { return getMotionBuf( _area.Y() ); }
   MotionBuf getMotionBuf()                        { return getMotionBuf(  area.Y() ); }

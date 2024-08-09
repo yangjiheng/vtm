@@ -882,6 +882,9 @@ protected:
 #if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
   bool m_areCostsWritten;
 #endif
+#if JVET_AI0130_COMB_NN_INTRA
+  bool m_isNnIspRestricted;
+#endif
 #endif
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
   std::string m_pathToQuadtreeRecords;

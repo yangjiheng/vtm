@@ -1555,6 +1555,9 @@ void CABACReader::intra_luma_pred_modes(CodingUnit& cu)
       if (m_BinDecoder.decodeBin(Ctx::PnnLuminanceFlag(ctxId)))
       {
         pu->intraDir[CHANNEL_TYPE_LUMA] = PNN_IDX;
+#if JVET_AI0130_COMB_NN_INTRA
+        isp_pnn(cu);
+#endif
         return;
       }
     }
@@ -1787,10 +1790,16 @@ void CABACReader::intra_chroma_pred_mode(PredictionUnit& pu)
     const bool is_shape_handled_pnn(
       decideShapeHandledPnn(pu.Cb().height,pu.Cb().width)
     );
+#if !JVET_AI0130_COMB_NN_INTRA
     const bool is_dm_pnn(
       getIntraDirLumaSubstitutePnn(PU::getCoLocatedIntraLumaMode(pu),pu.Cb().height,pu.Cb().width) == PNN_IDX
     );
-    if (is_shape_handled_pnn && !is_dm_pnn)
+#endif
+    if (is_shape_handled_pnn
+#if !JVET_AI0130_COMB_NN_INTRA
+        && !is_dm_pnn
+#endif
+        )
     {
       if (m_BinDecoder.decodeBin(Ctx::PnnChrominanceFlag(0)))
       {
@@ -3310,6 +3319,27 @@ void CABACReader::mts_idx( CodingUnit& cu, CUCtx& cuCtx )
     {
       ctxIdx = 1;
       mtsIdx = MTS_DST7_DST7; // mtsIdx = 2 -- 4
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+      if (cu.isSepTree() && PU::getFinalIntraMode(*cu.firstPU, CHANNEL_TYPE_LUMA) == PNN_IDX)
+      {
+        if (!cu.cs->sps->getUseLFNST() || !isPnnLimited(cu.lheight(), cu.lwidth()))
+        {
+          symbol = m_BinDecoder.decodeBin(Ctx::MTSIdx(4));
+          if (symbol)
+          {
+            mtsIdx = MTS_DCT8_DCT8;
+            symbol = m_BinDecoder.decodeBin(Ctx::MTSIdx(5));
+            if (symbol)
+            {
+              symbol = m_BinDecoder.decodeBinEP();
+              mtsIdx = symbol ? MTS_DST7_DCT8 : MTS_DCT8_DST7;
+            }
+          }
+        }
+      }
+      else
+      {
+#endif
       for( int i = 0; i < 3; i++, ctxIdx++ )
       {
         symbol  = m_BinDecoder.decodeBin( Ctx::MTSIdx(ctxIdx));
@@ -3320,6 +3350,9 @@ void CABACReader::mts_idx( CodingUnit& cu, CUCtx& cuCtx )
           break;
         }
       }
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+      }
+#endif
     }
   }
 
@@ -3348,6 +3381,45 @@ void CABACReader::isp_mode( CodingUnit& cu )
   DTRACE( g_trace_ctx, D_SYNTAX, "intra_subPartitions() etype=%d pos=(%d,%d) ispIdx=%d\n", cu.chType, cu.blocks[cu.chType].x, cu.blocks[cu.chType].y, (int)cu.ispMode );
 }
 
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+void CABACReader::isp_pnn(CodingUnit& cu)
+{
+  if (!(cu.cs)->sps->getUseISP() || cu.bdpcmMode || !CU::canUseISP(cu, getFirstComponentOfChannel(cu.chType)) || cu.colorTransform)
+  {
+    cu.ispMode = NOT_INTRA_SUBPARTITIONS;
+  }
+  else
+  {
+    bool is_split_horizontal_allowed{false};
+    bool is_split_vertical_allowed{false};
+    const int error_code{are_splits_horizontal_vertical_allowed(g_vectorPairsHeightWidthPnn,cu.lheight(),cu.lwidth(),cu.cs->sps->getIsNnIspRestricted(),cu.isSepTree(),is_split_horizontal_allowed,is_split_vertical_allowed)};
+    CHECK(error_code < 0, "Error in `are_splits_horizontal_vertical_allowed`.");
+    if (!is_split_horizontal_allowed && !is_split_vertical_allowed)
+    {
+      cu.ispMode = NOT_INTRA_SUBPARTITIONS;
+    }
+    else
+    {
+      if (m_BinDecoder.decodeBin(Ctx::ISPMode(2)))
+      {
+        if (is_split_horizontal_allowed && is_split_vertical_allowed)
+        {
+          cu.ispMode = 1 + m_BinDecoder.decodeBin(Ctx::ISPMode(1));
+        }
+        else
+        {
+          cu.ispMode = is_split_horizontal_allowed ? HOR_INTRA_SUBPARTITIONS : VER_INTRA_SUBPARTITIONS;
+        }
+      }
+      else
+      {
+        cu.ispMode = NOT_INTRA_SUBPARTITIONS;
+      }
+    }
+  }
+}
+#endif
+
 void CABACReader::residual_lfnst_mode( CodingUnit& cu,  CUCtx& cuCtx  )
 {
   int chIdx = cu.isSepTree() && cu.chType == CHANNEL_TYPE_CHROMA ? 1 : 0;
@@ -3359,6 +3431,13 @@ void CABACReader::residual_lfnst_mode( CodingUnit& cu,  CUCtx& cuCtx  )
   {
     return;
   }
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+  const uint32_t intraMode = PU::getFinalIntraMode(*cu.firstPU,cu.chType);
+  if (cu.cs->sps->getIsNnIspRestricted() && intraMode == PNN_IDX && cu.ispMode)
+  {
+    return;
+  }
+#endif
 
   RExt__DECODER_DEBUG_BIT_STATISTICS_CREATE_SET( STATS__CABAC_BITS__LFNST );
 
@@ -3406,15 +3485,37 @@ void CABACReader::residual_lfnst_mode( CodingUnit& cu,  CUCtx& cuCtx  )
   }
 
   unsigned cctx = 0;
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+  if (cu.isSepTree())
+  {
+    if (intraMode == PNN_IDX)
+    {
+      cctx = 3;
+    }
+    else
+    {
+      cctx = 1;
+    }
+  }
+#else
   if ( cu.isSepTree() ) cctx++;
+#endif
 
   uint32_t idxLFNST = m_BinDecoder.decodeBin( Ctx::LFNSTIdx( cctx ) );
   if( idxLFNST )
   {
     idxLFNST += m_BinDecoder.decodeBin(Ctx::LFNSTIdx(2));
 #if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN
+#if !JVET_AI0130_COMB_NN_INTRA
     const uint32_t intraMode = PU::getFinalIntraMode(*cu.firstPU,cu.chType);
+#endif
     if (intraMode == PNN_IDX) {
+#if JVET_AI0130_COMB_NN_INTRA
+      if (!cu.ispMode)
+      {
+#else
+      CHECK(cu.ispMode, "`cu.ispMode` is not equal to 0.");
+#endif
       uint32_t maxSymbol = DEPTH_LFNST_GROUP;
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
       if (m_areCostsWritten)
@@ -3423,6 +3524,9 @@ void CABACReader::residual_lfnst_mode( CodingUnit& cu,  CUCtx& cuCtx  )
       }
 #endif
       xReadTruncBinCode(cu.idxLfnstPnn, maxSymbol);
+#if JVET_AI0130_COMB_NN_INTRA
+      }
+#endif
     }
 #endif
   }

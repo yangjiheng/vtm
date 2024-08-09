@@ -34,6 +34,32 @@
 #include "intra_pred_downsampling_interpolation.h"
 
 #if JVET_AB0149_INTRA_PRED
+#if JVET_AI0130_COMB_NN_INTRA
+int are_splits_horizontal_vertical_allowed(const std::vector<std::pair<unsigned int, unsigned int>>& vector_pairs_height_width,const unsigned int& height_unsplit,const unsigned int& width_unsplit,const bool& is_nn_isp_restricted,const bool& is_septree,bool& is_split_horizontal_allowed,bool& is_split_vertical_allowed)
+{
+    is_split_horizontal_allowed = false;
+    is_split_vertical_allowed = false;
+    if (!is_septree || height_unsplit < 4 || width_unsplit < 4 || (height_unsplit != 4 && width_unsplit != 4) || (is_nn_isp_restricted ? height_unsplit <= 16 && width_unsplit <= 16 : false))
+    {
+        return 0;
+    }
+    transformations_context_prediction transfos;
+    const unsigned int height_divided_4{height_unsplit/4};
+    const unsigned int width_divided_4{width_unsplit/4};
+    if (height_divided_4 >= 4)
+    {
+        const std::pair<unsigned int, unsigned int> pair_height_width_before_tr(height_divided_4, width_unsplit);
+        is_split_horizontal_allowed = find_equivalent_p(vector_pairs_height_width,pair_height_width_before_tr,transfos);
+    }
+    if (width_divided_4 >= 4)
+    {
+        const std::pair<unsigned int, unsigned int> pair_height_width_before_tr(height_unsplit, width_divided_4);
+        is_split_vertical_allowed = find_equivalent_p(vector_pairs_height_width,pair_height_width_before_tr,transfos);
+    }
+    return 0;
+}
+#endif
+
 bool find_equivalent_p(const std::vector<SizeNn>& vector_pairs_height_width,const SizeNn& pair_height_width_before_tr,transformations_context_prediction& transfos)
 {
     auto it = std::find(vector_pairs_height_width.begin(),vector_pairs_height_width.end(),pair_height_width_before_tr);
