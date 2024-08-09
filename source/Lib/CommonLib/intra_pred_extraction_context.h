@@ -218,8 +218,35 @@ int initialize_call(DSMALL* const piPortionAbove,DSMALL* const piPortionLeft,con
 }
 
 template <typename T, typename DSMALL>
-int extract_call_def(const T* const piRoiOrigin,DSMALL* const piPortionAbove,DSMALL* const piPortionLeft,const bool* const pbNeighborFlags,const int& unitWidth,const int& unitHeight,const int& iAboveUnits,const int& iLeftUnits,const int& nbLinesAbove,const int& nbLinesLeft,const int& factorDownsamplingVertical,const int& factorDownsamplingHorizontal,const int& iPicStride,const int& limitUnmaskingWidth,const int& limitUnmaskingHeight,const DSMALL& maskValue,const bool& isTransposed,const bool& isFlatteningTransposedScanning,T& meanContext)
+int extract_call_def(const T* const piRoiOrigin,
+#if JVET_AI0130_COMB_NN_INTRA
+                     const T* const piSrcCb,
+#endif
+                     DSMALL* const piPortionAbove,DSMALL* const piPortionLeft,const bool* const pbNeighborFlags,const int& unitWidth,const int& unitHeight,const int& iAboveUnits,const int& iLeftUnits,const int& nbLinesAbove,const int& nbLinesLeft,const int& factorDownsamplingVertical,const int& factorDownsamplingHorizontal,const int& iPicStride,
+#if JVET_AI0130_COMB_NN_INTRA
+                     const int& strideSrcCb,
+#endif
+                     const int& limitUnmaskingWidth,const int& limitUnmaskingHeight,const DSMALL& maskValue,const bool& isTransposed,const bool& isFlatteningTransposedScanning,
+#if JVET_AI0130_COMB_NN_INTRA
+                     const bool& isPortionAboveSrcCb,const bool& isPortionLeftSrcCb,
+#endif
+                     T& meanContext)
 {
+#if JVET_AI0130_COMB_NN_INTRA
+    if (!isPortionAboveSrcCb && !isPortionLeftSrcCb)
+    {
+        if (piSrcCb)
+        {
+            std::cerr << "`isPortionAboveSrcCb` is false and `isPortionLeftSrcCb` is false and `piSrcCb` is not NULL." << std::endl;
+            return -1;
+        }
+        if (strideSrcCb != -1)
+        {
+            std::cerr << "`isPortionAboveSrcCb` is false and `isPortionLeftSrcCb` is false and `strideSrcCb` is not equal to -1." << std::endl;
+            return -1;
+        }
+    }
+#endif
     const int nbLinesAboveDownsampled = nbLinesAbove/factorDownsamplingVertical, nbLinesLeftDownsampled = nbLinesLeft/factorDownsamplingHorizontal, sizeCtxHeightDownsampled = (iLeftUnits*unitHeight)/factorDownsamplingVertical, sizeCtxWidthDownsampled = (iAboveUnits*unitWidth)/factorDownsamplingHorizontal, nbLinesAboveTr = isTransposed ? nbLinesLeftDownsampled : nbLinesAboveDownsampled, nbLinesLeftTr = isTransposed ? nbLinesAboveDownsampled : nbLinesLeftDownsampled, sizeCtxHeightTr = isTransposed ? sizeCtxWidthDownsampled : sizeCtxHeightDownsampled, sizeCtxWidthTr = isTransposed ? sizeCtxHeightDownsampled : sizeCtxWidthDownsampled, contextWidth = nbLinesLeftTr + sizeCtxWidthTr;
     int error_code = initialize_call(piPortionAbove,piPortionLeft,nbLinesAboveTr*contextWidth,sizeCtxHeightTr*nbLinesLeftTr,maskValue);
     if (error_code < 0){return -1;}
@@ -229,11 +256,35 @@ int extract_call_def(const T* const piRoiOrigin,DSMALL* const piPortionAbove,DSM
     if (error_code < 0){return -1;}
     DSMALL* piPortion{isTransposed ? piPortionLeft : (isFlatteningTransposedScanning ? piPortionAbove + nbLinesAboveTr*nbLinesLeftTr : piPortionAbove + nbLinesLeftTr)};
     compute_steps_0(isTransposed,isFlatteningTransposedScanning,nbLinesAboveTr,nbLinesLeftTr,contextWidth,stepFast,stepOrth);
-    error_code = extract_c0_def(piRoiOrigin,piPortion,pbNeighborFlags,unitWidth,iAboveUnits,nbLinesAbove,factorDownsamplingVertical,factorDownsamplingHorizontal,stepFast,stepOrth,iPicStride,limitUnmaskingWidth,sumContext,counterInSumContext);
+    error_code = extract_c0_def(
+#if JVET_AI0130_COMB_NN_INTRA
+                                isPortionAboveSrcCb ? piSrcCb : piRoiOrigin,
+#else
+                                piRoiOrigin,
+#endif
+                                piPortion,pbNeighborFlags,unitWidth,iAboveUnits,nbLinesAbove,factorDownsamplingVertical,factorDownsamplingHorizontal,stepFast,stepOrth,
+#if JVET_AI0130_COMB_NN_INTRA
+                                isPortionAboveSrcCb ? strideSrcCb : iPicStride,
+#else
+                                iPicStride,
+#endif
+                                limitUnmaskingWidth,sumContext,counterInSumContext);
     if (error_code < 0){return -1;}
     piPortion = isTransposed ? (isFlatteningTransposedScanning ? piPortionAbove + nbLinesAboveTr*nbLinesLeftTr : piPortionAbove + nbLinesLeftTr) : piPortionLeft;
     compute_steps_1(isTransposed,isFlatteningTransposedScanning,nbLinesAboveTr,nbLinesLeftTr,contextWidth,stepFast,stepOrth);
-    error_code = extract_c1_def(piRoiOrigin,piPortion,pbNeighborFlags,unitHeight,iLeftUnits,nbLinesLeft,factorDownsamplingVertical,factorDownsamplingHorizontal,stepFast,stepOrth,iPicStride,limitUnmaskingHeight,sumContext,counterInSumContext);
+    error_code = extract_c1_def(
+#if JVET_AI0130_COMB_NN_INTRA
+                                isPortionLeftSrcCb ? piSrcCb : piRoiOrigin,
+#else
+                                piRoiOrigin,
+#endif
+                                piPortion,pbNeighborFlags,unitHeight,iLeftUnits,nbLinesLeft,factorDownsamplingVertical,factorDownsamplingHorizontal,stepFast,stepOrth,
+#if JVET_AI0130_COMB_NN_INTRA
+                                isPortionLeftSrcCb ? strideSrcCb : iPicStride,
+#else
+                                iPicStride,
+#endif
+                                limitUnmaskingHeight,sumContext,counterInSumContext);
     if (error_code < 0){return -1;}
     meanContext = static_cast<T>(divide_integers_closest(sumContext,counterInSumContext));
     return 0;
@@ -347,19 +398,67 @@ int pre_cin_all_def(DSMALL* const piPortionAbove,DSMALL* const piPortionLeft,con
 }
 
 template <typename T, typename DSMALL>
-int extract_pre_cin(const T* const piRoiOrigin,DSMALL* const piPortionAbove,DSMALL* const piPortionLeft,const bool* const pbNeighborFlags,const int& unitWidth,const int& unitHeight,const int& iAboveUnits,const int& iLeftUnits,const int& nbLinesAbove,const int& nbLinesLeft,const int& factorDownsamplingVertical,const int& factorDownsamplingHorizontal,const int& iPicStride,const int& limitUnmaskingWidth,const int& limitUnmaskingHeight,const DSMALL& scaleQuantizer,const DSMALL& maskValue,const bool& isTransposed,const bool& isFlatteningTransposedScanning,T& meanContext)
+int extract_pre_cin(const T* const piRoiOrigin,
+#if JVET_AI0130_COMB_NN_INTRA
+                    const T* const piSrcCb,
+#endif
+                    DSMALL* const piPortionAbove,DSMALL* const piPortionLeft,const bool* const pbNeighborFlags,const int& unitWidth,const int& unitHeight,const int& iAboveUnits,const int& iLeftUnits,const int& nbLinesAbove,const int& nbLinesLeft,const int& factorDownsamplingVertical,const int& factorDownsamplingHorizontal,const int& iPicStride,
+#if JVET_AI0130_COMB_NN_INTRA
+                    const int& strideSrcCb,
+#endif
+                    const int& limitUnmaskingWidth,const int& limitUnmaskingHeight,const DSMALL& scaleQuantizer,const DSMALL& maskValue,const bool& isTransposed,const bool& isFlatteningTransposedScanning,
+#if JVET_AI0130_COMB_NN_INTRA
+                    const bool& isPortionAboveSrcCb,const bool& isPortionLeftSrcCb,
+#endif
+                    T& meanContext)
 {
-    extract_call_def(piRoiOrigin,piPortionAbove,piPortionLeft,pbNeighborFlags,unitWidth,unitHeight,iAboveUnits,iLeftUnits,nbLinesAbove,nbLinesLeft,factorDownsamplingVertical,factorDownsamplingHorizontal,iPicStride,limitUnmaskingWidth,limitUnmaskingHeight,maskValue,isTransposed,isFlatteningTransposedScanning,meanContext);
+    extract_call_def(piRoiOrigin,
+#if JVET_AI0130_COMB_NN_INTRA
+                     piSrcCb,
+#endif
+                     piPortionAbove,piPortionLeft,pbNeighborFlags,unitWidth,unitHeight,iAboveUnits,iLeftUnits,nbLinesAbove,nbLinesLeft,factorDownsamplingVertical,factorDownsamplingHorizontal,iPicStride,
+#if JVET_AI0130_COMB_NN_INTRA
+                     strideSrcCb,
+#endif
+                     limitUnmaskingWidth,limitUnmaskingHeight,maskValue,isTransposed,isFlatteningTransposedScanning,
+#if JVET_AI0130_COMB_NN_INTRA
+                     isPortionAboveSrcCb,isPortionLeftSrcCb,
+#endif
+                     meanContext);
     pre_cin_all_def(piPortionAbove,piPortionLeft,pbNeighborFlags,unitWidth/factorDownsamplingHorizontal,unitHeight/factorDownsamplingVertical,iAboveUnits,iLeftUnits,nbLinesAbove/factorDownsamplingVertical,nbLinesLeft/factorDownsamplingHorizontal,limitUnmaskingWidth == -1 ? -1 : limitUnmaskingWidth/factorDownsamplingHorizontal,limitUnmaskingHeight == -1 ? -1 : limitUnmaskingHeight/factorDownsamplingVertical,scaleQuantizer,isTransposed,isFlatteningTransposedScanning,static_cast<DSMALL>(meanContext));
     return 0;
 }
 
 template <typename T, typename DSMALL>
-int extract_pre_cin_optionally(const T* const piRoiOrigin,DSMALL* const piPortionAbove,DSMALL* const piPortionLeft,const bool* const pbNeighborFlags,bool* const pbNeighborFlagsMerged,int unitWidth,int unitHeight,int iAboveUnits,int iLeftUnits,const int& nbLinesAbove,const int& nbLinesLeft,const int& factorDownsamplingVertical,const int& factorDownsamplingHorizontal,const int& iPicStride,const int& limitUnmaskingWidth,const int& limitUnmaskingHeight,const DSMALL& scaleQuantizer,const DSMALL& maskValue,const bool& isTransposed,const bool& isFlatteningTransposedScanning,T& meanContext)
+int extract_pre_cin_optionally(const T* const piRoiOrigin,
+#if JVET_AI0130_COMB_NN_INTRA
+                               const T* const piSrcCb,
+#endif
+                               DSMALL* const piPortionAbove,DSMALL* const piPortionLeft,const bool* const pbNeighborFlags,bool* const pbNeighborFlagsMerged,int unitWidth,int unitHeight,int iAboveUnits,int iLeftUnits,const int& nbLinesAbove,const int& nbLinesLeft,const int& factorDownsamplingVertical,const int& factorDownsamplingHorizontal,const int& iPicStride,
+#if JVET_AI0130_COMB_NN_INTRA
+                               const int& strideSrcCb,
+#endif
+                               const int& limitUnmaskingWidth,const int& limitUnmaskingHeight,const DSMALL& scaleQuantizer,const DSMALL& maskValue,const bool& isTransposed,const bool& isFlatteningTransposedScanning,
+#if JVET_AI0130_COMB_NN_INTRA
+                               const bool& isPortionAboveSrcCb,const bool& isPortionLeftSrcCb,
+#endif
+                               T& meanContext)
 {
     bool isMerged = false;
     int error_code = translate_into_new(pbNeighborFlags,pbNeighborFlagsMerged,factorDownsamplingVertical,factorDownsamplingHorizontal,unitWidth,unitHeight,iAboveUnits,iLeftUnits,isMerged);
-    error_code = extract_pre_cin(piRoiOrigin,piPortionAbove,piPortionLeft,(isMerged ? pbNeighborFlagsMerged : pbNeighborFlags) + iLeftUnits,unitWidth,unitHeight,iAboveUnits,iLeftUnits,nbLinesAbove,nbLinesLeft,factorDownsamplingVertical,factorDownsamplingHorizontal,iPicStride,limitUnmaskingWidth,limitUnmaskingHeight,scaleQuantizer,maskValue,isTransposed,isFlatteningTransposedScanning,meanContext);
+    error_code = extract_pre_cin(piRoiOrigin,
+#if JVET_AI0130_COMB_NN_INTRA
+                                 piSrcCb,
+#endif
+                                 piPortionAbove,piPortionLeft,(isMerged ? pbNeighborFlagsMerged : pbNeighborFlags) + iLeftUnits,unitWidth,unitHeight,iAboveUnits,iLeftUnits,nbLinesAbove,nbLinesLeft,factorDownsamplingVertical,factorDownsamplingHorizontal,iPicStride,
+#if JVET_AI0130_COMB_NN_INTRA
+                                 strideSrcCb,
+#endif
+                                 limitUnmaskingWidth,limitUnmaskingHeight,scaleQuantizer,maskValue,isTransposed,isFlatteningTransposedScanning,
+#if JVET_AI0130_COMB_NN_INTRA
+                                 isPortionAboveSrcCb,isPortionLeftSrcCb,
+#endif
+                                 meanContext);
     if (error_code < 0) {return -1;}
     return 0;
 }

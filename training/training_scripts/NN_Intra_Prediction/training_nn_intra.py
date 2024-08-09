@@ -58,9 +58,9 @@ IS_LOSS_VISUALIZED = False
 if IS_LOSS_VISUALIZED:
     import matplotlib
     try:
-        matplotlib.use('Qt5Agg')
+        matplotlib.use("Qt5Agg")
     except ImportError:
-        matplotlib.use('Agg')
+        matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
 
@@ -80,7 +80,7 @@ def create_apply_w_to_dense(nb_iters_training, frequency, are_weights_mmf_sparse
                 # the ratio of non-zero weights is 50% at the end of the training.
                 if layer.name == "dense_p":
                     fs_done = 0.5
-                elif layer.name == 'dense_mmf':
+                elif layer.name == "dense_mmf":
                     if are_weights_mmf_sparser:
                         fs_done = 0.9
                     else:
@@ -300,7 +300,7 @@ def create_compute_component_tm_statically(batch_size, updown_single):
 
 
 def create_compute_components_mm_statically(
-    batch_size, height_target, width_target, model
+    batch_size, height_target, width_target, model, is_obj_changed
 ):
     @tf.function(
         input_signature=(
@@ -340,54 +340,60 @@ def create_compute_components_mm_statically(
         for layer in model.layers:
             if layer.trainable_weights:
                 cumul += tf.reduce_sum(tf.abs(layer.trainable_weights[0]))
-        return (
-            tf.reduce_mean(
-                tf.reduce_sum(
-                    tf.abs(
-                        tf.matmul(
-                            tf.matmul(
-                                tf.constant(
-                                    numpy.tile(
-                                        numpy.reshape(
-                                            scipy.linalg.hadamard(
-                                                intermediate.shape[-2],
-                                                dtype=dtype_numpy,
-                                            ),
-                                            tuple(
-                                                [1] * (len(intermediate.shape) - 2)
-                                                + [
-                                                    intermediate.shape[-2],
-                                                    intermediate.shape[-2],
-                                                ]
-                                            ),
-                                        ),
-                                        tuple(intermediate.shape[0:-2] + [1, 1]),
-                                    )
-                                ),
-                                intermediate,
+        coeffs_transf = tf.matmul(
+            tf.matmul(
+                tf.constant(
+                    numpy.tile(
+                        numpy.reshape(
+                            scipy.linalg.hadamard(
+                                intermediate.shape[-2],
+                                dtype=dtype_numpy,
                             ),
-                            tf.constant(
-                                numpy.tile(
-                                    numpy.reshape(
-                                        scipy.linalg.hadamard(
-                                            intermediate.shape[-1], dtype=dtype_numpy
-                                        ),
-                                        tuple(
-                                            [1] * (len(intermediate.shape) - 2)
-                                            + [
-                                                intermediate.shape[-1],
-                                                intermediate.shape[-1],
-                                            ]
-                                        ),
-                                    ),
-                                    tuple(intermediate.shape[0:-2] + [1, 1]),
-                                )
+                            tuple(
+                                [1] * (len(intermediate.shape) - 2)
+                                + [
+                                    intermediate.shape[-2],
+                                    intermediate.shape[-2],
+                                ]
                             ),
-                        )
+                        ),
+                        tuple(intermediate.shape[0:-2] + [1, 1]),
+                    )
+                ),
+                intermediate,
+            ),
+            tf.constant(
+                numpy.tile(
+                    numpy.reshape(
+                        scipy.linalg.hadamard(
+                            intermediate.shape[-1], dtype=dtype_numpy
+                        ),
+                        tuple(
+                            [1] * (len(intermediate.shape) - 2)
+                            + [
+                                intermediate.shape[-1],
+                                intermediate.shape[-1],
+                            ]
+                        ),
                     ),
-                    axis=(len(intermediate.shape) - 2, len(intermediate.shape) - 1),
+                    tuple(intermediate.shape[0:-2] + [1, 1]),
                 )
             ),
+        )
+        satds_c = tf.reduce_sum(
+            tf.abs(coeffs_transf),
+            axis=(len(intermediate.shape) - 2, len(intermediate.shape) - 1),
+        )
+        if is_obj_changed:
+            sads_c = tf.reduce_sum(
+                tf.abs(intermediate),
+                axis=(len(intermediate.shape) - 2, len(intermediate.shape) - 1),
+            )
+            comp_pred_indv = satds_c - 0.75 * tf.abs(coeffs_transf[..., 0, 0]) + sads_c
+        else:
+            comp_pred_indv = satds_c
+        return (
+            tf.reduce_mean(comp_pred_indv),
             5.0e-4
             * tf.reduce_mean(
                 glob_at_last(
@@ -515,7 +521,7 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "nb_files_expected_training",
-        help='expected number of files ".tfrecord" collected from the directory at `args.path_to_directory_sets_training`',
+        help="expected number of files \".tfrecord\" collected from the directory at `args.path_to_directory_sets_training`",
         type=int,
     )
     parser.add_argument(
@@ -533,7 +539,7 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--is_last_cycle",
-        help='is it the last training cycle? If true, the final graph is stored in the directory at "../../models_intra_prediction" for the final rate-distortion tests',
+        help="is it the last training cycle? If true, the final graph is stored in the directory at \"../../models_intra_prediction\" for the final rate-distortion tests",
         action="store_true",
         default=False,
     )
@@ -543,9 +549,17 @@ if __name__ == "__main__":
         action="store_true",
         default=False,
     )
+    parser.add_argument(
+        "--is_partial",
+        help="if given, the partial re-training of the neural network-based intra prediction mode from the training cycle of index 2 is done",
+        action="store_true",
+        default=False,
+    )
     args = parser.parse_args()
+    if args.is_dry_run and args.is_partial:
+        raise ValueError("`args.is_dry_run` is True and `args.is_partial` is True.")
     if args.is_dry_run and args.nb_iters_snapshot > 200:
-        raise ValueError('If dry-run is activated, `args.nb_iters_snapshot` must be smaller than 200. This enables to save at least one neural network model before reaching 400 training iterations.')
+        raise ValueError("If dry-run is activated, `args.nb_iters_snapshot` must be smaller than 200. This enables to save at least one neural network model before reaching 400 training iterations.")
     is_tm_used = args.tag_training_set.endswith("_ttm")
     if args.tag_sparsity == "sparsity_0":
         is_sparsity_applied = False
@@ -553,7 +567,7 @@ if __name__ == "__main__":
         is_sparsity_applied = not is_tm_used
     else:
         raise ValueError(
-            "`args.tag_sparsity` is equal to neither 'sparsity_0' nor 'sparsity_1'."
+            "`args.tag_sparsity` is equal to neither \"sparsity_0\" nor \"sparsity_1\"."
         )
     tag_shape_target = "target_{0}_{1}".format(
         args.tuple_height_width_target[0], args.tuple_height_width_target[1]
@@ -574,6 +588,8 @@ if __name__ == "__main__":
     if sre_match is None:
         raise RuntimeError("Error.")
     index_cycle = int(sre_match.group(0))
+    if args.is_partial and (index_cycle != 2 or args.tag_sparsity != "sparsity_0"):
+        raise ValueError("`args.is_partial` is True and `index_cycle` is not equal to 2 or `args.tag_sparsity` is not equal to \"sparsity_0\".")
     if sys.version_info[0] < 3:
         try:
             os.makedirs(path_to_directory_saving)
@@ -601,7 +617,7 @@ if __name__ == "__main__":
                 "sparsity_0",
             )
         else:
-            if index_cycle:
+            if index_cycle and not args.is_partial:
                 if is_tm_used:
                     path_to_pb_repres = os.path.join(
                         path_to_directory_top_tfrecords_training, "pb_repres.npy"
@@ -676,15 +692,15 @@ if __name__ == "__main__":
             activation=tf.keras.layers.LeakyReLU(alpha=0.0625, name="leaky_relu"),
             use_bias=False,
             kernel_initializer=tf.keras.initializers.RandomNormal(stddev=stddev),
-            name='dense_{}'.format(i)
+            name="dense_{}".format(i)
         )(node_rp)
         del stddev
     del nb_layers_tfc
 
     # Names of the three layers of the fully-connected neural network returning the three outputs:
-    #     'dense_p': fully-connected layer returning the prediction of the current block
-    #     'dense_mmf': fully-connected layer returning the unscaled log-probability for each of the 67 VVC intra prediction modes
-    #     'dense_tmf': fully-connected layer returning the unscaled log-probability for each LFNST group index.
+    #     "dense_p": fully-connected layer returning the prediction of the current block
+    #     "dense_mmf": fully-connected layer returning the unscaled log-probability for each of the 67 VVC intra prediction modes
+    #     "dense_tmf": fully-connected layer returning the unscaled log-probability for each LFNST group index.
     model = tf.keras.Model(
         inputs=node_ip,
         outputs=(
@@ -757,7 +773,7 @@ if __name__ == "__main__":
                 )
             )
         else:
-            if index_cycle == 0:
+            if index_cycle == 0 or args.is_partial:
                 nb_iters_training = 3200000
                 optimizer = tf.optimizers.Adam(
                     learning_rate=tf.optimizers.schedules.PiecewiseConstantDecay(
@@ -825,20 +841,21 @@ if __name__ == "__main__":
             )
         )
     bs_fixed = 4096
+    if len(list_grouping) == 1:
+        [upstream] = list_grouping
+    else:
+        upstream = tf.data.Dataset.from_tensor_slices(list_grouping).shuffle(len(list_grouping), reshuffle_each_iteration=True)
     td_all = (
-        tf.data.TFRecordDataset(
-            tf.data.Dataset.from_tensor_slices(list_grouping)
-            .shuffle(len(list_grouping), reshuffle_each_iteration=True)
-        )
-        .shuffle(64 * bs_fixed, reshuffle_each_iteration=True)
+        tf.data.TFRecordDataset(upstream, num_parallel_reads=1)
         .repeat()
+        .shuffle(64 * bs_fixed, reshuffle_each_iteration=True)
         .batch(bs_fixed, num_parallel_calls=tf.data.AUTOTUNE, deterministic=False)
         .map(
             lambda serialized_e : parse_example_df(serialized_e, bs_fixed, nb_lines_above, nb_lines_left, size_ctx_height, size_ctx_width, args.tuple_height_width_target[0], args.tuple_height_width_target[1], is_tm_used, index_cycle != 0),
             num_parallel_calls=tf.data.AUTOTUNE,
             deterministic=False
         )
-        .prefetch(tf.data.AUTOTUNE)
+        .prefetch(8)
     )
     del list_grouping
     i_td_all = iter(td_all)
@@ -871,6 +888,7 @@ if __name__ == "__main__":
             args.tuple_height_width_target[0],
             args.tuple_height_width_target[1],
             model,
+            index_cycle >= 2
         )
         compute_grads_mm_statically = create_compute_grads_mm_statically(
             bs_fixed,
@@ -894,7 +912,7 @@ if __name__ == "__main__":
     t_start = time.time()
     for i in range(nb_iters_remaining):
         if args.is_dry_run and i == 400:
-            print('As dry-run is activated, the training stops at 400 training iterations.')
+            print("As dry-run is activated, the training stops at 400 training iterations.")
             break
         (
             node_pa_flattened,
@@ -1025,14 +1043,14 @@ if __name__ == "__main__":
         )
     print("The writing of the neural network graph in SADL format succeeded.")
     if IS_LOSS_VISUALIZED:
-        path_to_directory_loss = os.path.join('visualization', tag_shape_target, args.tag_training_set, args.tag_sparsity)
+        path_to_directory_loss = os.path.join("visualization", tag_shape_target, args.tag_training_set, args.tag_sparsity)
         if not os.path.isdir(path_to_directory_loss):
             os.makedirs(path_to_directory_loss)
         iters_int32 = numpy.array(list_iters, dtype=numpy.int32)
         losses_collected_float64 = numpy.array(list_losses, dtype=numpy.float64)
         plt.plot(iters_int32, losses_collected_float64)[0]
-        plt.title('Training loss over iterations')
-        plt.xlabel('iteration')
-        plt.ylabel('loss')
-        plt.savefig(os.path.join(path_to_directory_loss, 'loss.png'))
+        plt.title("Training loss over iterations")
+        plt.xlabel("iteration")
+        plt.ylabel("loss")
+        plt.savefig(os.path.join(path_to_directory_loss, "loss.png"))
         plt.clf()

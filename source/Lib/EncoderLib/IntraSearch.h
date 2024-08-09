@@ -192,12 +192,26 @@ private:
   EncModeCtrl    *m_modeCtrl;
   Pel*            m_pSharedPredTransformSkip[MAX_NUM_TBLOCKS];
 #if JVET_AB0149_INTRA_PRED
+#if JVET_AI0130_COMB_NN_INTRA
+  Pel m_pSharedPredPnn[MAX_NUM_COMPONENT][MAX_CU_SIZE*MAX_CU_SIZE];
+#else
   Pel* m_pSharedPredPnn[MAX_NUM_COMPONENT];
+#endif
   bool m_isAlreadyComputedPnnRd[MAX_NUM_CHANNEL_TYPE];
+#if JVET_AI0130_COMB_NN_INTRA
+  Pel m_pSharedPredPnnIsp[NUM_INTRA_SUBPARTITIONS_MODES - 1][4][256];
+  bool m_isAlreadyComputedPnnIspRd[NUM_INTRA_SUBPARTITIONS_MODES - 1][4];
+#endif
 #if JVET_AB0149_TM_INF_PNN
   uint32_t m_arrayIdxPredictedLfnstPnn[MAX_NUM_COMPONENT][NUM_LFNST_NUM_PER_SET - 1];
+#if JVET_AI0130_COMB_NN_INTRA
+  uint32_t m_arrayIdxPredictedLfnstPnnIsp[NUM_INTRA_SUBPARTITIONS_MODES - 1][4][NUM_LFNST_NUM_PER_SET - 1];
+#endif
 #endif
   uint32_t m_idxRepresentationPnn;
+#if JVET_AI0130_COMB_NN_INTRA
+  uint32_t m_indicesRepresentationPnnIsp[NUM_INTRA_SUBPARTITIONS_MODES - 1][4];
+#endif
 #endif
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
   std::array<std::pair<int8_t, uint64_t>, NB_INTRA_MODES_STATS> m_arrayPairsIdxSsdLumaRegular;
@@ -268,8 +282,20 @@ private:
   };
   struct ISPTestedModesInfo
   {
-    ISPTestedModeInfo                           intraMode[NUM_LUMA_MODE][2];
-    bool                                        modeHasBeenTested[NUM_LUMA_MODE][2];
+    ISPTestedModeInfo                           intraMode[
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+                                                          PNN_IDX + 1
+#else
+                                                          NUM_LUMA_MODE
+#endif
+                                                          ][2];
+    bool                                        modeHasBeenTested[
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+                                                                 PNN_IDX + 1
+#else
+                                                                 NUM_LUMA_MODE
+#endif
+                                                                 ][2];
     int                                         numTotalParts[2];
     static_vector<int, FAST_UDI_MAX_RDMODE_NUM> testedModes[2];
     int                                         bestModeSoFar;
@@ -307,7 +333,11 @@ private:
     {
       const unsigned st = splitType - 1;
       CHECK(st < 0 || st > 1, "The split type is invalid!");
-      CHECK(iModeIdx < 0 || iModeIdx >(NUM_LUMA_MODE - 1), "The modeIdx is invalid");
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+      CHECK((iModeIdx < 0 || iModeIdx > NUM_LUMA_MODE - 1) && iModeIdx != PNN_IDX, "`iModeIdx` does not belong to [|0, " + std::to_string(NUM_LUMA_MODE - 1) + "|] U {" + std::to_string(PNN_IDX) + "}.");
+#else
+      CHECK(iModeIdx < 0 || iModeIdx > NUM_LUMA_MODE - 1, "The modeIdx is invalid");
+#endif
       return modeHasBeenTested[iModeIdx][st] ? intraMode[iModeIdx][st].numCompSubParts : -1;
     }
 
@@ -394,7 +424,11 @@ private:
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
   void computeSsdsSatdsLumaRegular(const PelBuf& piOrg,const PelBuf& piPred,const uint32_t& uiMode,const int& bitDepth);
 #if JVET_AB0149_INTRA_PRED
-  int computeSsdSatdMeasuresConstrastStructureLumaPnn(const PelBuf& piOrg,const PelBuf& piPred,const int& bitDepth);
+  int computeSsdSatdMeasuresConstrastStructureLumaPnn(const PelBuf& piOrg,const PelBuf& piPred,const int& bitDepth
+#if JVET_AI0130_COMB_NN_INTRA
+                                                      , const ComponentID& compID, uint64_t& ssdPnn, uint64_t& satdPnn, double* const ptrMeasuresDiscrepanciesPnn
+#endif
+                                                      );
 #endif
 #endif
 protected:
@@ -463,12 +497,30 @@ public:
   {
     m_isAlreadyComputedPnnRd[chType] = isAlreadyComputedPnnRd;
   }
+#if JVET_AI0130_COMB_NN_INTRA
+  bool getIsAlreadyComputedPnnIspRd(const uint8_t& ispMode, const int& subTuCounter) const
+  {
+    return m_isAlreadyComputedPnnIspRd[ispMode - 1][subTuCounter];
+  }
+  void setIsAlreadyComputedPnnIspRd(const bool& isAlreadyComputedPnnIspRd, const uint8_t& ispMode, const int& subTuCounter)
+  {
+    m_isAlreadyComputedPnnIspRd[ispMode - 1][subTuCounter] = isAlreadyComputedPnnIspRd;
+  }
+  const Pel* getPSharedPredPnn(const ComponentID& compID) { return m_pSharedPredPnn[compID]; }
+  const Pel* getPSharedPredPnnIsp(const int& splitIdx, const int& subTuCounter) { return m_pSharedPredPnnIsp[splitIdx][subTuCounter]; }
+#endif
 #if JVET_AB0149_TM_INF_PNN
   void resetIdxPredictedLfnstPnnMemories();
   void transferIdxPredictedLfnstPnnMemories(CodingUnit& cu,const ComponentID& compID,const bool& isFromMemoryToCu);
+#if JVET_AI0130_COMB_NN_INTRA
+  void transferIdxPredictedLfnstPnnIspMemories(TransformUnit& tu,const uint8_t& ispMode,const int& subTuCounter,const bool& isFromMemoryToTu);
+#endif
 #endif
   void resetIdxRepresentationPnnMemories();
   void transferIdxRepresentationPnnMemories(CodingUnit& cu, const bool& isFromMemoryToCu);
+#if JVET_AI0130_COMB_NN_INTRA
+  void transferIdxRepresentationPnnIspMemories(TransformUnit& tu,const uint8_t& ispMode,const int& subTuCounter,const bool& isFromMemoryToTu);
+#endif
   void setIsModeIsEnableUpdated(const bool& value) {m_isModeIsEnableUpdated = value;}
 #endif
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
@@ -489,8 +541,13 @@ public:
 public:
   bool estIntraPredLumaQT(CodingUnit &cu,
                           Partitioner& pm
-#if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN
+#if JVET_AB0149_INTRA_PRED
+#if JVET_AB0149_SEARCH_PNN
                          , bool& isTriggeredHeuristicInter
+#endif
+#if JVET_AI0130_COMB_NN_INTRA
+                         , const bool isPnnContinuing
+#endif
 #endif
                           , const double bestCostSoFar=MAX_DOUBLE, bool mtsCheckRangeFlag=false, int mtsFirstCheckId=0, int mtsLastCheckId=0, bool moreProbMTSIdxFirst=false, CodingStructure* bestCS=NULL);
 
@@ -527,13 +584,21 @@ protected:
   uint64_t xGetIntraFracBitsQTChroma(TransformUnit& tu, const ComponentID &compID);
   void xEncCoeffQT                                 ( CodingStructure &cs, Partitioner& pm, const ComponentID compID, const int subTuIdx = -1, const PartSplit ispType = TU_NO_ISP, CUCtx * cuCtx = nullptr );
 
-  void xIntraCodingTUBlock        (TransformUnit &tu, const ComponentID &compID, Distortion& ruiDist, const int &default0Save1Load2 = 0, uint32_t* numSig = nullptr, std::vector<TrMode>* trModes=nullptr, const bool loadTr=false );
+  void xIntraCodingTUBlock        (TransformUnit &tu, const ComponentID &compID, Distortion& ruiDist,
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+                                   const int subTuCounter,
+#endif
+                                   const int &default0Save1Load2 = 0, uint32_t* numSig = nullptr, std::vector<TrMode>* trModes=nullptr, const bool loadTr=false );
   void xIntraCodingACTTUBlock(TransformUnit &tu, const ComponentID &compID, Distortion& ruiDist, std::vector<TrMode>* trModes = nullptr, const bool loadTr = false);
 
   ChromaCbfs xRecurIntraChromaCodingQT( CodingStructure &cs, Partitioner& pm, const double bestCostSoFar = MAX_DOUBLE,                          const PartSplit ispType = TU_NO_ISP );
   bool       xRecurIntraCodingLumaQT  ( CodingStructure &cs, Partitioner& pm, const double bestCostSoFar = MAX_DOUBLE, const int subTuIdx = -1, const PartSplit ispType = TU_NO_ISP, const bool ispIsCurrentWinner = false, bool mtsCheckRangeFlag = false, int mtsFirstCheckId = 0, int mtsLastCheckId = 0, bool moreProbMTSIdxFirst = false );
   bool       xRecurIntraCodingACTQT(CodingStructure &cs, Partitioner& pm, bool mtsCheckRangeFlag = false, int mtsFirstCheckId = 0, int mtsLastCheckId = 0, bool moreProbMTSIdxFirst = false);
-  bool       xIntraCodingLumaISP      ( CodingStructure& cs, Partitioner& pm, const double bestCostSoFar = MAX_DOUBLE );
+  bool       xIntraCodingLumaISP      ( CodingStructure& cs, Partitioner& pm
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+                                       , bool& splitCbfLuma
+#endif
+                                       , const double bestCostSoFar = MAX_DOUBLE );
 
   template<typename T, size_t N>
   void reduceHadCandList(static_vector<T, N>& candModeList, static_vector<double, N>& candCostList, int& numModesForFullRD, const double thresholdHadCost, const double* mipHadCost, const PredictionUnit &pu, const bool fastMip);
@@ -547,12 +612,32 @@ protected:
   void     initTBCTable           (int bitDepth);
   uint32_t getTruncBinBits        (uint32_t symbol, uint32_t maxSymbol);
   uint32_t getEpExGolombNumBins   (uint32_t symbol, uint32_t count);
-  void xGetNextISPMode                    ( ModeInfo& modeInfo, const ModeInfo* lastMode, const Size cuSize );
-  bool xSortISPCandList                   ( double bestCostSoFar, double bestNonISPCost, ModeInfo bestNonISPMode );
-  void xSortISPCandListLFNST              ( );
+  void xGetNextISPMode                    ( ModeInfo& modeInfo, const ModeInfo* lastMode, const Size cuSize
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+                                           , const bool& is_split_horizontal_allowed, const bool& is_split_vertical_allowed, const bool& is_nn_isp_restricted
+#endif
+                                           );
+  bool xSortISPCandList                   ( double bestCostSoFar, double bestNonISPCost, ModeInfo bestNonISPMode
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+                                           , const bool& is_split_horizontal_allowed, const bool& is_split_vertical_allowed
+#endif
+                                           );
+  void xSortISPCandListLFNST              (
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+                                           const bool& is_split_horizontal_allowed,const bool& is_split_vertical_allowed,const bool& is_nn_isp_restricted
+#endif
+                                           );
   void xFindAlreadyTestedNearbyIntraModes ( int currentLfnstIdx, int currentIntraMode, int* refLfnstIdx, int* leftIntraMode, int* rightIntraMode, ISPType ispOption, int windowSize );
-  bool updateISPStatusFromRelCU           ( double bestNonISPCostCurrCu, ModeInfo bestNonISPModeCurrCu, int& bestISPModeInRelCU );
-  void xFinishISPModes                    ( );
+  bool updateISPStatusFromRelCU           ( double bestNonISPCostCurrCu, ModeInfo bestNonISPModeCurrCu,
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+                                           const bool& is_split_horizontal_allowed,const bool& is_split_vertical_allowed,
+#endif
+                                           int& bestISPModeInRelCU );
+  void xFinishISPModes                    (
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+                                           const bool& is_split_horizontal_allowed,const bool& is_split_vertical_allowed,const bool& is_nn_isp_restricted
+#endif
+                                           );
 };// END CLASS DEFINITION EncSearch
 
 //! \}

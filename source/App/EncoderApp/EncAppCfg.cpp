@@ -95,6 +95,9 @@ EncAppCfg::EncAppCfg()
 #if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
 , m_areCostsWritten(false)
 #endif
+#if JVET_AI0130_COMB_NN_INTRA
+, m_isNnIspRestricted(false)
+#endif
 #endif
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
 , m_pathToQuadtreeRecords("")
@@ -2004,6 +2007,9 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 #endif
   }
 #endif
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+  m_isNnIspRestricted = m_iIntraPeriod == 1;
+#endif
 
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
   if (m_resChangeInClvsEnabled)
@@ -2014,9 +2020,17 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
       msg(ERROR, "`m_scalingRatioHor` does not contain an integer.");
       return false;
     }
-    if (integerPart != 2 && integerPart != 4 && integerPart != 8)
+    if (integerPart != 2
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+        && integerPart != 3
+#endif
+        && integerPart != 4 && integerPart != 8)
     {
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+      msg(ERROR, "`m_scalingRatioHor` does not belong to {2, 3, 4, 8}.");
+#else
       msg(ERROR, "`m_scalingRatioHor` does not belong to {2, 4, 8}.");
+#endif
       return false;
     }
     if (m_iSourceWidth % (static_cast<int>(integerPart) << 3) != 0)
@@ -2029,9 +2043,17 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
       msg(ERROR, "`m_scalingRatioVer` does not contain an integer.");
       return false;
     }
-    if (integerPart != 2 && integerPart != 4 && integerPart != 8)
+    if (integerPart != 2
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+        && integerPart != 3
+#endif
+        && integerPart != 4 && integerPart != 8)
     {
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+      msg(ERROR, "`m_scalingRatioVer` does not belong to {2, 3, 4, 8}.");
+#else
       msg(ERROR, "`m_scalingRatioVer` does not belong to {2, 4, 8}.");
+#endif
       return false;
     }
     if (m_iSourceHeight % (static_cast<int>(integerPart) << 3) != 0)
@@ -5021,6 +5043,9 @@ msg(VERBOSE, "Nnpf:%d ", m_nnpfcSEIEnabled && m_nnpfaSEIEnabled ? 1 : 0);
     msg(VERBOSE, "MIP:%d ", m_MIP);
 #if JVET_AB0149_INTRA_PRED
     msg(VERBOSE, "NnIntraPred:%d ", m_nnIntraPred);
+#if JVET_AI0130_COMB_NN_INTRA
+    msg(VERBOSE, "IsNnIspRestricted:%d ", m_isNnIspRestricted);
+#endif
 #endif
     msg(VERBOSE, "EncDbOpt:%d ", m_encDbOpt);
   msg( VERBOSE, "\nFAST TOOL CFG: " );

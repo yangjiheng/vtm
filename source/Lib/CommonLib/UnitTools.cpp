@@ -540,6 +540,17 @@ bool CU::allLumaCBFsAreZero(const CodingUnit& cu)
 }
 
 #if JVET_AB0149_INTRA_PRED
+#if JVET_AI0130_COMB_NN_INTRA
+uint32_t getIntraDirLumaSubstitutePnn(const PredictionUnit& pu)
+{
+  uint32_t indexModeLuma{PU::getCoLocatedIntraLumaMode(pu)};
+  if (indexModeLuma == PNN_IDX)
+  {
+    indexModeLuma = PU::getCoLocatedIdxRepresentationPnn(pu);
+  }
+  return indexModeLuma;
+}
+#else
 uint32_t getIntraDirLumaSubstitutePnn(const uint32_t& indexModeLuma,const uint32_t& heightChroma,const uint32_t& widthChroma)
 {
   uint32_t indexSubstitution(indexModeLuma);
@@ -553,6 +564,14 @@ uint32_t getIntraDirLumaSubstitutePnn(const uint32_t& indexModeLuma,const uint32
   }
   return indexSubstitution;
 }
+#endif
+
+#if JVET_AI0130_COMB_NN_INTRA
+bool isPnnLimited(const uint32_t height, const uint32_t width)
+{
+  return (height == 4 && width == 4) || (height == 8 && width == 4) || (height == 4 && width == 8);
+}
+#endif
 
 bool decideShapeHandledPnn(const uint32_t& height,const uint32_t& width)
 {
@@ -751,6 +770,45 @@ cTUTraverser CU::traverseTUs( const CodingUnit& cu )
   return cTUTraverser( cu.firstTU, cu.lastTU->next );
 }
 
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+uint32_t getIdxRepresentationPnnNeighbor(const PredictionUnit& pu,CodingUnit* const ptrCuNeighbor,const Position& pos)
+{
+  CHECK(!ptrCuNeighbor, "`ptrCuNeighbor` is NULL.");
+  uint32_t intraDir{MAX_UINT};
+  if (ptrCuNeighbor->ispMode)
+  {
+    TransformUnit tuDumb(ptrCuNeighbor->chromaFormat,pu.block(COMPONENT_Y));
+    tuDumb.cu = ptrCuNeighbor;
+    tuDumb.cs = ptrCuNeighbor->cs;
+    tuDumb.idx = (tuDumb.cs)->getNumTUs() + 1;
+    const TransformUnit* const tuNeighbor{(pu.cs)->getTURestricted(pos,tuDumb,CHANNEL_TYPE_LUMA)};
+    CHECK(!tuNeighbor, "`tuNeighbor` is NULL.");
+    intraDir = tuNeighbor->idxRepresentationPnn;
+  }
+  else
+  {
+    intraDir = ptrCuNeighbor->idxRepresentationPnn;
+  }
+  CHECK(intraDir < 0 || intraDir >= NUM_LUMA_MODE, "`intraDir` does not belong to [|0, " + std::to_string(NUM_LUMA_MODE - 1) + "|].");
+  return intraDir;
+}
+
+uint32_t PU::getCoLocatedIdxRepresentationPnn(const PredictionUnit& pu)
+{
+  const PredictionUnit& lumaPu{getCoLocatedLumaPU(pu)};
+  CHECK(PU::getIntraDirLuma(lumaPu) != PNN_IDX, "The selected intra prediction mode of the colocated luminance CB is not the PNN mode.");
+  if ((lumaPu.cu)->ispMode)
+  {
+    const TransformUnit& lumaTu{getCoLocatedLumaTu(pu)};
+    return lumaTu.idxRepresentationPnn;
+  }
+  else
+  {
+    return (lumaPu.cu)->idxRepresentationPnn;
+  }
+}
+#endif
+
 // PU tools
 
 #if JVET_AB0149_INTRA_PRED
@@ -768,8 +826,12 @@ int PU::getIntraMPMs(const PredictionUnit& pu,unsigned* const mpm,const bool& is
     leftIntraDir = PU::getIntraDirLuma( *puLeft );
     if (leftIntraDir == PNN_IDX)
     {
+#if JVET_AI0130_COMB_NN_INTRA
+      leftIntraDir = getIdxRepresentationPnnNeighbor(pu,puLeft->cu,area.bottomLeft().offset(-1, 0));
+#else
       leftIntraDir = (*puLeft->cu).idxRepresentationPnn;
       CHECK(leftIntraDir < 0 || leftIntraDir >= NUM_LUMA_MODE,"`leftIntraDir` does not belong to [|0, " + std::to_string(NUM_LUMA_MODE - 1) + "|].");
+#endif
     }
   }
   const PredictionUnit* const puAbove = pu.cs->getPURestricted(posRT.offset(0, -1), pu, channelType);
@@ -778,8 +840,12 @@ int PU::getIntraMPMs(const PredictionUnit& pu,unsigned* const mpm,const bool& is
     aboveIntraDir = PU::getIntraDirLuma(*puAbove);
     if (aboveIntraDir == PNN_IDX)
     {
+#if JVET_AI0130_COMB_NN_INTRA
+      aboveIntraDir = getIdxRepresentationPnnNeighbor(pu,puAbove->cu,area.topRight().offset(0, -1));
+#else
       aboveIntraDir = (*puAbove->cu).idxRepresentationPnn;
       CHECK(aboveIntraDir < 0 || aboveIntraDir >= NUM_LUMA_MODE,"`aboveIntraDir` does not belong to [|0, " + std::to_string(NUM_LUMA_MODE - 1) + "|].");
+#endif
     }
   }
   return fillListMPMs(mpm,leftIntraDir,aboveIntraDir,pu.multiRefIdx,is_shape_handled_pnn);
@@ -942,7 +1008,11 @@ void PU::getIntraChromaCandModes( const PredictionUnit &pu, unsigned modeList[NU
     return;
   }
 #if JVET_AB0149_INTRA_PRED
+#if JVET_AI0130_COMB_NN_INTRA
+  const uint32_t lumaMode{getIntraDirLumaSubstitutePnn(pu)};
+#else
   const uint32_t lumaMode(getIntraDirLumaSubstitutePnn(getCoLocatedIntraLumaMode(pu),pu.Cb().height,pu.Cb().width));
+#endif
 #else
   const uint32_t lumaMode = getCoLocatedIntraLumaMode(pu);
 #endif
@@ -992,7 +1062,11 @@ uint32_t PU::getFinalIntraMode( const PredictionUnit &pu, const ChannelType &chT
   if( uiIntraMode == DM_CHROMA_IDX && !isLuma( chType ) )
   {
 #if JVET_AB0149_INTRA_PRED
+#if JVET_AI0130_COMB_NN_INTRA
+    uiIntraMode = getIntraDirLumaSubstitutePnn(pu);
+#else
     uiIntraMode = getIntraDirLumaSubstitutePnn(getCoLocatedIntraLumaMode(pu),pu.Cb().height,pu.Cb().width);
+#endif
 #else
     uiIntraMode = getCoLocatedIntraLumaMode(pu);
 #endif
@@ -1015,6 +1089,15 @@ const PredictionUnit &PU::getCoLocatedLumaPU(const PredictionUnit &pu)
   return lumaPU;
 }
 
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+const TransformUnit& PU::getCoLocatedLumaTu(const PredictionUnit& pu)
+{
+  const Position topLeftPos(pu.blocks[pu.chType].lumaPos());
+  const Position refPos(topLeftPos.offset(pu.blocks[pu.chType].lumaSize().width >> 1,pu.blocks[pu.chType].lumaSize().height >> 1));
+  return pu.cu->isSepTree() ? *pu.cs->picture->cs->getTU(refPos, CHANNEL_TYPE_LUMA) : *pu.cs->getTU(topLeftPos, CHANNEL_TYPE_LUMA);
+}
+#endif
+
 uint32_t PU::getCoLocatedIntraLumaMode(const PredictionUnit &pu)
 {
   return PU::getIntraDirLuma(PU::getCoLocatedLumaPU(pu));
@@ -1024,11 +1107,27 @@ uint32_t PU::getCoLocatedIntraLumaMode(const PredictionUnit &pu)
 uint32_t PU::getCoLocatedIdxLfnstPnn(const PredictionUnit& pu,const uint32_t& lfnstIdx)
 {
   CHECK(lfnstIdx != 1 && lfnstIdx != 2,"`lfnstIdx` does not belong to {1, 2}.");
+#if JVET_AI0130_COMB_NN_INTRA
+  const PredictionUnit& lumaPU{getCoLocatedLumaPU(pu)};
+#else
   Position topLeftPos(pu.blocks[pu.chType].lumaPos());
   Position refPos(topLeftPos.offset(pu.blocks[pu.chType].lumaSize().width >> 1,pu.blocks[pu.chType].lumaSize().height >> 1));
   const PredictionUnit& lumaPU(pu.cu->isSepTree() ? *pu.cs->picture->cs->getPU(refPos, CHANNEL_TYPE_LUMA) : *pu.cs->getPU(topLeftPos, CHANNEL_TYPE_LUMA));
+#endif
   CHECK(PU::getIntraDirLuma(lumaPU) != PNN_IDX,"The selected intra prediction mode of the colocated luminance CB is not the PNN mode.");
+#if JVET_AI0130_COMB_NN_INTRA
+  if ((lumaPU.cu)->ispMode)
+  {
+    const TransformUnit& lumaTu{getCoLocatedLumaTu(pu)};
+    return lumaTu.arrayIndicesPredictedLfnstLumaPnn[lfnstIdx - 1];
+  }
+  else
+  {
+    return (lumaPU.cu)->arrayIdxPredictedLfnstPnn[COMPONENT_Y][lfnstIdx - 1];
+  }
+#else
   return (lumaPU.cu)->arrayIdxPredictedLfnstPnn[COMPONENT_Y][lfnstIdx - 1];
+#endif
 }
 #endif
 

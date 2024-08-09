@@ -1747,6 +1747,9 @@ void EncLib::xInitSPS( SPS& sps )
   sps.setUseMIP                ( m_MIP );
 #if JVET_AB0149_INTRA_PRED
   sps.setNnIntraPredEnabledFlag(m_nnIntraPred);
+#if JVET_AI0130_COMB_NN_INTRA
+  sps.setIsNnIspRestricted(m_isNnIspRestricted);
+#endif
 #endif
   CHECK(m_log2MinCUSize > std::min(6, floorLog2(sps.getMaxCUWidth())), "sps_log2_min_luma_coding_block_size_minus2 shall be in the range of 0 to min (4, log2_ctu_size - 2)");
   CHECK(m_uiMaxMTTHierarchyDepth > 2 * (floorLog2(sps.getCTUSize()) - sps.getLog2MinCodingBlockSize()), "sps_max_mtt_hierarchy_depth_inter_slice shall be in the range 0 to 2*(ctbLog2SizeY - log2MinCUSize)");

@@ -58,7 +58,7 @@ PATH_TO_DIRECTORY_TVD = ""
 # Path to the directory storing the portion of the AHG11 CTC coming from ftp://jvet@ftp.ient.rwth-aachen.de : 100 YUV video sequences.
 PATH_TO_DIRECTORY_RWTH_AACHEN = ""
 
-# Path to the directory storing the portion of the AHG11 CTC coming from UGC : 97 YUV video sequences.
+# Path to the directory storing the portion of the AHG11 CTC coming from UGC : 132 YUV video sequences.
 PATH_TO_DIRECTORY_UGC = ""
 
 # All the raw data are divided into `NB_JOBS` subsets, each subset will be
@@ -102,11 +102,11 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
     if constants.IS_DATA_RAW_LARGE:
-        step_fr_skipped_base = 8
+        nb_ext_per_seq = 16
     else:
-        step_fr_skipped_base = 4
+        nb_ext_per_seq = 32
     if args.is_dry_run:
-        print('Dry-run is activated.')
+        print("Dry-run is activated.")
         if PATH_TO_DIRECTORY_ILSVRC2012_TRAINING:
             raise ValueError(
                 "`PATH_TO_DIRECTORY_ILSVRC2012_TRAINING` is not empty. `PATH_TO_DIRECTORY_ILSVRC2012_TRAINING` must be empty in dry-run."
@@ -136,7 +136,7 @@ if __name__ == "__main__":
                 "`PATH_TO_DIRECTORY_UGC` is not empty. `PATH_TO_DIRECTORY_UGC` must be empty in dry-run."
             )
     else:
-        print('Dry-run is deactivated.')
+        print("Dry-run is deactivated.")
         if not PATH_TO_DIRECTORY_DIV2K_TRAINING:
             raise ValueError(
                 "`PATH_TO_DIRECTORY_DIV2K_TRAINING` is empty. Please set it to the path to the directory storing the DIV2K training dataset : 800 RGB images."
@@ -261,28 +261,28 @@ if __name__ == "__main__":
                     for line_0 in file:
                         if re.search(r"(?<=InputFile)\s*:", line_0) is not None:
                             if list_oks[0]:
-                                raise ValueError('`list_oks[0]` is True.')
+                                raise ValueError("`list_oks[0]` is True.")
                             nm_data_on = "".join(line_0.split(":")[1].split())
                             list_oks[0] = True
                         elif (
                             re.search(r"(?<=FramesToBeEncoded)\s*:", line_0) is not None
                         ):
                             if list_oks[1]:
-                                raise ValueError('`list_oks[1]` is True.')
+                                raise ValueError("`list_oks[1]` is True.")
                             nb_acc = int(line_0.split(":")[1])
                             list_oks[1] = True
                         elif (
                             re.search(r"(?<=SourceWidth)\s*:", line_0) is not None
                         ):
                             if list_oks[2]:
-                                raise ValueError('`list_oks[2]` is True.')
+                                raise ValueError("`list_oks[2]` is True.")
                             width_video = int(line_0.split(":")[1])
                             list_oks[2] = True
                         elif (
                             re.search(r"(?<=SourceHeight)\s*:", line_0) is not None
                         ):
                             if list_oks[3]:
-                                raise ValueError('`list_oks[3]` is True.')
+                                raise ValueError("`list_oks[3]` is True.")
                             height_video = int(line_0.split(":")[1])
                             list_oks[3] = True
                 if nm_data_on is None:
@@ -294,7 +294,7 @@ if __name__ == "__main__":
                 if height_video is None:
                     raise RuntimeError("`height_video` is None.")
                 if not all(list_oks):
-                    raise RuntimeError('A boolean in `list_oks` is not True.')
+                    raise RuntimeError("A boolean in `list_oks` is not True.")
                 del list_oks
                 if height_video % 8 == 0 and width_video % 8 == 0:
                     nb_pbfe_found = 0
@@ -337,31 +337,32 @@ if __name__ == "__main__":
                                 for line_in in file_2:
                                     create_indef(line_in, list_in, list_out, file_0, file_1)
                     if height_video % 8 != 0:
-                        raise ValueError('`height_video` is not divisible by 8.')
+                        raise ValueError("`height_video` is not divisible by 8.")
                     if width_video % 8 != 0:
-                        raise ValueError('`width_video` is not divisible by 8.')
-                    if nb_acc > 256:
-                        step_fr_skipped = 2 * step_fr_skipped_base
+                        raise ValueError("`width_video` is not divisible by 8.")
+                    if height_video * width_video < (1 << 21):
+                        nb_ext_per_seq_used = 2 * nb_ext_per_seq
                     else:
-                        step_fr_skipped = step_fr_skipped_base
+                        nb_ext_per_seq_used = nb_ext_per_seq
+                    if nb_ext_per_seq_used > nb_acc:
+                        raise ValueError("`nb_ext_per_seq_used` is not smaller than `nb_acc`.")
+                    if nb_ext_per_seq_used < 1:
+                        raise ValueError("`nb_ext_per_seq_used` is not larger than 1.")
+                    step_fr_skipped = nb_acc // nb_ext_per_seq_used
                     step_fr_skipped_doubled = 2 * step_fr_skipped
                     for nb_fixed in range(0, nb_acc, step_fr_skipped):
-                        if not constants.IS_DATA_RAW_LARGE and random.randint(0, 1) == 0:
-                            tuple_rpr_scaling_ratios = (None, 2)
-                        else:
-                            tuple_rpr_scaling_ratios = (None,)
+                        tuple_rpr_scaling_ratios = (None,)
+                        tuple_are_orv = (False, True)
                         if nb_fixed % step_fr_skipped_doubled == 0:
-                            tuple_are_orv = (False, True)
                             tuple_are_orh = (False,)
                         else:
-                            tuple_are_orv = (False,)
-                            tuple_are_orh = (False, True)
+                            tuple_are_orh = (True,)
                         for data_ordered_0 in tuple_are_orv:
                             for data_ordered_1 in tuple_are_orh:
                                 for rpr_scaling_ratio in tuple_rpr_scaling_ratios:
                                     if rpr_scaling_ratio is not None:
                                         if height_video % (rpr_scaling_ratio << 3) != 0 or width_video % (rpr_scaling_ratio << 3) != 0:
-                                            continue
+                                            raise ValueError("`height_video` is not divisible by 8*`rpr_scaling_ratio` or `width_video` is not divisible by 8*`rpr_scaling_ratio`.")
                                     store_for_next.append(
                                         {
                                             "pbfe": pbfe,
@@ -392,7 +393,7 @@ if __name__ == "__main__":
             collecting_inout(psingle, list_temporary, (".JPEG", ".jpg", ".png"))
             if len(list_temporary) > 1300000:
                 print(
-                    '[INFO] For the dataset of RGB images in the directory at "{}", the number of collected RGB images is limited to 1300000.'.format(
+                    "[INFO] For the dataset of RGB images in the directory at \"{}\", the number of collected RGB images is limited to 1300000.".format(
                         psingle
                     )
                 )
@@ -451,21 +452,21 @@ if __name__ == "__main__":
             path_to_subdir_out, "list_dicts_characteristics_own.pkl"
         )
         if os.path.isfile(path_to_file_out):
-            print('[INFO] The file at "{}" is overwritten.'.format(path_to_file_out))
+            print("[INFO] The file at \"{}\" is overwritten.".format(path_to_file_out))
             is_file_overwitten = True
             os.remove(path_to_file_out)
         with open(path_to_file_out, "xb") as file:
             pickle.dump(list_prev[i], file, protocol=2)
     if is_file_overwitten:
         print(
-            '[WARNING] The dispatching of paths to raw data was probably run two times in a row, without removing the files written at the first run to the directory at "{}".'.format(
+            "[WARNING] The dispatching of paths to raw data was probably run two times in a row, without removing the files written at the first run to the directory at \"{}\".".format(
                 descrip_all_1
             )
         )
         print(
-            '[WARNING] Please make sure that the same arguments were used for the two runs of the script "dispatching_paths_to_raw.py".'
+            "[WARNING] Please make sure that the same arguments were used for the two runs of the script \"dispatching_paths_to_raw.py\"."
         )
         print(
-            '[WARNING] If different arguments were used for the two runs of the script "dispatching_paths_to_raw.py", two different dispatching are mixed up.'
+            "[WARNING] If different arguments were used for the two runs of the script \"dispatching_paths_to_raw.py\", two different dispatching are mixed up."
         )
     print("The dispatching of paths to raw data succeeded.")

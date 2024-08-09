@@ -240,6 +240,9 @@ int convert_dim_mask_from_cb_to_tb_isp(const int& coord_top_left_cb,const int& c
 #endif
 
 void DecCu::xIntraRecBlk( TransformUnit& tu, const ComponentID compID
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+                         , const bool isEncoderCall, const int subTuCounter
+#endif
                          )
 {
   if( !tu.blocks[ compID ].valid() )
@@ -273,6 +276,30 @@ void DecCu::xIntraRecBlk( TransformUnit& tu, const ComponentID compID
 #if JVET_AB0149_INTRA_PRED
   bool contextFlag = false;
   const bool is_context_extracted = uiChFinalMode == PNN_IDX;
+#if JVET_AI0130_COMB_NN_INTRA
+  const bool isLoadedIsp{(tu.cu)->ispMode && (!subTuCounter || !(tu.cu)->lfnstIdx)};
+  if (isLuma(compID) && isEncoderCall && is_context_extracted && (isLoadedIsp || (!(tu.cu)->ispMode && area.height*area.width <= 256)))
+  {
+    if (isLoadedIsp)
+    {
+      piPred.copyFrom(CPelBuf((tu.cu)->arrayMemPred + subTuCounter*area.area(), area));
+      if (!subTuCounter)
+      {
+        m_pcIntraPred->initIntraPatternChTypeISP(*tu.cu,(tu.cu)->Y(),pReco,contextFlag,false
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+                                                 , isComputedHeightWidthMasks
+#endif
+                                                 );
+      }
+    }
+    else
+    {
+      piPred.copyFrom(CPelBuf((tu.cu)->arrayMemPred, area));
+    }
+  }
+  else
+  {
+#endif
 #endif
 
   //===== init availability pattern =====
@@ -292,6 +319,9 @@ void DecCu::xIntraRecBlk( TransformUnit& tu, const ComponentID compID
       {
         CU::adjustPredArea(areaPredReg);
         m_pcIntraPred->initIntraPatternChTypeISP(*tu.cu, areaPredReg, pReco
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+                                                 , contextFlag,is_context_extracted
+#endif
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
                                                  , isComputedHeightWidthMasks
 #endif
@@ -301,6 +331,9 @@ void DecCu::xIntraRecBlk( TransformUnit& tu, const ComponentID compID
     else
     {
       m_pcIntraPred->initIntraPatternChTypeISP(*tu.cu, area, pReco
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+                                               , contextFlag,is_context_extracted
+#endif
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
                                                , isComputedHeightWidthMasks
 #endif
@@ -413,6 +446,12 @@ void DecCu::xIntraRecBlk( TransformUnit& tu, const ComponentID compID
           m_pcIntraPred->predIntraAng(compID, piPredReg, pu
 #if JVET_AB0149_INTRA_PRED
                                       , contextFlag
+#if JVET_AI0130_COMB_NN_INTRA
+                                      , tu.idxRepresentationPnn
+#if JVET_AB0149_TM_INF_PNN
+                                      , tu.arrayIndicesPredictedLfnstLumaPnn.data()
+#endif
+#endif
 #endif
                                       );
         }
@@ -421,10 +460,19 @@ void DecCu::xIntraRecBlk( TransformUnit& tu, const ComponentID compID
         m_pcIntraPred->predIntraAng(compID, piPred, pu
 #if JVET_AB0149_INTRA_PRED
                                     , contextFlag
+#if JVET_AI0130_COMB_NN_INTRA
+                                    , isLuma(compID) && (tu.cu)->ispMode ? tu.idxRepresentationPnn : (tu.cu)->idxRepresentationPnn
+#if JVET_AB0149_TM_INF_PNN
+                                    , isLuma(compID) && (tu.cu)->ispMode ? tu.arrayIndicesPredictedLfnstLumaPnn.data() : &(tu.cu)->arrayIdxPredictedLfnstPnn[compID][0]
+#endif
+#endif
 #endif
                                     );
     }
   }
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+  }
+#endif
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
   if (isComputedHeightWidthMasks)
   {
@@ -583,6 +631,9 @@ void DecCu::xIntraRecACTBlk(TransformUnit& tu)
     PelBuf piPred = cs.getPredBuf(area);
 #if JVET_AB0149_INTRA_PRED
     bool contextFlag = false;
+#if JVET_AI0130_COMB_NN_INTRA
+  uint32_t idxRepresentationPnn{MAX_INT};
+#endif
 #endif
     m_pcIntraPred->initIntraPatternChType(*tu.cu, area
 #if JVET_AB0149_INTRA_PRED
@@ -603,6 +654,12 @@ void DecCu::xIntraRecACTBlk(TransformUnit& tu)
       m_pcIntraPred->predIntraAng(compID, piPred, pu
 #if JVET_AB0149_INTRA_PRED
                                   , contextFlag
+#if JVET_AI0130_COMB_NN_INTRA
+                                  , idxRepresentationPnn
+#if JVET_AB0149_TM_INF_PNN
+                                  , nullptr
+#endif
+#endif
 #endif
                                   );
     }
@@ -744,6 +801,9 @@ void DecCu::xReconIntraQT( CodingUnit &cu
       }
 #endif
       xIntraRecQT( cu, ChannelType( chType )
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+                  , isEncoderCall
+#endif
                   );
     }
   }
@@ -841,13 +901,22 @@ void DecCu::xReconPLT(CodingUnit &cu, ComponentID compBegin, uint32_t numComp)
 
 void
 DecCu::xIntraRecQT(CodingUnit &cu, const ChannelType chType
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+                  , const bool isEncoderCall
+#endif
                    )
 {
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+  int subTuCounter{0};
+#endif
   for( auto &currTU : CU::traverseTUs( cu ) )
   {
     if( isLuma( chType ) )
     {
       xIntraRecBlk( currTU, COMPONENT_Y
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+                   , isEncoderCall, subTuCounter
+#endif
                    );
     }
     else
@@ -857,9 +926,15 @@ DecCu::xIntraRecQT(CodingUnit &cu, const ChannelType chType
       for( uint32_t compID = COMPONENT_Cb; compID < numValidComp; compID++ )
       {
         xIntraRecBlk( currTU, ComponentID( compID )
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+                     , isEncoderCall, 0
+#endif
                      );
       }
     }
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+    subTuCounter++;
+#endif
   }
 }
 

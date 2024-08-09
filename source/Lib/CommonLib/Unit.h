@@ -329,6 +329,9 @@ struct CodingUnit : public UnitArea
   uint32_t arrayIdxPredictedLfnstPnn[MAX_NUM_COMPONENT][NUM_LFNST_NUM_PER_SET - 1];
 #endif
   uint32_t idxRepresentationPnn;
+#if JVET_AI0130_COMB_NN_INTRA
+  Pel arrayMemPred[256];
+#endif
 #endif
   uint8_t         BcwIdx;
   int             refIdxBi[2];
@@ -529,6 +532,17 @@ struct TransformUnit : public UnitArea
   int64_t cacheId;
   bool    cacheUsed;
 
+#endif
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+#if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
+  uint64_t ssdLumaPnn;
+  uint64_t satdLumaPnn;
+  std::array<double, 2> arrayMeasuresDiscrepanciesLumaPnn;
+#endif
+#if JVET_AB0149_TM_INF_PNN
+  std::array<uint32_t, NUM_LFNST_NUM_PER_SET - 1> arrayIndicesPredictedLfnstLumaPnn;
+#endif
+  uint32_t idxRepresentationPnn;
 #endif
 private:
   TCoeff *m_coeffs[ MAX_NUM_TBLOCKS ];

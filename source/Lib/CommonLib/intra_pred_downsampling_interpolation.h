@@ -75,6 +75,9 @@ int redPrimary(const T* ptr_top_left_rectangle,const int factor_downsampling_ver
     }
     return 0;
 }
+#if JVET_AI0130_COMB_NN_INTRA
+int are_splits_horizontal_vertical_allowed(const std::vector<std::pair<unsigned int, unsigned int>>& vector_pairs_height_width,const unsigned int& height_unsplit,const unsigned int& width_unsplit,const bool& is_nn_isp_restricted,const bool& is_septree,bool& is_split_horizontal_allowed,bool& is_split_vertical_allowed);
+#endif
 bool find_equivalent_p(const std::vector<SizeNn>& vector_pairs_height_width,const SizeNn& pair_height_width_before_tr,transformations_context_prediction& transfos);
 template <typename T>
 int ulSecondary(const T* const ptr_src,T* const ptr_dst,const T* const ptr_boundary,const int size_dim_src_upsampled,const int size_dim_src_orth,const int step_src_upsampled,const int step_src_orth,const int step_dst_upsampled,const int step_dst_orth,const int step_boundary,const int factor_upsampling)

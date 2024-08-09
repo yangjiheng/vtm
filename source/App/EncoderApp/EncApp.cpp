@@ -1313,6 +1313,9 @@ void EncApp::xInitLibCfg()
 #if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
   m_cEncLib.setAreCostsWritten(m_areCostsWritten);
 #endif
+#if JVET_AI0130_COMB_NN_INTRA
+  m_cEncLib.setIsNnIspRestricted(m_isNnIspRestricted);
+#endif
 #endif
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
   m_cEncLib.setPtrOfstreamQuadtree(m_ofstreamQuadtree);

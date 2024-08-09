@@ -380,6 +380,19 @@ void TrQuant::xInvLfnst( const TransformUnit &tu, const ComponentID compID )
 #if JVET_AB0149_INTRA_PRED
     else if (intraMode == PNN_IDX)
     {
+#if JVET_AI0130_COMB_NN_INTRA
+#if JVET_AB0149_SEARCH_PNN || JVET_AB0149_TM_INF_PNN
+#if JVET_AB0149_SEARCH_PNN
+      const uint32_t idxLfnstPnn{isLuma(compID) && (tu.cu)->ispMode ? 0 : (tu.cu)->idxLfnstPnn};
+#else
+      const uint32_t& idxLfnstPnn{isLuma(compID) ? ((tu.cu)->ispMode ? tu.arrayIndicesPredictedLfnstLumaPnn[(tu.cu)->lfnstIdx - 1] : (tu.cu)->arrayIdxPredictedLfnstPnn[COMPONENT_Y][(tu.cu)->lfnstIdx - 1]) : (tu.cu)->arrayIdxPredictedLfnstPnn[tu.jointCbCr ? COMPONENT_Cb : compID][(tu.cu)->lfnstIdx - 1]};
+#endif
+      CHECK(idxLfnstPnn > MAX_INT, "`idxLfnstPnn` is strictly larger than `MAX_INT`.");
+      idxLfnstPnnUsed = static_cast<int>(idxLfnstPnn);
+#else
+      intraMode = PLANAR_IDX;
+#endif
+#else
 #if JVET_AB0149_SEARCH_PNN
       CHECK(tu.cu->idxLfnstPnn > MAX_INT,"`tu.cu->idxLfnstPnn` is strictly larger than `MAX_INT`.");
       idxLfnstPnnUsed = static_cast<int>(tu.cu->idxLfnstPnn);
@@ -390,6 +403,7 @@ void TrQuant::xInvLfnst( const TransformUnit &tu, const ComponentID compID )
       idxLfnstPnnUsed = static_cast<int>(idxLfnstPnn);
 #else
       intraMode = PLANAR_IDX;
+#endif
 #endif
     }
 #endif
@@ -545,6 +559,19 @@ void TrQuant::xFwdLfnst( const TransformUnit &tu, const ComponentID compID, cons
 #if JVET_AB0149_INTRA_PRED
     else if (intraMode == PNN_IDX)
     {
+#if JVET_AI0130_COMB_NN_INTRA
+#if JVET_AB0149_SEARCH_PNN || JVET_AB0149_TM_INF_PNN
+#if JVET_AB0149_SEARCH_PNN
+      const uint32_t idxLfnstPnn{isLuma(compID) && (tu.cu)->ispMode ? 0 : (tu.cu)->idxLfnstPnn};
+#else
+      const uint32_t& idxLfnstPnn{isLuma(compID) ? ((tu.cu)->ispMode ? tu.arrayIndicesPredictedLfnstLumaPnn[(tu.cu)->lfnstIdx - 1] : (tu.cu)->arrayIdxPredictedLfnstPnn[COMPONENT_Y][(tu.cu)->lfnstIdx - 1]) : (tu.cu)->arrayIdxPredictedLfnstPnn[tu.jointCbCr ? COMPONENT_Cb : compID][(tu.cu)->lfnstIdx - 1]};
+#endif
+      CHECK(idxLfnstPnn > MAX_INT, "`idxLfnstPnn` is strictly larger than `MAX_INT`.");
+      idxLfnstPnnUsed = static_cast<int>(idxLfnstPnn);
+#else
+      intraMode = PLANAR_IDX;
+#endif
+#else
 #if JVET_AB0149_SEARCH_PNN
       CHECK(tu.cu->idxLfnstPnn > MAX_INT,"`tu.cu->idxLfnstPnn` is strictly larger than `MAX_INT`.");
       idxLfnstPnnUsed = static_cast<int>(tu.cu->idxLfnstPnn);
@@ -555,6 +582,7 @@ void TrQuant::xFwdLfnst( const TransformUnit &tu, const ComponentID compID, cons
       idxLfnstPnnUsed = static_cast<int>(idxLfnstPnn);
 #else
       intraMode = PLANAR_IDX;
+#endif
 #endif
     }
 #endif

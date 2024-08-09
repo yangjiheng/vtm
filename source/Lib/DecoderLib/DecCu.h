@@ -83,6 +83,9 @@ public:
   /// reconstruct Ctu information
 protected:
   void xIntraRecQT        ( CodingUnit&      cu, const ChannelType chType
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+                           , const bool isEncoderCall
+#endif
                            );
   void xIntraRecACTQT(CodingUnit&      cu);
 
@@ -96,6 +99,9 @@ protected:
   void xFillPCMBuffer     ( CodingUnit&      cu );
 
   void xIntraRecBlk       ( TransformUnit&   tu, const ComponentID compID
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+                           , const bool isEncoderCall, const int subTuCounter
+#endif
                            );
   void xIntraRecACTBlk(TransformUnit&   tu);
   void xDecodeInterTU     ( TransformUnit&   tu, const ComponentID compID );

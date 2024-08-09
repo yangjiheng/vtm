@@ -1581,6 +1581,9 @@ private:
   bool              m_scalingMatrixDesignatedColourSpaceFlag;
 #if JVET_AB0149_INTRA_PRED
   bool m_nnIntraPredEnabledFlag;
+#if JVET_AI0130_COMB_NN_INTRA
+  bool m_isNnIspRestricted;
+#endif
 #endif
   bool m_disableScalingMatrixForLfnstBlks; 
 
@@ -1650,6 +1653,10 @@ public:
 #if JVET_AB0149_INTRA_PRED
   bool      getNnIntraPredEnabledFlag() const { return m_nnIntraPredEnabledFlag; }
   void      setNnIntraPredEnabledFlag(bool b) { m_nnIntraPredEnabledFlag = b; }
+#if JVET_AI0130_COMB_NN_INTRA
+  bool      getIsNnIspRestricted() const { return m_isNnIspRestricted; }
+  void      setIsNnIspRestricted(bool b) { m_isNnIspRestricted = b; }
+#endif
 #endif
   bool       getDisableScalingMatrixForLfnstBlks() const { return m_disableScalingMatrixForLfnstBlks; }
   void       setDisableScalingMatrixForLfnstBlks(bool flag) { m_disableScalingMatrixForLfnstBlks = flag; }

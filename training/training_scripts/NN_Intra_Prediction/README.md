@@ -1,13 +1,13 @@
 # Training of the neural network-based intra prediction mode
 
-The documentation "training_workflow.pdf" summarizes the training workflow. The contribution
-JVET-AB0149 summarizes the integration of the neural network-based intra prediction mode
-into VTM-11-NNVC.
+The documentation "training_workflow.pdf" summarizes the training workflow. The contributions
+JVET-AB0149 and JVET-AD0212 summarize the integration of the neural network-based intra prediction
+mode into VTM-11-NNVC.
 
 ## Requirements
 
 1. 900 GB of available storage space for storing a portion of the AHG11 training CTC coming from ftp://jvet@ftp.ient.rwth-aachen.de.
-2. 321 GB of available storage space for storing a portion of the AHG11 training CTC coming from UGC.
+2. 444 GB of available storage space for storing a portion of the AHG11 training CTC coming from UGC.
 3. 2 TB of available storage space for storing the training sets at the training cycle of given index.
 4. No specific requirements regarding the GPUs. Small GPUs with 8GB of GRAM are enough.
 
@@ -22,17 +22,20 @@ git submodule init
 git submodule update
 ```
 
-The first setup consists in building three different versions of VTM-11-NNVC. The first version,
+The first setup consists in building four different versions of VTM-11-NNVC. The first version,
 stored in the directory at "training/training_scripts/NN_Intra_Prediction/bin/regular", corresponds
-to VTM-11-NNVC without Filter-Set, without the neural network-based intra prediction mode. It
-is used to generate the training sets at the training cycle of index 0. The second version, stored
-in the directory at "training/training_scripts/NN_Intra_Prediction/bin/search", corresponds to
-VTM-11-NNVC without Filter-Set, with the neural network-based intra prediction mode in floats.
-It is used to generate the training sets at the training cycles of indices 1, 2, and 3. The third
-version, stored in the directory at "training/training_scripts/NN_Intra_Prediction/bin/tm_inf",
-corresponds to VTM-11-NNVC with Filter-Sets in floats, with the neural network-based intra prediction
-mode in floats. It is used for the final rate-distortion tests following the completion of the
-training cycle of index 3.
+to VTM-11-NNVC without the neural network-based intra prediction mode. It is used to generate
+the training sets at the training cycle of index 0. The second version, stored in the directory
+at "training/training_scripts/NN_Intra_Prediction/bin/search", corresponds to VTM-11-NNVC with
+the neural network-based intra prediction mode in floats. It is used to generate the training
+sets at the training cycles of indices 1, 2, and 3. The third version, stored in the directory
+at "training/training_scripts/NN_Intra_Prediction/bin/tm_inf", corresponds to VTM-11-NNVC with
+the neural network-based intra prediction mode in floats. It is used for the final rate-distortion
+tests following the completion of the training cycle of index 3. The fourth version, stored in
+the directory at "training/training_scripts/NN_Intra_Prediction/bin/search_partial", corresponds
+to VTM-11-NNVC with the neural network-based intra prediction mode in 16-bit signed integer. It
+is used to generate the training sets at the training cycle of index 2 in case a partial re-training
+of the neural network-based intra prediction is targeted, c.f. "TRAININGFROMCYCLE2.md".
 
 ```sh
 cd training/training_scripts/NN_Intra_Prediction
@@ -119,9 +122,36 @@ chmod 755 run_setups_vtm_tm_inf.sh
 ./run_setups_vtm_tm_inf.sh
 ```
 
-### I.4. Virtual environment for the neural network training via Tensorflow
+### I.4. Building the fourth version of VTM-11-NNVC
 
-#### I.4.1. Generation of the virtual environment
+In "../../../source/Lib/CommonLib/TypeDef.h", please set the seven macros as follows.
+
+```sh
+#define JVET_AB0149_INTRA_PRED        1
+#if JVET_AB0149_INTRA_PRED
+#define JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS 1
+#define JVET_AB0149_SEARCH_PNN        1
+#define JVET_AB0149_TM_INF_PNN        0
+#define JVET_AB0149_FIXED_POINT       1
+#define SPARSE_SUPPORT                1 // for SADL
+
+// ...
+
+#define JVET_AC0196_NNSR              0 // JVET-AC0196: EE1-2.2: GOP Level Adaptive Resampling with CNN-based Super Resolution
+
+#endif
+```
+
+Then,
+
+```sh
+chmod 755 run_setups_vtm_search_partial.sh
+./run_setups_vtm_search_partial.sh
+```
+
+### I.5. Virtual environment for the neural network training via Tensorflow
+
+#### I.5.1. Generation of the virtual environment
 
 If you want a virtual environment including Tensorflow and all the other needed packages, please,
 in "run_setups_venv.sh", edit the variable `EXE_PYTHON` if needed. Then,
@@ -131,7 +161,7 @@ chmod 755 run_setups_venv.sh
 ./run_setups_venv.sh
 ```
 
-#### I.4.2. GPU capability
+#### I.5.2. GPU capability
 
 This virtual environment contains "tensorflow-gpu", which is Tensorflow package handling GPU capabilities.
 Throughout the training of the neural network-based intra prediction mode, **only** the steps involving
@@ -154,7 +184,7 @@ The raw data involved in the training of the neural network-based intra predicti
 3. BVI-DVC : 800 YUV video sequences.
 4. TVD : 86 YUV video sequences.
 5. A portion of the AHG11 training CTC coming from ftp://jvet@ftp.ient.rwth-aachen.de : 100 YUV video sequences.
-6. A portion of the AHG11 training CTC coming from UGC : 97 YUV video sequences.
+6. A portion of the AHG11 training CTC coming from UGC : 130 YUV video sequences.
 
 In the following subsections, these six datasets are detailed.
 
@@ -188,7 +218,7 @@ The video sequences in the portion of the AHG11 training CTC coming from ftp://j
 involved in the training of the neural network-based intra prediction mode are summarized
 in the file at "data_training/ctcs_ahg11/rwth.csv". The file at "data_training/ctcs_ahg11/rwth.csv"
 contains all the URLs starting with ftp://jvet@ftp.ient.rwth-aachen.de inside the official
-AHG11 training CTC excel https://vcgit.hhi.fraunhofer.de/jvet-ahg-nnvc/nnvc-ctc excluding "ftp://jvet@ftp.ient.rwth-aachen.de/ahg/verificationtests/candidates/sdr/hd/Meridian_1920x1080_30fps_8bit_420pf.zip"
+AHG11 training CTC excel https://vcgit.hhi.fraunhofer.de/jvet-ahg-nnvc/nnvc-ctc excluding ftp://jvet@ftp.ient.rwth-aachen.de/ahg/verificationtests/candidates/sdr/hd/Meridian_1920x1080_30fps_8bit_420pf.zip
 and ftp://jvet@ftp.ient.rwth-aachen.de/ce/JVET-K1031_Deblocking/RedKayak/red_kayak_1920x1080_30p_420.zip.
 Indeed, the first URL leads to unfound file ".zip" and the second URL leads a file
 ".zip" containing a video sequence whose name can hardly be handled.
@@ -201,7 +231,7 @@ one of the two following options may be chosen.
 
 ##### II.1.2.1. Automatically downloading via a provided BASH script
 
-Please, set the six variables in the head of the file at "data_training/run_download_rwth_aachen.sh"
+Please, set the five variables in the head of the file at "data_training/run_download_rwth_aachen.sh"
 with the help of the associated documentation. Then,
 
 ```sh
@@ -227,7 +257,7 @@ directory storing the 100 YUV video sequences (or symlinks to them).
 The video sequences in the portion of the AHG11 training CTC coming from UGC involved
 in the training of the neural network-based intra prediction mode are summarized in
 the file at "data_training/ctcs_ahg11/ugc.csv". The file at "data_training/ctcs_ahg11/ugc.csv"
-contains only 97 URLs out of the 159 URLs related to UGC inside the official AHG11
+contains only 130 URLs out of the 159 URLs related to UGC inside the official AHG11
 training CTC excel https://vcgit.hhi.fraunhofer.de/jvet-ahg-nnvc/nnvc-ctc.
 
 To get the video sequences of the portion of the AHG11 training CTC coming from UGC,
@@ -249,10 +279,10 @@ chmod 755 run_download_ugc.sh
 
 "data_training/run_download_ugc.sh" contains many checks. Notably,
 at last, "data_training/run_download_ugc.sh" checks that the number
-of successfully downloaded files is equal to 97. In our case, "data_training/run_download_ugc.sh"
+of successfully downloaded files is equal to 130. In our case, "data_training/run_download_ugc.sh"
 toke about 3 hours to complete.
 
-Please, set the two variables in the head of the file at "data_training/run_conversion_mkv_to_yuv_ugc.sh"
+Please, set the three variables in the head of the file at "data_training/run_conversion_mkv_to_yuv_ugc.sh"
 with the help of the associated documentation. Then,
 
 ```sh
@@ -265,14 +295,14 @@ cd ../
 Notably, at last, "data_training/run_conversion_mkv_to_yuv_ugc.sh" checks
 that the number of conversions from ".mkv" to ".yuv" 4:2:0 10-bit is equal
 to 8, the number of conversions from ".mkv" to ".yuv" 4:2:0 8-bit is equal
-to 89, and the number of conversions from ".mkv" to ".yuv" 4:2:2 is equal
+to 122, and the number of conversions from ".mkv" to ".yuv" 4:2:2 is equal
 to 0.
 
 ##### II.1.3.2. Re-using the video sequences already existing in your storage space
 
 Using the "KEY NOTE" at the beginning of Section II.1., the file at "data_training/ctcs_ahg11/ugc.csv",
 and the video sequences already in your storage space, you can prepare the dedicated
-directory storing the 97 YUV video sequences (or symlinks to them).
+directory storing the 130 YUV video sequences (or symlinks to them).
 
 #### II.1.4. Automatically checking the validity of the collected raw data in your storage space
 
@@ -320,14 +350,14 @@ The path to each directory storing raw data (RGB images or YUV video sequences) 
 in the head of "dispatching_paths_to_raw.py". Indeed, the path to each directory storing raw data
 is not passed as argument to "dispatching_paths_to_raw.py" as the users that previously reproduced
 the training of the neural network-based intra prediction mode prefer hard-coded paths. Thus, in
-the head of "dispatching_paths_to_raw.py", please set the following six variables.
+the head of "dispatching_paths_to_raw.py", please set the following seven variables.
 
 * `PATH_TO_DIRECTORY_DIV2K_TRAINING` : path to the directory storing the DIV2K training dataset : 800 RGB images.
 * `PATH_TO_DIRECTORY_DIV2K_VALIDATION` : path to the directory storing the DIV2K validation dataset : 100 RGB images.
 * `PATH_TO_DIRECTORY_BVIDVC` : path to the directory storing BVI-DVC : 800 YUV video sequences.
 * `PATH_TO_DIRECTORY_TVD` : path to the directory storing TVD : 86 YUV video sequences.
 * `PATH_TO_DIRECTORY_RWTH_AACHEN` : path to the directory storing the portion of the AHG11 training CTC coming from ftp://jvet@ftp.ient.rwth-aachen.de : 100 YUV video sequences. This path must be identical to the value you set for `PATH_TO_DIRECTORY_RWTH_AACHEN` in "data_training/run_download_rwth_aachen.sh" in Section II.1.2.1.
-* `PATH_TO_DIRECTORY_UGC`: path to the directory storing the portion of the AHG11 training CTC coming from UGC : 97 YUV video sequences. This path must be identical to the value you set for `PATH_TO_DIRECTORY_UGC_YUVS` in "data_training/run_conversion_mkv_to_yuv_ugc.sh" in Section II.1.3.1.
+* `PATH_TO_DIRECTORY_UGC`: path to the directory storing the portion of the AHG11 training CTC coming from UGC : 130 YUV video sequences. This path must be identical to the value you set for `PATH_TO_DIRECTORY_UGC_YUVS` in "data_training/run_conversion_mkv_to_yuv_ugc.sh" in Section II.1.3.1.
 * `NB_JOBS` : all the raw data are divided into `NB_JOBS` subsets, each subset will be later processed by a different grid job in "generating_data_intra.py" to generate a different portion of training sets.
 
 Then,
@@ -401,7 +431,7 @@ where the BASH script "run_generating_data_intra.sh" created by the user must be
 ```sh
 #!/bin/bash
 
-# If the virtual environment in I.4 is needed.
+# If the virtual environment in I.5 is needed.
 source venv_reproducing_training/bin/activate
 
 python generating_data_intra.py path_to_directory_training_sets 0, ${SLURM_ARRAY_TASK_ID}
@@ -424,7 +454,7 @@ where the BASH script "run_generating_data_intra.sh" created by the user must be
 ```sh
 #!/bin/bash
 
-# If the virtual environment in I.4 is needed.
+# If the virtual environment in I.5 is needed.
 source venv_reproducing_training/bin/activate
 
 python generating_data_intra.py path_to_directory_training_sets 0, ${LSB_JOBINDEX}
@@ -532,7 +562,7 @@ where the BASH script "run_generating_data_intra.sh" created by the user must be
 ```sh
 #!/bin/bash
 
-# If the virtual environment in I.4 is needed.
+# If the virtual environment in I.5 is needed.
 source venv_reproducing_training/bin/activate
 
 python generating_data_intra.py path_to_directory_training_sets 1,sparsity_0 ${SLURM_ARRAY_TASK_ID}
@@ -555,7 +585,7 @@ where the BASH script "run_generating_data_intra.sh" created by the user must be
 ```sh
 #!/bin/bash
 
-# If the virtual environment in I.4 is needed.
+# If the virtual environment in I.5 is needed.
 source venv_reproducing_training/bin/activate
 
 python generating_data_intra.py path_to_directory_training_sets 1,sparsity_0 ${LSB_JOBINDEX}
@@ -629,7 +659,7 @@ where the BASH script "run_generating_data_intra.sh" created by the user must be
 ```sh
 #!/bin/bash
 
-# If the virtual environment in I.4 is needed.
+# If the virtual environment in I.5 is needed.
 source venv_reproducing_training/bin/activate
 
 python generating_data_intra.py path_to_directory_training_sets 2,sparsity_0 ${SLURM_ARRAY_TASK_ID}
@@ -652,7 +682,7 @@ where the BASH script "run_generating_data_intra.sh" created by the user must be
 ```sh
 #!/bin/bash
 
-# If the virtual environment in I.4 is needed.
+# If the virtual environment in I.5 is needed.
 source venv_reproducing_training/bin/activate
 
 python generating_data_intra.py path_to_directory_training_sets 2,sparsity_0 ${LSB_JOBINDEX}
@@ -751,7 +781,7 @@ where the BASH script "run_generating_data_intra.sh" created by the user must be
 ```sh
 #!/bin/bash
 
-# If the virtual environment in I.4 is needed.
+# If the virtual environment in I.5 is needed.
 source venv_reproducing_training/bin/activate
 
 python generating_data_intra.py path_to_directory_training_sets 3,sparsity_1 ${SLURM_ARRAY_TASK_ID} --are_costs_parsed
@@ -774,7 +804,7 @@ where the BASH script "run_generating_data_intra.sh" created by the user must be
 ```sh
 #!/bin/bash
 
-# If the virtual environment in I.4 is needed.
+# If the virtual environment in I.5 is needed.
 source venv_reproducing_training/bin/activate
 
 python generating_data_intra.py path_to_directory_training_sets 3,sparsity_1 ${LSB_JOBINDEX} --are_costs_parsed
@@ -832,5 +862,30 @@ the following arguments must be specified: `--PrefixAbsolutePathsToGraphsOutput=
 `--DescriptionPairHeightWidthPathToGraphOutput="4,4,target_4_4/float/graph_output.pb;4,8,target_4_8/float/graph_output.pb;4,16,target_4_16/float/graph_output.pb;4,32,target_4_32/float/graph_output.pb;8,8,target_8_8/float/graph_output.pb;8,16,target_8_16/float/graph_output.pb;16,16,target_16_16/float/graph_output.pb;"`.
 Here, it is assumed that the two executables are run from the root directory of the VTM-11-NNVC project. Besides,
 `--NnIntraPred=1` and `--NnlfOption=0` must be passed on to the VTM-11-NNVC encoder executable.
+
+### VIII. Quantization of the neural networks
+
+For instance, let us say that the 7 neural networks in floats resulting from VI.2 must be quantized in 16-bit signed
+integer. If the executable of the SADL naive quantizer is located at "../../../sadl/sample/build/naive_quantization"
+relatively to the current directory and the output graphs of the 7 neural networks in 16-bit signed integer must be
+stored in the directory at "../../../models_intra_prediction" relatively to the current directory, the quantization
+in 16-bit signed integer can be run as
+
+```sh
+python quantizing_nn_intra.py ../../../sadl/sample/build/naive_quantization results/freezing_graph_pnn/target_4_4/partitioning_3_reconstruction_vtm_ttm/sparsity_1/float/graph_output.pb ../../../models_intra_prediction/graph_output_4_4_int16.sadl "0 7 1 14 2 0 3 18 5 11 6 1 7 18 9 17 10 -1 11 10 13 0 15 14 16 -1 17 0 19 17 20 -1 21 10"
+python quantizing_nn_intra.py ../../../sadl/sample/build/naive_quantization results/freezing_graph_pnn/target_4_8/partitioning_3_reconstruction_vtm_ttm/sparsity_1/float/graph_output.pb ../../../models_intra_prediction/graph_output_4_8_int16.sadl "0 7 1 14 2 0 3 18 5 11 6 2 7 18 9 17 10 -2 11 10 13 0 15 14 16 -2 17 0 19 18 20 -2 21 9"
+python quantizing_nn_intra.py ../../../sadl/sample/build/naive_quantization results/freezing_graph_pnn/target_4_16/partitioning_3_reconstruction_vtm_ttm/sparsity_1/float/graph_output.pb ../../../models_intra_prediction/graph_output_4_16_int16.sadl "0 7 1 14 2 0 3 18 5 13 6 1 7 18 9 17 10 -1 11 10 13 0 15 14 16 -1 17 0 19 18 20 -1 21 9"
+python quantizing_nn_intra.py ../../../sadl/sample/build/naive_quantization results/freezing_graph_pnn/target_4_32/partitioning_3_reconstruction_vtm_ttm/sparsity_1/float/graph_output.pb ../../../models_intra_prediction/graph_output_4_32_int16.sadl "0 7 1 13 2 1 3 18 5 12 6 1 7 18 9 16 10 -2 11 10 13 0 15 15 16 -2 17 0 19 17 20 -2 21 9"
+python quantizing_nn_intra.py ../../../sadl/sample/build/naive_quantization results/freezing_graph_pnn/target_8_8/partitioning_3_reconstruction_vtm_ttm/sparsity_1/float/graph_output.pb ../../../models_intra_prediction/graph_output_8_8_int16.sadl "0 7 1 14 2 1 3 18 5 12 6 1 7 18 9 16 10 -2 11 9 13 0 15 15 16 -1 17 0 19 18 20 -2 21 8"
+python quantizing_nn_intra.py ../../../sadl/sample/build/naive_quantization results/freezing_graph_pnn/target_8_16/partitioning_3_reconstruction_vtm_ttm/sparsity_1/float/graph_output.pb ../../../models_intra_prediction/graph_output_8_16_int16.sadl "0 7 1 13 2 1 3 18 5 12 6 1 7 18 9 15 10 -2 11 9 13 0 15 14 16 -2 17 0 19 18 20 -2 21 9"
+python quantizing_nn_intra.py ../../../sadl/sample/build/naive_quantization results/freezing_graph_pnn/target_16_16/partitioning_3_reconstruction_vtm_ttm/sparsity_1/float/graph_output.pb ../../../models_intra_prediction/graph_output_16_16_int16.sadl "0 7 1 13 2 1 3 18 5 13 6 1 7 18 9 13 10 0 11 18 13 14 14 0 15 10 17 0 19 14 20 -3 21 0 23 17 24 -3 25 10"
+```
+
+---
+**NOTE**
+
+The quantizers provided in the above example were found during the cross-check of the training of JVET-AI0130.
+
+---
 
 

@@ -909,6 +909,9 @@ protected:
 #if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
   bool m_areCostsWritten;
 #endif
+#if JVET_AI0130_COMB_NN_INTRA
+  bool m_isNnIspRestricted;
+#endif
 #endif
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
   std::ofstream* m_ptrOfstreamQuadtree;
@@ -923,6 +926,9 @@ public:
     , m_nnIntraPred(false)
 #if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
     , m_areCostsWritten(false)
+#endif
+#if JVET_AI0130_COMB_NN_INTRA
+    , m_isNnIspRestricted(false)
 #endif
 #endif
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
@@ -2384,6 +2390,10 @@ public:
 #if JVET_AB0149_SEARCH_PNN && JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
   void setAreCostsWritten(const bool& areCostsWritten) {m_areCostsWritten = areCostsWritten;}
   bool getAreCostsWritten() const {return m_areCostsWritten;}
+#endif
+#if JVET_AI0130_COMB_NN_INTRA
+  bool getIsNnIspRestricted() const { return m_isNnIspRestricted; }
+  void setIsNnIspRestricted(bool b) { m_isNnIspRestricted = b; }
 #endif
 #endif
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS

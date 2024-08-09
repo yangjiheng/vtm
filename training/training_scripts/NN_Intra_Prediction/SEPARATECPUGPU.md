@@ -1,4 +1,4 @@
-# ADAPTATIONS OF README.md WHEN USING TWO SEPARATE CPU/GPU GRIDS
+# Adaptations of README.md when using two separate CPU/GPU grids
 
 ## Setups
 

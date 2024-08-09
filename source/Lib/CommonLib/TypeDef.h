@@ -99,6 +99,7 @@ using TypeSadlIntra = int16_t;
 #define INTERNAL_FLOAT 1
 using TypeSadlIntra = float;
 #endif
+#define JVET_AI0130_COMB_NN_INTRA     1
 #endif
 
 

@@ -129,7 +129,16 @@ protected:
   int m_topRefLength;
   int m_leftRefLength;
 #if JVET_AB0149_INTRA_PRED
-  void xPredIntraPnn(const bool& contextFlag,PelBuf& pDst,const CPelBuf& srcBuf,const int& bitDepth,const ComponentID& compID,CodingUnit& cu);
+  void xPredIntraPnn(const bool& contextFlag,PelBuf& pDst,const CPelBuf& srcBuf,const int& bitDepth,const ComponentID& compID
+#if JVET_AI0130_COMB_NN_INTRA
+                     , uint32_t& idxRepresentationPnn
+#if JVET_AB0149_TM_INF_PNN
+                     , uint32_t* const ptrIdxPredictedLfnstPnn
+#endif
+#else
+                     , CodingUnit& cu
+#endif
+                     );
   int changeAdaptively(const uint32_t idxIn,uint32_t& idxInT);
 #endif
   
@@ -150,7 +159,14 @@ protected:
 #if JVET_AB0149_INTRA_PRED || JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
 void collectContext(const CompArea& area,const CodingUnit& cu,const int unitHeight,const int unitWidth
 #if JVET_AB0149_INTRA_PRED
-                    ,const Pel* const piRoiOrigin,const int iPicStride,const Pel* const refBufUnfiltered,const int bitdepth,bool& contextFlag,const bool is_context_extracted
+                    ,const Pel* const piRoiOrigin,const int iPicStride
+#if JVET_AI0130_COMB_NN_INTRA
+                    ,const int16_t* const piSrcCb,const int& strideSrcCb
+#endif
+                    ,const Pel* const refBufUnfiltered, const int bitdepth,bool& contextFlag,const bool is_context_extracted
+#if JVET_AI0130_COMB_NN_INTRA
+                    , const bool isNotTbFirst
+#endif
 #endif
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
                     , const bool& isComputedHeightWidthMasks,int& heightMaskLeft,int& widthMaskAbove
@@ -159,12 +175,14 @@ void collectContext(const CompArea& area,const CodingUnit& cu,const int unitHeig
 #endif
 
   void xFillReferenceSamples      ( const CPelBuf &recoBuf,      Pel* refBufUnfiltered, const CompArea &area, const CodingUnit &cu
+#if !(JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA)
 #if JVET_AB0149_INTRA_PRED
                                    , bool& contextFlag
                                    , const bool& is_context_extracted
 #endif
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
                                     , const bool& isComputedHeightWidthMasks
+#endif
 #endif
                                    );
   void xFilterReferenceSamples(const Pel *refBufUnfiltered, Pel *refBufFiltered, const CompArea &area, const SPS &sps,
@@ -193,6 +211,12 @@ public:
   void predIntraAng               ( const ComponentID compId, PelBuf &piPred, const PredictionUnit &pu
 #if JVET_AB0149_INTRA_PRED
                                    , const bool& contextFlag
+#if JVET_AI0130_COMB_NN_INTRA
+                                   , uint32_t& idxRepresentationPnn
+#if JVET_AB0149_TM_INF_PNN
+                                   , uint32_t* const ptrIdxPredictedLfnstPnn
+#endif
+#endif
 #endif
                                    );
   Pel *getPredictorPtr(const ComponentID compId)
@@ -213,6 +237,9 @@ public:
 #endif
                                    const bool forceRefFilterFlag = false);
   void initIntraPatternChTypeISP  (const CodingUnit& cu, const CompArea& area, PelBuf& piReco,
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+                                   bool& contextFlag,const bool& is_context_extracted,
+#endif
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
                                    const bool& isComputedHeightWidthMasks,
 #endif

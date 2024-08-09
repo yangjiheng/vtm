@@ -2924,6 +2924,9 @@ SPS::SPS()
 , m_scalingMatrixDesignatedColourSpaceFlag( true )
 #if JVET_AB0149_INTRA_PRED
 , m_nnIntraPredEnabledFlag(false)
+#if JVET_AI0130_COMB_NN_INTRA
+, m_isNnIspRestricted(false)
+#endif
 #endif
 , m_disableScalingMatrixForLfnstBlks( true)
 {

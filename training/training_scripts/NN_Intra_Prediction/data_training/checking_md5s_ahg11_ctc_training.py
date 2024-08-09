@@ -176,7 +176,7 @@ if __name__ == '__main__':
     nb_yus_expected_bvidvc = 764
     nb_yuvs_expected_tvd = 86
     nb_yuvs_expected_rwth = 100
-    nb_yuvs_expected_ugc = 97
+    nb_yuvs_expected_ugc = 130
 
     check_md5s(args.path_to_directory_yuvs_bvidvc,
                os.path.join(path_to_directory_ctc_training_ahg11, "bvidvc.csv"),

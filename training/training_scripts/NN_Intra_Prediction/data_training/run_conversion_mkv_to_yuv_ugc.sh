@@ -2,7 +2,7 @@
 
 
 
-# Please, set the two variables below. This is the only thing you must do.
+# Please, set the three variables below. This is the only thing you must do.
 # ------------------------------------------------------------------------
 
 # This is the path to the directory where the downloaded video sequences ".mkv" are stored.
@@ -10,6 +10,9 @@ PATH_TO_DIRECTORY_UGC_MKVS="";
 
 # This is the path to the directory where the video sequences ".yuv" will be stored.
 PATH_TO_DIRECTORY_UGC_YUVS="";
+
+# This is the path to the executable of FFMPEG.
+PATH_TO_EXE_FFMPEG="";
 
 # ------------------------------------------------------------------------
 
@@ -57,7 +60,7 @@ for PATH_WITH_EXTENSION in $(find . -type f -name "*.mkv"); do
         echo "[INFO] For the video sequence at ${PATH_WITH_EXTENSION}, 10-bit conversion is run";
         
         # This is the FFMPEG conversion to 10-bit.
-        ffmpeg -i "${PATH_WITH_EXTENSION}" -pix_fmt yuv420p10le "${PATH_TO_YUV}" 2>> ${PATH_TO_LOG};
+        ${PATH_TO_EXE_FFMPEG} -i "${PATH_WITH_EXTENSION}" -pix_fmt yuv420p10le "${PATH_TO_YUV}" 2>> ${PATH_TO_LOG};
         ((NB_10_BIT++));
     
     # It is known that 3 files ".mkv" contains video sequences in 4:2:2.
@@ -68,7 +71,7 @@ for PATH_WITH_EXTENSION in $(find . -type f -name "*.mkv"); do
         echo "[INFO] For the video sequence at ${PATH_WITH_EXTENSION}, 8-bit conversion is run";
         
         # This is the FFMPEG conversion to 8-bit.
-        ffmpeg -i "${PATH_WITH_EXTENSION}" -pix_fmt yuv420p "${PATH_TO_YUV}" 2>> ${PATH_TO_LOG};
+        ${PATH_TO_EXE_FFMPEG} -i "${PATH_WITH_EXTENSION}" -pix_fmt yuv420p "${PATH_TO_YUV}" 2>> ${PATH_TO_LOG};
         ((NB_8_BIT++));
     fi 
 done
@@ -88,9 +91,9 @@ echo "[ERROR] The number of video sequences in 4:2:2 is not equal to 0";
 exit 1;
 fi
 echo "";
-if [ ${NB_8_BIT} -eq 89 ]; then
-echo "[INFO] As expected, the number of 8-bit conversions is equal to 89";
+if [ ${NB_8_BIT} -eq 122 ]; then
+echo "[INFO] As expected, the number of 8-bit conversions is equal to 122";
 else
-echo "[ERROR] The number of 8-bit conversions is not equal to 89";
+echo "[ERROR] The number of 8-bit conversions is not equal to 122";
 exit 1;
 fi

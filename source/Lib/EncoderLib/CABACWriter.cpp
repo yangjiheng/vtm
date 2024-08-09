@@ -1076,6 +1076,9 @@ void CABACWriter::intra_luma_pred_modes( const CodingUnit& cu )
       if (pu->intraDir[CHANNEL_TYPE_LUMA] == PNN_IDX)
       {
         m_BinEncoder.encodeBin(1,Ctx::PnnLuminanceFlag(ctxId));
+#if JVET_AI0130_COMB_NN_INTRA
+        isp_pnn(cu);
+#endif
         return;
       }
       else
@@ -1231,6 +1234,9 @@ void CABACWriter::intra_luma_pred_mode( const PredictionUnit& pu )
       if (ipred_mode == PNN_IDX)
       {
         m_BinEncoder.encodeBin(1, Ctx::PnnLuminanceFlag(ctxId));
+#if JVET_AI0130_COMB_NN_INTRA
+        isp_pnn(*pu.cu);
+#endif
         return;
       }
       else
@@ -1410,11 +1416,17 @@ void CABACWriter::intra_chroma_pred_mode(const PredictionUnit& pu)
     const bool is_shape_handled_pnn(
       decideShapeHandledPnn(pu.Cb().height,pu.Cb().width)
     );
+#if !JVET_AI0130_COMB_NN_INTRA
     const bool is_dm_pnn(
     getIntraDirLumaSubstitutePnn(
       PU::getCoLocatedIntraLumaMode(pu), pu.Cb().height, pu.Cb().width) == PNN_IDX
     );
-    if (is_shape_handled_pnn && !is_dm_pnn)
+#endif
+    if (is_shape_handled_pnn
+#if !JVET_AI0130_COMB_NN_INTRA
+        && !is_dm_pnn
+#endif
+        )
     {
       if (pu.intraDir[CHANNEL_TYPE_CHROMA] == PNN_IDX)
       {
@@ -2887,6 +2899,31 @@ void CABACWriter::mts_idx( const CodingUnit& cu, CUCtx* cuCtx )
 
     if( symbol )
     {
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+      if (cu.isSepTree() && PU::getFinalIntraMode(*cu.firstPU, CHANNEL_TYPE_LUMA) == PNN_IDX)
+      {
+        if (cu.cs->sps->getUseLFNST() && isPnnLimited(cu.lheight(), cu.lwidth()))
+        {
+          CHECK(mtsIdx != MTS_DST7_DST7, "`cu.cs->sps->getUseLFNST()` is true and `isPnnLimited(cu.lheight(), cu.lwidth())` returns true and `mtsIdx` is not equal to `MTS_DST7_DST7`.");
+        }
+        else
+        {
+          symbol = mtsIdx > MTS_DST7_DST7 ? 1 : 0;
+          m_BinEncoder.encodeBin(symbol, Ctx::MTSIdx(4));
+          if (symbol)
+          {
+            symbol = mtsIdx == MTS_DCT8_DCT8 ? 0 : 1;
+            m_BinEncoder.encodeBin(symbol, Ctx::MTSIdx(5));
+            if (symbol)
+            {
+              m_BinEncoder.encodeBinEP(mtsIdx == MTS_DST7_DCT8 ? 1 : 0);
+            }
+          }
+        }
+      }
+      else
+      {
+#endif
       ctxIdx = 1;
       for( int i = 0; i < 3; i++, ctxIdx++ )
       {
@@ -2898,6 +2935,9 @@ void CABACWriter::mts_idx( const CodingUnit& cu, CUCtx* cuCtx )
           break;
         }
       }
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+      }
+#endif
     }
   }
   DTRACE( g_trace_ctx, D_SYNTAX, "mts_idx() etype=%d pos=(%d,%d) mtsIdx=%d\n", COMPONENT_Y, tu.cu->lx(), tu.cu->ly(), mtsIdx);
@@ -2922,6 +2962,53 @@ void CABACWriter::isp_mode( const CodingUnit& cu )
   DTRACE( g_trace_ctx, D_SYNTAX, "intra_subPartitions() etype=%d pos=(%d,%d) ispIdx=%d\n", cu.chType, cu.blocks[cu.chType].x, cu.blocks[cu.chType].y, (int)cu.ispMode );
 }
 
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+void CABACWriter::isp_pnn(const CodingUnit& cu)
+{
+  if (!(cu.cs)->sps->getUseISP() || cu.bdpcmMode || !CU::canUseISP(cu, getFirstComponentOfChannel(cu.chType)) || cu.colorTransform)
+  {
+    CHECK(cu.ispMode != NOT_INTRA_SUBPARTITIONS, "`cu.ispMode` is not equal to `NOT_INTRA_SUBPARTITIONS`.");
+  }
+  else
+  {
+    bool is_split_horizontal_allowed{false};
+    bool is_split_vertical_allowed{false};
+    const int error_code{are_splits_horizontal_vertical_allowed(g_vectorPairsHeightWidthPnn,cu.lheight(),cu.lwidth(),cu.cs->sps->getIsNnIspRestricted(),cu.isSepTree(),is_split_horizontal_allowed,is_split_vertical_allowed)};
+    CHECK(error_code < 0, "Error in `are_splits_horizontal_vertical_allowed`.");
+    if (!is_split_horizontal_allowed && !is_split_vertical_allowed)
+    {
+      CHECK(cu.ispMode != NOT_INTRA_SUBPARTITIONS, "`cu.ispMode` is not equal to `NOT_INTRA_SUBPARTITIONS`.");
+    }
+    else
+    {
+      if (cu.ispMode == NOT_INTRA_SUBPARTITIONS)
+      {
+        m_BinEncoder.encodeBin(0,Ctx::ISPMode(2));
+      }
+      else
+      {
+        m_BinEncoder.encodeBin(1,Ctx::ISPMode(2));
+        if (is_split_horizontal_allowed && is_split_vertical_allowed)
+        {
+          m_BinEncoder.encodeBin(cu.ispMode - 1,Ctx::ISPMode(1));
+        }
+        else
+        {
+          if (is_split_horizontal_allowed)
+          {
+            CHECK(cu.ispMode != HOR_INTRA_SUBPARTITIONS,"`is_split_horizontal_allowed` is true and `is_split_vertical_allowed` is false and `cu.ispMode` is not equal to `HOR_INTRA_SUBPARTITIONS`.");
+          }
+          else
+          {
+            CHECK(cu.ispMode != VER_INTRA_SUBPARTITIONS,"`is_split_horizontal_allowed` is false and `is_split_vertical_allowed` is true and `cu.ispMode` is not equal to `VER_INTRA_SUBPARTITIONS`.");
+          }
+        }
+      }
+    }
+  }
+}
+#endif
+
 void CABACWriter::residual_lfnst_mode( const CodingUnit& cu, CUCtx& cuCtx )
 {
   int chIdx = cu.isSepTree() && cu.chType == CHANNEL_TYPE_CHROMA ? 1 : 0;
@@ -2933,6 +3020,13 @@ void CABACWriter::residual_lfnst_mode( const CodingUnit& cu, CUCtx& cuCtx )
   {
     return;
   }
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+  const uint32_t intraMode = PU::getFinalIntraMode(*cu.firstPU, cu.chType);
+  if (cu.cs->sps->getIsNnIspRestricted() && intraMode == PNN_IDX && cu.ispMode)
+  {
+    return;
+  }
+#endif
 
   if( cu.cs->sps->getUseLFNST() && CU::isIntra( cu ) )
   {
@@ -2976,7 +3070,21 @@ void CABACWriter::residual_lfnst_mode( const CodingUnit& cu, CUCtx& cuCtx )
 
 
   unsigned cctx = 0;
+#if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
+  if (cu.isSepTree())
+  {
+    if (intraMode == PNN_IDX)
+    {
+      cctx = 3;
+    }
+    else
+    {
+      cctx = 1;
+    }
+  }
+#else
   if ( cu.isSepTree() ) cctx++;
+#endif
 
   const uint32_t idxLFNST = cu.lfnstIdx;
   assert( idxLFNST < 3 );
@@ -2986,8 +3094,20 @@ void CABACWriter::residual_lfnst_mode( const CodingUnit& cu, CUCtx& cuCtx )
   {
     m_BinEncoder.encodeBin( (idxLFNST - 1) ? 1 : 0, Ctx::LFNSTIdx(2));
 #if JVET_AB0149_INTRA_PRED && JVET_AB0149_SEARCH_PNN
+#if !JVET_AI0130_COMB_NN_INTRA
     const uint32_t intraMode = PU::getFinalIntraMode(*cu.firstPU, cu.chType);
+#endif
     if (intraMode == PNN_IDX) {
+#if JVET_AI0130_COMB_NN_INTRA
+      if (cu.ispMode)
+      {
+        CHECK(cu.idxLfnstPnn != 0, "The intra prediction mode selected to predict the current CB is the PNN mode and `cu.lfnstIdx` is not equal to 0 and `cu.ispMode` is not equal to 0 and `cu.idxLfnstPnn` is not equal to 0.");
+      }
+      else
+      {
+#else
+      CHECK(cu.ispMode, "`cu.ispMode` is not equal to 0.");
+#endif
       CHECK(cu.idxLfnstPnn < 0 || cu.idxLfnstPnn > DEPTH_LFNST_GROUP - 1, "`cu.idxLfnstPnn` does not belong to [|0, 6|].");
       uint32_t maxSymbol = DEPTH_LFNST_GROUP;
 #if JVET_AB0149_ACTIVATE_WRITER_BLOCK_STATS
@@ -2997,6 +3117,9 @@ void CABACWriter::residual_lfnst_mode( const CodingUnit& cu, CUCtx& cuCtx )
       }
 #endif
       xWriteTruncBinCode(cu.idxLfnstPnn, maxSymbol);
+#if JVET_AI0130_COMB_NN_INTRA
+      }
+#endif
     }
 #endif
   }
