@@ -31,6 +31,16 @@ git submodule init
 git submodule update
 ```
 
+LFS 
+----------------------------------------------
+The models used by the different tools are stored using LFS to avoid bloating the git reposiotry. For this reason, you need to install git LFS in order to get the models associated with each commits. To get all the models in cache, you can use the following command:
+```bash
+git lfs fetch --all
+```
+
+
+Platform 
+----------------------------------------------
 The CMake tool is used to create platform-specific build files. 
 
 Although CMake may be able to generate 32-bit binaries, **it is generally suggested to build 64-bit binaries**. 32-bit binaries are not able to access more than 2GB of RAM, which will not be sufficient for coding larger image formats. Building in 32-bit environments is not tested and will not be supported.
@@ -217,6 +227,16 @@ An array of one element is described:
 - qp\_base: QP base to encode the sequence
 
 
+Training/dataset instructions
+==================
+Please refer to the readme in each individual tools for the dataset creation and training process.
+The following sections are legacy information.
+
+
+
+Data dumping (legacy)
+==================
+
 Build the database 
 ----------------------------------------------
 The database building is done in 2 passes.
@@ -343,14 +363,6 @@ comps=["org_Y", "pred_Y", "qp_base"]
 p = dl.getPatchData(42,comps,border_size)
 # p now contains the 42th patches in the database
 ```
-
-On the fly loading
-----------------------------------------------
-Call getPatchData on random index to create a batch of data. 
-
-Pro: do not use more disk space because data is created on the fly from original dataset.
-
-Cons: slower to generate a batch. The loading function should be put in an async funciton to avoid I/O latency.
 
 
 Offline loading
