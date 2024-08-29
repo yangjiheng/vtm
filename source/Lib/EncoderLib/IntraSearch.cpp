@@ -1535,7 +1535,7 @@ bool IntraSearch::estIntraPredLumaQT(CodingUnit &cu, Partitioner &partitioner,
         }
         xGetNextISPMode(uiRdModeList[mode], (mode > 0 ? &uiRdModeList[mode - 1] : nullptr), Size(width, height)
 #if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
-                        , is_split_horizontal_allowed, is_split_vertical_allowed, cu.cs->sps->getIsNnIspRestricted()
+                        , is_split_horizontal_allowed, is_split_vertical_allowed, m_pcEncCfg->getUseNnIntraPred() && cu.cs->sps->getIsNnIspRestricted()
 #endif
                         );
         if (uiRdModeList[mode].ispMod == INTRA_SUBPARTITIONS_RESERVED)

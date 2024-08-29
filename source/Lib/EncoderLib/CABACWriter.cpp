@@ -3022,7 +3022,7 @@ void CABACWriter::residual_lfnst_mode( const CodingUnit& cu, CUCtx& cuCtx )
   }
 #if JVET_AB0149_INTRA_PRED && JVET_AI0130_COMB_NN_INTRA
   const uint32_t intraMode = PU::getFinalIntraMode(*cu.firstPU, cu.chType);
-  if (cu.cs->sps->getIsNnIspRestricted() && intraMode == PNN_IDX && cu.ispMode)
+  if (cu.cs->sps->getNnIntraPredEnabledFlag() && cu.cs->sps->getIsNnIspRestricted() && intraMode == PNN_IDX && cu.ispMode)
   {
     return;
   }
