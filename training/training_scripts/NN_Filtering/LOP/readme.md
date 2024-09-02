@@ -423,14 +423,19 @@ All previously prepared datasets will be reused for stage 3.
 
 ##### 1.2 Training from stage III
 An official model at the end of stage II is available in the directory ``models`` in order to train directly from stage III.
-To do so, the model ``LOP_int16.II.sadl`` is used to generate the dataset for stage III. Please replace the model path by the one of ``LOP_int16.II.sadl`` in your ``config.json`` in order to use the official model. Checksums for the resulting dataset are also available in the nnvc-ctc repository.
+To do so, the model ``LOP_int16.II.sadl`` is used to generate the dataset for stage III. Please replace the model path by the one of ``LOP_int16.II.sadl`` in your ``config.json`` in order to use the official model.
 For an exact match of the dataset the following versions are needed:
 - NNVC 6.0: 25f4ae9458c859a6e8e4e3ce31c1066188db362d
 - SADL: 6cce76e37cda77504d9d7fd978e0c0840b2db5ef
 - configuration file: ``encoder_randomaccess_vtm.cfg``
 - encoder options ``--NnlfOption=4 --NnlfHop=1 --NnlfHopModelName=model_stage2_int16.sadl``
 - model_stage2_int16.sadl: 0d9fee2139d2292c55f4741bbfd94f4d
- 
+
+Using the above setups, according to JVET-AF0043, the checksums of the resulting datasets should be
+- BVI-DVC training: "65ac747164496c00a770f85979450bcb"
+- BVI-DVC validation: "ccee848c9b64ecf0dfc0f8bede74a388"
+- TVD training: "6bbbf5fd63e5339057c221138a34580d"
+- TVD validation: "78c2c968923639a50bb370aee8bc299d"
  
 #### 2. Prepare script for encoding/decoding of the dataset
 This step is similar to II-A-2, only the used model is different. Please note that the int16 model is used to generate the dataset.

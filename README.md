@@ -33,7 +33,7 @@ git submodule update
 
 LFS 
 ----------------------------------------------
-The models used by the different tools are stored using LFS to avoid bloating the git reposiotry. For this reason, you need to install git LFS in order to get the models associated with each commits. To get all the models in cache, you can use the following command:
+The models used by the different tools are stored using LFS to avoid bloating the git repository. For this reason, you need to install git LFS in order to get the models associated with each commits. To get all the models in cache, you can use the following command:
 ```bash
 git lfs fetch --all
 ```
