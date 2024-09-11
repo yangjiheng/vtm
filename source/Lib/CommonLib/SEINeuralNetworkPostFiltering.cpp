@@ -693,7 +693,7 @@ TypeSadl SEINeuralNetworkPostFiltering::formatInpSampleVal(int x, int bitDepth, 
   TypeSadl y = 0;
   if (inpFormatIdc == 0)
   {
-    y = x / ((1 << bitDepth) - 1);
+    y = x / (float)((1 << bitDepth) - 1);
   }
   else if (inpFormatIdc == 1)
   {
@@ -722,7 +722,10 @@ sadl::Tensor<TypeSadl> SEINeuralNetworkPostFiltering::postProcessingFilter(const
   }
   inputTensor[0].quantizer = nnpfc->m_inpFormatIdc == 0 ? 1 : nnpfc->m_inpTensorLumaBitdepthMinus8 + 8; // Must be done
   sadl::Tensor<TypeSadl> outputTensor = m_models[nnpfc->m_id].m_sadlModel->result();
-  CHECK(outputTensor.quantizer != (nnpfc->m_outTensorLumaBitdepthMinus8 + 8), "Wrong quantiser");
+  if (nnpfc->m_outFormatIdc == 1)
+  {
+    CHECK(outputTensor.quantizer != (nnpfc->m_outTensorLumaBitdepthMinus8 + 8), "Wrong quantiser");
+  }
   return outputTensor;
 }
 
@@ -865,10 +868,11 @@ TypeSadl SEINeuralNetworkPostFiltering::formatOutSampleVal(TypeSadl x, int bitDe
   TypeSadl y = 0;
   if (outFormatIdc == 0)
   {
-    y = y * ((1 << bitDepth) - 1);
+    y = x * ((1 << bitDepth) - 1);
   }
   else if (outFormatIdc == 1)
   {
+#if NN_FIXED_POINT_IMPLEMENTATION // Added to avoid shift error on float values
     int shift = outTensorBitDepth - bitDepth;
     if (outTensorBitDepth <= bitDepth)
     {
@@ -878,6 +882,7 @@ TypeSadl SEINeuralNetworkPostFiltering::formatOutSampleVal(TypeSadl x, int bitDe
     {
       y = (x + (1 << (shift - 1))) >> shift;
     }
+#endif
   }
 
   return y;
