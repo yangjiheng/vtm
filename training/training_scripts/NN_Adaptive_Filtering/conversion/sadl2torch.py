@@ -468,7 +468,7 @@ def create_model(orig_sadl_model, orig_model_config, arch):
     layer_data, base_model_quantizers = read_sadl_file(orig_sadl_model)
     map_sadl_param_name_to_torch(layer_data)
 
-    if arch in ["lop2"]:
+    if arch in ["lop2", "vlop"]:
         torch_model = load_torch_model(orig_model_config, model_lop2)
         for name in torch_model.SADL_model.state_dict().keys():
             dimension = layer_data[name]["dimension"]
