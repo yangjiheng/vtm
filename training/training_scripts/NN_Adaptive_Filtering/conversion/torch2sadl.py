@@ -54,7 +54,7 @@ def torch_to_onnx(
     model_config: Union[Path, str],
 ):
     # Load model
-    if arch in ["lop2"]:
+    if arch in ["lop2", "vlop"]:
         model = load_torch_model(model_config, model_lop2_with_multiplier)
     elif arch in ["lop3"]:
         model = load_torch_model(model_config, model_lop3_with_multiplier)
