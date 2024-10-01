@@ -1074,9 +1074,11 @@ void DecApp::xWriteOutput( PicList* pcListPic, uint32_t tId )
                                                          NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
 #endif
 #if NNVC_USE_REC_AFTER_UPSAMPLING
-            m_cVideoIOYuvReconAfterUpsamplingFile[pcPic->layerId].writeUpscaledPicture( *sps, *pcPic->cs->pps, pcPic->getRecoBuf(), m_outputColourSpaceConvert, 
-            m_packedYUVMode, m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range
-            );
+            m_cVideoIOYuvReconAfterUpsamplingFile[pcPic->layerId].writeUpscaledPicture(
+              *sps, *pcPic->cs->pps, pcPic->getRecoBuf(), m_outputColourSpaceConvert, m_packedYUVMode,
+              pcPic->cs->slice->getSliceQp(), pcPic->cs->pps->getPicInitQPMinus26() + 26,
+              pcPic->getNNInputSr(*sps, *pcPic->cs->pps), "default_rpr", m_upscaledOutput,
+              NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range);
 #endif
 #if NNVC_USE_REC_AFTER_DBF
           m_cVideoIOYuvReconAfterDbfFile[pcPic->layerId].write(
@@ -1411,9 +1413,11 @@ void DecApp::xFlushOutput( PicList* pcListPic, const int layerId )
             NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range );
 #endif
 #if NNVC_USE_REC_AFTER_UPSAMPLING
-            m_cVideoIOYuvReconAfterUpsamplingFile[pcPic->layerId].writeUpscaledPicture( *sps, *pcPic->cs->pps, pcPic->getRecoBuf(), m_outputColourSpaceConvert, 
-            m_packedYUVMode, m_upscaledOutput, NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range 
-            );
+            m_cVideoIOYuvReconAfterUpsamplingFile[pcPic->layerId].writeUpscaledPicture(
+              *sps, *pcPic->cs->pps, pcPic->getRecoBuf(), m_outputColourSpaceConvert, m_packedYUVMode,
+              pcPic->cs->slice->getSliceQp(), pcPic->cs->pps->getPicInitQPMinus26() + 26,
+              pcPic->getNNInputSr(*sps, *pcPic->cs->pps), "default_rpr", m_upscaledOutput,
+              NUM_CHROMA_FORMAT, m_bClipOutputVideoToRec709Range);
 #endif
 #if NNVC_USE_REC_BEFORE_DBF
             m_cVideoIOYuvReconBeforeDbfFile[pcPic->layerId].write(

@@ -1934,6 +1934,7 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 #if JVET_AH0099_RPR
   if (m_nnsrOption)
   {
+#if !SR_DATA_DUMP
     if (!(m_iSourceWidth >= NNSR_ENABLING_WIDTH && m_iSourceHeight >= NNSR_ENABLING_HEIGHT))
     {
       m_nnsrOption = false;
@@ -1944,6 +1945,7 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
       m_scalingRatioVer2 = 1.0;
 #endif
     }
+#endif
 #if !JVET_AI0074_MULTIRATIO_RPR_NNSR
     CHECK(m_nnsrOption && m_nnModel[NnModel::SUPER_RESOLUTION] != "default_rpr" && (m_scalingRatioHor != 2.0 || m_scalingRatioVer != 2.0), "NNSR does not support this specified scaling ratio.");
 #endif

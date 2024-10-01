@@ -50,7 +50,7 @@
 #include "MCTS.h"
 #include <deque>
 
-#if JVET_AG0130_UNIFIED_SR
+#if JVET_AG0130_UNIFIED_SR || JVET_AI0074_MULTIRATIO_RPR_NNSR
 #include "NNSRUnified.h"
 #endif
 
