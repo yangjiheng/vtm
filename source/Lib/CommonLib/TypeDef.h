@@ -904,6 +904,18 @@ enum SAOEOClasses
   NUM_SAO_EO_CLASSES,
 };
 
+struct Fraction
+{
+  int num = 0;
+  int den = 1;
+
+  int    getIntValRound() const { return (num + den / 2) / den; }
+  double getFloatVal() const { return static_cast<double>(num) / den; }
+};
+
+inline bool operator==(const Fraction& a, const Fraction& b) { return a.num == b.num && a.den == b.den; }
+inline bool operator!=(const Fraction& a, const Fraction& b) { return !(a == b); }
+
 #if NN_POST_FILTERING
 enum NNPFC_PurposeType
 {
@@ -921,18 +933,6 @@ enum NNPFC_ModeIdc
   ISO_IEC_15938_17 = 0,
   URI = 1
 };
-
-struct Fraction
-{
-  int num = 0;
-  int den = 1;
-
-  int    getIntValRound() const { return (num + den / 2) / den; }
-  double getFloatVal() const { return static_cast<double>(num) / den; }
-};
-
-inline bool operator==(const Fraction& a, const Fraction& b) { return a.num == b.num && a.den == b.den; }
-inline bool operator!=(const Fraction& a, const Fraction& b) { return !(a == b); }
 
 enum NNPFC_PaddingType
 {
