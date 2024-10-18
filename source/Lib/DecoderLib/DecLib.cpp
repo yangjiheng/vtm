@@ -959,6 +959,7 @@ void DecLib::executeLoopFilters()
   m_pcPic->cs->slice->stopProcessingTimer();
 }
 
+#if NN_POST_FILTERING
 void DecLib::executePostFilter()
 {
   if( !m_pcPic )
@@ -967,6 +968,7 @@ void DecLib::executePostFilter()
   }
   m_seiNNPF.filterPicture(m_pcPic);
 }
+#endif
 
 void DecLib::finishPictureLight(int& poc, PicList*& rpcListPic )
 {
