@@ -1774,7 +1774,9 @@ void writeCharacteristicsCus(const CodingStructure& cs,const UnitArea& ctuArea,s
     const ChannelType chType = ChannelType(ch);
     for (const CodingUnit& cu : cs.traverseCUs(CS::getArea(cs, ctuArea, chType), chType))
     {
-      writeCharacteristicsCu(cu,refOfstreamQuadtree
+
+      if (cu.Y().valid())
+        writeCharacteristicsCu(cu,refOfstreamQuadtree
 #if JVET_AB0149_INTRA_PRED
                              , isNnIntraPredEnabled
 #if JVET_AB0149_SEARCH_PNN
