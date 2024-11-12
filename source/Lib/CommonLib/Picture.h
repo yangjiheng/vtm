@@ -439,9 +439,15 @@ public:
     m_picprm.block_size = sps.getNnlfUnifiedInferSize(inferGranularity);
     m_picprm.extension  = sps.getNnlfUnifiedInfSizeExt();
     m_picprm.prmNum = sps.getNnlfUnifiedMaxNumPrms();
+
 #if JVET_AH0205_AH0189_WIDE_ATTEN
     if (sps.getNnlfId() == NNLFUnifiedID::HOP4) m_picprm.block_size=sps.getNnlfUnifiedInferSize(NNLF_UNIFIED_INFER_GRANULARITY_BASE);
 #endif
+
+#if JVET_AJ0166_BlOCK_SIZE_INV
+    m_picprm.filter_mode = (int) sps.getNnlfId();
+#endif
+
 #if JVET_AG0130_UNIFIED_SR
     const PPS& pps = *slice.getPPS();
 #if JVET_AI0074_MULTIRATIO_RPR_NNSR

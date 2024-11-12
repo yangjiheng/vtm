@@ -751,11 +751,49 @@ void NNFilterUnified::filter(Picture &pic, const bool isDec)
         filterBlockTemporal(pic, inferArea, extLeft, extRight, extTop, extBottom, prmId);
       else
 #endif
+
+#if JVET_AJ0166_BlOCK_SIZE_INV
+      if ((m_picprm->filter_mode == (int) NNLFUnifiedID::HOP5) && (m_picprm->block_size > 128))
+      {
+        int xPos_org  = x * m_picprm->block_size;
+        int yPos_org  = y * m_picprm->block_size;
+        int xPos, yPos, width, height, extXPos, extYPos, extWidth, extHeight;
+        for (int i=0; i<2; i++)
+          for (int j=0; j<2; j++)
+          {
+            xPos = xPos_org + i*(m_picprm->block_size>>1);
+            yPos = yPos_org + j*(m_picprm->block_size>>1);
+            if ((xPos < pcv.lumaWidth) && (yPos < pcv.lumaHeight))
+            {
+              width = (xPos + (m_picprm->block_size>>1) > (int) pcv.lumaWidth) ? (pcv.lumaWidth - xPos) : m_picprm->block_size>>1;
+              height =
+                (yPos + (m_picprm->block_size>>1) > (int) pcv.lumaHeight) ? (pcv.lumaHeight - yPos) : m_picprm->block_size>>1;
+              extXPos   = xPos - extLeft;
+              extYPos   = yPos - extTop;
+              extWidth  = width + extLeft + extRight;
+              extHeight = height + extTop + extBottom;
+              const UnitArea inferArea(cs.area.chromaFormat, Area(extXPos, extYPos, extWidth, extHeight));
+
+#if JVET_AH0096_CONTENT_ADAPTIVE_LOP
+              filterBlock(pic, inferArea, extLeft, extRight, extTop, extBottom, prmId, applyMultiplier);
+#else
+              filterBlock(pic, inferArea, extLeft, extRight, extTop, extBottom, prmId);
+#endif
+
+              }
+          }
+      }
+      else
+#endif      
 #if JVET_AH0096_CONTENT_ADAPTIVE_LOP
         filterBlock(pic, inferArea, extLeft, extRight, extTop, extBottom, prmId, applyMultiplier);
 #else
         filterBlock(pic, inferArea, extLeft, extRight, extTop, extBottom, prmId);
 #endif
+
+
+
+
 
       const UnitArea inferAreaNoExt(cs.area.chromaFormat, Area(xPos, yPos, width, height));
       PelUnitBuf     filteredBuf = getFilteredBuf(prmId, inferAreaNoExt);

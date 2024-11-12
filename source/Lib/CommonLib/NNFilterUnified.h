@@ -95,6 +95,9 @@ public:
     std::vector<int> prmId; // -1: off
     SliceParameters  sprm;
     bool             temporal;
+#if JVET_AJ0166_BlOCK_SIZE_INV
+    int              filter_mode;
+#endif
   };
 
   static constexpr int scale_candidates[3] = { 0, (max_scale + (max_scale << 1)) >> 2, max_scale >> 1 };
