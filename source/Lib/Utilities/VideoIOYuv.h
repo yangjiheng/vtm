@@ -58,9 +58,9 @@ class VideoIOYuv
 {
 private:
   fstream   m_cHandle;                                      ///< file handle
-  int       m_fileBitdepth[MAX_NUM_CHANNEL_TYPE]; ///< bitdepth of input/output video file
+  int       m_fileBitdepth[MAX_NUM_CHANNEL_TYPE]={}; ///< bitdepth of input/output video file
   int       m_MSBExtendedBitDepth[MAX_NUM_CHANNEL_TYPE];  ///< bitdepth after addition of MSBs (with value 0)
-  int       m_bitdepthShift[MAX_NUM_CHANNEL_TYPE];  ///< number of bits to increase or decrease image by before/after write/read
+  int       m_bitdepthShift[MAX_NUM_CHANNEL_TYPE]={};  ///< number of bits to increase or decrease image by before/after write/read
   int          m_inY4mFileHeaderLength = 0;
   int          m_outPicWidth           = 0;
   int          m_outPicHeight          = 0;

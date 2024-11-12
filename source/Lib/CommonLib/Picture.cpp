@@ -749,21 +749,87 @@ void Picture::dumpPicBpmInfo()
           to_fill = 7;
         }
 
-        // Filling all three components of the buffer with extracted value
-        CompArea y_area(COMPONENT_Y, cs.area.chromaFormat, currCU.lx(), currCU.ly(), currCU.lwidth(), currCU.lheight(),
-                        true);
-        auto     target_buff = currCU.slice->getPic()->getBlockPredModeBuf(y_area);
-        target_buff.fill(to_fill);
+        if (currCU.Y().valid()) {
+            CompArea y_area(COMPONENT_Y, cs.area.chromaFormat, currCU.lx(), currCU.ly(), currCU.lwidth(), currCU.lheight(),
+                            true);
+            auto     target_buff = currCU.slice->getPic()->getBlockPredModeBuf(y_area);
+            target_buff.fill(to_fill);
+        }
+        if (currCU.Cb().valid()) {
+            CompArea cb_area(COMPONENT_Cb, cs.area.chromaFormat, currCU.chromaPos().x, currCU.chromaPos().y, currCU.chromaSize().width, currCU.chromaSize().height,false);
+            auto target_buff = currCU.slice->getPic()->getBlockPredModeBuf(cb_area);
+            target_buff.fill(to_fill);
 
-        CompArea cb_area(COMPONENT_Cb, cs.area.chromaFormat, currCU.lx(), currCU.ly(), currCU.lwidth(),
-                         currCU.lheight(), true);
-        target_buff = currCU.slice->getPic()->getBlockPredModeBuf(cb_area);
-        target_buff.fill(to_fill);
+            CompArea cr_area(COMPONENT_Cr, cs.area.chromaFormat, currCU.chromaPos().x, currCU.chromaPos().y, currCU.chromaSize().width, currCU.chromaSize().height,false);
+            target_buff = currCU.slice->getPic()->getBlockPredModeBuf(cr_area);
+            target_buff.fill(to_fill);
+        }
+      }
 
-        CompArea cr_area(COMPONENT_Cr, cs.area.chromaFormat, currCU.lx(), currCU.ly(), currCU.lwidth(),
-                         currCU.lheight(), true);
-        target_buff = currCU.slice->getPic()->getBlockPredModeBuf(cr_area);
-        target_buff.fill(to_fill);
+      if (!pcv.ISingleTree) {
+          for (auto &currCU: cs.traverseCUs(CS::getArea(cs, ctuArea, CH_C), CH_C))
+          {
+              if (currCU.Cb().valid()) {
+                  // Extracting if the current block is an inter coded block, an intra coded block or an IBC block
+                  // MODE_INTER   = 0,   ///< inter-prediction mode
+                  // MODE_INTRA   = 1,   ///< intra-prediction mode
+                  // MODE_IBC     = 2,   ///< ibc-prediction mode
+                  bool isInter = (currCU.predMode == MODE_INTER) ? true : false;
+                  bool isIntra = (currCU.predMode == MODE_INTRA) ? true : false;
+                  bool isIBC   = (currCU.predMode == MODE_IBC) ? true : false;
+
+                  // Extracting if the current block is a uni-prediction block
+                  // interDir     = 1    /// only L0 is used for the current block
+                  // interDir     = 2    /// only L1 is used for the current block
+                  // interDir     = 3    /// both L0 and L1 are used for the current block
+                  bool isUniPred = ((&currCU)->firstPU->interDir == 1 || (&currCU)->firstPU->interDir == 2) ? true : false;
+                  // For some reason the encoder has set currCU.firstPU->interDir to -1 if the mode is GEO.
+                  // So we have to check for GEO as well. Every GEO-predicted block is per definition
+                  // uni-predicted (see JVET-L0124). In the decoder this is not a problem, but for the
+                  // encoder we need the line below.
+                  isUniPred = (isUniPred || currCU.geoFlag);
+
+                  // Extracting if the current block is a bi-prediction block
+                  bool isBiPred = ((&currCU)->firstPU->interDir == 3) ? true : false;
+                  Pel to_fill = 0;
+
+                  if (isIntra == true)   // if an intra block
+                  {
+                    to_fill = 0;
+                  }
+                  if (isIBC == true && currCU.skip == false)   // if a non-skipped IBC block
+                  {
+                    to_fill = 2;
+                  }
+                  if (isIBC == true && currCU.skip == true)   // if a skipped IBC block
+                  {
+                    to_fill = 3;
+                  }
+                  if ((isInter == true && currCU.skip == false) && (isUniPred == true))   // if a non-skipped uni-prediction block
+                  {
+                    to_fill = 4;
+                  }
+                  if ((isInter == true && currCU.skip == true) && (isUniPred == true))   // if a skipped uni-prediction block
+                  {
+                    to_fill = 5;
+                  }
+                  if ((isInter == true && currCU.skip == false) && (isBiPred == true))   // if a non-skipped bi-prediction block
+                  {
+                    to_fill = 6;
+                  }
+                  if ((isInter == true && currCU.skip == true) && (isBiPred == true))   // if a skipped bi-prediction block
+                  {
+                    to_fill = 7;
+                  }
+                  CompArea cb_area(COMPONENT_Cb, cs.area.chromaFormat, currCU.chromaPos().x, currCU.chromaPos().y, currCU.chromaSize().width, currCU.chromaSize().height,false);
+                  auto target_buff = currCU.slice->getPic()->getBlockPredModeBuf(cb_area);
+                  target_buff.fill(to_fill);
+
+                  CompArea cr_area(COMPONENT_Cr, cs.area.chromaFormat, currCU.chromaPos().x, currCU.chromaPos().y, currCU.chromaSize().width, currCU.chromaSize().height,false);
+                  target_buff = currCU.slice->getPic()->getBlockPredModeBuf(cr_area);
+                  target_buff.fill(to_fill);
+              }
+          }
       }
     }
   }

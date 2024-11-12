@@ -240,10 +240,20 @@ void NNFilterUnified::resizeInputs(int width, int height)
   }
   m_input_quantizer.resize(m_inputs.size());
 #endif
-  for(int i=0;i<nb_inputs;++i)
-    m_input_quantizer[i] = m_model->getInputsTemplate()[i].quantizer;
-
+  {
+      const auto T=m_model->getInputsTemplate();
+      for(int i=0;i<(int)m_inputs.size();++i)
+         m_input_quantizer[i] = T[i].quantizer;
+      for(int i=0;i<(int)m_inputs.size();++i) {
+          if (m_inputs[i].dims()[3]!=T[i].dims()[3]) {
+              std::cerr<<"[ERROR] input tensors "<<i<<" "<<m_inputs[i].dims()[3]<<"!="<<T[i].dims()[3]<<std::endl;
+              exit(0);
+          }
+      }
+  }
 }
+
+
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
 // default is square block + extension
 void NNFilterUnified::resizeInputsTemporal(int width, int height) // assume using same quantizer as the primary model
