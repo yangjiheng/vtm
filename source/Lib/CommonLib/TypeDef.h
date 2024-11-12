@@ -69,6 +69,7 @@ using TypeSadlLFUnified=int16_t;
 #define JVET_AI0111_CONTENT_ADAPTIVE_LOP3 1 // JVET-AI0111: Content-adaptive loop-filter LOP3
 #define JVET_AI0157_CONTENT_ADAPTIVE_VLOP 1 // JVET-AI0157: Content-adaptive loop-filter VLOP
 #endif
+#define JVET_AJ0166_BlOCK_SIZE_INV  1 // JVET-AJ0166: Block-size invariant implementation with split block and shared signalling for HOP5
 #endif
 
 
@@ -637,7 +638,8 @@ enum class NNLFUnifiedID
   HOPLOP = 3,
   LOP3 = 4,
   HOP4 = 5,
-  UNDEFINED = 6
+  HOP5 = 6, 
+  UNDEFINED = 7
 };
 #endif
 

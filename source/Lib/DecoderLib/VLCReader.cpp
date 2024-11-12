@@ -1805,7 +1805,7 @@ void HLSyntaxReader::parseSPS(SPS* pcSPS)
 #if NN_FILTERING_SET_LC
     pcSPS->setNnlfSetLCEnabledFlag( pcSPS->getNnlfId()  == NNLFUnifiedID::LOP1 );
 #endif
-    pcSPS->setNnlfUnifiedEnabledFlag( pcSPS->getNnlfId()  == NNLFUnifiedID::HOPLOP ||  pcSPS->getNnlfId()  == NNLFUnifiedID::LOP3 ||  pcSPS->getNnlfId()  == NNLFUnifiedID::HOP4 );
+    pcSPS->setNnlfUnifiedEnabledFlag( pcSPS->getNnlfId()  == NNLFUnifiedID::HOPLOP ||  pcSPS->getNnlfId()  == NNLFUnifiedID::LOP3 ||  pcSPS->getNnlfId()  == NNLFUnifiedID::HOP4 || pcSPS->getNnlfId()  == NNLFUnifiedID::HOP5);
   }
 #else
   READ_UVLC(uiCode, "sps_nnlf_set");

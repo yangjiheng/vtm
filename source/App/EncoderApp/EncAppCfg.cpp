@@ -2939,6 +2939,11 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
       m_nnlfId = NNLFUnifiedID::HOP4;
       m_nnlfUnified = true;
       break;
+    case 5:
+      m_nnlf = true;
+      m_nnlfId = NNLFUnifiedID::HOP5;
+      m_nnlfUnified = true;
+      break;
 #if NN_FILTERING_SET_0
     case 10:
       m_nnlf = true;
