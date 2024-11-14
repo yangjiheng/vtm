@@ -1206,7 +1206,10 @@ void HLSWriter::codeSPS( const SPS* pcSPS )
 #if JVET_AB0149_INTRA_PRED
   WRITE_FLAG(pcSPS->getNnIntraPredEnabledFlag() ? 1 : 0,                              "sps_nn_intra_pred_enabled_flag");
 #if JVET_AI0130_COMB_NN_INTRA
-  WRITE_FLAG(pcSPS->getIsNnIspRestricted() ? 1 : 0,                                   "sps_nn_isp_restriction_flag");
+  if (pcSPS->getNnIntraPredEnabledFlag())
+  {
+    WRITE_FLAG(pcSPS->getIsNnIspRestricted() ? 1 : 0,                                 "sps_nn_isp_restriction_flag");
+  }
 #endif
 #endif
   if( pcSPS->getChromaFormatIdc() != CHROMA_400)
