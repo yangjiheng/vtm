@@ -91,6 +91,9 @@ private:
 #if NNVC_USE_BS
   std::unordered_map<int, VideoIOYuv>      m_cVideoIOYuvBsMapFile;        ///< bs map
 #endif
+#if JVET_AJ0124_QP_BLOCK
+  std::unordered_map<int, VideoIOYuv>      m_cVideoIOYuvQpMapFile;        ///< qp map
+#endif
 #if NNVC_USE_QP
   std::ofstream                            m_qpFile;    ///< qp slice
 #endif

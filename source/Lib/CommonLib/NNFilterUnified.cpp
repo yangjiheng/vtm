@@ -51,7 +51,11 @@ struct Input
     Pred,
     BS,
     QPbase,
+#if JVET_AJ0124_QP_BLOCK
+      QPBlock,
+#else
     QPSlice,
+#endif
     IPB,
 #if JVET_AH0096_CONTENT_ADAPTIVE_LOP
     MultiplierParam,
@@ -197,7 +201,11 @@ void NNFilterUnified::resizeInputs(int width, int height)
     m_inputs[Input::Pred].resize(sadl::Dimensions({ 1, sizeH / dct_sizeh, sizeW / dct_sizew, dct_ch + dct_ch / 2 }));
     m_inputs[Input::BS].resize(sadl::Dimensions({ 1, sizeH / dct_sizeh, sizeW / dct_sizew, dct_ch + dct_ch / 2 }));
     m_inputs[Input::QPbase].resize(sadl::Dimensions({ 1, sizeH / dct_sizeh, sizeW / dct_sizew, 1 }));
+#if JVET_AJ0124_QP_BLOCK
+    m_inputs[Input::QPBlock].resize(sadl::Dimensions({ 1, sizeH / dct_sizeh, sizeW / dct_sizew, 1 }));
+#else
     m_inputs[Input::QPSlice].resize(sadl::Dimensions({ 1, sizeH / dct_sizeh, sizeW / dct_sizew, 1 }));
+#endif
     m_inputs[Input::IPB].resize(sadl::Dimensions({ 1, sizeH / dct_sizeh, sizeW / dct_sizew, 1 * dct_ch }));
   }
   else
@@ -208,7 +216,11 @@ void NNFilterUnified::resizeInputs(int width, int height)
     m_inputs[Input::Pred].resize(sadl::Dimensions({ 1, sizeH, sizeW, 3 }));
     m_inputs[Input::BS].resize(sadl::Dimensions({ 1, sizeH, sizeW, 3 }));
     m_inputs[Input::QPbase].resize(sadl::Dimensions({ 1, sizeH, sizeW, 1 }));
+#if JVET_AJ0124_QP_BLOCK
+    m_inputs[Input::QPBlock].resize(sadl::Dimensions({ 1, sizeH, sizeW, 1 }));
+#else
     m_inputs[Input::QPSlice].resize(sadl::Dimensions({ 1, sizeH, sizeW, 1 }));
+#endif
     m_inputs[Input::IPB].resize(sadl::Dimensions({ 1, sizeH, sizeW, 1 }));
 #if JVET_AH0080_TRANS_INPUT
   }
@@ -634,7 +646,11 @@ void NNFilterUnified::filterBlock(Picture &pic, UnitArea inferArea, int extLeft,
   listInputData.push_back({ NN_INPUT_PRED, 1, inputScalePred, m_input_quantizer[1] - log2InputBitdepth, true, true });
   listInputData.push_back({ NN_INPUT_BS, 2, inputScalePred, m_input_quantizer[2] - log2InputBitdepth, true, true });
   listInputData.push_back({ NN_INPUT_GLOBAL_QP, 3, inputScaleQp, m_input_quantizer[3] - log2InputQpScale, true, false });
+#if JVET_AJ0124_QP_BLOCK
+  listInputData.push_back({ NN_INPUT_LOCAL_QP_BLOCK, 4, inputScaleQp, m_input_quantizer[4] - log2InputQpScale, true, false });
+#else
   listInputData.push_back({ NN_INPUT_LOCAL_QP, 4, inputScaleQp, m_input_quantizer[4] - log2InputQpScale, true, false });
+#endif
 #if NN_LF_FORCE_USE
   if (m_forceIntraType) {
     listInputData.push_back({ NN_INPUT_ZERO, 5, inputScaleIpb, m_input_quantizer[5] - log2InputIbpScale, true, false });

@@ -54,6 +54,8 @@
 
 
 
+
+
 #define NN_LF_UNIFIED        1
 #if NN_LF_UNIFIED
 using TypeSadlLFUnified=int16_t;
@@ -122,9 +124,10 @@ using TypeSadlIntra = float;
 #define NNVC_USE_PRED                                     1 // prediction
 #define NNVC_USE_BS                                       1 // BS of DBF
 #define NNVC_USE_PARTITION_AS_CU_AVERAGE                  0 // average on the CU
-#define NNVC_USE_QP                                       1 // QP slice
+#define NNVC_USE_QP                                       0 // QP slice
 #define NNVC_USE_SLICETYPE                                0 // slice type
 #define JVET_AC0089_NNVC_USE_BPM_INFO                     1 // JVET-AC0089: dump Block Prediction Mode
+#define JVET_AJ0124_QP_BLOCK                              1 // use QP per block for the QP input
 
 #define SR_DATA_DUMP                                      0 // only used for dumping training data for super resolution
 #if SR_DATA_DUMP
@@ -626,6 +629,9 @@ enum NNInputType
   NN_INPUT_REF_LIST_1,
 #if NN_LF_FORCE_USE
   NN_INPUT_ZERO,
+#endif
+#if JVET_AJ0124_QP_BLOCK
+  NN_INPUT_LOCAL_QP_BLOCK,
 #endif
   MAX_NUM_NN_INPUT
 };

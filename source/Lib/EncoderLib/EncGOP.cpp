@@ -258,7 +258,10 @@ void EncGOP::init ( EncLib* pcEncLib )
 #if NN_LF_UNIFIED_ID
     m_nnfilterUnified.nnlfTransInput(m_pcCfg->getUseNnlfId()==NNLFUnifiedID::LOP3);
 #endif
-    m_nnfilterUnified.init(m_pcCfg->getNnModel(NnModel::LOP_UNIFIED_FILTER), m_pcCfg->getSourceWidth(), m_pcCfg->getSourceHeight(), m_pcCfg->getChromaFormatIdc(), m_pcCfg->getNnlfUnifiedMaxNumPrms());
+    m_nnfilterUnified.init(m_pcCfg->getNnModel(NnModel::LOP_UNIFIED_FILTER), m_pcCfg->getSourceWidth(),
+                           m_pcCfg->getSourceHeight(), m_pcCfg->getChromaFormatIdc(),
+                           m_pcCfg->getNnlfUnifiedMaxNumPrms()
+    );
   }
 #if NN_HOP_UNIFIED_TEMPORAL_FILTERING
   if (m_pcCfg->getUseNnlfHopTemporalFiltering())
@@ -3248,6 +3251,10 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
         pcPic->paddingRecBeforeDbfBufBorder(8);
         pcPic->paddingPredBufBorder(8);
         pcPic->paddingBPMBufBorder(8);
+#if JVET_AJ0124_QP_BLOCK
+        int qp=cs.slice->getSliceQp();
+        pcPic->paddingBlockQPBufBorder(8,qp);
+#endif
 #endif
 
         m_nnfilterUnified.initCabac( m_pcEncLib->getCABACEncoder(), m_pcEncLib->getCtxCache(), *pcSlice);
@@ -3260,7 +3267,10 @@ void EncGOP::compressGOP( int iPOCLast, int iNumPicRcvd, PicList& rcListPic,
 #if JVET_AH0096_CONTENT_ADAPTIVE_LOP
           if (m_pcCfg->getUseNnfu() && m_pcCfg->getNumNnfus() > 0 && m_newNnfu)
           {
-            m_nnfilterUnified.init(m_pcCfg->getNnfuModelFileNames().front(), m_pcCfg->getSourceWidth(), m_pcCfg->getSourceHeight(), m_pcCfg->getChromaFormatIdc(), m_pcCfg->getNnlfUnifiedMaxNumPrms(), true, true);
+            m_nnfilterUnified.init(m_pcCfg->getNnfuModelFileNames().front(), m_pcCfg->getSourceWidth(),
+                                   m_pcCfg->getSourceHeight(), m_pcCfg->getChromaFormatIdc(),
+                                   m_pcCfg->getNnlfUnifiedMaxNumPrms(),
+                                   true, true);
             m_pcCfg->getNnfuModelFileNames().pop_front();
           }
 #endif

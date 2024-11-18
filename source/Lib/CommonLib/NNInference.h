@@ -734,6 +734,11 @@ public:
         fillInputFromBufIpb<T>(pic, inferArea, inputs[inputData.index], pic->getBlockPredModeBuf(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift);
         break;
 #endif
+#if JVET_AJ0124_QP_BLOCK
+      case NN_INPUT_LOCAL_QP_BLOCK:
+        fillInputFromBuf<T>(pic, inferArea, inputs[inputData.index], pic->getBlockQpBuf(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift);
+        break;
+#endif
 #if NN_LF_FORCE_USE
       case NN_INPUT_ZERO:
         fillInputFromConstant<T>(pic, inferArea, inputs[inputData.index], 0, inputData.luma, inputData.scale, inputData.shift);
@@ -773,6 +778,11 @@ public:
       case NN_INPUT_LOCAL_QP:
         fillInputFromConstant<T>(pic, inferArea, inputs[inputData.index], localQp, inputData.luma, inputData.scale, inputData.shift);
         break;
+#if JVET_AJ0124_QP_BLOCK
+      case NN_INPUT_LOCAL_QP_BLOCK:
+          fillInputFromBuf<T>(pic, inferArea, inputs[inputData.index], pic->getBlockQpBuf(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift, flip);
+          break;
+#endif
       case NN_INPUT_SLICE_TYPE:
         fillInputFromConstant<T>(pic, inferArea, inputs[inputData.index], sliceType, inputData.luma, inputData.scale, inputData.shift);
         break;
@@ -828,6 +838,11 @@ public:
       case NN_INPUT_LOCAL_QP:
         fillInputFromConstantTrans<T>(pic, inferArea, inputs[inputData.index], localQp, inputData.luma, inputData.scale, inputData.shift);
         break;
+#if JVET_AJ0124_QP_BLOCK
+      case NN_INPUT_LOCAL_QP_BLOCK:
+        fillInputFromBufTrans<T>(pic, inferArea, inputs[inputData.index], pic->getBlockQpBuf(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift);
+        break;
+#endif
       case NN_INPUT_SLICE_TYPE:
         fillInputFromConstantTrans<T>(pic, inferArea, inputs[inputData.index], sliceType, inputData.luma, inputData.scale, inputData.shift);
         break;
