@@ -2143,6 +2143,11 @@ void EncSlice::encodeCtus( Picture* pcPic, const bool bCompressEntireSlice, cons
 #if JVET_AC0089_NNVC_USE_BPM_INFO
   pcPic->dumpPicBpmInfo();
 #endif
+
+#if JVET_AJ0124_QP_BLOCK
+  pcPic->dumpQpBlock();
+#endif
+
   // this is wpp exclusive section
 
 //  m_uiPicTotalBits += actualBits;

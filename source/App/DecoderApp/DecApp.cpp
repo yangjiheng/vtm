@@ -480,6 +480,11 @@ uint32_t DecApp::decode()
                                                          m_outputBitDepth, bitDepths.recon);   // write mode
           m_jsonFile << " \"suffix_bs\": \"_bs.yuv\",\n";
 #endif
+#if JVET_AJ0124_QP_BLOCK
+          m_cVideoIOYuvQpMapFile[nalu.m_nuhLayerId].open(m_dumpBasename + "_qp.yuv", true, m_outputBitDepth,
+                                                         m_outputBitDepth, bitDepths.recon);   // write mode
+          m_jsonFile << " \"suffix_qp_block\": \"_qp.yuv\",\n";
+#endif
 #if NNVC_USE_QP
           m_qpFile.open(m_dumpBasename + "_qp.dat", std::ios::binary);   // write mode
           m_jsonFile << " \"suffix_qp\": \"_qp.dat\",\n";
@@ -833,6 +838,12 @@ void DecApp::xDestroyDecLib()
       bsMapFile.second.close();
     }
 #endif
+#if JVET_AJ0124_QP_BLOCK
+    for (auto &qpMapFile: m_cVideoIOYuvQpMapFile)
+    {
+      qpMapFile.second.close();
+    }
+#endif
 #if NNVC_USE_QP
     m_qpFile.close();
 #endif
@@ -1124,6 +1135,16 @@ void DecApp::xWriteOutput( PicList* pcListPic, uint32_t tId )
           m_cVideoIOYuvBsMapFile[pcPic->layerId].write(
             pcPic->getBsMapBuf().get(COMPONENT_Y).width, pcPic->getBsMapBuf().get(COMPONENT_Y).height,
             pcPic->getBsMapBuf(), m_outputColourSpaceConvert, m_packedYUVMode,
+            conf.getWindowLeftOffset() * SPS::getWinUnitX(chromaFormatIDC),
+            conf.getWindowRightOffset() * SPS::getWinUnitX(chromaFormatIDC),
+            conf.getWindowTopOffset() * SPS::getWinUnitY(chromaFormatIDC),
+            conf.getWindowBottomOffset() * SPS::getWinUnitY(chromaFormatIDC), NUM_CHROMA_FORMAT,
+            m_bClipOutputVideoToRec709Range);
+#endif
+#if JVET_AJ0124_QP_BLOCK
+          m_cVideoIOYuvQpMapFile[pcPic->layerId].write(
+            pcPic->getBlockQpBuf().get(COMPONENT_Y).width, pcPic->getBlockQpBuf().get(COMPONENT_Y).height,
+            pcPic->getBlockQpBuf(), m_outputColourSpaceConvert, m_packedYUVMode,
             conf.getWindowLeftOffset() * SPS::getWinUnitX(chromaFormatIDC),
             conf.getWindowRightOffset() * SPS::getWinUnitX(chromaFormatIDC),
             conf.getWindowTopOffset() * SPS::getWinUnitY(chromaFormatIDC),
@@ -1463,6 +1484,16 @@ void DecApp::xFlushOutput( PicList* pcListPic, const int layerId )
             m_cVideoIOYuvBsMapFile[pcPic->layerId].write(
               pcPic->getBsMapBuf().get(COMPONENT_Y).width, pcPic->getBsMapBuf().get(COMPONENT_Y).height,
               pcPic->getBsMapBuf(), m_outputColourSpaceConvert, m_packedYUVMode,
+              conf.getWindowLeftOffset() * SPS::getWinUnitX(chromaFormatIDC),
+              conf.getWindowRightOffset() * SPS::getWinUnitX(chromaFormatIDC),
+              conf.getWindowTopOffset() * SPS::getWinUnitY(chromaFormatIDC),
+              conf.getWindowBottomOffset() * SPS::getWinUnitY(chromaFormatIDC), NUM_CHROMA_FORMAT,
+              m_bClipOutputVideoToRec709Range);
+#endif
+#if JVET_AJ0124_QP_BLOCK
+            m_cVideoIOYuvQpMapFile[pcPic->layerId].write(
+              pcPic->getBlockQpBuf().get(COMPONENT_Y).width, pcPic->getBlockQpBuf().get(COMPONENT_Y).height,
+              pcPic->getBlockQpBuf(), m_outputColourSpaceConvert, m_packedYUVMode,
               conf.getWindowLeftOffset() * SPS::getWinUnitX(chromaFormatIDC),
               conf.getWindowRightOffset() * SPS::getWinUnitX(chromaFormatIDC),
               conf.getWindowTopOffset() * SPS::getWinUnitY(chromaFormatIDC),

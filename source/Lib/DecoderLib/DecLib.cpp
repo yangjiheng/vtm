@@ -784,6 +784,10 @@ void DecLib::executeLoopFilters()
     m_pcPic->paddingRecBeforeDbfBufBorder(8);
     m_pcPic->paddingPredBufBorder(8);
     m_pcPic->paddingBPMBufBorder(8);
+#if JVET_AJ0124_QP_BLOCK
+    int qp=cs.slice->getSliceQp();
+    m_pcPic->paddingBlockQPBufBorder(8,qp);
+#endif
 #endif
     m_nnfilterUnified.setPicprms(&m_pcPic->m_picprm);
     m_nnfilterUnified.setSliceprms(m_pcPic->cs->slice->getNnlfUnifiedParameters());
@@ -868,7 +872,10 @@ void DecLib::executeLoopFilters()
         throw std::runtime_error("Model reconstruction failed");
       }
 
-      m_nnfilterUnified.init(recoModelFileName, cs.sps->getMaxPicWidthInLumaSamples(), cs.sps->getMaxPicHeightInLumaSamples(), cs.sps->getChromaFormatIdc(), cs.sps->getNnlfUnifiedMaxNumPrms(), true, true);
+      m_nnfilterUnified.init(recoModelFileName, cs.sps->getMaxPicWidthInLumaSamples(),
+                             cs.sps->getMaxPicHeightInLumaSamples(), cs.sps->getChromaFormatIdc(),
+                             cs.sps->getNnlfUnifiedMaxNumPrms(),
+                             true, true);
       m_newNnfu = false;
       m_nnfuIpUsesNnfu[picIntraPeriod] = true;
     }
@@ -1950,7 +1957,9 @@ void DecLib::xActivateParameterSets( const InputNALUnit nalu )
     if (pSlice->getPOC() == 0)
     {
 #endif
-      m_nnfilterUnified.init(m_nnModel[NnModel::LOP_UNIFIED_FILTER], sps->getMaxPicWidthInLumaSamples(), sps->getMaxPicHeightInLumaSamples(), sps->getChromaFormatIdc(), sps->getNnlfUnifiedMaxNumPrms());
+      m_nnfilterUnified.init(m_nnModel[NnModel::LOP_UNIFIED_FILTER], sps->getMaxPicWidthInLumaSamples(),
+                             sps->getMaxPicHeightInLumaSamples(), sps->getChromaFormatIdc(),
+                             sps->getNnlfUnifiedMaxNumPrms());
 #if JVET_AH0096_CONTENT_ADAPTIVE_LOP
     }
 #endif

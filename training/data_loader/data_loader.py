@@ -249,7 +249,12 @@ class DataLoader:
                 self.components.append("partition_cu_average_Y")
                 self.components.append("partition_cu_average_U")
                 self.components.append("partition_cu_average_V")
-            if "suffix_qp" in dcontent:
+            if "suffix_qp_block" in dcontent:
+                self.components.append("qp_block_Y")
+                self.components.append("qp_block_U")
+                self.components.append("qp_block_V")
+                self.suffix["qp_block"] = dcontent["suffix_qp_block"]
+            elif "suffix_qp" in dcontent:
                 self.components.append("qp_slice")
                 self.suffix["qp_slice"] = dcontent["suffix_qp"]
             self.components.append("qp_base")  # always here
@@ -364,6 +369,7 @@ class DataLoader:
                 or "pred" in c
                 or "partition_cu_average" in c
                 or "bs" in c
+                or "qp_block" in c
             ):
                 fn = os.path.join(d["dirname"], d["basename"] + self.suffix[c[:-2]])
                 nbb = 2  # 16 bits data
@@ -380,6 +386,8 @@ class DataLoader:
                     norm = self.normalizer_bs
                 elif "partition_cu_average" in c:
                     norm = self.normalizer_cu_average
+                elif "qp_block" in c:
+                    norm = self.normalizer_qp
 
                 v = readData(psize, bsize, norm, fn, off, nbb, "uint16", h, w, x0, y0)
 
@@ -504,6 +512,7 @@ class DataLoader:
                 or "partition_cu_average" in c
                 or "bs" in c
                 or "bpm" in c
+                or "qp_block" in c
             ):
                 fn = os.path.join(d["dirname"], d["basename"] + self.suffix[c[:-2]])
                 nbb = 2  # 16 bits data

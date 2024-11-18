@@ -230,6 +230,9 @@ void Picture::create(const bool useWrapAround, const ChromaFormat &_chromaFormat
 #if NNVC_USE_REC_BEFORE_DBF
   M_BUFS( 0, PIC_REC_BEFORE_DBF ).create( _chromaFormat, a, _maxCUSize, margin, MEMORY_ALIGN_DEF_SIZE );
 #endif
+#if JVET_AJ0124_QP_BLOCK
+  M_BUFS( 0, PIC_BLOCK_QP ).create( _chromaFormat, a, _maxCUSize, margin, MEMORY_ALIGN_DEF_SIZE );
+#endif
 #if NNVC_USE_REC_AFTER_DBF
   M_BUFS( 0, PIC_REC_AFTER_DBF ).create( _chromaFormat, a, _maxCUSize, margin, MEMORY_ALIGN_DEF_SIZE );
 #endif
@@ -318,6 +321,14 @@ void Picture::createTempBuffers( const unsigned _maxCUSize )
       M_BUFS( jId, PIC_PREDICTION_CUSTOM          ).create( chromaFormat, aTemp,   _maxCUSize, 8, MEMORY_ALIGN_DEF_SIZE);
 #else
       M_BUFS( jId, PIC_PREDICTION_CUSTOM          ).create( chromaFormat, aTemp,   _maxCUSize );
+#endif
+#endif
+#if JVET_AJ0124_QP_BLOCK
+    if (getBlockQpBuf().bufs.empty())
+#if JVET_AF0043_AF0205_PADDING
+          M_BUFS( jId, PIC_BLOCK_QP          ).create( chromaFormat, aTemp,   _maxCUSize, 8, MEMORY_ALIGN_DEF_SIZE);
+#else
+      M_BUFS( jId, PIC_BLOCK_QP          ).create( chromaFormat, aTemp,   _maxCUSize );
 #endif
 #endif
 #if ENABLE_SPLIT_PARALLELISM
@@ -426,7 +437,14 @@ const CPelBuf     Picture::getRecBeforeDbfBuf(const CompArea &blk)  const { retu
        PelUnitBuf Picture::getRecBeforeDbfBuf(const UnitArea &unit)       { return getBuf(unit, PIC_REC_BEFORE_DBF); }
 const CPelUnitBuf Picture::getRecBeforeDbfBuf(const UnitArea &unit) const { return getBuf(unit, PIC_REC_BEFORE_DBF);}
 #endif
-
+#if JVET_AJ0124_QP_BLOCK
+      PelBuf     Picture::getBlockQpBuf(const ComponentID compID, bool /*wrap*/)       { return getBuf(compID,               PIC_BLOCK_QP); }
+      PelUnitBuf Picture::getBlockQpBuf(bool /*wrap*/)                                 { return M_BUFS(scheduler.getSplitPicId(), PIC_BLOCK_QP); }
+      PelBuf     Picture::getBlockQpBuf(const CompArea &blk)        { return getBuf(blk,  PIC_BLOCK_QP); }
+      const CPelBuf     Picture::getBlockQpBuf(const CompArea &blk)  const { return getBuf(blk,  PIC_BLOCK_QP); }
+      PelUnitBuf Picture::getBlockQpBuf(const UnitArea &unit)       { return getBuf(unit, PIC_BLOCK_QP); }
+      const CPelUnitBuf Picture::getBlockQpBuf(const UnitArea &unit) const { return getBuf(unit, PIC_BLOCK_QP);}
+#endif
 
 #if NNVC_USE_REC_AFTER_DBF
        PelBuf     Picture::getRecAfterDbfBuf(const ComponentID compID, bool /*wrap*/)       { return getBuf(compID,               PIC_REC_AFTER_DBF); }
@@ -677,6 +695,72 @@ void Picture::dumpPicCuAverage()
       dumpCUAverage(cu, bufCr.stride, bufCr.buf, COMPONENT_Cr);
     }
   }
+}
+#endif
+#if JVET_AJ0124_QP_BLOCK
+void Picture::dumpQpBlock()
+{
+
+  CodingStructure     &cs  = *(this->cs);
+  const PreCalcValues &pcv = *cs.pcv;
+  // Defining a scanning area that covers the picture
+//  const UnitArea PICarea(cs.area.chromaFormat, Area(0, 0, pcv.lumaWidth, pcv.lumaHeight));
+  // Traversing the CUs in the picture and filling a buffer with extracted info
+  for (int y = 0; y < pcv.heightInCtus; y++)
+   {
+        for (int x = 0; x < pcv.widthInCtus; x++)
+        {
+            const UnitArea ctuArea(pcv.chrFormat,
+                                   Area(x << pcv.maxCUWidthLog2, y << pcv.maxCUHeightLog2, pcv.maxCUWidth, pcv.maxCUWidth));
+            for (auto &currCU: cs.traverseCUs(CS::getArea(cs, ctuArea, CH_L), CH_L))
+            {
+                if (currCU.Y().valid()) {
+                    Pel to_fill = currCU.qp;   // sould also use chroma
+                    CompArea y_area(COMPONENT_Y, cs.area.chromaFormat, currCU.lx(), currCU.ly(), currCU.lwidth(), currCU.lheight(),
+                                    true);
+                    auto     target_buff = currCU.slice->getPic()->getBlockQpBuf(y_area);
+                    target_buff.fill(to_fill);
+                }
+                if (currCU.Cb().valid()) {
+                    const bool  useJQP = (abs(TU::getICTMode(*currCU.firstTU)) == 2);
+                    ComponentID ch[2]  = { COMPONENT_Cb, COMPONENT_Cr };
+                    for (auto compID: ch)
+                    {
+                        int chromaQpOffset = cs.pps->getQpOffset(useJQP ? JOINT_CbCr : compID);
+                        chromaQpOffset += currCU.slice->getSliceChromaQpDelta(useJQP ? JOINT_CbCr : compID);
+                        chromaQpOffset += cs.pps->getChromaQpOffsetListEntry(currCU.chromaQpAdj).u.offset[int(useJQP ? JOINT_CbCr : compID) - 1];
+                        int      qp      = currCU.qp;   // cs->getTU(currCU.lumaPos(),CHANNEL_TYPE_CHROMA).;
+                        int      qpc     = currCU.slice->getSPS()->getMappedChromaQpValue(compID, qp) + chromaQpOffset;
+                        Pel      to_fill = qpc;
+                        CompArea area(compID, cs.area.chromaFormat, currCU.chromaPos().x, currCU.chromaPos().y, currCU.chromaSize().width, currCU.chromaSize().height,false);
+                        auto     target_buff = currCU.slice->getPic()->getBlockQpBuf(area);
+                        target_buff.fill(to_fill);
+                    }
+                }
+            }
+            if (!pcv.ISingleTree) {
+                for (auto &currCU: cs.traverseCUs(CS::getArea(cs, ctuArea, CH_C), CH_C))
+                {
+                    if (currCU.Cb().valid()) {
+                        const bool  useJQP = (abs(TU::getICTMode(*currCU.firstTU)) == 2);
+                        ComponentID ch[2]  = { COMPONENT_Cb, COMPONENT_Cr };
+                        for (auto compID: ch)
+                        {
+                            int chromaQpOffset = cs.pps->getQpOffset(useJQP ? JOINT_CbCr : compID);
+                            chromaQpOffset += currCU.slice->getSliceChromaQpDelta(useJQP ? JOINT_CbCr : compID);
+                            chromaQpOffset += cs.pps->getChromaQpOffsetListEntry(currCU.chromaQpAdj).u.offset[int(useJQP ? JOINT_CbCr : compID) - 1];
+                            int      qp      = currCU.qp;   // cs->getTU(currCU.lumaPos(),CHANNEL_TYPE_CHROMA).;
+                            int      qpc     = currCU.slice->getSPS()->getMappedChromaQpValue(compID, qp) + chromaQpOffset;
+                            Pel      to_fill = qpc;
+                            CompArea area(compID, cs.area.chromaFormat, currCU.chromaPos().x, currCU.chromaPos().y, currCU.chromaSize().width, currCU.chromaSize().height,false);
+                            auto     target_buff = currCU.slice->getPic()->getBlockQpBuf(area);
+                            target_buff.fill(to_fill);
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 #endif
 
@@ -1570,8 +1654,14 @@ void Picture::restoreSubPicBorder(int POC, int subPicX0, int subPicY0, int subPi
 }
 
 #if JVET_AF0043_AF0205_PADDING
+#if JVET_AJ0124_QP_BLOCK
+void Picture::paddingPicBufBorder(const PictureType &picType, const int padSize, int value)
+{
+#else
 void Picture::paddingPicBufBorder(const PictureType &picType, const int &padSize)
 {
+  constexpr int value=0;
+#endif
   for(int comp=0; comp<getNumberValidComponents( cs->area.chromaFormat ); comp++)
   {
     ComponentID compID = ComponentID( comp );
@@ -1586,8 +1676,8 @@ void Picture::paddingPicBufBorder(const PictureType &picType, const int &padSize
     {
       for (int x = 0; x < xmargin; x++)
       {
-        pi[-xmargin + x] = 0;
-        pi[p.width + x]  = 0;
+        pi[-xmargin + x] = value;
+        pi[p.width + x]  = value;
       }
       pi += p.stride;
     }
@@ -1597,7 +1687,7 @@ void Picture::paddingPicBufBorder(const PictureType &picType, const int &padSize
     // pi is now the (-marginX, height), set zero all
     for (int x = 0; x < (p.width + (xmargin << 1)); x++)
     {
-      pi[x] = 0;
+      pi[x] = value;
     }
     for (int y = 0; y < ymargin - 1; y++ )
     {
@@ -1609,7 +1699,7 @@ void Picture::paddingPicBufBorder(const PictureType &picType, const int &padSize
     // pi is now (-marginX, -1), set zero all
     for (int x = 0; x < (p.width + (xmargin << 1)); x++)
     {
-      pi[x] = 0;
+      pi[x] = value;
     }
     for (int y = 0; y < ymargin - 1; y++ )
     {

@@ -86,6 +86,9 @@ enum PictureType
 #if NN_POST_FILTERING
     PIC_NN_POST_FILTERED,
 #endif
+#if JVET_AJ0124_QP_BLOCK
+   PIC_BLOCK_QP,
+#endif
   NUM_PIC_TYPES
 };
 extern XUCache g_globalUnitCache;

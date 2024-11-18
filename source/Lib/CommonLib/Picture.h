@@ -185,6 +185,15 @@ const   CPelBuf     getBsMapBuf(const CompArea &blk) const;
   PelUnitBuf        getRecBeforeDbfBuf(const UnitArea &unit);
   const CPelUnitBuf getRecBeforeDbfBuf(const UnitArea &unit) const;
 #endif
+#if JVET_AJ0124_QP_BLOCK
+  PelBuf            getBlockQpBuf(const ComponentID compID, bool wrap=false);
+  PelUnitBuf        getBlockQpBuf(bool wrap=false);
+  PelBuf            getBlockQpBuf(const CompArea &blk);
+  const CPelBuf     getBlockQpBuf(const CompArea &blk)  const;
+  PelUnitBuf        getBlockQpBuf(const UnitArea &unit);
+  const CPelUnitBuf getBlockQpBuf(const UnitArea &unit) const;
+  void              dumpQpBlock();
+#endif
 #if NNVC_USE_REC_AFTER_DBF
          PelBuf     getRecAfterDbfBuf(const ComponentID compID, bool wrap=false);
          PelUnitBuf getRecAfterDbfBuf(bool wrap=false);
@@ -229,11 +238,20 @@ const   CPelBuf     getBsMapBuf(const CompArea &blk) const;
   const CPelUnitBuf getBuf(const UnitArea &unit,     const PictureType &type) const;
 
 #if JVET_AF0043_AF0205_PADDING
+#if JVET_AJ0124_QP_BLOCK
+  void paddingPicBufBorder(const PictureType& type, const int padSize, int value);
+  void paddingBsMapBufBorder(const int padSize) { paddingPicBufBorder(PIC_BS_MAP, padSize,0); }
+  void paddingRecBeforeDbfBufBorder(const int padSize) { paddingPicBufBorder(PIC_REC_BEFORE_DBF, padSize,0); }
+  void paddingPredBufBorder(const int padSize) { paddingPicBufBorder(PIC_PREDICTION_CUSTOM, padSize,0); }
+  void paddingBPMBufBorder(const int padSize) { paddingPicBufBorder(PIC_BLOCK_PRED_MODE, padSize,0); }
+  void paddingBlockQPBufBorder(const int padSize,int value) { paddingPicBufBorder(PIC_BLOCK_QP, padSize,value); }
+#else
   void paddingPicBufBorder(const PictureType& type, const int& padSize);
-  void paddingBsMapBufBorder(const int& padSize) { paddingPicBufBorder(PIC_BS_MAP, padSize); };
-  void paddingRecBeforeDbfBufBorder(const int& padSize) { paddingPicBufBorder(PIC_REC_BEFORE_DBF, padSize); };
-  void paddingPredBufBorder(const int& padSize) { paddingPicBufBorder(PIC_PREDICTION_CUSTOM, padSize); };
-  void paddingBPMBufBorder(const int& padSize) { paddingPicBufBorder(PIC_BLOCK_PRED_MODE, padSize); };
+  void paddingBsMapBufBorder(const int& padSize) { paddingPicBufBorder(PIC_BS_MAP, padSize); }
+  void paddingRecBeforeDbfBufBorder(const int& padSize) { paddingPicBufBorder(PIC_REC_BEFORE_DBF, padSize); }
+  void paddingPredBufBorder(const int& padSize) { paddingPicBufBorder(PIC_PREDICTION_CUSTOM, padSize); }
+  void paddingBPMBufBorder(const int& padSize) { paddingPicBufBorder(PIC_BLOCK_PRED_MODE, padSize); }
+#endif
 #endif
 
   void extendPicBorder( const PPS *pps );
