@@ -1,5 +1,5 @@
 { "model" : { 
-    "path": "/proj/video_data3/videosim/ejacstr/JVET/replication/loopNN/nnvc_libtorch_90rc/training/training_scripts/NN_Filtering/VLOP3/model_EE113_common_LOP_VLOP.py",
+    "path": "/proj/video_data3/videosim/ejacstr/JVET/replication/loopNN/Kemer_EE_merge_request/VVCSoftware_VTM/training/training_scripts/NN_Filtering/VLOP3/model/model.py",
       "class" : "Net",
       "input_channels" : [ 
           [ 
