@@ -1,5 +1,5 @@
 { "model" : { 
-    "path": "/path/to/training/training_scripts/NN_Filtering/EE113_VLOP2/model/model_EE113_earlycrop_VLOP.py",
+    "path": "/proj/video_data3/videosim/ejacstr/JVET/replication/loopNN/nnvc_libtorch_90rc/training/training_scripts/NN_Filtering/VLOP3/model_EE113_common_LOP_VLOP.py",
       "class" : "Net",
       "input_channels" : [ 
           [ 
@@ -35,8 +35,8 @@
 	  "D4": 1,
 	  "D5": 1,
 	  "D6": 64,
-	  "N_Y": 6,
-	  "N_UV": 1,
+	  "N_Y": [1, 1, 1, 1, 2],
+          "N_UV": [1, 0, 0, 0, 0],
 	  "C_Y": 32,
 	  "C_UV": 16,
 	  "C1_Y": 112,

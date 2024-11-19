@@ -122,103 +122,6 @@ class Conv(nn.Sequential):
 
         super(Conv, self).__init__(*modules)
 
-
-class Conv_crop_using_slicing(nn.Sequential):
-    def __init__(
-        self,
-        in_channels: int,
-        out_channels: int,
-        kernel_size: Union[int, Tuple[int, int]],
-        stride: Union[int, Tuple[int, int]] = 1,
-        padding: Optional[Union[int, Tuple[int, int]]] = None,
-        is_separable: bool = False,
-        is_horizontal: bool = True,
-        hidden_separable_channels: Optional[int] = None,
-        post_activation: Optional[Type] = nn.PReLU,
-        **kwargs,
-    ):
-        """
-        Args:
-            in_channels: the number of input channels
-            out_channels: the number of output channels
-            kernel_size: the convolution's kernel size
-            stride: the convolution's stride(s)
-            padding: the convolution's padding
-            is_separable: whether to implement convolution separably
-            hidden_separable_channels: If is_separable, the number of hidden channels between convolutions. If None, use out_channels
-            post_activation: activation function to use after convolution. If None, no activation after convolution
-            **kwargs: additional kwargs to pass to nn.Conv2d
-        """
-        self.in_channels = in_channels
-        self.out_channels = out_channels
-        self.kernel_size = (
-            (kernel_size, kernel_size) if isinstance(kernel_size, int) else kernel_size
-        )
-        self.stride = (stride, stride) if isinstance(stride, int) else stride
-        self.doslicey = False
-        self.doslicex = False
-        
-        if padding is not None:
-            self.padding = (padding, padding) if isinstance(padding, int) else padding
-            # We are always going to pad to keep the same size as before.
-            # To get the correct size, we will instead slice afterwards.
-            self.keep_same_size = tuple([k // 2 for k in self.kernel_size])
-            if self.padding[0] < self.keep_same_size[0]:
-                self.doslicey = True
-            if self.padding[1] < self.keep_same_size[1]:
-                self.doslicex = True
-            self.padding = self.keep_same_size
-        else:
-            self.padding = tuple([k // 2 for k in self.kernel_size])
-
-        self.is_separable = is_separable
-        self.is_horizontal = is_horizontal
-        self.post_activation = post_activation
-
-        if self.is_separable:
-            self.hidden_separable_channels = hidden_separable_channels or out_channels
-            if self.is_horizontal:
-                modules = [
-                    nn.Conv2d(
-                        self.in_channels,
-                        self.hidden_separable_channels,
-                        (self.kernel_size[0], 1),
-                        (self.stride[0], 1),
-                        (self.padding[0], 0),
-                        groups=self.hidden_separable_channels,
-                        **kwargs,
-                    )
-                ]
-            else:
-                modules = [
-                    nn.Conv2d(
-                        self.hidden_separable_channels,
-                        self.out_channels,
-                        (1, self.kernel_size[1]),
-                        (1, self.stride[1]),
-                        (0, self.padding[1]),
-                        groups=self.hidden_separable_channels,
-                        **kwargs,
-                    )
-                ]
-        else:
-            modules = [
-                nn.Conv2d(
-                    self.in_channels,
-                    self.out_channels,
-                    self.kernel_size,
-                    self.stride,
-                    self.padding,
-                    **kwargs,
-                )
-            ]
-
-        if self.post_activation is not None:
-            modules.append(self.post_activation())
-
-        super(Conv, self).__init__(*modules)
-
-
         
 class MultiBranchModule(nn.Module):
     """A module representing multple, parallel branches. If the input is a list, each element in the list is fed into the corresponding branch,
@@ -259,7 +162,6 @@ class NewResBlock_separate_prelu(nn.Sequential):
         return x5 + temp
 
 
-
 class NewResBlock_separate_prelu_crop(nn.Sequential):
     def __init__(self, C: int = 64, C1: int = 160, C21: int = 32):
         super().__init__()
@@ -270,37 +172,13 @@ class NewResBlock_separate_prelu_crop(nn.Sequential):
         self.conv4_11 = Conv(C, C1, kernel_size=1, post_activation=None)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        temp = x[:, :, 1:x.size(dim=2)-1, 1:x.size(dim=3)-1]
+        temp = x[:, :, 1:-1, 1:-1]
         x1 = self.prelu(x)
         x2 = self.conv1_11(x1)
         x3 = self.conv2_13(x2)
         x4 = self.conv3_31(x3)
         x5 = self.conv4_11(x4)
         return x5 + temp
-
-
-class NewResBlock_separate_prelu_crop_alwayspad(nn.Sequential):
-    def __init__(self, C: int = 64, C1: int = 160, C21: int = 32):
-        super().__init__()
-        self.prelu = nn.PReLU()
-        # Keeps padding to produce the same size as before, hence the name 'alwayspad'.
-        # Cropping happens in a later step using slicing, which is compatible with SADL.
-        # Will generate an inflated kMAC/pixel figure since this cropping should really
-        # be done by padding with (0,0) which SADL currently does not support. 
-        self.conv1_11 = Conv(C1, C, kernel_size=1, post_activation=None)
-        self.conv2_13 = Conv(C, C, kernel_size=3, post_activation=None, is_separable=True, is_horizontal=True, hidden_separable_channels=C21)
-        self.conv3_31 = Conv(C, C, kernel_size=3, post_activation=None, is_separable=True, is_horizontal=False, hidden_separable_channels=C21)
-        self.conv4_11 = Conv(C, C1, kernel_size=1, post_activation=None)
-
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        x1 = self.prelu(x)
-        x2 = self.conv1_11(x1)
-        x3 = self.conv2_13(x2)
-        x4 = self.conv3_31(x3)
-        x5 = self.conv4_11(x4)
-        x6 = x5 + x
-        return x6[:, :, 1:-1, 1:-1]
-    
 
 class Slice_only_y(nn.Sequential):
     def __init__(self):
@@ -318,60 +196,6 @@ class Slice_only_x(nn.Sequential):
         return x[:, :, :, 1:-1]
     
     
-class Conv_crop_alwayspad_separable(nn.Sequential):
-    def __init__(
-        self,
-        in_channels: int,
-        out_channels: int,
-        kernel_size: Union[int, Tuple[int, int]],
-        stride: Union[int, Tuple[int, int]] = 1,
-        padding: Optional[Union[int, Tuple[int, int]]] = None,
-        is_separable: bool = False,
-        is_horizontal: bool = True,
-        hidden_separable_channels: Optional[int] = None,
-        post_activation: Optional[Type] = nn.PReLU,
-        **kwargs,
-    ):
-        super().__init__()
-        # In our application, in_channels = out_channels = C_UV
-        # If sadl could handle it, we would have padding=(0,0) in both calls to perform cropping.
-        # However, sadl, cannot do padding=(0,0) for anything bug kernel_size = 1, so instead we
-        # implement the cropping by slicing afterwards.
-        self.conv1 = Conv(in_channels, in_channels, kernel_size=3, is_separable=True, is_horizontal=True, hidden_separable_channels=hidden_separable_channels, post_activation=None),
-        self.conv2 = Conv(in_channels, in_channels, kernel_size=3, is_separable=True, is_horizontal=False, hidden_separable_channels=hidden_separable_channels, post_activation=None),
-                 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        x1 = self.conv1(x)
-        x2 = self.conv2(x1)
-        return x2[:, :, 1:-1, 1:-1]
-    
-
-class Conv_crop_alwayspad_nonseparable(nn.Sequential):
-    def __init__(
-        self,
-        in_channels: int,
-        out_channels: int,
-        kernel_size: Union[int, Tuple[int, int]],
-        stride: Union[int, Tuple[int, int]] = 1,
-        padding: Optional[Union[int, Tuple[int, int]]] = None,
-        is_separable: bool = False,
-        is_horizontal: bool = True,
-        hidden_separable_channels: Optional[int] = None,
-        post_activation: Optional[Type] = nn.PReLU,
-        **kwargs,
-    ):
-        super().__init__()
-        # In our application, in_channels = out_channels = C_UV
-        # If sadl could handle it, we would have padding=(0,0) in both calls to perform cropping.
-        # However, sadl, cannot do padding=(0,0) for anything bug kernel_size = 1, so instead we
-        # implement the cropping by slicing afterwards.
-
-        self.conv1 = Conv(in_channels, out_channels, kernel_size=3, post_activation=None)
-                 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        x1 = self.conv1(x)
-        return x1[:, :, 1:-1, 1:-1]
-    
 class SplitLumaChromaBlocks(nn.Sequential):
     def __init__(
         self,
@@ -388,42 +212,60 @@ class SplitLumaChromaBlocks(nn.Sequential):
     ):
         super().__init__()
 
+        self.Y_upper_extra_crop = 1 - N_Y[3]
+        self.Y_lower_extra_crop = 1 - N_Y[1]
+        self.Y_no_upper_extra_crop = N_Y[3]
+        self.Y_no_lower_extra_crop = N_Y[1]
         self.split_y_path = nn.Sequential(
             Conv(C_Y, C1_Y, kernel_size=1, post_activation=None),
-            *[NewResBlock_separate_prelu(C_Y, C1_Y, C21_Y) for _ in range(1)],     # Start with full margin 36x36
-            *[NewResBlock_separate_prelu_crop_alwayspad(C_Y, C1_Y, C21_Y) for _ in range(1)],    # Go down once to 34x34
-            *[NewResBlock_separate_prelu(C_Y, C1_Y, C21_Y) for _ in range(1)],         # continue once at 34x34
-            *[NewResBlock_separate_prelu_crop_alwayspad(C_Y, C1_Y, C21_Y) for _ in range(1)],    # go down once again to 32x32
-            *[NewResBlock_separate_prelu(C_Y, C1_Y, C21_Y) for _ in range(2)],         # continue with 32x32 for the rest
+            *[NewResBlock_separate_prelu(C_Y, C1_Y, C21_Y) for _ in range(N_Y[0]) ],                 # Start with full margin 36x36
+            *[NewResBlock_separate_prelu_crop(C_Y, C1_Y, C21_Y) for _ in range(N_Y[1]) ],      # Go down once to 34x34
+            *[NewResBlock_separate_prelu(C_Y, C1_Y, C21_Y) for _ in range(N_Y[2]) ],                 # continue once at 34x34
+            *[NewResBlock_separate_prelu_crop(C_Y, C1_Y, C21_Y) for _ in range(N_Y[3]) ],      # go down once again to 32x32
+            *[NewResBlock_separate_prelu(C_Y, C1_Y, C21_Y) for _ in range(N_Y[4]) ],                 # continue with 32x32 for the rest
             Conv(C1_Y, C_Y, kernel_size=1, post_activation=None),
-            Conv(C_Y, C_Y, kernel_size=3, is_separable=True, is_horizontal=True, hidden_separable_channels=C21_Y, post_activation=None),
-            Conv(C_Y, C_Y, kernel_size=3, is_separable=True, is_horizontal=False, hidden_separable_channels=C21_Y, post_activation=None),
+
+            # If we need extra cropping, we will do padding = (0,0) here. 
+            *[Conv(C_Y, C_Y, kernel_size=3, padding=(0,0), is_separable=True, is_horizontal=True, hidden_separable_channels=C21_Y, post_activation=None) for _ in range(self.Y_upper_extra_crop)],
+            *[Conv(C_Y, C_Y, kernel_size=3, padding=(0,0), is_separable=True, is_horizontal=False, hidden_separable_channels=C21_Y, post_activation=None) for _ in range(self.Y_upper_extra_crop)],   
+            # Otherwise, we will do padding = (1,1) (which is implicit if not specified).
+            *[Conv(C_Y, C_Y, kernel_size=3, is_separable=True, is_horizontal=True, hidden_separable_channels=C21_Y, post_activation=None) for _ in range(self.Y_no_upper_extra_crop)],
+            *[Conv(C_Y, C_Y, kernel_size=3, is_separable=True, is_horizontal=False, hidden_separable_channels=C21_Y, post_activation=None) for _ in range(self.Y_no_upper_extra_crop)],   
+
             Conv(C_Y, C_Y, kernel_size=1),
-            Conv(C_Y, output_channels_y, kernel_size=3, post_activation=None)
+
+            # If we need extra cropping, we will do padding = (0,0) here.
+            *[Conv(C_Y, output_channels_y, kernel_size=3, padding=(0,0), post_activation=None) for _ in range(self.Y_lower_extra_crop)],  
+            # Otherwise, we will do padding = (1,1) (which is implicit if not specified).
+            *[Conv(C_Y, output_channels_y, kernel_size=3, post_activation=None) for _ in range(self.Y_no_lower_extra_crop)],  
         )
 
+        self.UV_upper_extra_crop = 1 - N_UV[3]
+        self.UV_lower_extra_crop = 1 - N_UV[1]
+        self.UV_no_upper_extra_crop = N_UV[3]
+        self.UV_no_lower_extra_crop = N_UV[1]
         self.split_uv_path = nn.Sequential(
             Conv(C_UV, C1_UV, kernel_size=1, post_activation=None),
-            *[NewResBlock_separate_prelu(C_UV, C1_UV, C21_UV) for _ in range(1)],
-            #*[NewResBlock_separate_prelu(C_UV, C1_UV, C21_UV) for _ in range(2)],
-            #*[NewResBlock_separate_prelu_fejkcrop(C_UV, C1_UV, C21_UV) for _ in range(2)],
-            #*[NewResBlock_separate_prelu(C_UV, C1_UV, C21_UV) for _ in range(1)],
-            #*[NewResBlock_separate_prelu_fejkcrop(C_UV, C1_UV, C21_UV) for _ in range(1)],
-            #*[NewResBlock_separate_prelu(C_UV, C1_UV, C21_UV) for _ in range(2)],
+            *[NewResBlock_separate_prelu(C_UV, C1_UV, C21_UV) for _ in range(N_UV[0])],                 # Start with full margin 36x36
+            *[NewResBlock_separate_prelu_crop(C_UV, C1_UV, C21_UV) for _ in range(N_UV[1])],      # Go down once to 34x34
+            *[NewResBlock_separate_prelu(C_UV, C1_UV, C21_UV) for _ in range(N_UV[2])],                 # continue once at 34x34
+            *[NewResBlock_separate_prelu_crop(C_UV, C1_UV, C21_UV) for _ in range(N_UV[3])],      # go down once again to 32x32
+            *[NewResBlock_separate_prelu(C_UV, C1_UV, C21_UV) for _ in range(N_UV[4])],                 # continue with 32x32 for the rest
             Conv(C1_UV, C_UV, kernel_size=1, post_activation=None),
-            # The following two commands have been changed so that padding=(0,0) is removed and it is instead followed by a slicing command
-            #Conv(C_UV, C_UV, kernel_size=3, padding=(0,0), is_separable=True, is_horizontal=True, hidden_separable_channels=C21_UV, post_activation=None),
-            #Conv(C_UV, C_UV, kernel_size=3, padding=(0,0), is_separable=True, is_horizontal=False, hidden_separable_channels=C21_UV, post_activation=None),
-            Conv(C_UV, C_UV, kernel_size=3, is_separable=True, is_horizontal=True, hidden_separable_channels=C21_UV, post_activation=None),
-            *[Slice_only_y() for _ in range(1)], 
-            Conv(C_UV, C_UV, kernel_size=3, is_separable=True, is_horizontal=False, hidden_separable_channels=C21_UV, post_activation=None),
-            *[Slice_only_x() for _ in range(1)], 
+
+            # If we need extra cropping, we will do padding = (0,0) here.
+            *[Conv(C_UV, C_UV, kernel_size=3, padding=(0,0), is_separable=True, is_horizontal=True, hidden_separable_channels=C21_UV, post_activation=None) for _ in range(self.UV_upper_extra_crop)],   
+            *[Conv(C_UV, C_UV, kernel_size=3, padding=(0,0), is_separable=True, is_horizontal=False, hidden_separable_channels=C21_UV, post_activation=None) for _ in range(self.UV_upper_extra_crop)],  
+            # Otherwise, we will do padding = (1,1) (which is implicit if not specified).
+            *[Conv(C_UV, C_UV, kernel_size=3, is_separable=True, is_horizontal=True, hidden_separable_channels=C21_UV, post_activation=None) for _ in range(self.UV_no_upper_extra_crop)],   
+            *[Conv(C_UV, C_UV, kernel_size=3, is_separable=True, is_horizontal=False, hidden_separable_channels=C21_UV, post_activation=None) for _ in range(self.UV_no_upper_extra_crop)],   
+
             Conv(C_UV, C_UV, kernel_size=1),
-            # The following command has been changed so that padding=(0,0) has been removed and it is instead followed by two slicing commands.
-            #Conv(C_UV, output_channels_uv, kernel_size=3, padding=(0,0), post_activation=None),
-            Conv(C_UV, output_channels_uv, kernel_size=3, post_activation=None),
-            *[Slice_only_y() for _ in range(1)], 
-            *[Slice_only_x() for _ in range(1)]
+
+            # If we need extra cropping, we will do padding = (0,0) here.
+            *[Conv(C_UV, output_channels_uv, padding=(0,0), kernel_size=3, post_activation=None) for _ in range(self.UV_lower_extra_crop)],   
+            # Otherwise, we will do padding = (1,1) (which is implicit if not specified).
+            *[Conv(C_UV, output_channels_uv, kernel_size=3, post_activation=None) for _ in range(self.UV_no_lower_extra_crop)],   
         )
 
         self.Cy = C_Y
