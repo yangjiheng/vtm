@@ -1,5 +1,5 @@
 { "model" : { 
-    "path": "/proj/video_data3/videosim/ejacstr/JVET/replication/loopNN/Kemer_EE_merge_request/VVCSoftware_VTM/training/training_scripts/NN_Filtering/VLOP3/model/model.py",
+    "path": "../model/model.py",
       "class" : "Net",
       "input_channels" : [ 
           [ 
