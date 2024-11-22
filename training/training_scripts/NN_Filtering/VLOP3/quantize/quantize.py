@@ -46,9 +46,7 @@ import json
 
 def parse_arguments():
     parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--config", "-c", type=str, help="config file"
-    )
+    parser.add_argument("--config", "-c", type=str, help="config file")
     parser.add_argument(
         "--stage",
         type=int,
@@ -68,47 +66,47 @@ def parse_arguments():
 
 
 def qfactor_gen(content):
-    output_q_str = ''
+    output_q_str = ""
     linenumber = 0
-    q0 = '13'
+    q0 = "13"
     q_prev = q0
     for line in content:
         linenumber += 1
-        if line[:11] == '[INFO] id: ':
-            layer_str = line.split(' ')
+        if line[:11] == "[INFO] id: ":
+            layer_str = line.split(" ")
             layer_id = layer_str[2]
             layer_name = layer_str[-1][:-1]
 
-            if layer_name == 'Placeholder':
+            if layer_name == "Placeholder":
                 qq = q0
-            elif layer_name == 'Const':
+            elif layer_name == "Const":
                 next_layer = content[linenumber + 5]
-                layer_str2 = next_layer.split(' ')
+                layer_str2 = next_layer.split(" ")
                 next_layer_name = layer_str2[-1][:-1]
-                if next_layer_name == 'Concat':
-                    qq = '0'
+                if next_layer_name == "Concat":
+                    qq = "0"
                 else:
                     node_name_str0 = content[linenumber]
-                    if 'split_y_path.' in node_name_str0:
-                        node_name_str = node_name_str0.split('split_y_path')
-                        node_module_str = node_name_str[1].split('.')[1]
+                    if "split_y_path." in node_name_str0:
+                        node_name_str = node_name_str0.split("split_y_path")
+                        node_module_str = node_name_str[1].split(".")[1]
                         node_module_int = int(node_module_str)
-                        if node_module_int <= 2 :
-                            qq = '11'
+                        if node_module_int <= 2:
+                            qq = "11"
                         elif node_module_int > 2 and node_module_int <= 4:
-                            qq = '10'
-                        #elif node_module_int > 4 and node_module_int <= 6:
+                            qq = "10"
+                        # elif node_module_int > 4 and node_module_int <= 6:
                         #    qq = '9'
-                        #elif node_module_int == 7:
+                        # elif node_module_int == 7:
                         #    qq = '11'
                         elif node_module_int > 4 and node_module_int <= 7:
-                            qq = '9'
+                            qq = "9"
                         elif node_module_int == 8:
-                            qq = '11'
-                        else :
+                            qq = "11"
+                        else:
                             qq = q0
                         print(layer_id, node_name_str0[:-1], node_module_str, qq)
-                    #elif 'branches' in node_name_str0 or \
+                    # elif 'branches' in node_name_str0 or \
                     #     'split_uv_path.2' in node_name_str0 or \
                     #     'split_uv_path.3' in node_name_str0 or \
                     #     'split_uv_path.4' in node_name_str0 or \
@@ -116,56 +114,60 @@ def qfactor_gen(content):
                     #     'split_uv_path.6' in node_name_str0 :
                     #    qq = q0
                     #    print(layer_id, node_name_str0[:-1], qq)
-                    #elif 'split_uv_path.0' in node_name_str0:
+                    # elif 'split_uv_path.0' in node_name_str0:
                     #    qq = '12'
                     #    print(layer_id, node_name_str0[:-1], qq)
-                    #elif 'split_uv' in node_name_str0 :
+                    # elif 'split_uv' in node_name_str0 :
                     #    qq = '11'
                     #    print(layer_id, node_name_str0[:-1], qq)
-                    elif 'branches' in node_name_str0 or \
-                         'split_uv_path.0' in node_name_str0 or \
-                         'split_uv_path.1' in node_name_str0 or \
-                         'split_uv_path.2' in node_name_str0 or \
-                         'split_uv_path.3' in node_name_str0 or \
-                         'split_uv_path.4' in node_name_str0 or \
-                         'split_uv_path.5' in node_name_str0 or \
-                         'split_uv_path.6' in node_name_str0 or \
-                         'split_uv_path.7' in node_name_str0 or \
-                         'split_uv_path.8' in node_name_str0 or \
-                         'split_uv_path.9' in node_name_str0 or \
-                         'split_uv_path.10' in node_name_str0 :
+                    elif (
+                        "branches" in node_name_str0
+                        or "split_uv_path.0" in node_name_str0
+                        or "split_uv_path.1" in node_name_str0
+                        or "split_uv_path.2" in node_name_str0
+                        or "split_uv_path.3" in node_name_str0
+                        or "split_uv_path.4" in node_name_str0
+                        or "split_uv_path.5" in node_name_str0
+                        or "split_uv_path.6" in node_name_str0
+                        or "split_uv_path.7" in node_name_str0
+                        or "split_uv_path.8" in node_name_str0
+                        or "split_uv_path.9" in node_name_str0
+                        or "split_uv_path.10" in node_name_str0
+                    ):
                         qq = q0
                         print(layer_id, node_name_str0[:-1], qq)
-                    elif next_layer_name == 'PReLU':
+                    elif next_layer_name == "PReLU":
                         qq = q_prev
-                        if qq == '0':
-                            print('PReLU quantization is wrong. ', qq)
-                        print(layer_id, 'PReLU', qq)
+                        if qq == "0":
+                            print("PReLU quantization is wrong. ", qq)
+                        print(layer_id, "PReLU", qq)
                     else:
                         # fuse layers
-                        qq = '12'
+                        qq = "12"
                         print(layer_id, node_name_str0[:-1], qq)
 
-            elif layer_name == 'Conv2D':
-                qq = '0'
-            elif layer_name == 'Mul':
-                qq = '0'
-            elif layer_name == 'BiasAdd' or \
-                    layer_name == 'LeakyRelu' or \
-                    layer_name == 'Concat' or \
-                    layer_name == 'Shape' or \
-                    layer_name == 'Expand' or \
-                    layer_name == 'Add' or \
-                    layer_name == 'Transpose' or \
-                    layer_name == 'Reshape' or \
-                    layer_name == 'PReLU' or \
-                    layer_name == 'Slice' :
+            elif layer_name == "Conv2D":
+                qq = "0"
+            elif layer_name == "Mul":
+                qq = "0"
+            elif (
+                layer_name == "BiasAdd"
+                or layer_name == "LeakyRelu"
+                or layer_name == "Concat"
+                or layer_name == "Shape"
+                or layer_name == "Expand"
+                or layer_name == "Add"
+                or layer_name == "Transpose"
+                or layer_name == "Reshape"
+                or layer_name == "PReLU"
+                or layer_name == "Slice"
+            ):
                 continue
             else:
-                print('Undecided layer name', layer_name)
+                print("Undecided layer name", layer_name)
                 continue
             q_prev = qq
-            output_q_str = output_q_str + layer_id + ' ' + qq + '   '
+            output_q_str = output_q_str + layer_id + " " + qq + "   "
     return output_q_str
 
 
@@ -181,24 +183,24 @@ if __name__ == "__main__":
     except Exception:
         quit("[ERROR] unable to open json config")
 
-    main_dir = config['binaries']['sadl_path']
-    sadl_build_dir = os.path.join(main_dir, 'sample_test')
-    debug_cpp_dir = os.path.join(sadl_build_dir, 'debug_model')
+    main_dir = config["binaries"]["sadl_path"]
+    sadl_build_dir = os.path.join(main_dir, "sample_test")
+    debug_cpp_dir = os.path.join(sadl_build_dir, "debug_model")
     if args["float_model"]:
         float_sadl_dir = args["float_model"]
     else:
-        float_sadl_dir = config[f"stage{stage}"]['conversion']['full_path_filename']
+        float_sadl_dir = config[f"stage{stage}"]["conversion"]["full_path_filename"]
     if args["int_model"]:
         int_sadl_dir = args["int_model"]
     else:
-        int_sadl_dir = config[f"stage{stage}"]['quantize']['full_path_filename']
-    debug_log_dir = float_sadl_dir[:-5] + '_debug.txt'
+        int_sadl_dir = config[f"stage{stage}"]["quantize"]["full_path_filename"]
+    debug_log_dir = float_sadl_dir[:-5] + "_debug.txt"
 
     print(f"[INFO] SADL build dir {sadl_build_dir}")
     print(f"[INFO] input model {float_sadl_dir}")
 
     # debug float SADL model and get the log
-    cmd_debug = [debug_cpp_dir, float_sadl_dir, '>', debug_log_dir]
+    cmd_debug = [debug_cpp_dir, float_sadl_dir, ">", debug_log_dir]
     cmd_debug = " ".join(cmd_debug)
     os.system(cmd_debug)
 
@@ -209,10 +211,15 @@ if __name__ == "__main__":
     file.close()
 
     # apply quantization
-    naive_quantizer_cpp_dir = os.path.join(sadl_build_dir, 'naive_quantization')
-    cmd_quantize = ["echo '", output_q_str , " ' | ",
-                    naive_quantizer_cpp_dir,
-                    float_sadl_dir,
-                    int_sadl_dir, ";"]
+    naive_quantizer_cpp_dir = os.path.join(sadl_build_dir, "naive_quantization")
+    cmd_quantize = [
+        "echo '",
+        output_q_str,
+        " ' | ",
+        naive_quantizer_cpp_dir,
+        float_sadl_dir,
+        int_sadl_dir,
+        ";",
+    ]
     cmd_quantize = " ".join(cmd_quantize)
     os.system(cmd_quantize)

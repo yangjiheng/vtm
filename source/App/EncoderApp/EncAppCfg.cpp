@@ -1188,7 +1188,7 @@ bool EncAppCfg::parseCfg( int argc, char* argv[] )
 #else
   ("NnlfOption",                                      m_nnlfOption,                                         1, "NN-based in-loop filter option (0:disable nnlf, 1: enable unified nnlf, [legacy: 10: enable nnlf-0, 11: enable nnlf-1, 12: enable nnlf-LC])")
 #endif
-  ("NnlfModelName",                                   m_nnModel[NnModel::LOP_UNIFIED_FILTER],              string("models/nnlf_lop3_model_int16.sadl"), "unified nnlf model name."                   )
+  ("NnlfModelName",                                   m_nnModel[NnModel::LOP_UNIFIED_FILTER],              string("models/nnlf_lop4_model_int16.sadl"), "unified nnlf model name."                   )
 #endif
 #if NN_LF_UNIFIED
   ( "NnlfBlockSize",                                  m_nnlfBlockSize,                                   128u, "Base inference size of NN-based in-loop filter")
