@@ -122,7 +122,7 @@ class Conv(nn.Sequential):
 
         super(Conv, self).__init__(*modules)
 
-        
+
 class MultiBranchModule(nn.Module):
     """A module representing multple, parallel branches. If the input is a list, each element in the list is fed into the corresponding branch,
     otherwise the input is fed into every branch. The outputs of each branch are then merged."""
@@ -148,8 +148,24 @@ class NewResBlock_separate_prelu(nn.Sequential):
         super().__init__()
         self.prelu = nn.PReLU()
         self.conv1_11 = Conv(C1, C, kernel_size=1, post_activation=None)
-        self.conv2_13 = Conv(C, C, kernel_size=3, post_activation=None, is_separable=True, is_horizontal=True, hidden_separable_channels=C21)
-        self.conv3_31 = Conv(C, C, kernel_size=3, post_activation=None, is_separable=True, is_horizontal=False, hidden_separable_channels=C21)
+        self.conv2_13 = Conv(
+            C,
+            C,
+            kernel_size=3,
+            post_activation=None,
+            is_separable=True,
+            is_horizontal=True,
+            hidden_separable_channels=C21,
+        )
+        self.conv3_31 = Conv(
+            C,
+            C,
+            kernel_size=3,
+            post_activation=None,
+            is_separable=True,
+            is_horizontal=False,
+            hidden_separable_channels=C21,
+        )
         self.conv4_11 = Conv(C, C1, kernel_size=1, post_activation=None)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
@@ -167,8 +183,26 @@ class NewResBlock_separate_prelu_crop(nn.Sequential):
         super().__init__()
         self.prelu = nn.PReLU()
         self.conv1_11 = Conv(C1, C, kernel_size=1, post_activation=None)
-        self.conv2_13 = Conv(C, C, kernel_size=3, padding=(0,0), post_activation=None, is_separable=True, is_horizontal=True, hidden_separable_channels=C21)
-        self.conv3_31 = Conv(C, C, kernel_size=3, padding=(0,0), post_activation=None, is_separable=True, is_horizontal=False, hidden_separable_channels=C21)
+        self.conv2_13 = Conv(
+            C,
+            C,
+            kernel_size=3,
+            padding=(0, 0),
+            post_activation=None,
+            is_separable=True,
+            is_horizontal=True,
+            hidden_separable_channels=C21,
+        )
+        self.conv3_31 = Conv(
+            C,
+            C,
+            kernel_size=3,
+            padding=(0, 0),
+            post_activation=None,
+            is_separable=True,
+            is_horizontal=False,
+            hidden_separable_channels=C21,
+        )
         self.conv4_11 = Conv(C, C1, kernel_size=1, post_activation=None)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
@@ -179,6 +213,7 @@ class NewResBlock_separate_prelu_crop(nn.Sequential):
         x4 = self.conv3_31(x3)
         x5 = self.conv4_11(x4)
         return x5 + temp
+
 
 class Slice_only_y(nn.Sequential):
     def __init__(self):
@@ -194,8 +229,8 @@ class Slice_only_x(nn.Sequential):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return x[:, :, :, 1:-1]
-    
-    
+
+
 class SplitLumaChromaBlocks(nn.Sequential):
     def __init__(
         self,
@@ -218,26 +253,91 @@ class SplitLumaChromaBlocks(nn.Sequential):
         self.Y_no_lower_extra_crop = N_Y[1]
         self.split_y_path = nn.Sequential(
             Conv(C_Y, C1_Y, kernel_size=1, post_activation=None),
-            *[NewResBlock_separate_prelu(C_Y, C1_Y, C21_Y) for _ in range(N_Y[0]) ],                 # Start with full margin 36x36
-            *[NewResBlock_separate_prelu_crop(C_Y, C1_Y, C21_Y) for _ in range(N_Y[1]) ],      # Go down once to 34x34
-            *[NewResBlock_separate_prelu(C_Y, C1_Y, C21_Y) for _ in range(N_Y[2]) ],                 # continue once at 34x34
-            *[NewResBlock_separate_prelu_crop(C_Y, C1_Y, C21_Y) for _ in range(N_Y[3]) ],      # go down once again to 32x32
-            *[NewResBlock_separate_prelu(C_Y, C1_Y, C21_Y) for _ in range(N_Y[4]) ],                 # continue with 32x32 for the rest
+            *[
+                NewResBlock_separate_prelu(C_Y, C1_Y, C21_Y) for _ in range(N_Y[0])
+            ],  # Start with full margin 36x36
+            *[
+                NewResBlock_separate_prelu_crop(C_Y, C1_Y, C21_Y) for _ in range(N_Y[1])
+            ],  # Go down once to 34x34
+            *[
+                NewResBlock_separate_prelu(C_Y, C1_Y, C21_Y) for _ in range(N_Y[2])
+            ],  # continue once at 34x34
+            *[
+                NewResBlock_separate_prelu_crop(C_Y, C1_Y, C21_Y) for _ in range(N_Y[3])
+            ],  # go down once again to 32x32
+            *[
+                NewResBlock_separate_prelu(C_Y, C1_Y, C21_Y) for _ in range(N_Y[4])
+            ],  # continue with 32x32 for the rest
             Conv(C1_Y, C_Y, kernel_size=1, post_activation=None),
-
-            # If we need extra cropping, we will do padding = (0,0) here. 
-            *[Conv(C_Y, C_Y, kernel_size=3, padding=(0,0), is_separable=True, is_horizontal=True, hidden_separable_channels=C21_Y, post_activation=None) for _ in range(self.Y_upper_extra_crop)],
-            *[Conv(C_Y, C_Y, kernel_size=3, padding=(0,0), is_separable=True, is_horizontal=False, hidden_separable_channels=C21_Y, post_activation=None) for _ in range(self.Y_upper_extra_crop)],   
-            # Otherwise, we will do padding = (1,1) (which is implicit if not specified).
-            *[Conv(C_Y, C_Y, kernel_size=3, is_separable=True, is_horizontal=True, hidden_separable_channels=C21_Y, post_activation=None) for _ in range(self.Y_no_upper_extra_crop)],
-            *[Conv(C_Y, C_Y, kernel_size=3, is_separable=True, is_horizontal=False, hidden_separable_channels=C21_Y, post_activation=None) for _ in range(self.Y_no_upper_extra_crop)],   
-
-            Conv(C_Y, C_Y, kernel_size=1),
-
             # If we need extra cropping, we will do padding = (0,0) here.
-            *[Conv(C_Y, output_channels_y, kernel_size=3, padding=(0,0), post_activation=None) for _ in range(self.Y_lower_extra_crop)],  
+            *[
+                Conv(
+                    C_Y,
+                    C_Y,
+                    kernel_size=3,
+                    padding=(0, 0),
+                    is_separable=True,
+                    is_horizontal=True,
+                    hidden_separable_channels=C21_Y,
+                    post_activation=None,
+                )
+                for _ in range(self.Y_upper_extra_crop)
+            ],
+            *[
+                Conv(
+                    C_Y,
+                    C_Y,
+                    kernel_size=3,
+                    padding=(0, 0),
+                    is_separable=True,
+                    is_horizontal=False,
+                    hidden_separable_channels=C21_Y,
+                    post_activation=None,
+                )
+                for _ in range(self.Y_upper_extra_crop)
+            ],
             # Otherwise, we will do padding = (1,1) (which is implicit if not specified).
-            *[Conv(C_Y, output_channels_y, kernel_size=3, post_activation=None) for _ in range(self.Y_no_lower_extra_crop)],  
+            *[
+                Conv(
+                    C_Y,
+                    C_Y,
+                    kernel_size=3,
+                    is_separable=True,
+                    is_horizontal=True,
+                    hidden_separable_channels=C21_Y,
+                    post_activation=None,
+                )
+                for _ in range(self.Y_no_upper_extra_crop)
+            ],
+            *[
+                Conv(
+                    C_Y,
+                    C_Y,
+                    kernel_size=3,
+                    is_separable=True,
+                    is_horizontal=False,
+                    hidden_separable_channels=C21_Y,
+                    post_activation=None,
+                )
+                for _ in range(self.Y_no_upper_extra_crop)
+            ],
+            Conv(C_Y, C_Y, kernel_size=1),
+            # If we need extra cropping, we will do padding = (0,0) here.
+            *[
+                Conv(
+                    C_Y,
+                    output_channels_y,
+                    kernel_size=3,
+                    padding=(0, 0),
+                    post_activation=None,
+                )
+                for _ in range(self.Y_lower_extra_crop)
+            ],
+            # Otherwise, we will do padding = (1,1) (which is implicit if not specified).
+            *[
+                Conv(C_Y, output_channels_y, kernel_size=3, post_activation=None)
+                for _ in range(self.Y_no_lower_extra_crop)
+            ],
         )
 
         self.UV_upper_extra_crop = 1 - N_UV[3]
@@ -246,26 +346,93 @@ class SplitLumaChromaBlocks(nn.Sequential):
         self.UV_no_lower_extra_crop = N_UV[1]
         self.split_uv_path = nn.Sequential(
             Conv(C_UV, C1_UV, kernel_size=1, post_activation=None),
-            *[NewResBlock_separate_prelu(C_UV, C1_UV, C21_UV) for _ in range(N_UV[0])],                 # Start with full margin 36x36
-            *[NewResBlock_separate_prelu_crop(C_UV, C1_UV, C21_UV) for _ in range(N_UV[1])],      # Go down once to 34x34
-            *[NewResBlock_separate_prelu(C_UV, C1_UV, C21_UV) for _ in range(N_UV[2])],                 # continue once at 34x34
-            *[NewResBlock_separate_prelu_crop(C_UV, C1_UV, C21_UV) for _ in range(N_UV[3])],      # go down once again to 32x32
-            *[NewResBlock_separate_prelu(C_UV, C1_UV, C21_UV) for _ in range(N_UV[4])],                 # continue with 32x32 for the rest
+            *[
+                NewResBlock_separate_prelu(C_UV, C1_UV, C21_UV) for _ in range(N_UV[0])
+            ],  # Start with full margin 36x36
+            *[
+                NewResBlock_separate_prelu_crop(C_UV, C1_UV, C21_UV)
+                for _ in range(N_UV[1])
+            ],  # Go down once to 34x34
+            *[
+                NewResBlock_separate_prelu(C_UV, C1_UV, C21_UV) for _ in range(N_UV[2])
+            ],  # continue once at 34x34
+            *[
+                NewResBlock_separate_prelu_crop(C_UV, C1_UV, C21_UV)
+                for _ in range(N_UV[3])
+            ],  # go down once again to 32x32
+            *[
+                NewResBlock_separate_prelu(C_UV, C1_UV, C21_UV) for _ in range(N_UV[4])
+            ],  # continue with 32x32 for the rest
             Conv(C1_UV, C_UV, kernel_size=1, post_activation=None),
-
             # If we need extra cropping, we will do padding = (0,0) here.
-            *[Conv(C_UV, C_UV, kernel_size=3, padding=(0,0), is_separable=True, is_horizontal=True, hidden_separable_channels=C21_UV, post_activation=None) for _ in range(self.UV_upper_extra_crop)],   
-            *[Conv(C_UV, C_UV, kernel_size=3, padding=(0,0), is_separable=True, is_horizontal=False, hidden_separable_channels=C21_UV, post_activation=None) for _ in range(self.UV_upper_extra_crop)],  
+            *[
+                Conv(
+                    C_UV,
+                    C_UV,
+                    kernel_size=3,
+                    padding=(0, 0),
+                    is_separable=True,
+                    is_horizontal=True,
+                    hidden_separable_channels=C21_UV,
+                    post_activation=None,
+                )
+                for _ in range(self.UV_upper_extra_crop)
+            ],
+            *[
+                Conv(
+                    C_UV,
+                    C_UV,
+                    kernel_size=3,
+                    padding=(0, 0),
+                    is_separable=True,
+                    is_horizontal=False,
+                    hidden_separable_channels=C21_UV,
+                    post_activation=None,
+                )
+                for _ in range(self.UV_upper_extra_crop)
+            ],
             # Otherwise, we will do padding = (1,1) (which is implicit if not specified).
-            *[Conv(C_UV, C_UV, kernel_size=3, is_separable=True, is_horizontal=True, hidden_separable_channels=C21_UV, post_activation=None) for _ in range(self.UV_no_upper_extra_crop)],   
-            *[Conv(C_UV, C_UV, kernel_size=3, is_separable=True, is_horizontal=False, hidden_separable_channels=C21_UV, post_activation=None) for _ in range(self.UV_no_upper_extra_crop)],   
-
+            *[
+                Conv(
+                    C_UV,
+                    C_UV,
+                    kernel_size=3,
+                    is_separable=True,
+                    is_horizontal=True,
+                    hidden_separable_channels=C21_UV,
+                    post_activation=None,
+                )
+                for _ in range(self.UV_no_upper_extra_crop)
+            ],
+            *[
+                Conv(
+                    C_UV,
+                    C_UV,
+                    kernel_size=3,
+                    is_separable=True,
+                    is_horizontal=False,
+                    hidden_separable_channels=C21_UV,
+                    post_activation=None,
+                )
+                for _ in range(self.UV_no_upper_extra_crop)
+            ],
             Conv(C_UV, C_UV, kernel_size=1),
-
             # If we need extra cropping, we will do padding = (0,0) here.
-            *[Conv(C_UV, output_channels_uv, padding=(0,0), kernel_size=3, post_activation=None) for _ in range(self.UV_lower_extra_crop)],   
+            *[
+                Conv(
+                    C_UV,
+                    output_channels_uv,
+                    padding=(0, 0),
+                    kernel_size=3,
+                    post_activation=None,
+                )
+                for _ in range(self.UV_lower_extra_crop)
+            ],
             # Otherwise, we will do padding = (1,1) (which is implicit if not specified).
-            *[Conv(C_UV, output_channels_uv, kernel_size=3, post_activation=None) for _ in range(self.UV_no_lower_extra_crop)],   
+            *[
+                Conv(C_UV, output_channels_uv, kernel_size=3, post_activation=None)
+                for _ in range(self.UV_no_lower_extra_crop)
+            ],
         )
 
         self.Cy = C_Y
@@ -324,10 +491,39 @@ class SADLNet(nn.Sequential):
                 ]
             ),
             Conv(sum(self.input_features), D6, kernel_size=1),
-            Conv(D6, D6, kernel_size=3, stride=2, post_activation=None, is_separable=True, is_horizontal=True, hidden_separable_channels=D6),
-            Conv(D6, D6, kernel_size=3, stride=2, post_activation=None, is_separable=True, is_horizontal=False, hidden_separable_channels=D6),
+            Conv(
+                D6,
+                D6,
+                kernel_size=3,
+                stride=2,
+                post_activation=None,
+                is_separable=True,
+                is_horizontal=True,
+                hidden_separable_channels=D6,
+            ),
+            Conv(
+                D6,
+                D6,
+                kernel_size=3,
+                stride=2,
+                post_activation=None,
+                is_separable=True,
+                is_horizontal=False,
+                hidden_separable_channels=D6,
+            ),
             Conv(D6, C_Y + C_UV, kernel_size=1),
-            SplitLumaChromaBlocks(N_Y, N_UV, C_Y, C_UV, C1_Y, C1_UV, C21_Y, C21_UV, output_channels_y, output_channels_uv),
+            SplitLumaChromaBlocks(
+                N_Y,
+                N_UV,
+                C_Y,
+                C_UV,
+                C1_Y,
+                C1_UV,
+                C21_Y,
+                C21_UV,
+                output_channels_y,
+                output_channels_uv,
+            ),
         )
 
     def get_example_inputs(
@@ -399,7 +595,14 @@ class Net(nn.Module):
             input_kernels
         ), "[ERROR] input size and kernels size not equal"
         self.input_channels = input_channels
-        sizes = [dct_ch + dct_ch // 2, dct_ch + dct_ch // 2, dct_ch + dct_ch // 2, 1, 1, dct_ch]
+        sizes = [
+            dct_ch + dct_ch // 2,
+            dct_ch + dct_ch // 2,
+            dct_ch + dct_ch // 2,
+            1,
+            1,
+            dct_ch,
+        ]
         self.SADL_model = SADLNet(
             sizes,
             input_kernels,
@@ -418,7 +621,7 @@ class Net(nn.Module):
             C21_Y,
             C21_UV,
             4 * dct_ch,
-            2 * dct_ch
+            2 * dct_ch,
         )
         self.chroma_upsampler = nn.Upsample(scale_factor=2, mode="nearest")
         self.dct_ch = dct_ch

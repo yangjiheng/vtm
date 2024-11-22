@@ -424,8 +424,6 @@ void NNFilterSet1::cnnFilterLumaBlock(Picture* pic, UnitArea inferArea, int extL
   int log2InputScale = 10;
   int log2QpScale = 6;
   
-  const int border_to_skip = 0;
-  if (border_to_skip>0) sadl::Tensor<float>::skip_border = true;
   
   // get model
 #if JVET_AC0177_MULTI_FRAME
@@ -570,8 +568,6 @@ void NNFilterSet1::cnnFilterChromaBlock(Picture* pic, UnitArea inferArea, int ex
   int log2InputScale = 10;
   int log2QpScale = 6;
   
-  const int border_to_skip = 0;
-  if (border_to_skip>0) sadl::Tensor<float>::skip_border = true;
   
   // get model
   ModelData<T> &m = getModel<T>(inferArea.lheight(), inferArea.lwidth(), false, inter, inter ? m_interChroma : m_intraChroma);
