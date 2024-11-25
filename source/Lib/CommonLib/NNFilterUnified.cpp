@@ -422,7 +422,7 @@ static void extractOutputsDCT(const Picture &pic, sadl::Model<T> &m, PelUnitBuf 
   block[1] = 0;
   block[2] = 0;
   block[3] = 0;
-  const bool early_cropping=(inferArea.Y().width/2<output.dims()[2]);
+  const bool early_cropping=(inferArea.Y().width/2>output.dims()[2]);
 #endif
   for (int y = 0; y < height / dct_sizeh; y++)
   {
