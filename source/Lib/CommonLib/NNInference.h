@@ -678,6 +678,165 @@ public:
     }
   }
 
+#if JVET_AJ0066
+  template<typename T>
+  static void fillInputFromBufIpb141(const Picture *pic, UnitArea inferArea, sadl::Tensor<T> &input, CPelUnitBuf buf,
+                                   bool luma, bool chroma, double scale, int shift)
+  {
+    CPelBuf bufY, bufCb, bufCr;
+
+    if (luma)
+    {
+      bufY = buf.get(COMPONENT_Y);
+    }
+    if (chroma)
+    {
+      bufCb = buf.get(COMPONENT_Cb);
+      bufCr = buf.get(COMPONENT_Cr);
+    }
+
+    int hor, ver;
+    if (luma)
+    {
+      hor = inferArea.lwidth();
+      ver = inferArea.lheight();
+    }
+    else
+    {
+      hor = inferArea.lwidth() >> 1;
+      ver = inferArea.lheight() >> 1;
+    }
+    if constexpr (!std::is_same_v<T, float>)
+    {
+      for (int yy = 0, yOut = 0; yy < ver; yy += 2, yOut++)
+      {
+        for (int xx = 0, xOut = 0; xx < hor; xx += 2, xOut++)
+        {
+          if (luma && !chroma)
+          {
+            input(0, yOut, xOut, 0) = bufY.at(xx, yy) << shift;
+          }
+          else if (!luma && chroma)
+          {
+            input(0, yOut, xOut, 0) = bufCb.at(xOut, yOut) << shift;
+            input(0, yOut, xOut, 1) = bufCr.at(xOut, yOut) << shift;
+          }
+          else if (luma && chroma)
+          {
+            input(0, yOut, xOut, 0) = bufY.at(xx, yy) << (shift);
+            input(0, yOut, xOut, 1) = bufCb.at(xOut, yOut) << (shift );
+            input(0, yOut, xOut, 2) = bufCr.at(xOut, yOut) << (shift);
+          }
+        }
+      }
+    }
+    else
+    {
+      for (int yy = 0, yOut = 0; yy < ver; yy += 2, yOut++)
+      {
+        for (int xx = 0, xOut = 0; xx < hor; xx += 2, xOut++)
+        {
+          if (luma && !chroma)
+          {
+            input(0, yOut, xOut, 0) = bufY.at(xx, yy) / scale;
+          }
+          else if (!luma && chroma)
+          {
+            input(0, yOut, xOut, 0) = bufCb.at(xOut, yOut) / scale;
+            input(0, yOut, xOut, 1) = bufCr.at(xOut, yOut) / scale;
+          }
+          else if (luma && chroma)
+          {
+            input(0, yOut, xOut, 0) = bufY.at(xx, yy) / scale;
+            input(0, yOut, xOut, 1) = bufCb.at(xOut, yOut) / scale;
+            input(0, yOut, xOut, 2) = bufCr.at(xOut, yOut) / scale;
+          }
+        }
+      }
+    }
+
+  }
+
+  template<typename T>
+  static void fillInputFromBufIpb2(const Picture *pic, UnitArea inferArea, sadl::Tensor<T> &input, CPelUnitBuf buf,
+                                   bool luma, bool chroma, double scale, int shift)
+  {
+    CPelBuf bufY, bufCb, bufCr;
+    // int     yOut;
+    // int     xOut;
+    if (luma)
+    {
+      bufY = buf.get(COMPONENT_Y);
+    }
+    if (chroma)
+    {
+      bufCb = buf.get(COMPONENT_Cb);
+      bufCr = buf.get(COMPONENT_Cr);
+    }
+
+    int hor, ver;
+    if (luma)
+    {
+      hor = inferArea.lwidth();
+      ver = inferArea.lheight();
+    }
+    else
+    {
+      hor = inferArea.lwidth() >> 1;
+      ver = inferArea.lheight() >> 1;
+    }
+    if constexpr (!std::is_same_v<T, float>)
+    {
+      for (int yy = 0, yOut = 0; yy < ver; yy += 2, yOut++)
+      {
+        for (int xx = 0, xOut = 0; xx < hor; xx += 2, xOut++)
+        {
+          if (luma && !chroma)
+          {
+            input(0, yOut, xOut, 0) = ((bufY.at(xx, yy) >> 1) + ((bufY.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
+          }
+          else if (!luma && chroma)
+          {
+            input(0, yOut, xOut, 0) = ((bufCb.at(xx, yy) >> 1) + ((bufCb.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
+            input(0, yOut, xOut, 1) = ((bufCr.at(xx, yy) >> 1) + ((bufCr.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
+          }
+          else if (luma && chroma)
+          {
+            input(0, yOut, xOut, 0) = ((bufY.at(xx, yy) >> 1) + ((bufY.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
+            input(0, yOut, xOut, 1) = ((bufCb.at(xx, yy) >> 1) + ((bufCb.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
+            input(0, yOut, xOut, 2) = ((bufCr.at(xx, yy) >> 1) + ((bufCr.at(xx, yy) >> 1) == 0) - 1) << (shift - 1);
+          }
+        }
+      }
+    }
+    else
+    {
+      for (int yy = 0, yOut = 0; yy < ver; yy += 2, yOut++)
+      {
+        for (int xx = 0, xOut = 0; xx < hor; xx += 2, xOut++)
+        {
+          if (luma && !chroma)
+          {
+            input(0, yOut, xOut, 0) = ((bufY.at(xx, yy) >> 1) + ((bufY.at(xx, yy) >> 1) == 0) - 1) / 2.0;
+          }
+          else if (!luma && chroma)
+          {
+            input(0, yOut, xOut, 0) = ((bufCb.at(xx, yy) >> 1) + ((bufCb.at(xx, yy) >> 1) == 0) - 1) / 2.0;
+            input(0, yOut, xOut, 1) = ((bufCr.at(xx, yy) >> 1) + ((bufCr.at(xx, yy) >> 1) == 0) - 1) / 2.0;
+          }
+          else if (luma && chroma)
+          {
+            input(0, yOut, xOut, 0) = ((bufY.at(xx, yy) >> 1) + ((bufY.at(xx, yy) >> 1) == 0) - 1) / 2.0;
+            input(0, yOut, xOut, 1) = ((bufCb.at(xx, yy) >> 1) + ((bufCb.at(xx, yy) >> 1) == 0) - 1) / 2.0;
+            input(0, yOut, xOut, 2) = ((bufCr.at(xx, yy) >> 1) + ((bufCr.at(xx, yy) >> 1) == 0) - 1) / 2.0;
+          }
+        }
+      }
+    }
+  }
+#endif
+
+
   template<typename T>
   static void fillInputFromBufIpbTran(const Picture *pic, UnitArea inferArea, sadl::Tensor<T> &input, CPelUnitBuf buf,
                                      bool luma, bool chroma, double scale, int shift)
@@ -902,7 +1061,11 @@ public:
         break;
 #endif
       case NN_INPUT_BS:
+#if JVET_AJ0066
+        fillInputFromBufIpb141<T>(pic, inferArea, inputs[inputData.index], pic->getBsMapBuf(inferArea),inputData.luma, inputData.chroma, inputData.scale, inputData.shift);
+#else
         fillInputFromBufTrans<T>(pic, inferArea, inputs[inputData.index], pic->getBsMapBuf(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift);
+#endif
         break;
       case NN_INPUT_GLOBAL_QP:
         fillInputFromConstantTrans<T>(pic, inferArea, inputs[inputData.index], globalQp, inputData.luma, inputData.scale, inputData.shift);
@@ -926,7 +1089,11 @@ public:
         break;
 #if JVET_AC0089_COMBINE_INTRA_INTER
       case NN_INPUT_IPB:
+#if (JVET_AJ0066)
+        fillInputFromBufIpb2<T>(pic, inferArea, inputs[inputData.index], pic->getBlockPredModeBuf(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift);
+#else
         fillInputFromBufIpbTran<T>(pic, inferArea, inputs[inputData.index], pic->getBlockPredModeBuf(inferArea), inputData.luma, inputData.chroma, inputData.scale, inputData.shift);
+#endif
         break;
 #endif
 #if NN_HOP_UNIFIED_FORCE_USE
