@@ -431,7 +431,7 @@ static void extractOutputsDCT(const Picture &pic, sadl::Model<T> &m, PelUnitBuf 
       int c1 = x % 2 + (y % 2) * 2;   // take every 4th channel before pixel shuffle
 #if JVET_AJ0054_EARLY_CROPPING
       if (early_cropping) {
-          if( y<2 || y>=((height/dct_sizeh)-2) || x < 2 || x>=((width/dct_sizew)-2))
+          if( y<4 || y>=((height/dct_sizeh)-4) || x < 4 || x>=((width/dct_sizew)-4))
           {
               continue;
           }
