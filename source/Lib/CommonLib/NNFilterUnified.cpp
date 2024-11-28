@@ -416,13 +416,13 @@ static void extractOutputsDCT(const Picture &pic, sadl::Model<T> &m, PelUnitBuf 
   TCoeff        block[dct_sizew * dct_sizeh]     = {};
   TCoeff        tempCoeff[dct_sizew * dct_sizeh] = {};
   TCoeff        tmp[dct_sizew * dct_sizeh]       = {};
-
 #if JVET_AJ0054_EARLY_CROPPING
   block[0] = 0;
   block[1] = 0;
   block[2] = 0;
   block[3] = 0;
   const bool early_cropping=(inferArea.Y().width/2>output.dims()[2]);
+  const int border=extLeft/dct_sizeh;
 #endif
   for (int y = 0; y < height / dct_sizeh; y++)
   {
@@ -431,7 +431,7 @@ static void extractOutputsDCT(const Picture &pic, sadl::Model<T> &m, PelUnitBuf 
       int c1 = x % 2 + (y % 2) * 2;   // take every 4th channel before pixel shuffle
 #if JVET_AJ0054_EARLY_CROPPING
       if (early_cropping) {
-          if( y<2 || y>=((height/dct_sizeh)-2) || x < 2 || x>=((width/dct_sizew)-2))
+          if( y<border || y>=((height/dct_sizeh)-border) || x < border || x>=((width/dct_sizew)-border))
           {
               continue;
           }
@@ -443,7 +443,7 @@ static void extractOutputsDCT(const Picture &pic, sadl::Model<T> &m, PelUnitBuf 
         {
 #if JVET_AJ0054_EARLY_CROPPING
             if (early_cropping) {
-                tempCoeff[cc / 4] = output(0, (y / 2)-2, (x / 2)-2, cc) * (1 << shiftOutput);
+                tempCoeff[cc / 4] = output(0, (y - border )/ 2, (x - border)/ 2, cc) * (1 << shiftOutput);
             } else
 #endif
             {
@@ -458,7 +458,7 @@ static void extractOutputsDCT(const Picture &pic, sadl::Model<T> &m, PelUnitBuf 
         {
 #if JVET_AJ0054_EARLY_CROPPING
             if (early_cropping) {
-                tempCoeff[cc / 4] = output(0, (y / 2)-2, (x / 2)-2, cc) << shiftOutput;
+                tempCoeff[cc / 4] = output(0, (y - border )/ 2, (x - border)/ 2, cc) << shiftOutput;
             }
             else
 #endif
