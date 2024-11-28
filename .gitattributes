@@ -13,3 +13,5 @@
 *.pt filter=lfs diff=lfs merge=lfs -text
 models/nnlf_lop4_model_int16.sadl filter=lfs diff=lfs merge=lfs -text
 models/nnlf_vlop3_model_int16.sadl filter=lfs diff=lfs merge=lfs -text
+models/nnlf_lop4_model_float.sadl filter=lfs diff=lfs merge=lfs -text
+models/nnlf_vlop3_model_float.sadl filter=lfs diff=lfs merge=lfs -text
