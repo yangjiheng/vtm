@@ -326,15 +326,25 @@ class Trainer:
 
     def iteration(self, sample):
         if "dct_size" in self.config_training and self.dct_size >= 2:
+            cropped_size = False
             sample_dct = self.applyDCT2(sample)
             Ycoeff_res, UVcoeff_res = self.model(
                 {name: tensor.to(self.device) for name, tensor in sample_dct.items()}
             )
             Y_res, UV_res = self.applyIDCT2(Ycoeff_res, UVcoeff_res)
-            Y = sample["rec_before_dbf_Y"].to(self.device) + Y_res
-            UV = UV_res + torch.cat((sample["rec_before_dbf_U"], sample["rec_before_dbf_V"]), dim=1)[
-                ..., ::2, ::2
-            ].to(self.device)
+            if (Y_res.size()[3] == 128):
+                cropped_size = True
+
+            if cropped_size:
+                Y = sample["rec_before_dbf_Y"][..., 8:-8, 8:-8].to(self.device) + Y_res
+                UV = UV_res + torch.cat((sample["rec_before_dbf_U"], sample["rec_before_dbf_V"]), dim=1)[
+                    ..., ::2, ::2
+                ][..., 4:-4, 4:-4].to(self.device)
+            else:
+                Y = sample["rec_before_dbf_Y"].to(self.device) + Y_res
+                UV = UV_res + torch.cat((sample["rec_before_dbf_U"], sample["rec_before_dbf_V"]), dim=1)[
+                    ..., ::2, ::2
+                ].to(self.device)
         else:
             Y, UV = self.model(
                 {name: tensor.to(self.device) for name, tensor in sample.items()}
@@ -345,8 +355,13 @@ class Trainer:
             ..., 8:-8:2, 8:-8:2
         ].to(self.device)
 
-        lossY = self.loss_function(Y[..., 8:-8, 8:-8], target_Y)
-        lossUV = self.loss_function(UV[..., 4:-4, 4:-4], target_UV)
+        if cropped_size:
+            lossY = self.loss_function(Y, target_Y)
+            lossUV = self.loss_function(UV, target_UV)
+        else:
+            lossY = self.loss_function(Y[..., 8:-8, 8:-8], target_Y)
+            lossUV = self.loss_function(UV[..., 4:-4, 4:-4], target_UV)
+
         return lossY, lossUV
 
     def val_epoch(self):
