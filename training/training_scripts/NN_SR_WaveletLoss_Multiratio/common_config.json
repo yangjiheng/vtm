@@ -240,6 +240,7 @@
    }
   },
   "training": {
+   "use_dwt_loss": true,
    "ckpt_dir": "ckpt",
    "ckpt_reload": "last.ckpt",
    "model_onnx_filename": "last.onnx",   

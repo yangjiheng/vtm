@@ -4,7 +4,7 @@
 * and contributor rights, including patent rights, and no such rights are
 * granted under this license.
 *
-* Copyright (c) 2010-2024, ITU/ISO/IEC
+* Copyright (c) 2010-2023, ITU/ISO/IEC
 * All rights reserved.
 *
 * Redistribution and use in source and binary forms, with or without
@@ -105,33 +105,10 @@ def qfactor_gen(content):
             elif name == "BiasAdd\n":
                 layer_name = content[idx - 5]
                 layer_name_split = layer_name.split(" ")[4].split(".")[1]
-
-                chroma_condition = (
-                    "body_chroma.7" in layer_name or "body_chroma.6" in layer_name
-                )
-                luma_condition = (
-                    "body_luma.15" in layer_name
-                    or "body_luma.14" in layer_name
-                    or "body_luma.13" in layer_name
-                    or "body_luma.12" in layer_name
-                )
-                if (
-                    "body_chroma.8" in layer_name
-                    or "body_chroma.9" in layer_name
-                    or "body_luma.16" in layer_name
-                    or "body_luma.17" in layer_name
-                    or "body_luma.18" in layer_name
-                    or "body_luma.19" in layer_name
-                ):
-                    q_upd = 8
-                elif chroma_condition or luma_condition:
-                    q_upd = 9
-                elif "tail_luma" in layer_name or "tail_chroma" in layer_name:
-                    q_upd = 11
-                elif (
-                    "body_luma" == layer_name_split or "body_chroma" == layer_name_split
-                ):
+                if "split_y_path" == layer_name_split:
                     q_upd = 10
+                elif "split_uv_path" == layer_name_split:
+                    q_upd = 11
                 else:
                     q_upd = 11
                 if int(q) > 9:
@@ -140,6 +117,8 @@ def qfactor_gen(content):
                     string = string[0:-2] + str(q_upd) + " "
             else:
                 if (name == "Const\n") and content[idx + 6].find("Concat") != -1:
+                    q_upd = 0
+                elif (name == "Const\n") and content[idx + 6].find("Resize") != -1:
                     q_upd = 0
                 else:
                     q_upd = q

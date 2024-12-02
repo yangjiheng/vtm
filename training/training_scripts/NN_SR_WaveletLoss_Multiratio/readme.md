@@ -286,7 +286,7 @@ If you need to adapt the settings of your device for training, please edit the f
 When ready, simply run:
 
 ```sh
-python3 src/training/training_scripts/NN_Filtering/common/training/main.py  --json_config my_config.json --stage 3
+python3 src/training/training_scripts/NN_SR_WaveletLoss_Multiratio/training/main.py  --json_config my_config.json --stage 3
 ```
 
 #### 2. Convert model
@@ -297,13 +297,10 @@ python3 src/training/training_scripts/NN_Filtering/common/convert/to_sadl.py  --
 ```
 
 #### 3. Integerized model
-The float model is integerized into int16 SADL format using a naive quantization (all quantizers to 2^11).
 First the ``naive_quantization`` software should be build. Please refer to SADL documentation to build the software.
 ```sh
-python3 src/training/training_scripts/NN_Filtering/LOP/quantize/quantize.py --json_config my_config.json --input_model stage3/conversion/full_path_filename --output_model stage3/quantize/full_path_filename
-
-./src/sadl/sample/debug_model stage3/train/model_float.sadl >stage3/train/sadl_float_debug_dump.txt
-python3 quantize-1.py --json_config my_config.json --input_model stage3/train/model_float.sadl --output_model stage3/train/EE1-4.2_int16.sadl
+./src/sadl/sample/debug_model /path/to/model_float.sadl > /path/to/sadl_float_debug_dump.txt
+python3 src/training/training_scripts/NN_SR_WaveletLoss_Multiratio/quantize/quantize.py --json_config my_config.json --input_model /path/to/model_float.sadl --output_model /path/to/model_int16.sadl
 ```
 
 

@@ -24,7 +24,8 @@ def remove_files_from_json(filename, pattern):
         data = json.load(f)
         print(filename + ':', len(data))
 
-    to_remove = [filename for filename in data.keys() if pattern.match(filename)]
+    to_remove = [filename for filename in data.keys()
+                 if pattern.match(filename)]
     for file in to_remove:
         data.pop(file, None)
 
@@ -44,7 +45,8 @@ parser.add_argument(
     "--input_dataset",
     action="store",
     type=str,
-    help="dataset to process: expressed as name from config.json. Eg: dataset_src/div2k_train, dataset_src/bvi",
+    help="dataset to process: expressed as name from config.json. \
+    Eg: dataset_src/div2k_train, dataset_src/bvi",
     required=True,
 )
 

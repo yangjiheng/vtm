@@ -4,7 +4,7 @@
 * and contributor rights, including patent rights, and no such rights are
 * granted under this license.
 *
-* Copyright (c) 2010-2022, ITU/ISO/IEC
+* Copyright (c) 2010-2023, ITU/ISO/IEC
 * All rights reserved.
 *
 * Redistribution and use in source and binary forms, with or without
@@ -32,23 +32,38 @@
 * THE POSSIBILITY OF SUCH DAMAGE.
 """
 
-import os
+import argparse
+import json
+from trainer import Trainer
 
-yuv_dir = "./bvi_dvc_YUV"
-yuv_dir_frame = "./bvi_dvc_YUV_frame"
-if not os.path.exists(yuv_dir_frame):
-    os.makedirs(yuv_dir_frame)
+parser = argparse.ArgumentParser(
+    prog="train NN Filter model",
+    usage="main.py --json_config my_config.json --stage N\nN: stage number in [1-3]",
+    formatter_class=argparse.RawDescriptionHelpFormatter,
+)
 
-for yuv_file in sorted(os.listdir(yuv_dir)):
-    if yuv_file[0] != "A":
-        continue
+parser.add_argument(
+    "--json_config",
+    action="store",
+    type=str,
+    help="global configuration file",
+    required=True,
+)
 
-    yuv_path = os.path.join(yuv_dir, yuv_file)
-    tar = os.path.join(yuv_dir_frame, yuv_file[:-4])
-    if not os.path.exists(tar):
-        os.makedirs(tar)
+parser.add_argument(
+    "--stage", action="store", type=int, help="stage number in [1-3]", required=True
+)
 
-    size = yuv_file.split("_")[1]
+args = parser.parse_args()
+try:
+    with open(args.json_config) as file:
+        config = json.load(file)
+except Exception:
+    quit("[ERROR] unable to open json config")
 
-    cmd = f"ffmpeg -s {size} -pix_fmt yuv420p10le -i {yuv_path} -c copy -f segment -segment_time 0.001 {tar}/frame_%03d.yuv"
-    os.system(cmd)
+
+if config["verbose"] > 1:
+    print(json.dumps(config, indent=1))
+
+trainer = Trainer(config, args.stage)
+trainer.train()
