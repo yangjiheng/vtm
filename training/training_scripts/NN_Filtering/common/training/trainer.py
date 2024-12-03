@@ -388,9 +388,11 @@ class Trainer:
         sample_dct = {}
         for name, tensor in sample.items():
             if 'qp' in name:
-                yy = tensor[:, 0, 0, 0].to(self.device)
-                dim = tensor.shape
-                yy = yy.unsqueeze(1).unsqueeze(1).unsqueeze(1).expand((dim[0], 1, dim[2] // self.dct_size, dim[3] // self.dct_size))
+                yy = self.fast_dct.blockSubsampleLumaEE141_ps(tensor.to(self.device))
+            elif 'ipb_Y' in name:
+                yy = self.fast_dct.blockSubsampleLumaEE141_ps(tensor.to(self.device))
+            elif 'bs_Y' in name:
+                yy = self.fast_dct.blockSubsampleLumaEE141_ps(tensor.to(self.device))
             elif '_Y' in name:
                 yy = self.fast_dct.blockDCT_ps(tensor.to(self.device))
             elif '_U' in name or '_V' in name:

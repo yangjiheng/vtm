@@ -42,6 +42,13 @@ class FastDCT():
         self.dct_size = dct_size
         self.device = device
 
+    def blockSubsampleLumaEE141_ps(self, xx):
+        if self.dct_size == 2:
+            yy = self.blockSubsampleLumaEE141_2x2_ps2(xx)
+        else:
+            raise ValueError('DCT size unknown', self.dct_size)
+        return yy
+
     def blockDCT_ps(self, xx):
         if self.dct_size == 2:
             yy = self.blockDCT2x2_ps2(xx)
@@ -71,6 +78,16 @@ class FastDCT():
             yi = self.iblockDCT_ps(xx[:, i * dct_ch:(i + 1) * dct_ch, :, :])
             yy = torch.cat((yy, yi), dim=1)
         return yy
+
+    def blockSubsampleLumaEE141_2x2_ps2(self, xx):
+        pix_unshuff = nn.PixelUnshuffle(self.dct_size)
+        yy = pix_unshuff(xx)
+        new_shape = [yy.shape[0], 1, yy.shape[2], yy.shape[3]]
+
+        rec_dct_reshape = torch.zeros((1, 1, 1, 1), dtype=torch.float32).to(self.device).expand(new_shape).clone()
+        a = yy[:, 0, :, :]
+        rec_dct_reshape[:, 0, :, :] = a
+        return rec_dct_reshape
 
     def blockDCT2x2_ps2(self, xx):
         pix_unshuff = nn.PixelUnshuffle(self.dct_size)
