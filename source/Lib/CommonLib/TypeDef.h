@@ -55,10 +55,10 @@
 
 
 
-
 #define NN_LF_UNIFIED        1
 #if NN_LF_UNIFIED
 using TypeSadlLFUnified=int16_t;
+#define JVET_AJ0066                       1 
 #define JVET_AJ0054_EARLY_CROPPING        1
 #define NN_LF_FORCE_USE          1 // for debug of stage 1
 #define NN_HOP_UNIFIED_TEMPORAL_FILTERING 1 // hop temporal filtering
